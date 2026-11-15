@@ -21,6 +21,7 @@ find_package(Mlt7 REQUIRED)
 add_executable(PixaneVideo WIN32
     src/main.cpp
     src/theme.cpp src/theme.h
+    src/langue.cpp src/langue.h
     src/icones.cpp src/icones.h
     src/temps.h
     src/moteur.cpp src/moteur.h
@@ -49,7 +50,7 @@ add_custom_command(TARGET PixaneVideo POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${PIXANE_MLT}/lib/mlt" "$<TARGET_FILE_DIR:PixaneVideo>/lib/mlt"
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${PIXANE_MLT}/share/mlt" "$<TARGET_FILE_DIR:PixaneVideo>/share/mlt"
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${PIXANE_VCPKG}/bin" "$<TARGET_FILE_DIR:PixaneVideo>"
-    COMMAND "${PIXANE_QT}/bin/windeployqt.exe" --no-translations --no-system-d3d-compiler --no-opengl-sw
+    COMMAND "${PIXANE_QT}/bin/windeployqt.exe" --translations fr,en --no-system-d3d-compiler --no-opengl-sw
         --no-compiler-runtime "$<TARGET_FILE:PixaneVideo>"
     COMMENT "Copie de MLT, des bibliothèques et de Qt à côté du programme"
     VERBATIM)

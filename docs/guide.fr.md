@@ -42,3 +42,8 @@ Cliquer ou glisser sur la ligne de temps déplace la tête de lecture.
 
 **Affichage > Thème** : comme Windows, clair ou sombre ; le bouton soleil / lune bascule entre les deux. La couleur
 d'accent est celle de Windows.
+
+## Langue
+
+**Affichage > Langue** : comme Windows (français si Windows est en français, sinon anglais), Français ou English.
+La nouvelle langue est utilisée au prochain démarrage.

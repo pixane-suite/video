@@ -2,6 +2,7 @@
 // Licence Pixane 1.3 (voir LICENSE).
 
 #include "fenetre.h"
+#include "langue.h"
 #include "moteur.h"
 #include "theme.h"
 
@@ -21,6 +22,8 @@ int main(int argc, char *argv[])
     QApplication::setApplicationVersion(QStringLiteral(PIXANE_VERSION));
     QSettings::setDefaultFormat(QSettings::NativeFormat);
     std::setlocale(LC_NUMERIC, "C"); // MLT lit les nombres avec un point décimal
+    // la langue est choisie avant de créer les fenêtres (Affichage > Langue ; « auto » = langue de Windows)
+    langue::installer(app, QSettings().value("langue", langue::AUTO).toString());
 
     theme::appliquer(app, theme::modeDepuisNom(QSettings().value("affichage/theme", "auto").toString()));
 

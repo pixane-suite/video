@@ -220,7 +220,7 @@ double Moteur::ips() const
 
 QString Moteur::descriptionProfil() const
 {
-    return QStringLiteral("%1 × %2 · %3 i/s")
+    return tr("%1 × %2 · %3 i/s")
         .arg(m_profil->width())
         .arg(m_profil->height())
         .arg(QLocale().toString(m_profil->fps(), 'g', 4));

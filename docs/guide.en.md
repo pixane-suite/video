@@ -41,4 +41,8 @@ Clicking or dragging on the timeline moves the playhead.
 **View > Theme**: like Windows, light or dark; the sun / moon button switches between the two. The accent colour is
 the Windows one.
 
-*The interface is in French for now; the English translation will come with the first release.*
+
+## Language
+
+**View > Language**: like Windows (French if Windows is in French, English otherwise), Français or English. The new
+language is used the next time Pixane Video starts.

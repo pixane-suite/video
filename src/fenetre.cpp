@@ -1,6 +1,7 @@
 #include "fenetre.h"
 
 #include "icones.h"
+#include "langue.h"
 #include "ligne_temps.h"
 #include "medias.h"
 #include "moniteur.h"
@@ -146,6 +147,22 @@ void Fenetre::creerMenus()
     m = menuBar()->addMenu(tr("&Affichage"));
     auto *t = m->addMenu(tr("Thème"));
     t->addActions({m_aThemeAuto, m_aThemeClair, m_aThemeSombre});
+    auto *l = m->addMenu(tr("Langue"));
+    auto *groupeLangue = new QActionGroup(this);
+    const QString reglageLangue = QSettings().value("langue", langue::AUTO).toString();
+    QStringList choix = {langue::AUTO};
+    choix << langue::codes();
+    for (const QString &code : choix) {
+        auto *a = l->addAction(code == langue::AUTO ? tr("Comme Windows") : langue::nom(code));
+        a->setCheckable(true);
+        a->setChecked(code == reglageLangue || (code == langue::AUTO && !langue::codes().contains(reglageLangue)));
+        groupeLangue->addAction(a);
+        connect(a, &QAction::triggered, this, [this, code] {
+            QSettings().setValue("langue", code);
+            QMessageBox::information(this, tr("Langue"),
+                                     tr("La nouvelle langue sera utilisée au prochain démarrage de Pixane Video."));
+        });
+    }
     m->addSeparator();
     m->addActions({m_aZoomPlus, m_aZoomMoins, m_aAjuster});
     m->addSeparator();

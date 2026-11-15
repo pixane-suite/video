@@ -1,0 +1,65 @@
+"""Vérifie les traductions de Pixane Video : chaque texte passé à tr("…") dans le code C++ (src/) doit exister dans
+chaque fichier de langue (ressources/langues/*.json), avec les mêmes %1, %2, %n. Signale aussi les traductions
+qui ne servent plus. Même principe que tests/essai_langues.py de Pixane Photo.
+Usage : python outils/essai_langues.py [--manquants]   (--manquants : textes à traduire, au format json)"""
+import json
+import io
+import re
+import sys
+from pathlib import Path
+
+RACINE = Path(__file__).resolve().parents[1]
+CODE = RACINE / "src"
+LANGUES = RACINE / "ressources" / "langues"
+
+CHAINE = r'"(?:[^"\\]|\\.)*"'
+# tr("a" "b", "précision", n) : une ou plusieurs chaînes collées, puis éventuellement la précision
+APPEL = re.compile(r'\btr\(\s*((?:' + CHAINE + r'\s*)+)(?:,\s*(' + CHAINE + r'|nullptr))?')
+
+
+def lire_chaines(bloc: str) -> str:
+    morceaux = re.findall(CHAINE, bloc)
+    return "".join(json.loads(m) for m in morceaux)  # les échappements C++ simples sont ceux du json
+
+
+def textes_du_code() -> set[str]:
+    cles = set()
+    for f in sorted(CODE.glob("*.cpp")) + sorted(CODE.glob("*.h")):
+        for m in APPEL.finditer(f.read_text(encoding="utf-8")):
+            cle = lire_chaines(m.group(1))
+            if m.group(2) and m.group(2) != "nullptr":
+                cle += "|" + json.loads(m.group(2))
+            cles.add(cle)
+    return cles
+
+
+def marques(t: str) -> list[str]:
+    return sorted(re.findall(r"%(?:\d+|n)", t))
+
+
+def main() -> int:
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
+    code = textes_du_code()
+    erreurs = 0
+    for fichier in sorted(LANGUES.glob("*.json")):
+        textes = json.loads(fichier.read_text(encoding="utf-8"))
+        manquants = sorted(code - textes.keys())
+        inutiles = sorted(textes.keys() - code)
+        mauvaises = sorted(k for k in code & textes.keys() if marques(k.split("|")[0]) != marques(textes[k]))
+        if "--manquants" in sys.argv:
+            print(json.dumps({k: "" for k in manquants}, ensure_ascii=False, indent=2))
+            continue
+        print(f"{fichier.name} : {len(code)} textes, {len(manquants)} manquant(s), {len(inutiles)} inutile(s), "
+              f"{len(mauvaises)} marque(s) %… différente(s)")
+        for k in manquants:
+            print(f"  MANQUANT : {k}")
+        for k in inutiles:
+            print(f"  inutile : {k}")
+        for k in mauvaises:
+            print(f"  MARQUES : {k}  ->  {textes[k]}")
+        erreurs += len(manquants) + len(mauvaises)
+    return 1 if erreurs else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
