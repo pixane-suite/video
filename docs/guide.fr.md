@@ -1,6 +1,6 @@
 # Guide de Pixane Video
 
-*Version 0.1.0 — premier squelette, en cours de développement.*
+*Version 0.2.0 — premier squelette, en cours de développement.*
 
 ## La fenêtre
 
@@ -37,6 +37,21 @@ Chaque panneau peut être caché ou remis par le menu **Affichage**.
 | Voir tout le montage | Ctrl+0 |
 
 Cliquer ou glisser sur la ligne de temps déplace la tête de lecture.
+
+## Monter : couper, déplacer, rogner
+
+- **Choisir un clip** : clic dessus (il devient plus foncé, avec un bord épais).
+- **Couper** à la tête de lecture : **Ctrl+K** ou **S**, ou le bouton ciseaux. Le clip sous la tête de lecture est
+  coupé en deux morceaux indépendants.
+- **Déplacer** : glisser le clip. À sa nouvelle place, il **écrase** ce qui s'y trouvait (le clip touché est
+  raccourci ou coupé). Sa place d'origine est montrée en pointillé pendant le glissement.
+- **Rogner** : approcher la souris d'un bord du clip (le curseur devient ↔), puis glisser. On ne peut pas aller
+  au-delà du début ou de la fin du fichier, ni sur le clip voisin.
+- **Magnétisme** (bouton aimant, touche **N**) : en glissant, les bords s'aimantent au début du montage, à la tête
+  de lecture et aux bords des autres clips (un trait pointillé montre le repère atteint).
+- **Supprimer** le clip choisi : **Suppr** (laisse un espace vide) ; **Maj+Suppr** : supprimer et refermer
+  l'espace (les clips suivants reculent).
+- **Annuler / Rétablir** : **Ctrl+Z** / **Ctrl+Y** (ou Ctrl+Maj+Z). Le menu Édition indique ce qui sera annulé.
 
 ## Thème
 

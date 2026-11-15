@@ -6,6 +6,7 @@
 #include <QLocale>
 #include <QSet>
 
+#include <algorithm>
 #include <cmath>
 
 namespace {
@@ -80,6 +81,7 @@ Moteur::Moteur(QObject *parent)
         m_mixage->set("sum", 1);
         m_tracteur->plant_transition(*m_mixage, 0, 1);
     }
+    m_historique << Etat{{}, QString()}; // état de départ : montage vide
 }
 
 Moteur::~Moteur()
@@ -148,12 +150,12 @@ InfosMedia Moteur::analyser(const QString &chemin, QSize tailleVignette)
     return infos;
 }
 
-bool Moteur::ajouterALaFin(const QString &chemin)
+int Moteur::ajouterALaFin(const QString &chemin)
 {
     const bool image = estImageFixe(chemin);
-    auto p = std::make_unique<Mlt::Producer>(*m_profil, chemin.toUtf8().constData());
+    auto p = std::make_shared<Mlt::Producer>(*m_profil, chemin.toUtf8().constData());
     if (!p->is_valid() || QString::fromUtf8(p->get("mlt_service")) == QLatin1String("color"))
-        return false;
+        return 0;
 
     if (!m_profilFixe) {
         // le premier clip décide de la taille et de la cadence du montage (comme les autres logiciels)
@@ -164,43 +166,239 @@ bool Moteur::ajouterALaFin(const QString &chemin)
         m_profilFixe = true; // ne plus changer : la sortie est démarrée avec ce profil
     }
 
-    int debut = -1, fin = -1;
+    Clip c;
+    c.id = m_prochainId++;
+    c.source = p;
+    c.nom = QFileInfo(chemin).fileName();
+    c.debut = m_clips.isEmpty() ? 0 : m_clips.last().fin();
     if (image) {
-        const int n = std::max(1, int(std::lround(SECONDES_IMAGE * m_profil->fps())));
-        p->set("length", n);
-        p->set("out", n - 1);
-        debut = 0;
-        fin = n - 1;
+        // une image fixe peut durer jusqu'à une heure ; 5 secondes au départ
+        const int ips = std::max(1, int(std::lround(m_profil->fps())));
+        c.dureeSource = 3600 * ips;
+        p->set("length", c.dureeSource);
+        c.sortie = SECONDES_IMAGE * ips - 1;
+    } else {
+        c.dureeSource = std::max(1, p->get_length());
+        c.sortie = c.dureeSource - 1;
     }
+    m_clips << c;
+    memoriser(tr("Poser un clip"));
+    return c.id;
+}
+
+int Moteur::indexDe(int id) const
+{
+    for (int i = 0; i < m_clips.size(); ++i)
+        if (m_clips[i].id == id)
+            return i;
+    return -1;
+}
+
+void Moteur::trier()
+{
+    std::sort(m_clips.begin(), m_clips.end(), [](const Clip &a, const Clip &b) { return a.debut < b.debut; });
+}
+
+void Moteur::liberer(int debut, int fin, int saufId)
+{
+    // comme en mode « écraser » : ce qui se trouve dans [debut, fin[ est raccourci, coupé ou retiré
+    QVector<Clip> resultat;
+    for (const Clip &c : std::as_const(m_clips)) {
+        if (c.id == saufId || c.fin() <= debut || c.debut >= fin) {
+            resultat << c;
+            continue;
+        }
+        if (c.debut < debut) { // morceau avant la zone
+            Clip avant = c;
+            avant.sortie = c.entree + (debut - c.debut) - 1;
+            resultat << avant;
+        }
+        if (c.fin() > fin) { // morceau après la zone
+            Clip apres = c;
+            if (c.debut < debut)
+                apres.id = m_prochainId++; // le clip a été coupé en deux
+            apres.entree = c.entree + (fin - c.debut);
+            apres.debut = fin;
+            resultat << apres;
+        }
+    }
+    m_clips = resultat;
+}
+
+bool Moteur::deplacer(int id, int debut)
+{
+    const int i = indexDe(id);
+    if (i < 0)
+        return false;
+    debut = std::max(0, debut);
+    if (debut == m_clips[i].debut)
+        return false;
+    m_clips[i].debut = debut;
+    const Clip c = m_clips[i];
+    liberer(c.debut, c.fin(), c.id);
+    trier();
+    memoriser(tr("Déplacer un clip"));
+    return true;
+}
+
+int Moteur::rognageAutorise(int id, bool gauche, int position) const
+{
+    const int i = indexDe(id);
+    if (i < 0)
+        return position;
+    const Clip &c = m_clips[i];
+    if (gauche) {
+        // pas avant le début du fichier, ni sur le clip précédent ; au moins une image
+        int mini = c.debut - c.entree;
+        if (i > 0)
+            mini = std::max(mini, m_clips[i - 1].fin());
+        return std::clamp(position, std::max(0, mini), c.fin() - 1);
+    }
+    // pas après la fin du fichier, ni sur le clip suivant
+    int maxi = c.debut + (c.dureeSource - c.entree);
+    if (i + 1 < m_clips.size())
+        maxi = std::min(maxi, m_clips[i + 1].debut);
+    return std::clamp(position, c.debut + 1, maxi);
+}
+
+bool Moteur::rogner(int id, bool gauche, int position)
+{
+    const int i = indexDe(id);
+    if (i < 0)
+        return false;
+    position = rognageAutorise(id, gauche, position);
+    Clip &c = m_clips[i];
+    if (gauche) {
+        if (position == c.debut)
+            return false;
+        c.entree += position - c.debut;
+        c.debut = position;
+    } else {
+        if (position == c.fin())
+            return false;
+        c.sortie = c.entree + (position - c.debut) - 1;
+    }
+    memoriser(tr("Rogner un clip"));
+    return true;
+}
+
+bool Moteur::couperA(int position)
+{
+    const int i = indexDe(clipA(position));
+    if (i < 0 || position <= m_clips[i].debut)
+        return false; // rien à couper (ou déjà coupé ici)
+    Clip apres = m_clips[i];
+    apres.id = m_prochainId++;
+    apres.entree = m_clips[i].entree + (position - m_clips[i].debut);
+    apres.debut = position;
+    m_clips[i].sortie = apres.entree - 1;
+    m_clips.insert(i + 1, apres);
+    memoriser(tr("Couper un clip"));
+    return true;
+}
+
+bool Moteur::supprimer(int id, bool refermer)
+{
+    const int i = indexDe(id);
+    if (i < 0)
+        return false;
+    const int duree = m_clips[i].duree();
+    m_clips.removeAt(i);
+    if (refermer)
+        for (int k = i; k < m_clips.size(); ++k)
+            m_clips[k].debut -= duree;
+    memoriser(refermer ? tr("Supprimer et refermer") : tr("Supprimer un clip"));
+    return true;
+}
+
+void Moteur::memoriser(const QString &action)
+{
+    m_historique.resize(m_etat + 1); // ce qui avait été annulé est oublié
+    m_historique << Etat{m_clips, action};
+    m_etat = int(m_historique.size()) - 1;
+    if (m_historique.size() > 200) { // garder les 200 dernières modifications
+        m_historique.removeFirst();
+        --m_etat;
+    }
+    reconstruire();
+}
+
+bool Moteur::annuler()
+{
+    if (!peutAnnuler())
+        return false;
+    m_clips = m_historique[--m_etat].clips;
+    reconstruire();
+    return true;
+}
+
+bool Moteur::retablir()
+{
+    if (!peutRetablir())
+        return false;
+    m_clips = m_historique[++m_etat].clips;
+    reconstruire();
+    return true;
+}
+
+bool Moteur::peutAnnuler() const
+{
+    return m_etat > 0;
+}
+
+bool Moteur::peutRetablir() const
+{
+    return m_etat + 1 < m_historique.size();
+}
+
+QString Moteur::texteAnnuler() const
+{
+    return peutAnnuler() ? m_historique[m_etat].action : QString();
+}
+
+QString Moteur::texteRetablir() const
+{
+    return peutRetablir() ? m_historique[m_etat + 1].action : QString();
+}
+
+void Moteur::reconstruire()
+{
     m_tracteur->lock();
-    m_pisteV1->append(*p, debut, fin);
+    m_pisteV1->clear();
+    int t = 0;
+    for (const Clip &c : std::as_const(m_clips)) {
+        if (c.debut > t)
+            m_pisteV1->blank(c.debut - t - 1); // espace vide
+        m_pisteV1->append(*c.source, c.entree, c.sortie);
+        t = c.fin();
+    }
     m_tracteur->unlock();
     m_tracteur->refresh();
-
-    if (!m_sortie)
+    if (!m_sortie && !m_clips.isEmpty()) {
         demarrerSortie();
-    else
+    } else if (m_sortie) {
+        if (m_position >= duree())
+            m_position = std::max(0, duree() - 1);
+        m_tracteur->seek(m_position);
         rafraichir();
+    }
     emit montageChange();
-    return true;
 }
 
 QVector<ClipPose> Moteur::clipsV1() const
 {
     QVector<ClipPose> clips;
-    for (int i = 0; i < m_pisteV1->count(); ++i) {
-        if (m_pisteV1->is_blank(i))
-            continue;
-        std::unique_ptr<Mlt::ClipInfo> info(m_pisteV1->clip_info(i));
-        if (!info)
-            continue;
-        ClipPose c;
-        c.nom = QFileInfo(QString::fromUtf8(info->resource)).fileName();
-        c.debut = info->start;
-        c.duree = info->frame_count;
-        clips << c;
-    }
+    for (const Clip &c : m_clips)
+        clips << ClipPose{c.id, c.nom, c.debut, c.entree, c.sortie, c.dureeSource};
     return clips;
+}
+
+int Moteur::clipA(int position) const
+{
+    for (const Clip &c : m_clips)
+        if (position >= c.debut && position < c.fin())
+            return c.id;
+    return 0;
 }
 
 int Moteur::duree() const

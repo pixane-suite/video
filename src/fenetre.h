@@ -37,6 +37,7 @@ private:
     void montrerProprietes(const InfosMedia &infos);
     void ajouterALaLigneDeTemps(const QString &chemin);
     void aPropos();
+    void majEdition();
 
     Moteur *m_moteur;
     Moniteur *m_moniteur;
@@ -48,6 +49,7 @@ private:
     QString m_signatureWindows;
 
     QAction *m_aImporter, *m_aQuitter;
+    QAction *m_aAnnuler, *m_aRetablir, *m_aCouper, *m_aSupprimer, *m_aSupprimerRefermer, *m_aMagnetisme;
     QAction *m_aLecture, *m_aPrec, *m_aSuiv, *m_aDebut, *m_aFin;
     QAction *m_aZoomPlus, *m_aZoomMoins, *m_aAjuster;
     QAction *m_aThemeAuto, *m_aThemeClair, *m_aThemeSombre, *m_aBasculerTheme;

@@ -1,6 +1,6 @@
 # Pixane Video guide
 
-*Version 0.1.0 — first skeleton, under development.*
+*Version 0.2.0 — first skeleton, under development.*
 
 ## The window
 
@@ -35,6 +35,21 @@ Each panel can be hidden or shown again from the **View** menu.
 | Show the whole edit | Ctrl+0 |
 
 Clicking or dragging on the timeline moves the playhead.
+
+## Editing: split, move, trim
+
+- **Choose a clip**: click it (it gets darker, with a thick border).
+- **Split** at the playhead: **Ctrl+K** or **S**, or the scissors button. The clip under the playhead is split into
+  two independent pieces.
+- **Move**: drag the clip. At its new place it **overwrites** what was there (the clip it covers is shortened or
+  split). Its original place is shown dotted while dragging.
+- **Trim**: move the mouse near an edge of the clip (the cursor becomes ↔), then drag. You cannot go past the start
+  or the end of the file, nor onto the neighbouring clip.
+- **Snapping** (magnet button, **N** key): while dragging, edges snap to the start of the edit, the playhead and the
+  edges of other clips (a dotted line shows the mark reached).
+- **Delete** the chosen clip: **Del** (leaves a gap); **Shift+Del**: delete and close the gap (the following clips
+  move back).
+- **Undo / Redo**: **Ctrl+Z** / **Ctrl+Y** (or Ctrl+Shift+Z). The Edit menu says what will be undone.
 
 ## Theme
 

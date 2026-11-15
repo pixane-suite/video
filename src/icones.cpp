@@ -41,6 +41,8 @@ const QHash<QString, QString> &dessins()
         {"film", R"(<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M7.5 4.5v15M16.5 4.5v15M3.5 9h4M3.5 15h4M16.5 9h4M16.5 15h4"/>)"},
         {"son", R"(<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path stroke="A" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>)"},
         {"image", R"(<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><circle stroke="A" cx="9" cy="9.5" r="1.8"/><path d="M3.5 17l5-5 4 4 2.5-2.5 5.5 5.5"/>)"},
+        {"couper", R"(<circle cx="6.5" cy="17.5" r="3"/><circle cx="17.5" cy="17.5" r="3"/><path d="M8.6 15.4 17 4M15.4 15.4 7 4"/><path stroke="A" d="M12 9.5v.01"/>)"},
+        {"aimant", R"(<path d="M5.5 4.5v8a6.5 6.5 0 0 0 13 0v-8"/><path stroke="A" d="M5.5 4.5h3.5v3H5.5zM15 4.5h3.5v3H15z"/><path d="M9 7.5v5a3 3 0 0 0 6 0v-5"/>)"},
         {"ligne_temps", R"(<path d="M3.5 6.5h17M3.5 17.5h17"/><rect x="5" y="9" width="7" height="6" rx="1"/><rect x="13.5" y="9" width="5.5" height="6" rx="1"/><path stroke="A" d="M10 3.5v17"/>)"},
     };
     return d;

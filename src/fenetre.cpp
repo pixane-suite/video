@@ -70,9 +70,25 @@ Fenetre::Fenetre(QWidget *parent)
     });
     veille->start(2000);
     majIcones();
+    majEdition();
 }
 
 Fenetre::~Fenetre() = default;
+
+void Fenetre::majEdition()
+{
+    // « Annuler : Couper un clip »… et boutons grisés quand il n'y a rien à faire
+    m_aAnnuler->setEnabled(m_moteur->peutAnnuler());
+    m_aAnnuler->setText(m_moteur->peutAnnuler() ? tr("Annuler : %1").arg(m_moteur->texteAnnuler())
+                                                : tr("Annuler", "édition"));
+    m_aRetablir->setEnabled(m_moteur->peutRetablir());
+    m_aRetablir->setText(m_moteur->peutRetablir() ? tr("Rétablir : %1").arg(m_moteur->texteRetablir())
+                                                  : tr("Rétablir"));
+    const bool choisi = m_ligneTemps->selection() != 0;
+    m_aSupprimer->setEnabled(choisi);
+    m_aSupprimerRefermer->setEnabled(choisi);
+    m_aCouper->setEnabled(m_moteur->duree() > 0);
+}
 
 void Fenetre::importer(const QStringList &chemins)
 {
@@ -88,6 +104,35 @@ void Fenetre::creerActions()
     m_aQuitter = new QAction(tr("&Quitter"), this);
     m_aQuitter->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Q));
     connect(m_aQuitter, &QAction::triggered, this, &QWidget::close);
+
+    // édition
+    m_aAnnuler = new QAction(tr("Annuler", "édition"), this);
+    m_aAnnuler->setShortcut(QKeySequence::Undo);
+    connect(m_aAnnuler, &QAction::triggered, m_moteur, &Moteur::annuler);
+    m_aRetablir = new QAction(tr("Rétablir"), this);
+    m_aRetablir->setShortcuts({QKeySequence(Qt::CTRL | Qt::Key_Y), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Z)});
+    connect(m_aRetablir, &QAction::triggered, m_moteur, &Moteur::retablir);
+    m_aCouper = new QAction(tr("Couper à la tête de lecture"), this);
+    m_aCouper->setShortcuts({QKeySequence(Qt::CTRL | Qt::Key_K), QKeySequence(Qt::Key_S)});
+    m_aCouper->setToolTip(tr("Couper le clip en deux à la tête de lecture (Ctrl+K ou S)"));
+    connect(m_aCouper, &QAction::triggered, this, [this] {
+        m_moteur->pause();
+        if (!m_moteur->couperA(m_moteur->position()))
+            statusBar()->showMessage(tr("Place la tête de lecture sur un clip pour le couper."), 4000);
+    });
+    m_aSupprimer = new QAction(tr("Supprimer le clip"), this);
+    m_aSupprimer->setShortcut(QKeySequence::Delete);
+    m_aSupprimer->setToolTip(tr("Retirer le clip choisi en laissant un espace vide (Suppr)"));
+    connect(m_aSupprimer, &QAction::triggered, this, [this] { m_moteur->supprimer(m_ligneTemps->selection(), false); });
+    m_aSupprimerRefermer = new QAction(tr("Supprimer et refermer l'espace"), this);
+    m_aSupprimerRefermer->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_Delete));
+    m_aSupprimerRefermer->setToolTip(tr("Retirer le clip choisi ; les clips suivants reculent (Maj+Suppr)"));
+    connect(m_aSupprimerRefermer, &QAction::triggered, this,
+            [this] { m_moteur->supprimer(m_ligneTemps->selection(), true); });
+    m_aMagnetisme = new QAction(tr("Magnétisme"), this);
+    m_aMagnetisme->setCheckable(true);
+    m_aMagnetisme->setShortcut(QKeySequence(Qt::Key_N));
+    m_aMagnetisme->setToolTip(tr("Les clips s'aimantent aux autres clips et à la tête de lecture (N)"));
 
     m_aLecture = new QAction(tr("Lecture / pause"), this);
     m_aLecture->setShortcut(Qt::Key_Space);
@@ -139,6 +184,13 @@ void Fenetre::creerMenus()
     m->addSeparator();
     m->addAction(m_aQuitter);
 
+    m = menuBar()->addMenu(tr("&Édition"));
+    m->addActions({m_aAnnuler, m_aRetablir});
+    m->addSeparator();
+    m->addActions({m_aCouper, m_aSupprimer, m_aSupprimerRefermer});
+    m->addSeparator();
+    m->addAction(m_aMagnetisme);
+
     m = menuBar()->addMenu(tr("&Lecture"));
     m->addActions({m_aLecture, m_aPrec, m_aSuiv});
     m->addSeparator();
@@ -181,10 +233,18 @@ void Fenetre::creerBarre()
     b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     b->addAction(m_aImporter);
     b->addSeparator();
+    b->addAction(m_aAnnuler);
+    b->addAction(m_aRetablir);
+    b->addSeparator();
+    b->addAction(m_aCouper);
+    b->addAction(m_aSupprimer);
+    b->addAction(m_aMagnetisme);
+    b->addSeparator();
     b->addAction(m_aZoomMoins);
     b->addAction(m_aZoomPlus);
     b->addAction(m_aAjuster);
-    for (auto *a : {m_aZoomMoins, m_aZoomPlus, m_aAjuster}) // icônes seules pour le zoom
+    for (auto *a : {m_aZoomMoins, m_aZoomPlus, m_aAjuster, m_aAnnuler, m_aRetablir, m_aCouper, m_aSupprimer,
+                    m_aMagnetisme}) // icônes seules (le nom est dans la bulle d'aide)
         if (auto *w = b->widgetForAction(a))
             if (auto *bouton = qobject_cast<QToolButton *>(w))
                 bouton->setToolButtonStyle(Qt::ToolButtonIconOnly);
@@ -236,6 +296,14 @@ void Fenetre::creerPanneaux()
     connect(m_aZoomPlus, &QAction::triggered, m_ligneTemps, [this] { m_ligneTemps->zoomer(1.25); });
     connect(m_aZoomMoins, &QAction::triggered, m_ligneTemps, [this] { m_ligneTemps->zoomer(0.8); });
     connect(m_aAjuster, &QAction::triggered, m_ligneTemps, &LigneTemps::ajusterAuMontage);
+    m_aMagnetisme->setChecked(QSettings().value("ligne_temps/magnetisme", true).toBool());
+    m_ligneTemps->setMagnetisme(m_aMagnetisme->isChecked());
+    connect(m_aMagnetisme, &QAction::toggled, this, [this](bool actif) {
+        m_ligneTemps->setMagnetisme(actif);
+        QSettings().setValue("ligne_temps/magnetisme", actif);
+    });
+    connect(m_ligneTemps, &LigneTemps::selectionChangee, this, &Fenetre::majEdition);
+    connect(m_moteur, &Moteur::montageChange, this, &Fenetre::majEdition);
 
     resizeDocks({findChild<QDockWidget *>("dock_medias"), findChild<QDockWidget *>("dock_proprietes")}, {360, 260},
                 Qt::Horizontal);
@@ -259,6 +327,11 @@ void Fenetre::majIcones()
     m_aZoomPlus->setIcon(icones::icone("zoom_plus"));
     m_aZoomMoins->setIcon(icones::icone("zoom_moins"));
     m_aAjuster->setIcon(icones::icone("ajuster"));
+    m_aAnnuler->setIcon(icones::icone("annuler"));
+    m_aRetablir->setIcon(icones::icone("retablir"));
+    m_aCouper->setIcon(icones::icone("couper"));
+    m_aSupprimer->setIcon(icones::icone("supprimer"));
+    m_aMagnetisme->setIcon(icones::icone("aimant"));
     m_aLecture->setIcon(icones::icone("lecture"));
     m_aBasculerTheme->setIcon(icones::icone(theme::courantes().sombre ? "soleil" : "lune"));
     m_moniteur->majIcones();

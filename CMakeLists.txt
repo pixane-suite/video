@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(PixaneVideo VERSION 0.1.0 LANGUAGES CXX)
+project(PixaneVideo VERSION 0.2.0 LANGUAGES CXX)
 
 # Pixane Video — logiciel de montage vidéo de la Suite Pixane (Licence Pixane 1.3)
 
@@ -54,3 +54,13 @@ add_custom_command(TARGET PixaneVideo POST_BUILD
         --no-compiler-runtime "$<TARGET_FILE:PixaneVideo>"
     COMMENT "Copie de MLT, des bibliothèques et de Qt à côté du programme"
     VERBATIM)
+
+# Essai automatique du moteur de montage (sans fenêtre) : build\essai_montage.exe <vidéo de test>
+add_executable(essai_montage tests/essai_montage.cpp src/moteur.cpp src/moteur.h)
+target_compile_definitions(essai_montage PRIVATE NOMINMAX UNICODE _UNICODE)
+if(MSVC)
+    target_compile_options(essai_montage PRIVATE /utf-8)
+endif()
+target_include_directories(essai_montage PRIVATE "${PIXANE_VCPKG}/include")
+target_link_libraries(essai_montage PRIVATE Qt6::Gui Mlt7::mlt++)
+add_dependencies(essai_montage PixaneVideo)
