@@ -1,0 +1,7 @@
+<!DOCTYPE RCC>
+<RCC version="1.0">
+    <qresource prefix="/">
+        <file>pixane-video.svg</file>
+        <file>pixane-video-256.png</file>
+    </qresource>
+</RCC>

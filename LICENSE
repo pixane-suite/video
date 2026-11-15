@@ -1,0 +1,95 @@
+﻿======================================================================
+CONTRAT DE LICENCE DES LOGICIELS DE LA SUITE PIXANE (« Licence Pixane 1.3 »)
+Logiciels gratuits à code source disponible, non commerciaux
+AUTEUR ET PROPRIÉTAIRE : Georges Christophe (chrypox)
+Copyright (c) 2026 Georges Christophe.
+Contact : admin@chrypox.be
+======================================================================
+
+Ce logiciel est un projet personnel partagé pour être utile à la communauté.
+
+0. CHAMP D'APPLICATION : Le présent contrat s'applique à chaque logiciel de
+   la Suite Pixane que l'auteur publie sous la « Licence Pixane » (par
+   exemple Pixane Photo, appelé simplement Pixane jusqu'à la version
+   0.22.0, et Pixane Video). Dans ce contrat, « le logiciel » désigne le
+   logiciel de la suite avec lequel le contrat est fourni, son code source
+   et ses versions modifiées. Les versions déjà publiées sous la Licence
+   Pixane 1.2 restent régies par celle-ci.
+
+En utilisant, copiant, modifiant ou partageant le logiciel, vous acceptez
+les conditions suivantes :
+
+1. GRATUITÉ ET NON-COMMERCIALISATION : Ce logiciel est strictement gratuit.
+   Ni lui, ni une version modifiée, ni une partie de son code ne peuvent
+   être vendus, loués, monétisés ou intégrés dans un produit ou un service
+   payant, sous aucune forme, directe ou indirecte.
+   Toute personne, association, administration ou entreprise peut
+   l'utiliser gratuitement, y compris pour son travail et en interne.
+   Utiliser le logiciel comme outil de travail, y compris dans une entreprise
+   qui réalise un bénéfice, est permis.
+
+2. PARTAGE : Le logiciel peut être copié et partagé gratuitement,
+   accompagné du présent contrat, sans retirer ni masquer le nom de
+   l'auteur et les mentions de licence.
+
+3. MODIFICATIONS ET VERSIONS DÉRIVÉES (« FORKS ») : Chacun peut modifier le
+   logiciel, publier et partager gratuitement sa version modifiée, et
+   réutiliser tout ou partie du code dans un autre projet, à condition :
+   a) de garder la mention « Copyright (c) 2026 Georges Christophe
+      (chrypox) » et le présent contrat, sans les retirer ni les masquer ;
+   b) d'indiquer clairement que la version a été modifiée, et de ne pas
+      la présenter comme la version officielle du logiciel publiée par
+      l'auteur ;
+   c) de publier la version modifiée, ou le projet qui reprend le code,
+      sous le présent contrat : il reste donc gratuit et non commercial
+      (article 1), et les mêmes règles s'appliquent à ceux qui le
+      reprennent à leur tour.
+
+4. PROPOSER UNE CORRECTION (BUG OU AMÉLIORATION) : Une proposition peut être
+   faite par une « Issue » (ticket) ou une demande de fusion sur le dépôt
+   officiel. L'auteur l'analyse et, si elle est validée, l'intègre au
+   projet. En proposant une correction, vous acceptez qu'elle soit publiée
+   sous le présent contrat. Vous serez crédité dans la liste des
+   contributeurs.
+
+5. COMPOSANTS D'AUTRES DÉVELOPPEURS ET MODÈLES D'IA : Le présent contrat
+   s'applique au code du logiciel uniquement. Les bibliothèques livrées avec
+   le logiciel, le moteur IA (ComfyUI) et les modèles d'IA restent sous leur
+   propre licence ; leur liste figure dans le fichier
+   docs/LICENCES_TIERS.md. Le moteur IA et les modèles ne sont pas inclus
+   dans le logiciel : ils ne sont téléchargés que si l'utilisateur le choisit.
+   Le modèle FLUX.1 Fill [dev] est sous licence FLUX.1 [dev] non
+   commerciale.
+
+6. RESPECT DES DROITS D'AUTRUI : L'auteur veille à ce que le logiciel respecte
+   les droits des autres développeurs. Si vous estimez que tout ou partie
+   du logiciel reprend du code, une image ou un autre élément protégé sans
+   respecter sa licence ou vos droits, contactez l'auteur à l'adresse
+   admin@chrypox.be, en précisant l'élément concerné et la licence ou le
+   droit en cause. L'auteur s'engage à examiner chaque demande de bonne foi
+   et, si elle est fondée, à corriger la situation dans les meilleurs
+   délais : ajout de la mention due, remplacement ou retrait de l'élément.
+
+7. ABSENCE DE GARANTIE : Le logiciel est fourni « tel quel », sans garantie
+   d'aucune sorte. Dans toute la mesure permise par la loi applicable, et
+   sauf en cas de dol ou de faute lourde, l'auteur ne peut être tenu
+   responsable des dommages ou pertes de données liés à son utilisation.
+
+8. FIN DES DROITS : En cas de non-respect du présent contrat, les droits
+   accordés prennent fin automatiquement pour la personne concernée.
+
+9. DROIT APPLICABLE : Le présent contrat est soumis au droit belge.
+
+10. LANGUE : Seul le présent texte français fait foi. La traduction
+    anglaise (fichier LICENSE.en.txt) est donnée pour faciliter la lecture
+    et n'a pas de valeur juridique.
+
+----------------------------------------------------------------------
+EN RÉSUMÉ :
+----------------------------------------------------------------------
+Gratuit · utilisable par tous, y compris au travail · modifiable et
+partageable (forks permis) · nom de l'auteur obligatoire · aucune vente,
+ni du logiciel ni d'une version modifiée · les versions modifiées gardent
+ces mêmes règles · sans garantie. Seul le texte ci-dessus fait foi.
+Ce contrat n'est pas une licence Creative Commons et n'est ni lié à
+Creative Commons ni approuvé par elle.

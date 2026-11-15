@@ -1,0 +1,96 @@
+﻿======================================================================
+COURTESY TRANSLATION. This English text is provided for convenience only.
+It has no legal value: the French text (file LICENSE) is the only one
+that prevails.
+======================================================================
+
+======================================================================
+LICENCE AGREEMENT FOR THE PIXANE SUITE SOFTWARE ("Pixane Licence 1.3")
+Free-of-charge, source-available, non-commercial software
+AUTHOR AND OWNER: Georges Christophe (chrypox)
+Copyright (c) 2026 Georges Christophe.
+Contact: admin@chrypox.be
+======================================================================
+
+This software is a personal project shared to be useful to the community.
+
+0. SCOPE: This agreement applies to each program of the Pixane Suite that
+   the author publishes under the "Pixane Licence" (for example Pixane
+   Photo, simply called Pixane up to version 0.22.0, and Pixane Video). In
+   this agreement, "the software" means the program of the suite with which
+   the agreement is provided, its source code and its modified versions.
+   Versions already published under Pixane Licence 1.2 remain governed by
+   it.
+
+By using, copying, modifying or sharing the software, you accept the
+following conditions:
+
+1. FREE OF CHARGE AND NON-COMMERCIAL: This software is strictly free of
+   charge. Neither it, nor a modified version, nor any part of its code may
+   be sold, rented, monetised or included in a paid product or service, in
+   any form, direct or indirect.
+   Any person, association, public body or company may use it free of
+   charge, including for their work and internally. Using the software as a
+   work tool, including in a company that makes a profit, is allowed.
+
+2. SHARING: The software may be copied and shared free of charge, together
+   with this agreement, without removing or hiding the author's name and
+   the licence notices.
+
+3. MODIFICATIONS AND DERIVED VERSIONS ("FORKS"): Anyone may modify the
+   software, publish and share their modified version free of charge, and
+   reuse all or part of the code in another project, provided that they:
+   a) keep the notice "Copyright (c) 2026 Georges Christophe (chrypox)"
+      and this agreement, without removing or hiding them;
+   b) state clearly that the version has been modified, and do not present
+      it as the official version of the software published by the author;
+   c) publish the modified version, or the project reusing the code, under
+      this agreement: it therefore stays free of charge and non-commercial
+      (article 1), and the same rules apply to anyone who reuses it in
+      turn.
+
+4. PROPOSING A FIX (BUG OR IMPROVEMENT): A proposal can be made through an
+   "Issue" or a pull request on the official repository. The author
+   reviews it and, if accepted, integrates it into the project. By
+   proposing a fix, you agree that it is published under this agreement.
+   You will be credited in the list of contributors.
+
+5. OTHER DEVELOPERS' COMPONENTS AND AI MODELS: This agreement applies to
+   the software's code only. The libraries shipped with the software, the AI
+   engine (ComfyUI) and the AI models remain under their own licences;
+   they are listed in the file docs/LICENCES_TIERS.md. The AI engine and
+   the models are not included in the software: they are downloaded only if
+   the user chooses to. The FLUX.1 Fill [dev] model is under the
+   FLUX.1 [dev] Non-Commercial License.
+
+6. RESPECT FOR OTHERS' RIGHTS: The author makes sure that the software respects
+   the rights of other developers. If you believe that all or part of the
+   software uses code, an image or another protected element without
+   respecting its licence or your rights, contact the author at
+   admin@chrypox.be, stating the element concerned and the licence or
+   right at issue. The author undertakes to examine every request in good
+   faith and, if it is justified, to correct the situation as soon as
+   possible: adding the due notice, replacing or removing the element.
+
+7. NO WARRANTY: The software is provided "as is", without warranty of any
+   kind. To the fullest extent permitted by applicable law, and except in
+   cases of fraud or gross negligence, the author cannot be held liable
+   for any damage or data loss related to its use.
+
+8. TERMINATION: If this agreement is not respected, the rights granted end
+   automatically for the person concerned.
+
+9. GOVERNING LAW: This agreement is governed by Belgian law.
+
+10. LANGUAGE: Only the French text prevails. This English translation is
+    provided for convenience and has no legal value.
+
+----------------------------------------------------------------------
+IN SHORT:
+----------------------------------------------------------------------
+Free of charge · usable by everyone, including at work · may be modified
+and shared (forks allowed) · author's name required · no sale, neither of
+the software nor of a modified version · modified versions keep these same
+rules · no warranty. Only the French text prevails.
+This agreement is not a Creative Commons licence and is neither linked to
+nor endorsed by Creative Commons.

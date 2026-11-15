@@ -1,0 +1,42 @@
+// Pixane Video — logiciel de montage vidéo de la Suite Pixane.
+// Licence Pixane 1.3 (voir LICENSE).
+
+#include "fenetre.h"
+#include "moteur.h"
+#include "theme.h"
+
+#include <QApplication>
+#include <QMessageBox>
+#include <QSettings>
+
+#include <clocale>
+#include <memory>
+
+int main(int argc, char *argv[])
+{
+    QApplication app(argc, argv);
+    // réglages dans le registre : HKCU\Software\Pixane\Pixane Video
+    QApplication::setOrganizationName(QStringLiteral("Pixane"));
+    QApplication::setApplicationName(QStringLiteral("Pixane Video"));
+    QApplication::setApplicationVersion(QStringLiteral(PIXANE_VERSION));
+    QSettings::setDefaultFormat(QSettings::NativeFormat);
+    std::setlocale(LC_NUMERIC, "C"); // MLT lit les nombres avec un point décimal
+
+    theme::appliquer(app, theme::modeDepuisNom(QSettings().value("affichage/theme", "auto").toString()));
+
+    if (!Moteur::demarrer()) {
+        QMessageBox::critical(nullptr, QStringLiteral("Pixane Video"),
+                              QObject::tr("Le moteur vidéo (MLT) n'a pas pu démarrer : il manque des fichiers à côté "
+                                          "du programme (dossiers lib\\mlt et share\\mlt)."));
+        return 1;
+    }
+    int code = 0;
+    {
+        auto fenetre = std::make_unique<Fenetre>();
+        fenetre->show();
+        fenetre->importer(QApplication::arguments().mid(1));
+        code = app.exec();
+    } // la fenêtre (et la lecture) s'arrête avant MLT
+    Moteur::arreter();
+    return code;
+}

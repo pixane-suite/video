@@ -1,0 +1,84 @@
+#include "icones.h"
+
+#include "theme.h"
+
+#include <QHash>
+#include <QPainter>
+#include <QPixmap>
+#include <QSvgRenderer>
+
+namespace icones {
+
+namespace {
+
+// Tracés sur une grille de 24 × 24, trait de 1,8 ; stroke="A" = couleur d'accent.
+const QHash<QString, QString> &dessins()
+{
+    static const QHash<QString, QString> d = {
+        // repris de Pixane Photo
+        {"ouvrir", R"(<path d="M3.5 18.5V6a1.5 1.5 0 0 1 1.5-1.5h4l2 2.5h7.5A1.5 1.5 0 0 1 20 8.5V10"/><path d="M3.5 18.5 6 11.5a1.5 1.5 0 0 1 1.4-1h13a1 1 0 0 1 1 1.3l-2.2 6.4a1.5 1.5 0 0 1-1.4 1H5a1.5 1.5 0 0 1-1.5-1.2z"/>)"},
+        {"enregistrer", R"(<path d="M5 3.5h11l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5z"/><path d="M7.5 3.5V8h7V3.5M7 20.5v-6.5h10v6.5"/>)"},
+        {"annuler", R"(<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>)"},
+        {"retablir", R"(<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>)"},
+        {"zoom_plus", R"(<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6"/>)"},
+        {"zoom_moins", R"(<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M7.5 10.5h6"/>)"},
+        {"ajuster", R"(<path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/><rect x="8" y="8" width="8" height="8" rx="1"/>)"},
+        {"soleil", R"(<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>)"},
+        {"lune", R"(<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>)"},
+        {"ajouter", R"(<circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/>)"},
+        {"supprimer", R"(<path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5L18 7"/><path d="M10 11v6M14 11v6"/>)"},
+        {"reglages", R"(<path d="M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1"/><path stroke="A" d="M15 4.5v4M9 10v4M17 15.5v4"/>)"},
+        {"texte", R"(<path d="M5 6.5V4.5h14v2M12 4.5v15M9 19.5h6"/>)"},
+        {"oeil", R"(<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>)"},
+        // propres à Pixane Video
+        {"importer", R"(<path d="M3.5 18.5V6a1.5 1.5 0 0 1 1.5-1.5h4l2 2.5h8A1.5 1.5 0 0 1 20.5 8.5v10A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5z"/><path stroke="A" d="M12 9.5v7M9 13.5l3 3 3-3"/>)"},
+        {"lecture", R"(<path stroke="A" d="M8 5.5v13l10.5-6.5z"/>)"},
+        {"pause", R"(<path stroke="A" d="M9 5.5v13M15 5.5v13"/>)"},
+        {"debut", R"(<path d="M6 5.5v13"/><path stroke="A" d="M18 5.5v13L9 12z"/>)"},
+        {"fin", R"(<path d="M18 5.5v13"/><path stroke="A" d="M6 5.5v13L15 12z"/>)"},
+        {"image_prec", R"(<path d="M14.5 6.5 9 12l5.5 5.5"/>)"},
+        {"image_suiv", R"(<path d="M9.5 6.5 15 12l-5.5 5.5"/>)"},
+        {"film", R"(<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M7.5 4.5v15M16.5 4.5v15M3.5 9h4M3.5 15h4M16.5 9h4M16.5 15h4"/>)"},
+        {"son", R"(<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path stroke="A" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>)"},
+        {"image", R"(<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><circle stroke="A" cx="9" cy="9.5" r="1.8"/><path d="M3.5 17l5-5 4 4 2.5-2.5 5.5 5.5"/>)"},
+        {"ligne_temps", R"(<path d="M3.5 6.5h17M3.5 17.5h17"/><rect x="5" y="9" width="7" height="6" rx="1"/><rect x="13.5" y="9" width="5.5" height="6" rx="1"/><path stroke="A" d="M10 3.5v17"/>)"},
+    };
+    return d;
+}
+
+QByteArray svg(const QString &nom, const QString &couleur, const QString &accent)
+{
+    QString corps = dessins().value(nom);
+    corps.replace(QStringLiteral("stroke=\"A\""), QStringLiteral("stroke=\"%1\"").arg(accent));
+    return QStringLiteral("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" "
+                          "stroke=\"%1\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\">%2</svg>")
+        .arg(couleur, corps)
+        .toUtf8();
+}
+
+} // namespace
+
+QIcon icone(const QString &nom, const QString &couleur, const QString &accent, int taille)
+{
+    QSvgRenderer rendu(svg(nom, couleur, accent));
+    QIcon ic;
+    for (int echelle : {1, 2}) {
+        QPixmap pm(taille * echelle, taille * echelle);
+        pm.fill(Qt::transparent);
+        QPainter p(&pm);
+        p.setRenderHint(QPainter::Antialiasing);
+        rendu.render(&p, QRectF(0, 0, taille * echelle, taille * echelle));
+        p.end();
+        pm.setDevicePixelRatio(echelle);
+        ic.addPixmap(pm);
+    }
+    return ic;
+}
+
+QIcon icone(const QString &nom, int taille)
+{
+    const auto &c = theme::courantes();
+    return icone(nom, c.texte, c.accent, taille);
+}
+
+} // namespace icones

@@ -1,0 +1,44 @@
+# Pixane Video guide
+
+*Version 0.1.0 — first skeleton, under development.*
+
+## The window
+
+- **MEDIA** (left): imported files, with a thumbnail.
+- **Monitor** (centre): the edit's picture, the time (hours:minutes:seconds:frame) and the playback buttons.
+- **PROPERTIES** (right): information about the chosen media (duration, picture size, frame rate, codecs).
+- **TIMELINE** (bottom): track **V1** (video, with the file's sound) and track **A1** (sound, for music later).
+
+Each panel can be hidden or shown again from the **View** menu.
+
+## Importing media
+
+- **File > Import media…** (Ctrl+I), the **Import…** button, or drag files from Explorer onto the MEDIA panel.
+- Video: MP4, MKV, MOV, AVI, WebM, MTS, MPEG, WMV…; sound: MP3, WAV, FLAC, M4A/AAC, Ogg, Opus, WMA, AIFF, AC3…;
+  pictures: JPG, PNG, BMP, TIFF, WebP.
+- You can also open a file with Pixane Video (right-click > Open with): it goes into MEDIA.
+
+## Putting media on the timeline
+
+- **Double-click** the thumbnail, the **On the timeline** button, or right-click > **Put on the timeline**.
+- The media goes to the end of track V1. A still picture lasts 5 seconds.
+- The **first video clip** sets the edit's picture size and frame rate (shown at the bottom right).
+
+## Playing and moving around
+
+| Action | Key |
+|---|---|
+| Play / pause | Space |
+| Previous / next frame | ← / → |
+| Start / end of the edit | Home / End |
+| Zoom the timeline in / out | Ctrl + wheel, Ctrl++ / Ctrl+- |
+| Show the whole edit | Ctrl+0 |
+
+Clicking or dragging on the timeline moves the playhead.
+
+## Theme
+
+**View > Theme**: like Windows, light or dark; the sun / moon button switches between the two. The accent colour is
+the Windows one.
+
+*The interface is in French for now; the English translation will come with the first release.*

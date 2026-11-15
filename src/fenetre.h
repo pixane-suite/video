@@ -1,0 +1,55 @@
+// Fenêtre principale de Pixane Video : menus et barre en haut, MÉDIAS à gauche, moniteur au centre,
+// PROPRIÉTÉS à droite, LIGNE DE TEMPS en bas (disposition dans l'esprit de Pixane Photo).
+#pragma once
+
+#include "theme.h"
+
+#include <QMainWindow>
+
+class LigneTemps;
+class Medias;
+class Moniteur;
+class Moteur;
+class QAction;
+class QLabel;
+struct InfosMedia;
+
+class Fenetre : public QMainWindow
+{
+    Q_OBJECT
+public:
+    explicit Fenetre(QWidget *parent = nullptr);
+    ~Fenetre() override;
+
+    // Fichiers donnés au lancement (« Ouvrir avec Pixane Video ») : importés dans MÉDIAS.
+    void importer(const QStringList &chemins);
+
+protected:
+    void closeEvent(QCloseEvent *e) override;
+
+private:
+    void creerActions();
+    void creerMenus();
+    void creerBarre();
+    void creerPanneaux();
+    void choisirTheme(theme::Mode mode);
+    void majIcones();
+    void montrerProprietes(const InfosMedia &infos);
+    void ajouterALaLigneDeTemps(const QString &chemin);
+    void aPropos();
+
+    Moteur *m_moteur;
+    Moniteur *m_moniteur;
+    Medias *m_medias;
+    LigneTemps *m_ligneTemps;
+    QLabel *m_proprietes;
+    QLabel *m_etatProfil;
+    theme::Mode m_mode = theme::Mode::Auto;
+    QString m_signatureWindows;
+
+    QAction *m_aImporter, *m_aQuitter;
+    QAction *m_aLecture, *m_aPrec, *m_aSuiv, *m_aDebut, *m_aFin;
+    QAction *m_aZoomPlus, *m_aZoomMoins, *m_aAjuster;
+    QAction *m_aThemeAuto, *m_aThemeClair, *m_aThemeSombre, *m_aBasculerTheme;
+    QAction *m_aAPropos;
+};

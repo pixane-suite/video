@@ -1,0 +1,281 @@
+#include "theme.h"
+
+#include <QApplication>
+#include <QDir>
+#include <QFile>
+#include <QFont>
+#include <QPalette>
+#include <QStyleHints>
+
+#include <windows.h>
+
+namespace theme {
+
+namespace {
+
+const wchar_t *CLE_ACCENT = L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Accent";
+const wchar_t *CLE_THEME = L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize";
+
+Couleurs g_courantes;
+
+// Valeur binaire lue dans HKEY_CURRENT_USER (vide si absente).
+QByteArray registreBinaire(const wchar_t *cle, const wchar_t *nom)
+{
+    DWORD taille = 0;
+    if (RegGetValueW(HKEY_CURRENT_USER, cle, nom, RRF_RT_REG_BINARY, nullptr, nullptr, &taille) != ERROR_SUCCESS)
+        return {};
+    QByteArray donnees(int(taille), 0);
+    if (RegGetValueW(HKEY_CURRENT_USER, cle, nom, RRF_RT_REG_BINARY, nullptr, donnees.data(), &taille)
+        != ERROR_SUCCESS)
+        return {};
+    donnees.resize(int(taille));
+    return donnees;
+}
+
+// Valeur numérique (DWORD) ; -1 si absente.
+long registreNombre(const wchar_t *cle, const wchar_t *nom)
+{
+    DWORD valeur = 0, taille = sizeof(valeur);
+    if (RegGetValueW(HKEY_CURRENT_USER, cle, nom, RRF_RT_REG_DWORD, nullptr, &valeur, &taille) != ERROR_SUCCESS)
+        return -1;
+    return long(valeur);
+}
+
+// La couleur d'accent exacte choisie dans Windows (nuance centrale des 8 nuances préparées par Windows).
+QColor accentWindows()
+{
+    const QByteArray brut = registreBinaire(CLE_ACCENT, L"AccentPalette");
+    if (brut.size() >= 28) {
+        const auto *o = reinterpret_cast<const unsigned char *>(brut.constData());
+        return QColor(o[12], o[13], o[14]);
+    }
+    const QColor qt = QGuiApplication::palette().color(QPalette::Accent); // repli
+    return qt.isValid() ? qt : QColor();
+}
+
+double luminance(const QColor &c)
+{
+    return 0.2126 * c.redF() + 0.7152 * c.greenF() + 0.0722 * c.blueF();
+}
+
+// Petites flèches des cases à chiffres, dessinées dans la couleur du texte (fichiers SVG temporaires).
+QPair<QString, QString> fleches(const QString &couleur)
+{
+    QDir dossier(QDir::temp().filePath(QStringLiteral("pixane_theme")));
+    dossier.mkpath(QStringLiteral("."));
+    QStringList chemins;
+    const QPair<QString, QString> traces[] = {{QStringLiteral("haut"), QStringLiteral("M2 7 5 3 8 7")},
+                                              {QStringLiteral("bas"), QStringLiteral("M2 3 5 7 8 3")}};
+    for (const auto &[nom, trace] : traces) {
+        QString code = couleur;
+        code.remove(QLatin1Char('#'));
+        const QString chemin = dossier.filePath(QStringLiteral("fleche_%1_%2.svg").arg(nom, code));
+        if (!QFile::exists(chemin)) {
+            QFile f(chemin);
+            if (f.open(QIODevice::WriteOnly)) {
+                f.write(QStringLiteral("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><path d=\"%1\" "
+                                       "fill=\"none\" stroke=\"%2\" stroke-width=\"1.6\" stroke-linecap=\"round\" "
+                                       "stroke-linejoin=\"round\"/></svg>")
+                            .arg(trace, couleur)
+                            .toUtf8());
+            }
+        }
+        chemins << QDir::fromNativeSeparators(chemin);
+    }
+    return {chemins.value(0), chemins.value(1)};
+}
+
+QString feuilleDeStyle(const Couleurs &c)
+{
+    const auto [haut, bas] = fleches(c.texte);
+    QString s = QStringLiteral(R"(
+* { font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif; font-size: 10pt; }
+QMainWindow, QDialog { background: @fond; }
+QWidget { color: @texte; }
+QToolTip { background: @panneau; color: @texte; border: 1px solid @bordure; border-radius: 6px; padding: 4px 8px; }
+
+/* menus */
+QMenuBar { background: @fond; padding: 2px 4px; }
+QMenuBar::item { background: transparent; padding: 5px 10px; border-radius: 6px; }
+QMenuBar::item:selected { background: @survol; }
+QMenu { background: @panneau; border: 1px solid @bordure; border-radius: 8px; padding: 4px; }
+QMenu::item { padding: 6px 28px 6px 12px; border-radius: 6px; }
+QMenu::item:selected { background: @accent_doux; }
+QMenu::item:disabled { color: @discret; }
+QMenu::separator { height: 1px; background: @bordure; margin: 4px 8px; }
+
+/* barres d'outils */
+QToolBar { background: @fond; border: none; spacing: 4px; padding: 4px; }
+QToolBar::separator { background: @bordure; width: 1px; height: 1px; margin: 6px; }
+QToolButton { background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 5px; }
+QToolButton:hover { background: @survol; }
+QToolButton:pressed { background: @pastille; }
+QToolButton:checked { background: @accent_doux; border-color: @accent; }
+QToolButton:disabled { color: @discret; }
+
+/* panneaux et cartes */
+QDockWidget { color: @discret; font-weight: 600; }
+QDockWidget::title { background: @fond; padding: 8px 10px 4px 10px; text-align: left; }
+QFrame#panneau { background: @panneau; border: 1px solid @bordure; border-radius: 8px; }
+QLabel#discret { color: @discret; }
+QLabel#titre_section { color: @discret; font-size: 9pt; font-weight: 600; }
+
+/* boutons */
+QPushButton { background: @pastille; border: 1px solid @bordure; border-radius: 6px; padding: 6px 14px; }
+QPushButton:hover { background: @survol; border-color: @accent; }
+QPushButton:pressed { background: @accent_doux; }
+QPushButton:disabled { color: @discret; }
+QPushButton:default, QPushButton#principal { background: @accent; color: @accent_texte; border-color: @accent;
+                                             font-weight: 600; }
+QPushButton:default:hover, QPushButton#principal:hover { background: @accent; border-color: @texte; }
+
+/* champs */
+QLineEdit, QSpinBox, QDoubleSpinBox { background: @panneau; border: 1px solid @bordure; border-radius: 6px;
+                                      padding: 5px 8px; selection-background-color: @accent; }
+QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus { border-color: @accent; }
+QRadioButton, QCheckBox { spacing: 8px; }
+QSpinBox, QDoubleSpinBox { padding-right: 22px; }
+QSpinBox::up-button, QDoubleSpinBox::up-button, QSpinBox::down-button, QDoubleSpinBox::down-button {
+    subcontrol-origin: border; width: 18px; border: none; border-left: 1px solid @bordure; }
+QSpinBox::up-button, QDoubleSpinBox::up-button { subcontrol-position: top right; border-top-right-radius: 6px; }
+QSpinBox::down-button, QDoubleSpinBox::down-button { subcontrol-position: bottom right;
+                                                     border-bottom-right-radius: 6px; }
+QSpinBox::up-button:hover, QDoubleSpinBox::up-button:hover, QSpinBox::down-button:hover,
+QDoubleSpinBox::down-button:hover { background: @survol; }
+QSpinBox::up-arrow, QDoubleSpinBox::up-arrow { image: url("@haut"); width: 9px; height: 9px; }
+QSpinBox::down-arrow, QDoubleSpinBox::down-arrow { image: url("@bas"); width: 9px; height: 9px; }
+
+/* curseur */
+QSlider::groove:horizontal { height: 4px; background: @pastille; border-radius: 2px; }
+QSlider::sub-page:horizontal { background: @accent; border-radius: 2px; }
+QSlider::handle:horizontal { background: @panneau; border: 2px solid @accent; width: 12px; height: 12px;
+                             margin: -6px 0; border-radius: 8px; }
+
+/* barre de progression */
+QProgressBar { background: @pastille; border: none; border-radius: 6px; height: 12px; text-align: center;
+               color: @texte; font-size: 8pt; }
+QProgressBar::chunk { background: @accent; border-radius: 6px; }
+
+/* listes (vignettes) */
+QListWidget { background: @panneau; border: 1px solid @bordure; border-radius: 8px; padding: 4px; }
+QListWidget::item { border-radius: 6px; padding: 4px; }
+QListWidget::item:selected { background: @accent_doux; color: @texte; border: 1px solid @accent; }
+QListWidget::item:hover { background: @survol; }
+
+/* barre d'état en pastilles */
+QStatusBar { background: @fond; }
+QStatusBar::item { border: none; }
+QLabel#pastille_etat { background: @pastille; border-radius: 10px; padding: 2px 10px; }
+
+/* défilement fin */
+QScrollBar:vertical { background: transparent; width: 10px; margin: 2px; }
+QScrollBar:horizontal { background: transparent; height: 10px; margin: 2px; }
+QScrollBar::handle { background: @bordure; border-radius: 4px; min-height: 24px; min-width: 24px; }
+QScrollBar::handle:hover { background: @discret; }
+QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
+QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
+
+/* propre à Pixane Video : temps du moniteur */
+QLabel#code_temps { font-family: "Cascadia Mono", "Consolas", monospace; font-size: 11pt; color: @texte; }
+QLabel#code_temps_total { font-family: "Cascadia Mono", "Consolas", monospace; font-size: 11pt; color: @discret; }
+)");
+    // les noms les plus longs d'abord (accent_doux avant accent)
+    const QList<QPair<QString, QString>> remplacements = {
+        {QStringLiteral("@accent_texte"), c.accentTexte}, {QStringLiteral("@accent_doux"), c.accentDoux},
+        {QStringLiteral("@accent"), c.accent},           {QStringLiteral("@fond"), c.fond},
+        {QStringLiteral("@panneau"), c.panneau},         {QStringLiteral("@bordure"), c.bordure},
+        {QStringLiteral("@texte"), c.texte},             {QStringLiteral("@discret"), c.discret},
+        {QStringLiteral("@pastille"), c.pastille},       {QStringLiteral("@survol"), c.survol},
+        {QStringLiteral("@haut"), haut},                 {QStringLiteral("@bas"), bas},
+    };
+    for (const auto &[cle, valeur] : remplacements)
+        s.replace(cle, valeur);
+    return s;
+}
+
+} // namespace
+
+Couleurs clair()
+{
+    return {"#EEF1F5", "#FFFFFF", "#DDE2EA", "#1F2328", "#6B7280", "#E6EAF0", "#E9EDF3", "#DCE1E8",
+            "#0F6CBD", "#FFFFFF", "#D6E6F7", "#1F9D55", "#C77700", "#C42B1C", false};
+}
+
+Couleurs sombre()
+{
+    return {"#16181D", "#1E2128", "#2C313A", "#E6E8EB", "#9AA3AF", "#2A2F38", "#262A32", "#111317",
+            "#4A9FE8", "#0B1220", "#203A57", "#3FB96E", "#E3A341", "#F06A5C", true};
+}
+
+bool windowsSombre()
+{
+    const long valeur = registreNombre(CLE_THEME, L"AppsUseLightTheme");
+    if (valeur < 0)
+        return QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark;
+    return valeur == 0;
+}
+
+QString signatureWindows()
+{
+    return QString::fromLatin1(registreBinaire(CLE_ACCENT, L"AccentPalette").toHex())
+           + QString::number(registreNombre(CLE_THEME, L"AppsUseLightTheme"));
+}
+
+const Couleurs &appliquer(QApplication &app, Mode mode)
+{
+    const bool estSombre = mode == Mode::Auto ? windowsSombre() : mode == Mode::Sombre;
+    Couleurs c = estSombre ? sombre() : clair();
+    const QColor a = accentWindows();
+    if (a.isValid()) {
+        // même accent que Windows, dans tous les modes (comme Pixane Photo)
+        const QColor f(c.panneau);
+        const QColor melange((a.red() + f.red() * 4) / 5, (a.green() + f.green() * 4) / 5,
+                             (a.blue() + f.blue() * 4) / 5);
+        c.accent = a.name();
+        c.accentDoux = melange.name();
+        c.accentTexte = luminance(a) > 0.45 ? QStringLiteral("#000000") : QStringLiteral("#FFFFFF");
+    }
+    QApplication::setStyle(QStringLiteral("Fusion"));
+    QGuiApplication::styleHints()->setColorScheme(c.sombre ? Qt::ColorScheme::Dark : Qt::ColorScheme::Light);
+    QPalette p;
+    const QList<QPair<QPalette::ColorRole, QString>> roles = {
+        {QPalette::Window, c.fond},          {QPalette::WindowText, c.texte},  {QPalette::Base, c.panneau},
+        {QPalette::AlternateBase, c.pastille}, {QPalette::Text, c.texte},      {QPalette::Button, c.pastille},
+        {QPalette::ButtonText, c.texte},     {QPalette::Highlight, c.accent},  {QPalette::HighlightedText, c.accentTexte},
+        {QPalette::ToolTipBase, c.panneau},  {QPalette::ToolTipText, c.texte}, {QPalette::PlaceholderText, c.discret},
+    };
+    for (const auto &[role, couleur] : roles)
+        p.setColor(role, QColor(couleur));
+    for (auto role : {QPalette::ButtonText, QPalette::WindowText, QPalette::Text})
+        p.setColor(QPalette::Disabled, role, QColor(c.discret));
+    QApplication::setPalette(p);
+    QApplication::setFont(QFont(QStringLiteral("Segoe UI"), 10));
+    app.setStyleSheet(feuilleDeStyle(c));
+    g_courantes = c;
+    return g_courantes;
+}
+
+const Couleurs &courantes()
+{
+    return g_courantes;
+}
+
+QString nomMode(Mode mode)
+{
+    switch (mode) {
+    case Mode::Clair: return QStringLiteral("clair");
+    case Mode::Sombre: return QStringLiteral("sombre");
+    default: return QStringLiteral("auto");
+    }
+}
+
+Mode modeDepuisNom(const QString &nom)
+{
+    if (nom == QLatin1String("clair"))
+        return Mode::Clair;
+    if (nom == QLatin1String("sombre"))
+        return Mode::Sombre;
+    return Mode::Auto;
+}
+
+} // namespace theme

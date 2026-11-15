@@ -1,0 +1,304 @@
+#include "fenetre.h"
+
+#include "icones.h"
+#include "ligne_temps.h"
+#include "medias.h"
+#include "moniteur.h"
+#include "moteur.h"
+#include "temps.h"
+
+#include <QAction>
+#include <QActionGroup>
+#include <QApplication>
+#include <QCloseEvent>
+#include <QDockWidget>
+#include <QLabel>
+#include <QLocale>
+#include <QMenuBar>
+#include <QToolButton>
+#include <QMessageBox>
+#include <QSettings>
+#include <QStatusBar>
+#include <QTimer>
+#include <QToolBar>
+#include <QVBoxLayout>
+
+Fenetre::Fenetre(QWidget *parent)
+    : QMainWindow(parent)
+{
+    setWindowTitle(QStringLiteral("Pixane Video"));
+    setWindowIcon(QIcon(QStringLiteral(":/pixane-video.svg")));
+    resize(1400, 860);
+    setDockNestingEnabled(true);
+
+    QSettings reglages;
+    m_mode = theme::modeDepuisNom(reglages.value("affichage/theme", "auto").toString());
+
+    m_moteur = new Moteur(this);
+    m_moniteur = new Moniteur(m_moteur, this);
+    auto *centre = new QWidget(this);
+    auto *v = new QVBoxLayout(centre);
+    v->setContentsMargins(4, 4, 4, 4);
+    v->addWidget(m_moniteur);
+    setCentralWidget(centre);
+
+    creerActions();
+    creerMenus();
+    creerBarre();
+    creerPanneaux();
+
+    m_etatProfil = new QLabel(this);
+    m_etatProfil->setObjectName("pastille_etat");
+    m_etatProfil->setToolTip(tr("Taille de l'image et cadence du montage (choisies d'après le premier clip vidéo)"));
+    m_etatProfil->setText(tr("Montage vide"));
+    statusBar()->addPermanentWidget(m_etatProfil);
+    connect(m_moteur, &Moteur::montageChange, this, [this] { m_etatProfil->setText(m_moteur->descriptionProfil()); });
+
+    restoreGeometry(reglages.value("fenetre/geometrie").toByteArray());
+    restoreState(reglages.value("fenetre/etat").toByteArray());
+
+    // en mode automatique, suivre le thème et la couleur d'accent de Windows
+    m_signatureWindows = theme::signatureWindows();
+    auto *veille = new QTimer(this);
+    connect(veille, &QTimer::timeout, this, [this] {
+        const QString s = theme::signatureWindows();
+        if (s != m_signatureWindows) {
+            m_signatureWindows = s;
+            choisirTheme(m_mode);
+        }
+    });
+    veille->start(2000);
+    majIcones();
+}
+
+Fenetre::~Fenetre() = default;
+
+void Fenetre::importer(const QStringList &chemins)
+{
+    if (!chemins.isEmpty())
+        m_medias->importer(chemins);
+}
+
+void Fenetre::creerActions()
+{
+    m_aImporter = new QAction(tr("&Importer des médias…"), this);
+    m_aImporter->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_I));
+    connect(m_aImporter, &QAction::triggered, this, [this] { m_medias->choisirFichiers(); });
+    m_aQuitter = new QAction(tr("&Quitter"), this);
+    m_aQuitter->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Q));
+    connect(m_aQuitter, &QAction::triggered, this, &QWidget::close);
+
+    m_aLecture = new QAction(tr("Lecture / pause"), this);
+    m_aLecture->setShortcut(Qt::Key_Space);
+    connect(m_aLecture, &QAction::triggered, m_moteur, &Moteur::lireOuPause);
+    m_aPrec = new QAction(tr("Image précédente"), this);
+    m_aPrec->setShortcut(Qt::Key_Left);
+    connect(m_aPrec, &QAction::triggered, m_moteur, [this] { m_moteur->avancer(-1); });
+    m_aSuiv = new QAction(tr("Image suivante"), this);
+    m_aSuiv->setShortcut(Qt::Key_Right);
+    connect(m_aSuiv, &QAction::triggered, m_moteur, [this] { m_moteur->avancer(1); });
+    m_aDebut = new QAction(tr("Aller au début"), this);
+    m_aDebut->setShortcut(Qt::Key_Home);
+    connect(m_aDebut, &QAction::triggered, m_moteur, [this] { m_moteur->allerA(0); });
+    m_aFin = new QAction(tr("Aller à la fin"), this);
+    m_aFin->setShortcut(Qt::Key_End);
+    connect(m_aFin, &QAction::triggered, m_moteur, [this] { m_moteur->allerA(m_moteur->duree() - 1); });
+
+    m_aZoomPlus = new QAction(tr("Zoom avant sur la ligne de temps"), this);
+    m_aZoomPlus->setShortcuts({QKeySequence(Qt::CTRL | Qt::Key_Plus), QKeySequence(Qt::CTRL | Qt::Key_Equal)});
+    m_aZoomMoins = new QAction(tr("Zoom arrière sur la ligne de temps"), this);
+    m_aZoomMoins->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Minus));
+    m_aAjuster = new QAction(tr("Voir tout le montage"), this);
+    m_aAjuster->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_0));
+
+    auto *groupe = new QActionGroup(this);
+    m_aThemeAuto = new QAction(tr("Comme Windows"), groupe);
+    m_aThemeClair = new QAction(tr("Clair"), groupe);
+    m_aThemeSombre = new QAction(tr("Sombre"), groupe);
+    for (auto *a : groupe->actions())
+        a->setCheckable(true);
+    (m_mode == theme::Mode::Clair ? m_aThemeClair : m_mode == theme::Mode::Sombre ? m_aThemeSombre : m_aThemeAuto)
+        ->setChecked(true);
+    connect(m_aThemeAuto, &QAction::triggered, this, [this] { choisirTheme(theme::Mode::Auto); });
+    connect(m_aThemeClair, &QAction::triggered, this, [this] { choisirTheme(theme::Mode::Clair); });
+    connect(m_aThemeSombre, &QAction::triggered, this, [this] { choisirTheme(theme::Mode::Sombre); });
+    m_aBasculerTheme = new QAction(tr("Basculer clair / sombre"), this);
+    connect(m_aBasculerTheme, &QAction::triggered, this, [this] {
+        choisirTheme(theme::courantes().sombre ? theme::Mode::Clair : theme::Mode::Sombre);
+    });
+
+    m_aAPropos = new QAction(tr("À &propos de Pixane Video"), this);
+    connect(m_aAPropos, &QAction::triggered, this, &Fenetre::aPropos);
+}
+
+void Fenetre::creerMenus()
+{
+    auto *m = menuBar()->addMenu(tr("&Fichier"));
+    m->addAction(m_aImporter);
+    m->addSeparator();
+    m->addAction(m_aQuitter);
+
+    m = menuBar()->addMenu(tr("&Lecture"));
+    m->addActions({m_aLecture, m_aPrec, m_aSuiv});
+    m->addSeparator();
+    m->addActions({m_aDebut, m_aFin});
+
+    m = menuBar()->addMenu(tr("&Affichage"));
+    auto *t = m->addMenu(tr("Thème"));
+    t->addActions({m_aThemeAuto, m_aThemeClair, m_aThemeSombre});
+    m->addSeparator();
+    m->addActions({m_aZoomPlus, m_aZoomMoins, m_aAjuster});
+    m->addSeparator();
+    m->setObjectName("menu_affichage"); // les panneaux s'ajoutent dans creerPanneaux()
+
+    m = menuBar()->addMenu(tr("&Aide"));
+    m->addAction(m_aAPropos);
+}
+
+void Fenetre::creerBarre()
+{
+    auto *b = new QToolBar(tr("Barre d'outils"), this);
+    b->setObjectName("barre_principale");
+    b->setMovable(false);
+    b->setIconSize(QSize(22, 22));
+    b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    b->addAction(m_aImporter);
+    b->addSeparator();
+    b->addAction(m_aZoomMoins);
+    b->addAction(m_aZoomPlus);
+    b->addAction(m_aAjuster);
+    for (auto *a : {m_aZoomMoins, m_aZoomPlus, m_aAjuster}) // icônes seules pour le zoom
+        if (auto *w = b->widgetForAction(a))
+            if (auto *bouton = qobject_cast<QToolButton *>(w))
+                bouton->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    auto *ressort = new QWidget(b);
+    ressort->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    b->addWidget(ressort);
+    b->addAction(m_aBasculerTheme);
+    if (auto *bouton = qobject_cast<QToolButton *>(b->widgetForAction(m_aBasculerTheme)))
+        bouton->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    addToolBar(Qt::TopToolBarArea, b);
+}
+
+void Fenetre::creerPanneaux()
+{
+    // la ligne de temps prend toute la largeur en bas
+    setCorner(Qt::BottomLeftCorner, Qt::BottomDockWidgetArea);
+    setCorner(Qt::BottomRightCorner, Qt::BottomDockWidgetArea);
+    auto *affichage = menuBar()->findChild<QMenu *>("menu_affichage");
+
+    m_medias = new Medias(m_moteur, this);
+    auto *dock = new QDockWidget(tr("MÉDIAS"), this);
+    dock->setObjectName("dock_medias");
+    dock->setWidget(m_medias);
+    addDockWidget(Qt::LeftDockWidgetArea, dock);
+    affichage->addAction(dock->toggleViewAction());
+    connect(m_medias, &Medias::ajouterDemande, this, &Fenetre::ajouterALaLigneDeTemps);
+    connect(m_medias, &Medias::selection, this, &Fenetre::montrerProprietes);
+    connect(m_medias, &Medias::message, this, [this](const QString &t) { statusBar()->showMessage(t, 5000); });
+
+    m_proprietes = new QLabel(this);
+    m_proprietes->setObjectName("discret");
+    m_proprietes->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    m_proprietes->setWordWrap(true);
+    m_proprietes->setMargin(10);
+    m_proprietes->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    m_proprietes->setText(tr("Choisis un média pour voir ses informations."));
+    dock = new QDockWidget(tr("PROPRIÉTÉS"), this);
+    dock->setObjectName("dock_proprietes");
+    dock->setWidget(m_proprietes);
+    addDockWidget(Qt::RightDockWidgetArea, dock);
+    affichage->addAction(dock->toggleViewAction());
+
+    m_ligneTemps = new LigneTemps(m_moteur, this);
+    dock = new QDockWidget(tr("LIGNE DE TEMPS"), this);
+    dock->setObjectName("dock_ligne_temps");
+    dock->setWidget(m_ligneTemps);
+    addDockWidget(Qt::BottomDockWidgetArea, dock);
+    affichage->addAction(dock->toggleViewAction());
+    connect(m_aZoomPlus, &QAction::triggered, m_ligneTemps, [this] { m_ligneTemps->zoomer(1.25); });
+    connect(m_aZoomMoins, &QAction::triggered, m_ligneTemps, [this] { m_ligneTemps->zoomer(0.8); });
+    connect(m_aAjuster, &QAction::triggered, m_ligneTemps, &LigneTemps::ajusterAuMontage);
+
+    resizeDocks({findChild<QDockWidget *>("dock_medias"), findChild<QDockWidget *>("dock_proprietes")}, {360, 260},
+                Qt::Horizontal);
+    resizeDocks({findChild<QDockWidget *>("dock_ligne_temps")}, {240}, Qt::Vertical);
+}
+
+void Fenetre::choisirTheme(theme::Mode mode)
+{
+    m_mode = mode;
+    QSettings().setValue("affichage/theme", theme::nomMode(mode));
+    (mode == theme::Mode::Clair ? m_aThemeClair : mode == theme::Mode::Sombre ? m_aThemeSombre : m_aThemeAuto)
+        ->setChecked(true);
+    theme::appliquer(*qApp, mode);
+    majIcones();
+    update();
+}
+
+void Fenetre::majIcones()
+{
+    m_aImporter->setIcon(icones::icone("importer"));
+    m_aZoomPlus->setIcon(icones::icone("zoom_plus"));
+    m_aZoomMoins->setIcon(icones::icone("zoom_moins"));
+    m_aAjuster->setIcon(icones::icone("ajuster"));
+    m_aLecture->setIcon(icones::icone("lecture"));
+    m_aBasculerTheme->setIcon(icones::icone(theme::courantes().sombre ? "soleil" : "lune"));
+    m_moniteur->majIcones();
+    m_medias->majIcones();
+    m_ligneTemps->update();
+}
+
+void Fenetre::montrerProprietes(const InfosMedia &i)
+{
+    if (!i.valide)
+        return;
+    const QString genre = i.genre == QLatin1String("son")     ? tr("Son")
+                          : i.genre == QLatin1String("image") ? tr("Image")
+                                                              : tr("Vidéo");
+    QString html = QStringLiteral("<b style='font-size:11pt'>%1</b><br><br>").arg(i.nom.toHtmlEscaped());
+    auto ligne = [&html](const QString &nom, const QString &valeur) {
+        if (!valeur.isEmpty())
+            html += QStringLiteral("%1 : <b>%2</b><br>").arg(nom, valeur.toHtmlEscaped());
+    };
+    ligne(tr("Genre"), genre);
+    if (i.genre == QLatin1String("video"))
+        ligne(tr("Durée"), temps::code(i.duree, i.ips));
+    if (i.largeur > 0)
+        ligne(tr("Image"), QStringLiteral("%1 × %2").arg(i.largeur).arg(i.hauteur));
+    if (i.ips > 0 && i.genre == QLatin1String("video"))
+        ligne(tr("Cadence"), tr("%1 images/s").arg(QLocale().toString(i.ips, 'g', 4)));
+    ligne(tr("Codec vidéo"), i.codecVideo.toUpper());
+    ligne(tr("Codec son"), i.codecAudio.toUpper());
+    m_proprietes->setText(html);
+}
+
+void Fenetre::ajouterALaLigneDeTemps(const QString &chemin)
+{
+    if (!m_moteur->ajouterALaFin(chemin))
+        QMessageBox::warning(this, tr("Ligne de temps"), tr("Impossible de lire ce fichier :\n%1").arg(chemin));
+}
+
+void Fenetre::aPropos()
+{
+    QMessageBox boite(this);
+    boite.setWindowTitle(tr("À propos de Pixane Video"));
+    boite.setIconPixmap(QIcon(QStringLiteral(":/pixane-video.svg")).pixmap(96, 96));
+    boite.setText(QStringLiteral("<b style='font-size:14pt'>Pixane Video %1</b>").arg(PIXANE_VERSION));
+    boite.setInformativeText(
+        tr("Logiciel de montage vidéo de la Suite Pixane.<br>"
+           "Gratuit, sous Licence Pixane 1.3 (usage non commercial).<br><br>"
+           "Construit avec : Qt (LGPL), MLT (LGPL), FFmpeg (LGPL), SDL2, RtAudio, libxml2, "
+           "OpenH264, dav1d, libvpx, Opus, LAME, SVT-AV1, libass, FreeType, HarfBuzz, FriBidi, soxr, libwebp, "
+           "libebur128 et d'autres bibliothèques libres."));
+    boite.exec();
+}
+
+void Fenetre::closeEvent(QCloseEvent *e)
+{
+    QSettings reglages;
+    reglages.setValue("fenetre/geometrie", saveGeometry());
+    reglages.setValue("fenetre/etat", saveState());
+    m_moteur->pause();
+    e->accept();
+}

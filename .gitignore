@@ -1,0 +1,16 @@
+# compilation
+build/
+out/
+# notes privées (ne jamais publier)
+JOURNAL.md
+CLAUDE.md
+# fichiers personnels
+*.mp4
+*.mkv
+*.mov
+*.avi
+*.mts
+*.jpg
+*.jpeg
+!ressources/**
+*.log

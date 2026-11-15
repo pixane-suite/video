@@ -1,0 +1,55 @@
+cmake_minimum_required(VERSION 3.21)
+project(PixaneVideo VERSION 0.1.0 LANGUAGES CXX)
+
+# Pixane Video — logiciel de montage vidéo de la Suite Pixane (Licence Pixane 1.3)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
+
+# Outils de développement (voir CLAUDE.md) : Qt, MLT et bibliothèques vcpkg (FFmpeg LGPL…)
+set(PIXANE_DEV "D:/dev-pixane" CACHE PATH "Dossier des outils de développement")
+set(PIXANE_QT "${PIXANE_DEV}/Qt/6.10.3/msvc2022_64")
+set(PIXANE_MLT "${PIXANE_DEV}/mlt")
+set(PIXANE_VCPKG "${PIXANE_DEV}/deps/vcpkg_installed/x64-windows")
+list(APPEND CMAKE_PREFIX_PATH "${PIXANE_QT}" "${PIXANE_MLT}")
+
+find_package(Qt6 REQUIRED COMPONENTS Widgets Svg)
+find_package(Mlt7 REQUIRED)
+
+add_executable(PixaneVideo WIN32
+    src/main.cpp
+    src/theme.cpp src/theme.h
+    src/icones.cpp src/icones.h
+    src/temps.h
+    src/moteur.cpp src/moteur.h
+    src/moniteur.cpp src/moniteur.h
+    src/medias.cpp src/medias.h
+    src/ligne_temps.cpp src/ligne_temps.h
+    src/fenetre.cpp src/fenetre.h
+    ressources/ressources.qrc
+    ressources/pixane-video.rc
+)
+set_target_properties(PixaneVideo PROPERTIES OUTPUT_NAME "Pixane Video")
+target_compile_definitions(PixaneVideo PRIVATE
+    PIXANE_VERSION="${PROJECT_VERSION}" NOMINMAX UNICODE _UNICODE)
+if(MSVC)
+    target_compile_options(PixaneVideo PRIVATE /utf-8 /W3)
+endif()
+# les en-têtes de MLT demandent pthread.h (PThreads4W, fourni par vcpkg)
+target_include_directories(PixaneVideo PRIVATE "${PIXANE_VCPKG}/include")
+target_link_libraries(PixaneVideo PRIVATE Qt6::Widgets Qt6::Svg Mlt7::mlt++ advapi32)
+
+# Après compilation : mettre à côté du programme tout ce qu'il faut pour le lancer
+# (MLT et ses modules, bibliothèques vcpkg, Qt).
+add_custom_command(TARGET PixaneVideo POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${PIXANE_MLT}/mlt-7.dll" "${PIXANE_MLT}/mlt++-7.dll" "$<TARGET_FILE_DIR:PixaneVideo>"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${PIXANE_MLT}/lib/mlt" "$<TARGET_FILE_DIR:PixaneVideo>/lib/mlt"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${PIXANE_MLT}/share/mlt" "$<TARGET_FILE_DIR:PixaneVideo>/share/mlt"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${PIXANE_VCPKG}/bin" "$<TARGET_FILE_DIR:PixaneVideo>"
+    COMMAND "${PIXANE_QT}/bin/windeployqt.exe" --no-translations --no-system-d3d-compiler --no-opengl-sw
+        --no-compiler-runtime "$<TARGET_FILE:PixaneVideo>"
+    COMMENT "Copie de MLT, des bibliothèques et de Qt à côté du programme"
+    VERBATIM)
