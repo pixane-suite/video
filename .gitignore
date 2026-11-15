@@ -14,3 +14,4 @@ CLAUDE.md
 *.jpeg
 !ressources/**
 *.log
+image test/
