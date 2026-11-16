@@ -1,13 +1,15 @@
 # Pixane Video guide
 
-*Version 0.4.0 — first skeleton, under development.*
+*Version 0.5.0 — first skeleton, under development.*
 
 ## The window
 
 - **MEDIA** (left): imported files, with a thumbnail.
 - **Monitor** (centre): the edit's picture, the time (hours:minutes:seconds:frame) and the playback buttons.
-- **PROPERTIES** (right): information about the chosen media (duration, picture size, frame rate, codecs).
-- **TIMELINE** (bottom): track **V1** (video, with the file's sound) and track **A1** (sound, for music later).
+- **TRANSITIONS** (tab next to MEDIA): the transitions, to drag onto the timeline.
+- **PROPERTIES** (right): information about the chosen media, or the settings of the clip, title or transition
+  chosen on the timeline.
+- **TIMELINE** (bottom): track **V2** (titles, on top), track **V1** (video, with the file's sound) and track **A1** (sound, for music later).
 
 Each panel can be hidden or shown again from the **View** menu.
 
@@ -50,6 +52,40 @@ Clicking or dragging on the timeline moves the playhead.
 - **Delete** the chosen clip: **Del** (leaves a gap); **Shift+Del**: delete and close the gap (the following clips
   move back).
 - **Undo / Redo**: **Ctrl+Z** / **Ctrl+Y** (or Ctrl+Shift+Z). The Edit menu says what will be undone.
+
+## Titles
+
+- **Sequence > Add a title** and choose a template, or **Ctrl+T** (centred title), or the **Add a title** button.
+  The title goes on track **V2**, at the playhead, above the video.
+- Six templates: **centred title**, **title and subtitle**, **lower third** (name and place, bottom left), **boxed
+  text**, **rolling credits** (bottom to top) and **typewriter** (letters appear one by one).
+- The chosen title is set in **PROPERTIES**: text (several lines), subtitle, font, size, bold, italic, colour,
+  outline, shadow, background (with transparency), position (grid of 9 places), **in** and **out** animation (none,
+  fade, slide, zoom), speed of the credits and of the typewriter.
+- A title is moved, trimmed, split and deleted like a clip. It can also go on track V1 (black background) by
+  dragging it.
+- Titles are drawn by Pixane Video and kept in the work folder (`%LOCALAPPDATA%\Pixane\Pixane Video\travail`).
+
+## Fades
+
+- Each clip has a **fade in** and a **fade out**, set in **PROPERTIES**: length, from / to **black**, **white** or
+  **transparency** (the track below shows through), and "sound follows the fade".
+- On the timeline, the chosen clip shows two **small round handles** at its top corners: drag them inwards to set the
+  fade length (a diagonal ramp shows it on the clip).
+
+## Transitions
+
+- A transition goes on a **cut** between two clips touching each other on the same track.
+- **TRANSITIONS** panel (tab next to MEDIA): 17 transitions with a preview. **Drag** a transition onto a cut, or
+  **double-click** it to put it on the cut nearest the playhead.
+- **Ctrl+D** (or **Sequence > Add a transition**): one-second cross dissolve on the nearest cut.
+- Transitions: cross dissolve, dip to black, dip to white, wipes (right, left, down, up, diagonal), circle, diamond,
+  doors, clock, blinds, slides (left, right, up), zoom. The sound fades from one clip to the other.
+- Click the transition (hatched band on the cut) to change its kind or length in **PROPERTIES**; **Delete** removes
+  it.
+- The transition uses **extra frames** from both files, on either side of the cut (as in other editing software). If
+  a clip already uses its file up to the end, the transition is shortened, or marked in red "not possible here":
+  trim the clips a little to make room. The length of the edit does not change.
 
 ## Export
 

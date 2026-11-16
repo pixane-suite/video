@@ -46,6 +46,8 @@ const QHash<QString, QString> &dessins()
         {"dossier", R"(<path d="M3.5 18.5V6a1.5 1.5 0 0 1 1.5-1.5h4l2 2.5h8A1.5 1.5 0 0 1 20.5 8.5v10A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5z"/>)"},
         {"fermer", R"(<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>)"},
         {"aimant",R"(<path d="M5.5 4.5v8a6.5 6.5 0 0 0 13 0v-8"/><path stroke="A" d="M5.5 4.5h3.5v3H5.5zM15 4.5h3.5v3H15z"/><path d="M9 7.5v5a3 3 0 0 0 6 0v-5"/>)"},
+        {"transition", R"(<rect x="3.5" y="5.5" width="8.5" height="13" rx="1.5"/><path stroke="A" d="M12 5.5h7a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5h-7"/><path stroke="A" d="M12 5.5 8 18.5"/>)"},
+        {"titre", R"(<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path stroke="A" d="M8 9h8M12 9v6.5"/>)"},
         {"ligne_temps", R"(<path d="M3.5 6.5h17M3.5 17.5h17"/><rect x="5" y="9" width="7" height="6" rx="1"/><rect x="13.5" y="9" width="5.5" height="6" rx="1"/><path stroke="A" d="M10 3.5v17"/>)"},
     };
     return d;

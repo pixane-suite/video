@@ -1,0 +1,59 @@
+// Panneau PROPRIÉTÉS : selon ce qui est choisi, les informations d'un média, les réglages d'un clip (fondus
+// d'ouverture et de fermeture), l'éditeur d'un titre, ou les réglages d'une transition.
+#pragma once
+
+#include <QWidget>
+
+class EditeurTitre;
+class Moteur;
+class QCheckBox;
+class QComboBox;
+class QDoubleSpinBox;
+class QLabel;
+class QPushButton;
+class QStackedWidget;
+class QTimer;
+struct InfosMedia;
+
+class ProprietesClip : public QWidget
+{
+    Q_OBJECT
+public:
+    explicit ProprietesClip(Moteur *moteur, QWidget *parent = nullptr);
+
+    void montrerMedia(const InfosMedia &infos);
+    void montrerClip(int id);
+    void montrerTransition(int id);
+    void vider();
+
+signals:
+    void supprimerTransitionDemande(int id);
+
+private:
+    struct ReglageFondu {
+        QDoubleSpinBox *duree;
+        QComboBox *genre;
+        QCheckBox *son;
+    };
+    ReglageFondu creerFondu(QWidget *parent, bool ouverture);
+    void majClip();
+    void majTransition();
+    void envoyerFondu(bool ouverture);
+
+    Moteur *m_moteur;
+    QStackedWidget *m_pages;
+    QLabel *m_infos;
+    // page clip
+    QLabel *m_titreClip;
+    EditeurTitre *m_editeur;
+    QWidget *m_blocTitre;
+    ReglageFondu m_ouverture, m_fermeture;
+    int m_clip = 0;
+    QTimer *m_attente;      // retouches de titre envoyées après une courte pause (le dessin prend du temps)
+    // page transition
+    QComboBox *m_genreTransition;
+    QDoubleSpinBox *m_dureeTransition;
+    QLabel *m_noteTransition;
+    int m_transition = 0;
+    bool m_maj = false;
+};

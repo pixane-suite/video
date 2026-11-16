@@ -1,13 +1,15 @@
 # Guide de Pixane Video
 
-*Version 0.4.0 — premier squelette, en cours de développement.*
+*Version 0.5.0 — premier squelette, en cours de développement.*
 
 ## La fenêtre
 
 - **MÉDIAS** (à gauche) : les fichiers importés, avec une vignette.
 - **Moniteur** (au centre) : l'image du montage, le temps (heures:minutes:secondes:image) et les boutons de lecture.
-- **PROPRIÉTÉS** (à droite) : les informations du média choisi (durée, taille de l'image, cadence, codecs).
-- **LIGNE DE TEMPS** (en bas) : la piste **V1** (vidéo, avec le son du fichier) et la piste **A1** (son, pour la
+- **TRANSITIONS** (onglet à côté de MÉDIAS) : les transitions, à glisser sur la ligne de temps.
+- **PROPRIÉTÉS** (à droite) : les informations du média choisi, ou les réglages du clip, du titre ou de la
+  transition choisis sur la ligne de temps.
+- **LIGNE DE TEMPS** (en bas) : la piste **V2** (titres, au-dessus), la piste **V1** (vidéo, avec le son du fichier) et la piste **A1** (son, pour la
   musique plus tard).
 
 Chaque panneau peut être caché ou remis par le menu **Affichage**.
@@ -52,6 +54,43 @@ Cliquer ou glisser sur la ligne de temps déplace la tête de lecture.
 - **Supprimer** le clip choisi : **Suppr** (laisse un espace vide) ; **Maj+Suppr** : supprimer et refermer
   l'espace (les clips suivants reculent).
 - **Annuler / Rétablir** : **Ctrl+Z** / **Ctrl+Y** (ou Ctrl+Maj+Z). Le menu Édition indique ce qui sera annulé.
+
+## Titres
+
+- **Montage > Ajouter un titre** et choisir un modèle, ou **Ctrl+T** (titre centré), ou le bouton **Ajouter un titre**.
+  Le titre se pose sur la piste **V2**, à la tête de lecture, au-dessus de la vidéo.
+- Six modèles : **titre centré**, **titre et sous-titre**, **bandeau** (nom et lieu, en bas à gauche), **texte
+  encadré**, **générique qui défile** (de bas en haut) et **machine à écrire** (les lettres apparaissent une à une).
+- Le titre choisi se règle dans **PROPRIÉTÉS** : texte (plusieurs lignes), sous-titre, police, taille, gras,
+  italique, couleur, contour, ombre, fond (avec transparence), position (grille de 9 places), animation d'**entrée**
+  et de **sortie** (aucune, fondu, glissement, zoom), vitesse du générique et de la machine à écrire.
+- Un titre se déplace, se rogne, se coupe et se supprime comme un clip. Il peut aussi aller sur la piste V1 (fond
+  noir) en le glissant.
+- Les titres sont dessinés par Pixane Video et gardés dans le dossier de travail
+  (`%LOCALAPPDATA%\Pixane\Pixane Video\travail`).
+
+## Fondus
+
+- Chaque clip a un **fondu d'ouverture** et un **fondu de fermeture**, réglables dans **PROPRIÉTÉS** : durée, depuis
+  / vers le **noir**, le **blanc** ou la **transparence** (on voit la piste du dessous), et « le son suit le fondu ».
+- Sur la ligne de temps, le clip choisi montre deux **petites poignées rondes** en haut de ses coins : les glisser
+  vers l'intérieur règle la durée du fondu (une rampe en diagonale le montre sur le clip).
+
+## Transitions
+
+- Une transition se pose sur une **coupe** entre deux clips qui se touchent sur la même piste.
+- Panneau **TRANSITIONS** (onglet à côté de MÉDIAS) : 17 transitions avec un aperçu. **Glisser** une transition sur
+  une coupe, ou **double-cliquer** dessus pour la poser sur la coupe la plus proche de la tête de lecture.
+- **Ctrl+D** (ou **Montage > Ajouter une transition**) : fondu enchaîné d'une seconde sur la coupe la plus proche.
+- Transitions : fondu enchaîné, passage par le noir, passage par le blanc, volets (droite, gauche, bas, haut,
+  diagonale), cercle, losange, portes, horloge, stores, glissements (gauche, droite, haut), zoom. Le son passe d'un
+  clip à l'autre en fondu.
+- Cliquer sur la transition (bande hachurée sur la coupe) pour changer son genre ou sa durée dans **PROPRIÉTÉS** ;
+  **Suppr** pour la retirer.
+- La transition utilise des **images en plus** des deux fichiers, de part et d'autre de la coupe (comme dans les
+  autres logiciels de montage). Si un clip utilise déjà son fichier jusqu'au bout, la transition est raccourcie, ou
+  marquée en rouge « impossible ici » : rogner un peu les clips pour faire de la place. La durée du montage ne
+  change pas.
 
 ## Exporter
 

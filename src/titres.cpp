@@ -1,0 +1,530 @@
+#include "titres.h"
+
+#include <QCoreApplication>
+#include <QCryptographicHash>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QFontMetricsF>
+#include <QJsonDocument>
+#include <QPainter>
+#include <QPainterPath>
+#include <QStandardPaths>
+
+#include <algorithm>
+#include <cmath>
+
+namespace titres {
+
+namespace {
+
+QString tr(const char *t)
+{
+    return QCoreApplication::translate("titres", t);
+}
+
+constexpr double SECONDES_ANIMATION = 0.6; // durée d'une entrée ou d'une sortie animée
+
+// État d'une image du titre pendant une animation.
+struct Etat {
+    double opacite = 1.0;
+    double echelle = 1.0;
+    QPointF decalage;        // en pixels
+    int caracteres = -1;     // machine à écrire : nombre de lettres visibles (-1 = toutes)
+    double haut = -1;        // générique : position du haut du texte (en pixels), -1 = selon la position
+};
+
+struct Ligne {
+    QString texte;
+    QFont police;
+    double largeur = 0, hauteur = 0, montee = 0;
+};
+
+// Lignes du titre (texte puis sous-texte) avec leurs polices, à l'échelle de l'image.
+QVector<Ligne> lignes(const Titre &t, double k)
+{
+    QVector<Ligne> l;
+    QFont f(t.police);
+    f.setPixelSize(std::max(4, int(std::lround(t.taille * k))));
+    f.setBold(t.gras);
+    f.setItalic(t.italique);
+    f.setHintingPreference(QFont::PreferNoHinting);
+    QFont fs = f;
+    fs.setPixelSize(std::max(4, int(std::lround(t.taille * k * 0.5))));
+    fs.setBold(false);
+    auto ajouter = [&l](const QString &texte, const QFont &police) {
+        const QStringList morceaux = texte.split(QLatin1Char('\n'));
+        for (const QString &m : morceaux) {
+            QFontMetricsF fm(police);
+            l << Ligne{m, police, fm.horizontalAdvance(m), fm.height() * 1.12, fm.ascent()};
+        }
+    };
+    if (!t.texte.isEmpty())
+        ajouter(t.texte, f);
+    if (!t.sousTexte.isEmpty() && t.modele != QLatin1String("generique"))
+        ajouter(t.sousTexte, fs);
+    return l;
+}
+
+QImage dessiner(const Titre &t, QSize taille, const Etat &e)
+{
+    QImage image(taille, QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::transparent);
+    if (e.opacite <= 0.001)
+        return image;
+    const double k = taille.height() / 1080.0;
+    const QVector<Ligne> l = lignes(t, k);
+    if (l.isEmpty())
+        return image;
+    double largeurBloc = 0, hauteurBloc = 0;
+    for (const Ligne &x : l) {
+        largeurBloc = std::max(largeurBloc, x.largeur);
+        hauteurBloc += x.hauteur;
+    }
+    const bool generique = t.modele == QLatin1String("generique");
+    const bool bandeau = t.modele == QLatin1String("bandeau");
+    const int colonne = generique ? 1 : t.position % 3;
+    const int rangee = t.position / 3;
+    const double margeX = taille.width() * 0.07, margeY = taille.height() * 0.08;
+    const double rembourrage = t.fond ? l.first().hauteur * 0.35 : 0;
+    const double barre = bandeau ? 10 * k : 0; // bandeau : barre de couleur à gauche
+
+    // place du bloc de texte
+    double x0 = colonne == 0 ? margeX + rembourrage + barre
+                : colonne == 1 ? (taille.width() - largeurBloc) / 2
+                              : taille.width() - margeX - rembourrage - largeurBloc;
+    double y0 = rangee == 0 ? margeY + rembourrage
+                : rangee == 1 ? (taille.height() - hauteurBloc) / 2
+                             : taille.height() - margeY - rembourrage - hauteurBloc;
+    if (generique)
+        y0 = e.haut;
+
+    QPainter p(&image);
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setRenderHint(QPainter::TextAntialiasing);
+    p.setOpacity(e.opacite);
+    // zoom autour du centre du bloc, puis décalage (glissement)
+    const QPointF centre(x0 + largeurBloc / 2, y0 + hauteurBloc / 2);
+    p.translate(e.decalage);
+    p.translate(centre);
+    p.scale(e.echelle, e.echelle);
+    p.translate(-centre);
+
+    // fond (encadré, bandeau)
+    if (t.fond) {
+        const QRectF cadre(x0 - rembourrage - barre, y0 - rembourrage * 0.8, largeurBloc + 2 * rembourrage + barre,
+                           hauteurBloc + 1.6 * rembourrage);
+        QPainterPath forme;
+        forme.addRoundedRect(cadre, 14 * k, 14 * k);
+        p.fillPath(forme, t.couleurFond);
+        if (bandeau) {
+            QPainterPath trait;
+            trait.addRoundedRect(QRectF(cadre.left(), cadre.top(), barre, cadre.height()), barre / 2, barre / 2);
+            p.fillPath(trait, QColor(0x7C, 0x6C, 0xFF));
+        }
+    }
+
+    // texte : chemin de chaque ligne (alignée selon la colonne), limité aux lettres visibles
+    QPainterPath chemin;
+    int reste = e.caracteres < 0 ? INT_MAX : e.caracteres;
+    double y = y0;
+    for (const Ligne &x : l) {
+        const double dx = colonne == 0 ? 0 : colonne == 1 ? (largeurBloc - x.largeur) / 2 : largeurBloc - x.largeur;
+        const QString visible = x.texte.left(std::max(0, reste));
+        reste -= int(x.texte.size());
+        if (!visible.isEmpty())
+            chemin.addText(QPointF(x0 + dx, y + x.montee + (x.hauteur - x.hauteur / 1.12) / 2), x.police, visible);
+        y += x.hauteur;
+    }
+    if (t.ombre) {
+        const double d = std::max(1.5, 4 * k);
+        for (int i = 3; i >= 1; --i) { // ombre un peu douce : trois passages de plus en plus nets
+            p.save();
+            p.translate(d * i / 2.0, d * i / 2.0);
+            p.fillPath(chemin, QColor(0, 0, 0, 55));
+            p.restore();
+        }
+    }
+    if (t.contour && t.epaisseurContour > 0) {
+        QPen stylo(t.couleurContour, t.epaisseurContour * k * 2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+        p.strokePath(chemin, stylo);
+    }
+    p.fillPath(chemin, t.couleur);
+    p.end();
+    return image;
+}
+
+// Hauteur totale du texte (générique).
+double hauteurTexte(const Titre &t, QSize taille)
+{
+    double h = 0;
+    for (const Ligne &x : lignes(t, taille.height() / 1080.0))
+        h += x.hauteur;
+    return h;
+}
+
+int nombreLettres(const Titre &t)
+{
+    int n = 0;
+    for (const Ligne &x : lignes(t, 1))
+        n += int(x.texte.size());
+    return n;
+}
+
+int imagesAnimation(double ips)
+{
+    return std::max(1, int(std::lround(SECONDES_ANIMATION * ips)));
+}
+
+// État d'une animation d'entrée (avancement a de 0 à 1 ; pour la sortie : a de 1 à 0).
+Etat etatAnimation(const QString &genre, double a, QSize taille, bool bandeau)
+{
+    Etat e;
+    a = std::clamp(a, 0.0, 1.0);
+    const double doux = 1 - std::pow(1 - a, 3); // ralentit en arrivant
+    if (genre == QLatin1String("fondu")) {
+        e.opacite = a;
+    } else if (genre == QLatin1String("glisser")) {
+        e.opacite = std::min(1.0, a * 1.6);
+        if (bandeau)
+            e.decalage = QPointF(-(1 - doux) * taille.width() * 0.25, 0);
+        else
+            e.decalage = QPointF(0, (1 - doux) * taille.height() * 0.10);
+    } else if (genre == QLatin1String("zoom")) {
+        e.opacite = std::min(1.0, a * 1.4);
+        e.echelle = 0.6 + 0.4 * doux;
+    }
+    return e;
+}
+
+QString cle(const QByteArray &donnees)
+{
+    return QString::fromLatin1(QCryptographicHash::hash(donnees, QCryptographicHash::Sha1).toHex().left(16));
+}
+
+// Enregistre l'image si elle n'existe pas encore ; renvoie son chemin.
+QString fichierImage(const Titre &t, QSize taille, const QByteArray &etat, const Etat &e)
+{
+    const QByteArray donnees = QJsonDocument(t.versJson()).toJson(QJsonDocument::Compact) + '|'
+                               + QByteArray::number(taille.width()) + 'x' + QByteArray::number(taille.height())
+                               + '|' + etat;
+    const QString chemin = dossierCache() + QLatin1Char('/') + cle(donnees) + QStringLiteral(".qoi");
+    if (!QFileInfo::exists(chemin))
+        ecrireQoi(dessiner(t, taille, e), chemin);
+    return chemin;
+}
+
+} // namespace
+} // namespace titres
+
+// ---------------------------------------------------------------------------------------------------------------
+
+QJsonObject Titre::versJson() const
+{
+    return QJsonObject{{"modele", modele},
+                       {"texte", texte},
+                       {"sous_texte", sousTexte},
+                       {"police", police},
+                       {"taille", taille},
+                       {"gras", gras},
+                       {"italique", italique},
+                       {"couleur", couleur.name(QColor::HexArgb)},
+                       {"contour", contour},
+                       {"couleur_contour", couleurContour.name(QColor::HexArgb)},
+                       {"epaisseur_contour", epaisseurContour},
+                       {"ombre", ombre},
+                       {"fond", fond},
+                       {"couleur_fond", couleurFond.name(QColor::HexArgb)},
+                       {"position", position},
+                       {"entree", entree},
+                       {"sortie", sortie},
+                       {"vitesse", vitesse}};
+}
+
+Titre Titre::depuisJson(const QJsonObject &o)
+{
+    Titre t;
+    t.modele = o.value("modele").toString(t.modele);
+    t.texte = o.value("texte").toString();
+    t.sousTexte = o.value("sous_texte").toString();
+    t.police = o.value("police").toString(t.police);
+    t.taille = o.value("taille").toInt(t.taille);
+    t.gras = o.value("gras").toBool(t.gras);
+    t.italique = o.value("italique").toBool(t.italique);
+    t.couleur = QColor(o.value("couleur").toString(t.couleur.name(QColor::HexArgb)));
+    t.contour = o.value("contour").toBool(t.contour);
+    t.couleurContour = QColor(o.value("couleur_contour").toString(t.couleurContour.name(QColor::HexArgb)));
+    t.epaisseurContour = o.value("epaisseur_contour").toInt(t.epaisseurContour);
+    t.ombre = o.value("ombre").toBool(t.ombre);
+    t.fond = o.value("fond").toBool(t.fond);
+    t.couleurFond = QColor(o.value("couleur_fond").toString(t.couleurFond.name(QColor::HexArgb)));
+    t.position = std::clamp(o.value("position").toInt(t.position), 0, 8);
+    t.entree = o.value("entree").toString(t.entree);
+    t.sortie = o.value("sortie").toString(t.sortie);
+    t.vitesse = o.value("vitesse").toInt(t.vitesse);
+    return t;
+}
+
+namespace titres {
+
+QVector<Modele> modeles()
+{
+    return {{"centre", tr("Titre centré")},     {"sous_titre", tr("Titre et sous-titre")},
+            {"bandeau", tr("Bandeau (nom, lieu)")}, {"encadre", tr("Texte encadré")},
+            {"machine", tr("Machine à écrire")}, {"generique", tr("Générique qui défile")}};
+}
+
+QString nomModele(const QString &cle)
+{
+    for (const auto &m : modeles())
+        if (m.cle == cle)
+            return m.nom;
+    return cle;
+}
+
+QVector<Modele> animations()
+{
+    return {{"aucune", tr("Aucune")}, {"fondu", tr("Fondu")}, {"glisser", tr("Glissement")}, {"zoom", tr("Zoom")}};
+}
+
+Titre parDefaut(const QString &modele)
+{
+    Titre t;
+    t.modele = modele;
+    if (modele == QLatin1String("sous_titre")) {
+        t.texte = tr("Mon titre");
+        t.sousTexte = tr("Un sous-titre");
+    } else if (modele == QLatin1String("bandeau")) {
+        t.texte = tr("Prénom Nom");
+        t.sousTexte = tr("Lieu ou fonction");
+        t.taille = 56;
+        t.position = 6;
+        t.fond = true;
+        t.ombre = false;
+        t.couleurFond = QColor(18, 20, 28, 200);
+        t.entree = t.sortie = QStringLiteral("glisser");
+    } else if (modele == QLatin1String("encadre")) {
+        t.texte = tr("Texte encadré");
+        t.taille = 72;
+        t.fond = true;
+        t.ombre = false;
+        t.couleur = QColor(0x1d, 0x1f, 0x24);
+        t.couleurFond = QColor(255, 255, 255, 235);
+        t.entree = t.sortie = QStringLiteral("zoom");
+    } else if (modele == QLatin1String("machine")) {
+        t.texte = tr("Il était une fois…");
+        t.taille = 80;
+        t.gras = false;
+        t.police = QStringLiteral("Consolas");
+        t.entree = QStringLiteral("aucune");
+        t.vitesse = 150; // 15 lettres par seconde
+    } else if (modele == QLatin1String("generique")) {
+        t.texte = tr("Merci d'avoir regardé\n\nRéalisation\nVotre nom\n\nMusique\nTitre du morceau\n\nAvec\n"
+                     "Toute la famille");
+        t.taille = 60;
+        t.gras = false;
+        t.entree = t.sortie = QStringLiteral("aucune");
+        t.vitesse = 100;
+    } else {
+        t.texte = tr("Mon titre");
+    }
+    return t;
+}
+
+int dureeConseillee(const Titre &t, QSize taille, double ips)
+{
+    if (t.modele == QLatin1String("generique")) {
+        const double k = taille.height() / 1080.0;
+        const double pixelsParImage = std::max(1, t.vitesse) * k / ips;
+        return int(std::ceil((taille.height() + hauteurTexte(t, taille)) / pixelsParImage)) + 1;
+    }
+    int duree = int(std::lround(5 * ips));
+    if (t.modele == QLatin1String("machine"))
+        duree = std::max(duree, int(std::ceil(nombreLettres(t) * 10.0 / std::max(1, t.vitesse) * ips)) + int(2 * ips));
+    return duree;
+}
+
+QString dossierCache()
+{
+    static QString d;
+    if (d.isEmpty()) {
+        d = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
+            + QStringLiteral("/Pixane/Pixane Video/travail/titres");
+        QDir().mkpath(d);
+    }
+    return d;
+}
+
+QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree)
+{
+    QVector<Morceau> m;
+    duree = std::max(1, duree);
+    if (t.modele == QLatin1String("generique")) {
+        // une image par image de montage : le texte monte à vitesse constante (images réutilisées si on rallonge)
+        const QByteArray donnees = QJsonDocument(t.versJson()).toJson(QJsonDocument::Compact) + '|'
+                                   + QByteArray::number(taille.width()) + 'x' + QByteArray::number(taille.height())
+                                   + '|' + QByteArray::number(ips, 'f', 4);
+        const QString dossier = dossierCache() + QStringLiteral("/g") + cle(donnees);
+        QDir().mkpath(dossier);
+        const double k = taille.height() / 1080.0;
+        const double pixelsParImage = std::max(1, t.vitesse) * k / ips;
+        for (int i = 0; i < duree; ++i) {
+            const QString chemin = dossier + QStringLiteral("/%1.qoi").arg(i, 5, 10, QLatin1Char('0'));
+            if (!QFileInfo::exists(chemin)) {
+                Etat e;
+                e.haut = taille.height() - i * pixelsParImage;
+                ecrireQoi(dessiner(t, taille, e), chemin);
+            }
+        }
+        m << Morceau{QString(), dossier + QStringLiteral("/%05d.qoi"), duree};
+        return m;
+    }
+
+    const bool bandeau = t.modele == QLatin1String("bandeau");
+    int nEntree = t.entree == QLatin1String("aucune") ? 0 : imagesAnimation(ips);
+    int nSortie = t.sortie == QLatin1String("aucune") ? 0 : imagesAnimation(ips);
+    // titres très courts : animations raccourcies
+    while (nEntree + nSortie > duree - 1 && (nEntree > 0 || nSortie > 0)) {
+        if (nEntree >= nSortie && nEntree > 0)
+            --nEntree;
+        else if (nSortie > 0)
+            --nSortie;
+    }
+    for (int i = 0; i < nEntree; ++i) {
+        const double a = double(i + 1) / (nEntree + 1);
+        const Etat e = etatAnimation(t.entree, a, taille, bandeau);
+        m << Morceau{fichierImage(t, taille, "e" + t.entree.toUtf8() + QByteArray::number(a, 'f', 5), e), {}, 1};
+    }
+    int milieu = duree - nEntree - nSortie;
+    if (t.modele == QLatin1String("machine")) {
+        // une image par nombre de lettres visibles, chacune montrée le temps de taper une lettre
+        const int n = nombreLettres(t);
+        const double imagesParLettre = ips * 10.0 / std::max(1, t.vitesse);
+        double avance = 0;
+        int utilise = 0;
+        for (int c = 0; c < n && utilise < milieu - 1; ++c) {
+            avance += imagesParLettre;
+            const int d = std::max(1, int(std::lround(avance)) - utilise);
+            const int dd = std::min(d, milieu - 1 - utilise);
+            Etat e;
+            e.caracteres = c;
+            m << Morceau{fichierImage(t, taille, "m" + QByteArray::number(c), e), {}, dd};
+            utilise += dd;
+        }
+        milieu -= utilise;
+    }
+    if (milieu > 0)
+        m << Morceau{fichierImage(t, taille, "fixe", Etat{}), {}, milieu};
+    for (int i = 0; i < nSortie; ++i) {
+        const double a = 1.0 - double(i + 1) / (nSortie + 1);
+        const Etat e = etatAnimation(t.sortie, a, taille, bandeau);
+        m << Morceau{fichierImage(t, taille, "s" + t.sortie.toUtf8() + QByteArray::number(a, 'f', 5), e), {}, 1};
+    }
+    return m;
+}
+
+QImage apercu(const Titre &t, QSize taille, double ips, int duree, int image)
+{
+    if (t.modele == QLatin1String("generique")) {
+        Etat e;
+        e.haut = taille.height() - image * std::max(1, t.vitesse) * (taille.height() / 1080.0) / ips;
+        return dessiner(t, taille, e);
+    }
+    Etat e;
+    if (t.modele == QLatin1String("machine"))
+        e.caracteres = int(image * std::max(1, t.vitesse) / (ips * 10.0));
+    const int n = imagesAnimation(ips);
+    if (image < n && t.entree != QLatin1String("aucune"))
+        e = etatAnimation(t.entree, double(image + 1) / (n + 1), taille, t.modele == QLatin1String("bandeau"));
+    else if (image >= duree - n && t.sortie != QLatin1String("aucune"))
+        e = etatAnimation(t.sortie, double(duree - image) / (n + 1), taille, t.modele == QLatin1String("bandeau"));
+    return dessiner(t, taille, e);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+
+bool ecrireQoi(const QImage &source, const QString &chemin)
+{
+    // format QOI : en-tête, puis chaque pixel codé par rapport au précédent (répétition, index, petite différence)
+    const QImage image = source.convertToFormat(QImage::Format_RGBA8888);
+    const int l = image.width(), h = image.height();
+    QByteArray o;
+    o.reserve(14 + l * h + 8);
+    auto u32 = [&o](quint32 v) {
+        o.append(char(v >> 24));
+        o.append(char(v >> 16));
+        o.append(char(v >> 8));
+        o.append(char(v));
+    };
+    o.append("qoif", 4);
+    u32(quint32(l));
+    u32(quint32(h));
+    o.append(char(4)); // RGBA
+    o.append(char(0)); // sRGB
+    struct Px {
+        quint8 r = 0, g = 0, b = 0, a = 255;
+        bool operator==(const Px &x) const { return r == x.r && g == x.g && b == x.b && a == x.a; }
+    };
+    Px index[64];
+    Px prec;
+    int suite = 0;
+    for (int y = 0; y < h; ++y) {
+        const uchar *ligne = image.constScanLine(y);
+        for (int x = 0; x < l; ++x) {
+            const Px px{ligne[4 * x], ligne[4 * x + 1], ligne[4 * x + 2], ligne[4 * x + 3]};
+            const bool dernier = (y == h - 1 && x == l - 1);
+            if (px == prec) {
+                ++suite;
+                if (suite == 62 || dernier) {
+                    o.append(char(0xC0 | (suite - 1)));
+                    suite = 0;
+                }
+                continue;
+            }
+            if (suite > 0) {
+                o.append(char(0xC0 | (suite - 1)));
+                suite = 0;
+            }
+            const int pos = (px.r * 3 + px.g * 5 + px.b * 7 + px.a * 11) % 64;
+            if (index[pos] == px) {
+                o.append(char(pos));
+            } else {
+                index[pos] = px;
+                if (px.a == prec.a) {
+                    const int dr = int(px.r) - prec.r, dg = int(px.g) - prec.g, db = int(px.b) - prec.b;
+                    const int8_t vr = int8_t(dr), vg = int8_t(dg), vb = int8_t(db);
+                    const int vgr = vr - vg, vgb = vb - vg;
+                    if (vr > -3 && vr < 2 && vg > -3 && vg < 2 && vb > -3 && vb < 2) {
+                        o.append(char(0x40 | ((vr + 2) << 4) | ((vg + 2) << 2) | (vb + 2)));
+                    } else if (vgr > -9 && vgr < 8 && vg > -33 && vg < 32 && vgb > -9 && vgb < 8) {
+                        o.append(char(0x80 | (vg + 32)));
+                        o.append(char(((vgr + 8) << 4) | (vgb + 8)));
+                    } else {
+                        o.append(char(0xFE));
+                        o.append(char(px.r));
+                        o.append(char(px.g));
+                        o.append(char(px.b));
+                    }
+                } else {
+                    o.append(char(0xFF));
+                    o.append(char(px.r));
+                    o.append(char(px.g));
+                    o.append(char(px.b));
+                    o.append(char(px.a));
+                }
+            }
+            prec = px;
+        }
+    }
+    o.append(QByteArray(7, '\0'));
+    o.append(char(1));
+    QFile f(chemin + QStringLiteral(".tmp"));
+    if (!f.open(QIODevice::WriteOnly))
+        return false;
+    f.write(o);
+    f.close();
+    QFile::remove(chemin);
+    return QFile::rename(chemin + QStringLiteral(".tmp"), chemin);
+}
+
+} // namespace titres

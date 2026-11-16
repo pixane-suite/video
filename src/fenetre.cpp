@@ -4,6 +4,10 @@
 #include "exportation.h"
 #include "icones.h"
 #include "panneau_exports.h"
+#include "panneau_transitions.h"
+#include "proprietes_clip.h"
+#include "titres.h"
+#include "transitions.h"
 #include "langue.h"
 #include "ligne_temps.h"
 #include "medias.h"
@@ -23,6 +27,7 @@
 #include <QLabel>
 #include <QLocale>
 #include <QMenuBar>
+#include <QMenu>
 #include <QToolButton>
 #include <QMessageBox>
 #include <QSettings>
@@ -30,6 +35,8 @@
 #include <QTimer>
 #include <QToolBar>
 #include <QVBoxLayout>
+
+#include <cmath>
 
 Fenetre::Fenetre(QWidget *parent)
     : QMainWindow(parent)
@@ -64,6 +71,14 @@ Fenetre::Fenetre(QWidget *parent)
 
     restoreGeometry(reglages.value("fenetre/geometrie").toByteArray());
     restoreState(reglages.value("fenetre/etat").toByteArray());
+    // disposition enregistrée par une version sans panneau TRANSITIONS : le remettre en onglet avec MÉDIAS
+    auto *dockMedias = findChild<QDockWidget *>("dock_medias");
+    auto *dockTransitions = findChild<QDockWidget *>("dock_transitions");
+    if (dockMedias && dockTransitions && !reglages.value("fenetre/transitions_placees").toBool()) {
+        tabifyDockWidget(dockMedias, dockTransitions);
+        dockMedias->raise();
+        reglages.setValue("fenetre/transitions_placees", true);
+    }
 
     // en mode automatique, suivre le thème et la couleur d'accent de Windows
     m_signatureWindows = theme::signatureWindows();
@@ -92,8 +107,9 @@ void Fenetre::majEdition()
     m_aRetablir->setText(m_moteur->peutRetablir() ? tr("Rétablir : %1").arg(m_moteur->texteRetablir())
                                                   : tr("Rétablir"));
     const bool choisi = m_ligneTemps->selection() != 0;
-    m_aSupprimer->setEnabled(choisi);
+    m_aSupprimer->setEnabled(choisi || m_ligneTemps->transitionChoisie() != 0);
     m_aSupprimerRefermer->setEnabled(choisi);
+    m_aTransition->setEnabled(m_moteur->duree() > 0);
     m_aCouper->setEnabled(m_moteur->duree() > 0);
 }
 
@@ -134,12 +150,21 @@ void Fenetre::creerActions()
     m_aSupprimer = new QAction(tr("Supprimer le clip"), this);
     m_aSupprimer->setShortcut(QKeySequence::Delete);
     m_aSupprimer->setToolTip(tr("Retirer le clip choisi en laissant un espace vide (Suppr)"));
-    connect(m_aSupprimer, &QAction::triggered, this, [this] { m_moteur->supprimer(m_ligneTemps->selection(), false); });
+    connect(m_aSupprimer, &QAction::triggered, this, &Fenetre::supprimerChoix);
     m_aSupprimerRefermer = new QAction(tr("Supprimer et refermer l'espace"), this);
     m_aSupprimerRefermer->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_Delete));
     m_aSupprimerRefermer->setToolTip(tr("Retirer le clip choisi ; les clips suivants reculent (Maj+Suppr)"));
     connect(m_aSupprimerRefermer, &QAction::triggered, this,
             [this] { m_moteur->supprimer(m_ligneTemps->selection(), true); });
+    m_aTitre = new QAction(tr("Ajouter un titre"), this);
+    m_aTitre->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_T));
+    m_aTitre->setToolTip(tr("Ajouter un titre sur la piste V2, à la tête de lecture (Ctrl+T)"));
+    connect(m_aTitre, &QAction::triggered, this, [this] { ajouterTitre(QStringLiteral("centre")); });
+    m_aTransition = new QAction(tr("Ajouter une transition"), this);
+    m_aTransition->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_D));
+    m_aTransition->setToolTip(tr("Fondu enchaîné sur la coupe la plus proche de la tête de lecture (Ctrl+D)"));
+    connect(m_aTransition, &QAction::triggered, this,
+            [this] { poserTransition(transitions::genres().first().cle); });
     m_aMagnetisme = new QAction(tr("Magnétisme"), this);
     m_aMagnetisme->setCheckable(true);
     m_aMagnetisme->setShortcut(QKeySequence(Qt::Key_N));
@@ -202,6 +227,17 @@ void Fenetre::creerMenus()
     m->addActions({m_aCouper, m_aSupprimer, m_aSupprimerRefermer});
     m->addSeparator();
     m->addAction(m_aMagnetisme);
+
+    m = menuBar()->addMenu(tr("&Montage"));
+    auto *mt = m->addMenu(tr("Ajouter un titre"));
+    for (const auto &modele : titres::modeles())
+        connect(mt->addAction(modele.nom), &QAction::triggered, this,
+                [this, cle = modele.cle] { ajouterTitre(cle); });
+    m->addSeparator();
+    m->addAction(m_aTransition);
+    auto *mtr = m->addMenu(tr("Transition sur la coupe la plus proche"));
+    for (const auto &g : transitions::genres())
+        connect(mtr->addAction(g.nom), &QAction::triggered, this, [this, cle = g.cle] { poserTransition(cle); });
 
     m = menuBar()->addMenu(tr("&Lecture"));
     m->addActions({m_aLecture, m_aPrec, m_aSuiv});
@@ -281,11 +317,14 @@ void Fenetre::creerBarre()
     b->addAction(m_aSupprimer);
     b->addAction(m_aMagnetisme);
     b->addSeparator();
+    b->addAction(m_aTitre);
+    b->addAction(m_aTransition);
+    b->addSeparator();
     b->addAction(m_aZoomMoins);
     b->addAction(m_aZoomPlus);
     b->addAction(m_aAjuster);
     for (auto *a : {m_aZoomMoins, m_aZoomPlus, m_aAjuster, m_aAnnuler, m_aRetablir, m_aCouper, m_aSupprimer,
-                    m_aMagnetisme}) // icônes seules (le nom est dans la bulle d'aide)
+                    m_aMagnetisme, m_aTransition}) // icônes seules (le nom est dans la bulle d'aide)
         if (auto *w = b->widgetForAction(a))
             if (auto *bouton = qobject_cast<QToolButton *>(w))
                 bouton->setToolButtonStyle(Qt::ToolButtonIconOnly);
@@ -312,16 +351,22 @@ void Fenetre::creerPanneaux()
     addDockWidget(Qt::LeftDockWidgetArea, dock);
     affichage->addAction(dock->toggleViewAction());
     connect(m_medias, &Medias::ajouterDemande, this, &Fenetre::ajouterALaLigneDeTemps);
-    connect(m_medias, &Medias::selection, this, &Fenetre::montrerProprietes);
     connect(m_medias, &Medias::message, this, [this](const QString &t) { statusBar()->showMessage(t, 5000); });
+    auto *dockMedias = dock;
 
-    m_proprietes = new QLabel(this);
-    m_proprietes->setObjectName("discret");
-    m_proprietes->setAlignment(Qt::AlignTop | Qt::AlignLeft);
-    m_proprietes->setWordWrap(true);
-    m_proprietes->setMargin(10);
-    m_proprietes->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    m_proprietes->setText(tr("Choisis un média pour voir ses informations."));
+    m_transitions = new PanneauTransitions(this);
+    dock = new QDockWidget(tr("TRANSITIONS"), this);
+    dock->setObjectName("dock_transitions");
+    dock->setWidget(m_transitions);
+    addDockWidget(Qt::LeftDockWidgetArea, dock);
+    tabifyDockWidget(dockMedias, dock);
+    dockMedias->raise();
+    affichage->addAction(dock->toggleViewAction());
+    connect(m_transitions, &PanneauTransitions::appliquer, this, &Fenetre::poserTransition);
+
+    m_proprietes = new ProprietesClip(m_moteur, this);
+    connect(m_medias, &Medias::selection, m_proprietes, &ProprietesClip::montrerMedia);
+    connect(m_proprietes, &ProprietesClip::supprimerTransitionDemande, m_moteur, &Moteur::supprimerTransition);
     dock = new QDockWidget(tr("PROPRIÉTÉS"), this);
     dock->setObjectName("dock_proprietes");
     dock->setWidget(m_proprietes);
@@ -355,9 +400,33 @@ void Fenetre::creerPanneaux()
         QSettings().setValue("ligne_temps/magnetisme", actif);
     });
     connect(m_ligneTemps, &LigneTemps::selectionChangee, this, &Fenetre::majEdition);
+    connect(m_ligneTemps, &LigneTemps::transitionChangee, this, &Fenetre::majEdition);
+    auto montrerProprietes = [this] {
+        if (auto *d = findChild<QDockWidget *>("dock_proprietes")) {
+            d->show();
+            d->raise();
+        }
+    };
+    connect(m_ligneTemps, &LigneTemps::selectionChangee, this, [this, montrerProprietes](int id) {
+        m_proprietes->montrerClip(id);
+        if (id)
+            montrerProprietes();
+    });
+    connect(m_ligneTemps, &LigneTemps::transitionChangee, this, [this, montrerProprietes](int id) {
+        m_proprietes->montrerTransition(id);
+        if (id)
+            montrerProprietes();
+    });
+    connect(m_ligneTemps, &LigneTemps::transitionDeposee, this,
+            [this](int gauche, int droite, const QString &genre) {
+                const int id = m_moteur->ajouterTransition(gauche, droite, genre,
+                                                           std::max(2, int(std::lround(m_moteur->ips()))));
+                if (id)
+                    m_ligneTemps->choisirTransition(id);
+            });
     connect(m_moteur, &Moteur::montageChange, this, &Fenetre::majEdition);
 
-    resizeDocks({findChild<QDockWidget *>("dock_medias"), findChild<QDockWidget *>("dock_proprietes")}, {360, 260},
+    resizeDocks({findChild<QDockWidget *>("dock_medias"), findChild<QDockWidget *>("dock_proprietes")}, {360, 340},
                 Qt::Horizontal);
     resizeDocks({findChild<QDockWidget *>("dock_ligne_temps")}, {240}, Qt::Vertical);
 }
@@ -386,6 +455,8 @@ void Fenetre::majIcones()
     m_aCouper->setIcon(icones::icone("couper"));
     m_aSupprimer->setIcon(icones::icone("supprimer"));
     m_aMagnetisme->setIcon(icones::icone("aimant"));
+    m_aTitre->setIcon(icones::icone("titre"));
+    m_aTransition->setIcon(icones::icone("transition"));
     m_aLecture->setIcon(icones::icone("lecture"));
     m_aBasculerTheme->setIcon(icones::icone(theme::courantes().sombre ? "soleil" : "lune"));
     m_moniteur->majIcones();
@@ -393,28 +464,36 @@ void Fenetre::majIcones()
     m_ligneTemps->update();
 }
 
-void Fenetre::montrerProprietes(const InfosMedia &i)
+void Fenetre::ajouterTitre(const QString &modele)
 {
-    if (!i.valide)
+    m_moteur->pause();
+    const int id = m_moteur->ajouterTitre(titres::parDefaut(modele), m_moteur->position());
+    if (!id)
         return;
-    const QString genre = i.genre == QLatin1String("son")     ? tr("Son")
-                          : i.genre == QLatin1String("image") ? tr("Image")
-                                                              : tr("Vidéo");
-    QString html = QStringLiteral("<b style='font-size:11pt'>%1</b><br><br>").arg(i.nom.toHtmlEscaped());
-    auto ligne = [&html](const QString &nom, const QString &valeur) {
-        if (!valeur.isEmpty())
-            html += QStringLiteral("%1 : <b>%2</b><br>").arg(nom, valeur.toHtmlEscaped());
-    };
-    ligne(tr("Genre"), genre);
-    if (i.genre == QLatin1String("video"))
-        ligne(tr("Durée"), temps::code(i.duree, i.ips));
-    if (i.largeur > 0)
-        ligne(tr("Image"), QStringLiteral("%1 × %2").arg(i.largeur).arg(i.hauteur));
-    if (i.ips > 0 && i.genre == QLatin1String("video"))
-        ligne(tr("Cadence"), tr("%1 images/s").arg(QLocale().toString(i.ips, 'g', 4)));
-    ligne(tr("Codec vidéo"), i.codecVideo.toUpper());
-    ligne(tr("Codec son"), i.codecAudio.toUpper());
-    m_proprietes->setText(html);
+    m_ligneTemps->choisir(id);
+    statusBar()->showMessage(tr("Titre ajouté sur la piste V2 : écris ton texte dans le panneau PROPRIÉTÉS."), 6000);
+}
+
+void Fenetre::poserTransition(const QString &genre)
+{
+    int gauche = 0, droite = 0;
+    if (!m_moteur->coupePres(m_moteur->position(), -1, gauche, droite)) {
+        QMessageBox::information(this, tr("Transition"),
+                                 tr("Il faut deux clips qui se touchent sur la même piste (par exemple après avoir "
+                                    "coupé un clip avec Ctrl+K)."));
+        return;
+    }
+    const int id = m_moteur->ajouterTransition(gauche, droite, genre, std::max(2, int(std::lround(m_moteur->ips()))));
+    if (id)
+        m_ligneTemps->choisirTransition(id);
+}
+
+void Fenetre::supprimerChoix()
+{
+    if (m_ligneTemps->transitionChoisie())
+        m_moteur->supprimerTransition(m_ligneTemps->transitionChoisie());
+    else if (m_ligneTemps->selection())
+        m_moteur->supprimer(m_ligneTemps->selection(), false);
 }
 
 void Fenetre::ajouterALaLigneDeTemps(const QString &chemin)

@@ -9,6 +9,8 @@
 class FileExport;
 class LigneTemps;
 class PanneauExports;
+class PanneauTransitions;
+class ProprietesClip;
 class Medias;
 class Moniteur;
 class Moteur;
@@ -37,7 +39,9 @@ private:
     void creerPanneaux();
     void choisirTheme(theme::Mode mode);
     void majIcones();
-    void montrerProprietes(const InfosMedia &infos);
+    void ajouterTitre(const QString &modele);
+    void poserTransition(const QString &genre); // sur la coupe la plus proche de la tête de lecture
+    void supprimerChoix();
     void ajouterALaLigneDeTemps(const QString &chemin);
     void aPropos();
     void majEdition();
@@ -52,7 +56,8 @@ private:
     Moniteur *m_moniteur;
     Medias *m_medias;
     LigneTemps *m_ligneTemps;
-    QLabel *m_proprietes;
+    ProprietesClip *m_proprietes;
+    PanneauTransitions *m_transitions;
     FileExport *m_exports;
     PanneauExports *m_panneauExports;
     int m_numeroExport = 0;
@@ -63,6 +68,7 @@ private:
 
     QAction *m_aImporter, *m_aExporter, *m_aQuitter;
     QAction *m_aAnnuler, *m_aRetablir, *m_aCouper, *m_aSupprimer, *m_aSupprimerRefermer, *m_aMagnetisme;
+    QAction *m_aTitre, *m_aTransition;
     QAction *m_aLecture, *m_aPrec, *m_aSuiv, *m_aDebut, *m_aFin;
     QAction *m_aZoomPlus, *m_aZoomMoins, *m_aAjuster;
     QAction *m_aThemeAuto, *m_aThemeClair, *m_aThemeSombre, *m_aBasculerTheme;

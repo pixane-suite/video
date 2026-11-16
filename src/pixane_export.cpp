@@ -7,6 +7,8 @@
 // Sortie standard : « progression <image> <total> » plusieurs fois par seconde, puis « fini » ou « erreur ».
 // Code de retour : 0 = fichier écrit, 1 = mauvais appel, 2 = montage illisible, 3 = encodage impossible.
 
+#include "filtres_pixane.h"
+
 #include <Mlt.h>
 
 #include <chrono>
@@ -50,10 +52,12 @@ int wmain(int argc, wchar_t **argv)
     const std::string sortie = utf8(argv[2]);
 
     // MLT cherche ses modules dans « lib\mlt » et ses données dans « share\mlt » à côté du programme
-    if (!Mlt::Factory::init(nullptr)) {
+    Mlt::Repository *depot = Mlt::Factory::init(nullptr);
+    if (!depot) {
         std::printf("erreur moteur\n");
         return 2;
     }
+    enregistrerFiltresPixane(depot); // fondus et volume de Pixane Video
 
     int code = 0;
     {

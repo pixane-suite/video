@@ -1,0 +1,265 @@
+#include "editeur_titre.h"
+
+#include <QCheckBox>
+#include <QColorDialog>
+#include <QComboBox>
+#include <QFontComboBox>
+#include <QFormLayout>
+#include <QGridLayout>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QPainter>
+#include <QPainterPath>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QSpinBox>
+#include <QToolButton>
+#include <QVBoxLayout>
+
+EditeurTitre::EditeurTitre(QWidget *parent)
+    : QWidget(parent)
+{
+    m_modele = new QComboBox(this);
+    for (const auto &m : titres::modeles())
+        m_modele->addItem(m.nom, m.cle);
+
+    const int ligne = fontMetrics().lineSpacing();
+    m_texte = new QPlainTextEdit(this);
+    m_texte->setTabChangesFocus(true);
+    m_texte->setFixedHeight(ligne * 4 + 14);
+    m_sousTexte = new QPlainTextEdit(this);
+    m_sousTexte->setTabChangesFocus(true);
+    m_sousTexte->setFixedHeight(ligne * 2 + 14);
+    m_etiquetteSous = new QLabel(tr("Sous-titre"), this);
+
+    m_police = new QFontComboBox(this);
+    m_taille = new QSpinBox(this);
+    m_taille->setRange(10, 400);
+    m_taille->setSuffix(QStringLiteral(" px"));
+    m_taille->setToolTip(tr("Hauteur des lettres pour une image de 1080 lignes (proportionnelle pour les autres)"));
+    m_gras = new QToolButton(this);
+    m_gras->setText(QStringLiteral("G"));
+    m_gras->setToolTip(tr("Gras"));
+    QFont fg = m_gras->font();
+    fg.setBold(true);
+    m_gras->setFont(fg);
+    m_gras->setCheckable(true);
+    m_italique = new QToolButton(this);
+    m_italique->setText(QStringLiteral("I"));
+    m_italique->setToolTip(tr("Italique"));
+    QFont fi = m_italique->font();
+    fi.setItalic(true);
+    m_italique->setFont(fi);
+    m_italique->setCheckable(true);
+    auto *ligneTaille = new QHBoxLayout;
+    ligneTaille->addWidget(m_taille, 1);
+    ligneTaille->addWidget(m_gras);
+    ligneTaille->addWidget(m_italique);
+
+    m_couleur = new QPushButton(this);
+    m_contour = new QCheckBox(tr("Contour"), this);
+    m_couleurContour = new QPushButton(this);
+    m_epaisseur = new QSpinBox(this);
+    m_epaisseur->setRange(1, 40);
+    m_epaisseur->setSuffix(QStringLiteral(" px"));
+    auto *ligneContour = new QHBoxLayout;
+    ligneContour->addWidget(m_contour);
+    ligneContour->addWidget(m_couleurContour);
+    ligneContour->addWidget(m_epaisseur);
+    ligneContour->addStretch();
+    m_ombre = new QCheckBox(tr("Ombre"), this);
+    m_fond = new QCheckBox(tr("Fond"), this);
+    m_couleurFond = new QPushButton(this);
+    auto *ligneFond = new QHBoxLayout;
+    ligneFond->addWidget(m_ombre);
+    ligneFond->addSpacing(12);
+    ligneFond->addWidget(m_fond);
+    ligneFond->addWidget(m_couleurFond);
+    ligneFond->addStretch();
+    for (auto *b : {m_couleur, m_couleurContour, m_couleurFond}) {
+        b->setFixedSize(ligne * 2 + 12, ligne + 12);
+        b->setToolTip(tr("Choisir la couleur"));
+    }
+
+    // position : grille de 3 × 3
+    m_grillePositions = new QWidget(this);
+    auto *grille = new QGridLayout(m_grillePositions);
+    grille->setContentsMargins(0, 0, 0, 0);
+    grille->setSpacing(3);
+    m_grillePositions->setStyleSheet(QStringLiteral(
+        "QToolButton { border: 1px solid palette(mid); border-radius: 4px; background: transparent; }"
+        "QToolButton:hover { border-color: palette(highlight); }"
+        "QToolButton:checked { background: palette(highlight); border-color: palette(highlight); }"));
+    const QString nomsPositions[9] = {tr("En haut à gauche"), tr("En haut"),   tr("En haut à droite"),
+                                      tr("À gauche"),        tr("Au centre"), tr("À droite"),
+                                      tr("En bas à gauche"), tr("En bas"),    tr("En bas à droite")};
+    for (int i = 0; i < 9; ++i) {
+        auto *b = new QToolButton(m_grillePositions);
+        b->setCheckable(true);
+        b->setAutoExclusive(true);
+        b->setFixedSize(ligne + 10, ligne + 4);
+        b->setToolTip(nomsPositions[i]);
+        grille->addWidget(b, i / 3, i % 3);
+        m_positions[i] = b;
+        connect(b, &QToolButton::clicked, this, &EditeurTitre::lire);
+    }
+
+    m_entree = new QComboBox(this);
+    m_sortie = new QComboBox(this);
+    for (const auto &a : titres::animations()) {
+        m_entree->addItem(a.nom, a.cle);
+        m_sortie->addItem(a.nom, a.cle);
+    }
+    m_vitesse = new QSpinBox(this);
+    m_vitesse->setRange(10, 1000);
+    m_etiquetteVitesse = new QLabel(tr("Vitesse"), this);
+
+    // listes déroulantes étroites : le panneau PROPRIÉTÉS peut être étroit
+    for (QComboBox *c : {static_cast<QComboBox *>(m_modele), static_cast<QComboBox *>(m_police), m_entree, m_sortie}) {
+        c->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+        c->setMinimumContentsLength(8);
+    }
+    auto *f = new QFormLayout(this);
+    f->setContentsMargins(0, 0, 0, 0);
+    f->setVerticalSpacing(8);
+    f->addRow(tr("Modèle"), m_modele);
+    f->addRow(tr("Texte"), m_texte);
+    f->addRow(m_etiquetteSous, m_sousTexte);
+    f->addRow(tr("Police"), m_police);
+    f->addRow(tr("Taille"), ligneTaille);
+    f->addRow(tr("Couleur"), m_couleur);
+    f->addRow(QString(), ligneContour);
+    f->addRow(QString(), ligneFond);
+    f->addRow(tr("Position"), m_grillePositions);
+    f->addRow(tr("Entrée"), m_entree);
+    f->addRow(tr("Sortie"), m_sortie);
+    f->addRow(m_etiquetteVitesse, m_vitesse);
+
+    connect(m_modele, &QComboBox::activated, this, [this] {
+        // nouveau modèle : ses réglages, mais on garde le texte tapé
+        const Titre ancien = m_titre;
+        m_titre = titres::parDefaut(m_modele->currentData().toString());
+        if (!ancien.texte.isEmpty())
+            m_titre.texte = ancien.texte;
+        if (!ancien.sousTexte.isEmpty() && !m_titre.sousTexte.isEmpty())
+            m_titre.sousTexte = ancien.sousTexte;
+        majChamps();
+        emit titreModifie(m_titre);
+    });
+    connect(m_texte, &QPlainTextEdit::textChanged, this, &EditeurTitre::lire);
+    connect(m_sousTexte, &QPlainTextEdit::textChanged, this, &EditeurTitre::lire);
+    connect(m_police, &QFontComboBox::currentFontChanged, this, &EditeurTitre::lire);
+    connect(m_taille, &QSpinBox::valueChanged, this, &EditeurTitre::lire);
+    connect(m_epaisseur, &QSpinBox::valueChanged, this, &EditeurTitre::lire);
+    connect(m_vitesse, &QSpinBox::valueChanged, this, &EditeurTitre::lire);
+    for (auto *c : {m_contour, m_ombre, m_fond})
+        connect(c, &QCheckBox::toggled, this, &EditeurTitre::lire);
+    for (auto *b : {m_gras, m_italique})
+        connect(b, &QToolButton::toggled, this, &EditeurTitre::lire);
+    for (auto *c : {m_entree, m_sortie})
+        connect(c, &QComboBox::activated, this, &EditeurTitre::lire);
+    connect(m_couleur, &QPushButton::clicked, this, [this] { choisirCouleur(m_couleur, m_titre.couleur, false); });
+    connect(m_couleurContour, &QPushButton::clicked, this,
+            [this] { choisirCouleur(m_couleurContour, m_titre.couleurContour, false); });
+    connect(m_couleurFond, &QPushButton::clicked, this,
+            [this] { choisirCouleur(m_couleurFond, m_titre.couleurFond, true); });
+}
+
+void EditeurTitre::peindreBouton(QPushButton *bouton, const QColor &couleur)
+{
+    // pastille de la couleur (damier sous les couleurs transparentes)
+    const QSize s = bouton->size() - QSize(12, 10);
+    QPixmap pm(s * bouton->devicePixelRatioF());
+    pm.setDevicePixelRatio(bouton->devicePixelRatioF());
+    pm.fill(Qt::transparent);
+    QPainter p(&pm);
+    p.setRenderHint(QPainter::Antialiasing);
+    QPainterPath forme;
+    forme.addRoundedRect(QRectF(0.5, 0.5, s.width() - 1, s.height() - 1), 4, 4);
+    p.setClipPath(forme);
+    for (int y = 0; y < s.height(); y += 6)
+        for (int x = 0; x < s.width(); x += 6)
+            p.fillRect(x, y, 6, 6, ((x + y) / 6) % 2 ? QColor(200, 200, 200) : QColor(255, 255, 255));
+    p.fillRect(QRectF(0, 0, s.width(), s.height()), couleur);
+    p.setClipping(false);
+    p.setPen(QColor(128, 128, 128));
+    p.drawPath(forme);
+    p.end();
+    bouton->setIcon(QIcon(pm));
+    bouton->setIconSize(s);
+}
+
+void EditeurTitre::choisirCouleur(QPushButton *bouton, QColor &couleur, bool transparence)
+{
+    const QColor c = QColorDialog::getColor(couleur, this, tr("Choisir la couleur"),
+                                            transparence ? QColorDialog::ShowAlphaChannel
+                                                         : QColorDialog::ColorDialogOptions());
+    if (!c.isValid())
+        return;
+    couleur = c;
+    peindreBouton(bouton, c);
+    emit titreModifie(m_titre);
+}
+
+void EditeurTitre::montrer(const Titre &titre)
+{
+    m_titre = titre;
+    majChamps();
+}
+
+void EditeurTitre::majChamps()
+{
+    m_maj = true;
+    m_modele->setCurrentIndex(std::max(0, m_modele->findData(m_titre.modele)));
+    if (m_texte->toPlainText() != m_titre.texte)
+        m_texte->setPlainText(m_titre.texte);
+    if (m_sousTexte->toPlainText() != m_titre.sousTexte)
+        m_sousTexte->setPlainText(m_titre.sousTexte);
+    const bool generique = m_titre.modele == QLatin1String("generique");
+    const bool machine = m_titre.modele == QLatin1String("machine");
+    m_sousTexte->setVisible(!generique);
+    m_etiquetteSous->setVisible(!generique);
+    m_police->setCurrentFont(QFont(m_titre.police));
+    m_taille->setValue(m_titre.taille);
+    m_gras->setChecked(m_titre.gras);
+    m_italique->setChecked(m_titre.italique);
+    m_contour->setChecked(m_titre.contour);
+    m_epaisseur->setValue(m_titre.epaisseurContour);
+    m_ombre->setChecked(m_titre.ombre);
+    m_fond->setChecked(m_titre.fond);
+    m_positions[std::clamp(m_titre.position, 0, 8)]->setChecked(true);
+    m_grillePositions->setEnabled(!generique);
+    m_entree->setCurrentIndex(std::max(0, m_entree->findData(m_titre.entree)));
+    m_sortie->setCurrentIndex(std::max(0, m_sortie->findData(m_titre.sortie)));
+    m_vitesse->setValue(m_titre.vitesse);
+    m_vitesse->setVisible(generique || machine);
+    m_etiquetteVitesse->setVisible(generique || machine);
+    m_vitesse->setSuffix(generique ? tr(" px/s") : tr(" (10 = 1 lettre/s)"));
+    peindreBouton(m_couleur, m_titre.couleur);
+    peindreBouton(m_couleurContour, m_titre.couleurContour);
+    peindreBouton(m_couleurFond, m_titre.couleurFond);
+    m_maj = false;
+}
+
+void EditeurTitre::lire()
+{
+    if (m_maj)
+        return;
+    m_titre.texte = m_texte->toPlainText();
+    m_titre.sousTexte = m_sousTexte->toPlainText();
+    m_titre.police = m_police->currentFont().family();
+    m_titre.taille = m_taille->value();
+    m_titre.gras = m_gras->isChecked();
+    m_titre.italique = m_italique->isChecked();
+    m_titre.contour = m_contour->isChecked();
+    m_titre.epaisseurContour = m_epaisseur->value();
+    m_titre.ombre = m_ombre->isChecked();
+    m_titre.fond = m_fond->isChecked();
+    for (int i = 0; i < 9; ++i)
+        if (m_positions[i]->isChecked())
+            m_titre.position = i;
+    m_titre.entree = m_entree->currentData().toString();
+    m_titre.sortie = m_sortie->currentData().toString();
+    m_titre.vitesse = m_vitesse->value();
+    emit titreModifie(m_titre);
+}

@@ -1,0 +1,56 @@
+// Éditeur d'un titre (dans le panneau PROPRIÉTÉS) : modèle, texte, police, couleurs, contour, ombre, fond,
+// position et animations. Chaque retouche est envoyée tout de suite (aperçu dans le moniteur).
+#pragma once
+
+#include "titres.h"
+
+#include <QWidget>
+
+class QCheckBox;
+class QComboBox;
+class QFontComboBox;
+class QLabel;
+class QPlainTextEdit;
+class QPushButton;
+class QSpinBox;
+class QToolButton;
+
+class EditeurTitre : public QWidget
+{
+    Q_OBJECT
+public:
+    explicit EditeurTitre(QWidget *parent = nullptr);
+    void montrer(const Titre &titre); // sans émettre titreModifie
+    Titre titre() const { return m_titre; }
+
+signals:
+    void titreModifie(const Titre &titre);
+
+private:
+    void lire();         // champs -> m_titre, puis signal
+    void majChamps();    // m_titre -> champs
+    void choisirCouleur(QPushButton *bouton, QColor &couleur, bool transparence);
+    static void peindreBouton(QPushButton *bouton, const QColor &couleur);
+
+    Titre m_titre;
+    bool m_maj = false;
+    QComboBox *m_modele;
+    QPlainTextEdit *m_texte;
+    QPlainTextEdit *m_sousTexte;
+    QLabel *m_etiquetteSous;
+    QFontComboBox *m_police;
+    QSpinBox *m_taille;
+    QToolButton *m_gras, *m_italique;
+    QPushButton *m_couleur;
+    QCheckBox *m_contour;
+    QPushButton *m_couleurContour;
+    QSpinBox *m_epaisseur;
+    QCheckBox *m_ombre;
+    QCheckBox *m_fond;
+    QPushButton *m_couleurFond;
+    QToolButton *m_positions[9];
+    QWidget *m_grillePositions;
+    QComboBox *m_entree, *m_sortie;
+    QSpinBox *m_vitesse;
+    QLabel *m_etiquetteVitesse;
+};
