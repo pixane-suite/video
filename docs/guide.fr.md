@@ -1,6 +1,6 @@
 # Guide de Pixane Video
 
-*Version 0.6.0 — premier squelette, en cours de développement.*
+*Version 0.7.0 — premier squelette, en cours de développement.*
 
 ## La fenêtre
 
@@ -14,6 +14,24 @@
   (**A1**, **A2**…).
 
 Chaque panneau peut être caché ou remis par le menu **Affichage**.
+
+## Projets
+
+- Un projet est un fichier **.pixvid** : il garde tout le montage (pistes, clips, coupes, titres, fondus,
+  transitions), la liste MÉDIAS et la place de la tête de lecture. Les vidéos, sons et images ne sont **pas copiés**
+  dedans : le projet retient où ils se trouvent.
+- **Fichier > Enregistrer** (**Ctrl+S**, ou le bouton disquette) ; **Enregistrer sous…** (**Ctrl+Maj+S**) pour une
+  copie sous un autre nom. Dossier proposé la première fois : `Documents\Pixane Video`.
+- **Fichier > Ouvrir un projet…** (**Ctrl+O**, ou le bouton dossier), **Projets récents**, ou double-clic sur un
+  fichier .pixvid. **Nouveau projet** (**Ctrl+N**) : un montage vide.
+- Le titre de la fenêtre montre le nom du projet ; une **\*** veut dire « modifié, pas encore enregistré ». En
+  fermant, en ouvrant un autre projet ou en commençant un nouveau, Pixane Video propose d'enregistrer.
+- Si les médias ont été déplacés **avec** le projet (dans le même dossier ou un sous-dossier), ils sont retrouvés.
+  Un fichier introuvable est signalé : ses clips sont retirés (rouvrir sans enregistrer après avoir remis le fichier
+  en place les fait revenir).
+- **Sauvegarde automatique** : chaque minute si le montage a changé, dans
+  `%LOCALAPPDATA%\Pixane\Pixane Video\sauvegardes`. Si Pixane Video s'est fermé anormalement (panne, plantage),
+  il propose au démarrage suivant de **récupérer** le montage.
 
 ## Importer des médias
 
@@ -141,7 +159,7 @@ Cliquer ou glisser sur la ligne de temps déplace la tête de lecture.
 - **Affichage → Taille de l'interface** : de 75 % (très compacte) à 200 %. Tout change ensemble (textes, icônes,
   boutons, panneaux), en plus de la mise à l'échelle de Windows. Utile sur un petit écran (85 % ou 75 %) ou un très
   grand écran (125 %, 150 %…). Le changement s'applique au **redémarrage** : Pixane Video propose de redémarrer tout
-  de suite (le montage en cours n'est pas encore enregistrable : il serait perdu).
+  de suite (en proposant d'abord d'enregistrer le projet).
 - **Affichage → Taille des icônes des outils** : petites, normales, grandes ou très grandes ; tout de suite.
 
 ## Thème

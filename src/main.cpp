@@ -125,7 +125,7 @@ int main(int argc, char *argv[])
     {
         auto fenetre = std::make_unique<Fenetre>();
         fenetre->show();
-        fenetre->importer(QApplication::arguments().mid(1));
+        fenetre->demarrerAvec(QApplication::arguments().mid(1));
         code = app.exec();
     } // la fenêtre (et la lecture) s'arrête avant MLT
     Moteur::arreter();

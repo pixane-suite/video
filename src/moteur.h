@@ -11,6 +11,7 @@
 #include "titres.h"
 
 #include <QHash>
+#include <QJsonObject>
 #include <QImage>
 #include <QObject>
 #include <QSize>
@@ -173,6 +174,20 @@ public:
     // Enregistre le montage dans un fichier MLT XML (lu par pixane-export.exe pour l'exportation).
     bool enregistrerMontage(const QString &chemin);
 
+    // --- projet (fichier .pixvid)
+    // Le montage en JSON ; « dossier » : dossier du projet (chemins des fichiers aussi gardés par rapport à lui).
+    QJsonObject versJson(const QString &dossier) const;
+    // Remplace le montage ; les fichiers introuvables sont listés dans « manquants » (leurs clips sont retirés).
+    bool depuisJson(const QJsonObject &o, const QString &dossier, QStringList *manquants = nullptr);
+    void vider();                                       // montage vide (nouveau projet)
+    bool modifie() const { return m_etat != m_etatEnregistre; }
+    void marquerEnregistre();
+    void marquerNonEnregistre()
+    {
+        m_etatEnregistre = -1;
+        emit montageChange();
+    }
+
 public slots:
     void lire();
     void pause();
@@ -259,6 +274,7 @@ private:
     QVector<Trans> m_transitions;
     QVector<Etat> m_historique;  // m_historique[m_etat] == état actuel
     int m_etat = 0;
+    int m_etatEnregistre = 0;    // état de l'historique enregistré dans le projet (-1 : aucun)
     int m_prochainId = 1;
     QHash<QString, std::shared_ptr<Mlt::Producer>> m_titresPrets; // producteurs de titres déjà fabriqués
     QHash<QString, std::shared_ptr<Mlt::Producer>> m_figees;      // images figées (transitions)

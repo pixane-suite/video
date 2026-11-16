@@ -11,6 +11,8 @@
 #include <QDir>
 #include <QGuiApplication>
 
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QThread>
 #include <clocale>
 #include <cmath>
@@ -336,6 +338,47 @@ int main(int argc, char *argv[])
             QThread::msleep(2500);
             m2.pause();
             verifier(tr2 != 0, "aperçu de V2 sur la transition sans plantage");
+        }
+
+        // projet : enregistrer puis rouvrir dans un autre moteur
+        {
+            const int tp = m.ajouterTransition(m.clipsDe(m.pisteVideo(0))[0].id, m.clipsDe(m.pisteVideo(0))[1].id,
+                                               QStringLiteral("cercle"), 20);
+            Titre ti;
+            ti.texte = QStringLiteral("Projet");
+            m.ajouterTitre(ti, 30);
+            verifier(m.modifie(), "montage modifié");
+            const QJsonObject j = m.versJson(QDir::tempPath());
+            m.marquerEnregistre();
+            verifier(!m.modifie(), "montage enregistré");
+            Moteur m3;
+            QStringList manquants;
+            verifier(m3.depuisJson(j, QDir::tempPath(), &manquants) && manquants.isEmpty(), "projet rouvert");
+            bool pareil = m3.clips().size() == m.clips().size() && m3.transitions().size() == m.transitions().size()
+                          && m3.pistes().size() == m.pistes().size() && m3.duree() == m.duree();
+            for (const auto &c : m.clips()) {
+                const ClipPose x = m3.clip(c.id);
+                pareil = pareil && x.debut == c.debut && x.entree == c.entree && x.sortie == c.sortie
+                         && x.piste == c.piste && x.lien == c.lien && x.estSon == c.estSon
+                         && x.titre == c.titre && x.ouverture == c.ouverture;
+            }
+            verifier(pareil, "projet rouvert identique (clips, pistes, transitions, titres)");
+            verifier(!m3.modifie() && !m3.peutAnnuler(), "projet rouvert : rien à annuler");
+            const QImage i1 = rendre(m, 40), i2 = rendre(m3, 40);
+            verifier(!i1.isNull() && i1 == i2, "même image rendue après réouverture");
+            QJsonObject faux = j;
+            QJsonArray cl = faux.value("clips").toArray();
+            QJsonObject premier = cl[0].toObject();
+            premier.insert("chemin", QStringLiteral("C:/nulle/part/absent.mp4"));
+            premier.insert("relatif", QStringLiteral("absent.mp4"));
+            cl[0] = premier;
+            faux.insert("clips", cl);
+            Moteur m4;
+            verifier(m4.depuisJson(faux, QDir::tempPath(), &manquants) && manquants.size() == 1,
+                     "fichier introuvable signalé");
+            m.annuler();
+            m.annuler();
+            Q_UNUSED(tp);
         }
 
         // pistes

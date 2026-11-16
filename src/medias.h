@@ -22,6 +22,8 @@ public:
     void choisirFichiers();
     void majIcones();
     void setAffichage(const QString &mode); // "petit", "moyen", "grand" ou "liste"
+    QStringList chemins() const;            // médias importés, dans l'ordre
+    void vider();
 
     static QString filtreFichiers();
 

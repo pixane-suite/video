@@ -7,7 +7,9 @@
 
 #include <QDateTime>
 #include <QFile>
+#include <QDir>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QLocale>
 #include <QSet>
@@ -958,6 +960,7 @@ void Moteur::memoriser(const QString &action, const QString &fusion)
         if (m_historique.size() > 200) { // garder les 200 dernières modifications
             m_historique.removeFirst();
             --m_etat;
+            --m_etatEnregistre; // peut devenir -1 : l'état enregistré n'est plus dans l'historique
         }
     }
     m_derniereFusion = maintenant;
@@ -1415,6 +1418,270 @@ bool Moteur::enregistrerMontage(const QString &chemin)
     xml.run();
     m_tracteur->unlock();
     return QFileInfo(chemin).size() > 0;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Projet (fichier .pixvid)
+
+namespace {
+
+QJsonObject fonduVersJson(const Fondu &f)
+{
+    return QJsonObject{{"duree", f.duree}, {"genre", f.genre}, {"son", f.son}};
+}
+
+Fondu fonduDepuisJson(const QJsonValue &v)
+{
+    Fondu f;
+    const QJsonObject o = v.toObject();
+    f.duree = std::max(0, o.value("duree").toInt());
+    f.genre = o.value("genre").toString(f.genre);
+    f.son = o.value("son").toBool(true);
+    return f;
+}
+
+} // namespace
+
+QJsonObject Moteur::versJson(const QString &dossier) const
+{
+    QJsonObject profil{{"largeur", m_profil->width()},
+                       {"hauteur", m_profil->height()},
+                       {"ips_num", m_profil->frame_rate_num()},
+                       {"ips_den", m_profil->frame_rate_den()},
+                       {"aspect_num", m_profil->sample_aspect_num()},
+                       {"aspect_den", m_profil->sample_aspect_den()},
+                       {"affichage_num", m_profil->display_aspect_num()},
+                       {"affichage_den", m_profil->display_aspect_den()},
+                       {"progressif", m_profil->progressive()},
+                       {"espace_couleur", m_profil->colorspace()},
+                       {"fixe", m_profilFixe}};
+    QJsonArray pistes;
+    for (const PisteInfo &p : m_pistes)
+        pistes.append(QJsonObject{{"id", p.id}, {"video", p.video}, {"masquee", p.masquee}, {"muette", p.muette}});
+    const QDir d(dossier);
+    QJsonArray clips;
+    for (const Clip &c : m_clips) {
+        QJsonObject o{{"id", c.id},
+                      {"piste", c.piste},
+                      {"debut", c.debut},
+                      {"entree", c.entree},
+                      {"sortie", c.sortie},
+                      {"duree_source", c.dureeSource},
+                      {"lien", c.lien},
+                      {"nom", c.nom},
+                      {"ouverture", fonduVersJson(c.ouverture)},
+                      {"fermeture", fonduVersJson(c.fermeture)}};
+        if (c.estTitre) {
+            o.insert("genre", "titre");
+            o.insert("titre", c.titre.versJson());
+        } else {
+            o.insert("genre", c.estImage ? "image" : c.estSon ? "son" : "video");
+            o.insert("chemin", QDir::fromNativeSeparators(c.chemin));
+            if (!dossier.isEmpty())
+                o.insert("relatif", d.relativeFilePath(c.chemin));
+        }
+        clips.append(o);
+    }
+    QJsonArray trans;
+    for (const Trans &t : m_transitions)
+        trans.append(QJsonObject{{"id", t.id},
+                                 {"gauche", t.gauche},
+                                 {"droite", t.droite},
+                                 {"genre", t.genre},
+                                 {"duree", t.duree},
+                                 {"lien", t.lien}});
+    return QJsonObject{{"profil", profil},
+                       {"pistes", pistes},
+                       {"clips", clips},
+                       {"transitions", trans},
+                       {"position", m_position}};
+}
+
+void Moteur::vider()
+{
+    // montage vide, profil à nouveau libre (le prochain clip vidéo le décidera)
+    if (m_sortie) {
+        m_ecoute.reset();
+        m_sortie->stop();
+        m_sortie.reset();
+    }
+    m_clips.clear();
+    m_transitions.clear();
+    m_pistes.clear();
+    for (bool video : {true, true, false, false}) {
+        PisteInfo p;
+        p.id = m_prochainId++;
+        p.video = video;
+        m_pistes << p;
+    }
+    nommerPistes();
+    m_profilFixe = false;
+    m_position = 0;
+    m_titresPrets.clear();
+    m_figees.clear();
+    m_historique.clear();
+    m_historique << Etat{m_pistes, {}, {}, QString(), QString()};
+    m_etat = m_etatEnregistre = 0;
+    reconstruire();
+}
+
+bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringList *manquants)
+{
+    if (!o.contains("pistes") || !o.contains("clips"))
+        return false;
+    vider();
+
+    // profil du montage (taille, cadence) : avant de créer les lecteurs
+    const QJsonObject pr = o.value("profil").toObject();
+    if (pr.value("largeur").toInt() > 0 && pr.value("hauteur").toInt() > 0 && pr.value("ips_num").toInt() > 0) {
+        m_profil->set_width(pr.value("largeur").toInt());
+        m_profil->set_height(pr.value("hauteur").toInt());
+        m_profil->set_frame_rate(pr.value("ips_num").toInt(), std::max(1, pr.value("ips_den").toInt(1)));
+        m_profil->set_sample_aspect(std::max(1, pr.value("aspect_num").toInt(1)),
+                                    std::max(1, pr.value("aspect_den").toInt(1)));
+        m_profil->set_display_aspect(std::max(1, pr.value("affichage_num").toInt(16)),
+                                     std::max(1, pr.value("affichage_den").toInt(9)));
+        m_profil->set_progressive(pr.value("progressif").toInt(1));
+        m_profil->set_colorspace(pr.value("espace_couleur").toInt(709));
+        m_profil->set_explicit(1);
+        m_profilFixe = pr.value("fixe").toBool(true);
+    }
+
+    int maxId = 0;
+    QVector<PisteInfo> pistes;
+    for (const QJsonValue &v : o.value("pistes").toArray()) {
+        const QJsonObject p = v.toObject();
+        PisteInfo info;
+        info.id = p.value("id").toInt();
+        info.video = p.value("video").toBool(true);
+        info.masquee = p.value("masquee").toBool();
+        info.muette = p.value("muette").toBool();
+        if (info.id <= 0)
+            continue;
+        pistes << info;
+        maxId = std::max(maxId, info.id);
+    }
+    // pistes vidéo d'abord, puis audio ; au moins une de chaque
+    std::stable_sort(pistes.begin(), pistes.end(), [](const PisteInfo &a, const PisteInfo &b) {
+        return a.video > b.video;
+    });
+    for (bool video : {true, false})
+        if (std::none_of(pistes.begin(), pistes.end(), [video](const PisteInfo &p) { return p.video == video; })) {
+            PisteInfo p;
+            p.id = ++maxId + 100000;
+            p.video = video;
+            video ? pistes.prepend(p) : pistes.append(p);
+        }
+    m_pistes = pistes;
+    nommerPistes();
+
+    const QDir d(dossier);
+    QHash<QString, std::shared_ptr<Mlt::Producer>> lecteurs; // un lecteur par fichier et par genre
+    QSet<QString> absents;
+    const int ips = std::max(1, int(std::lround(m_profil->fps())));
+    for (const QJsonValue &v : o.value("clips").toArray()) {
+        const QJsonObject j = v.toObject();
+        Clip c;
+        c.id = j.value("id").toInt();
+        c.piste = j.value("piste").toInt();
+        c.debut = std::max(0, j.value("debut").toInt());
+        c.entree = std::max(0, j.value("entree").toInt());
+        c.sortie = std::max(c.entree, j.value("sortie").toInt());
+        c.dureeSource = std::max(c.sortie + 1, j.value("duree_source").toInt());
+        c.lien = j.value("lien").toInt();
+        c.nom = j.value("nom").toString();
+        c.ouverture = fonduDepuisJson(j.value("ouverture"));
+        c.fermeture = fonduDepuisJson(j.value("fermeture"));
+        if (c.id <= 0 || indexPiste(c.piste) < 0)
+            continue;
+        const QString genre = j.value("genre").toString();
+        if (genre == QLatin1String("titre")) {
+            c.estTitre = true;
+            c.titre = Titre::depuisJson(j.value("titre").toObject());
+            if (c.nom.isEmpty())
+                c.nom = titres::nomModele(c.titre.modele);
+        } else {
+            // le fichier : à son chemin complet, sinon à côté du projet (projet déplacé avec ses médias)
+            QString chemin = j.value("chemin").toString();
+            const QString relatif = j.value("relatif").toString();
+            if (!QFileInfo::exists(chemin) && !relatif.isEmpty() && !dossier.isEmpty()
+                && QFileInfo::exists(d.absoluteFilePath(relatif)))
+                chemin = QDir::cleanPath(d.absoluteFilePath(relatif));
+            if (!QFileInfo::exists(chemin)) {
+                absents.insert(QDir::toNativeSeparators(j.value("chemin").toString()));
+                continue;
+            }
+            c.chemin = chemin;
+            c.estImage = genre == QLatin1String("image");
+            c.estSon = genre == QLatin1String("son");
+            if (c.nom.isEmpty())
+                c.nom = QFileInfo(chemin).fileName();
+            const QString cle = chemin + QLatin1Char('|') + genre;
+            auto p = lecteurs.value(cle);
+            if (!p) {
+                p = std::make_shared<Mlt::Producer>(*m_profil, chemin.toUtf8().constData());
+                if (!p->is_valid()) {
+                    absents.insert(QDir::toNativeSeparators(chemin));
+                    continue;
+                }
+                if (c.estImage) {
+                    p->set("length", c.dureeSource);
+                    p->set("out", c.dureeSource - 1);
+                    figer(*p, *m_profil);
+                } else if (c.estSon && !estFichierSon(chemin) && aUnFlux(*p, "video")) {
+                    p->set("video_index", -1); // le son d'une vidéo : sans décoder l'image
+                }
+                lecteurs.insert(cle, p);
+            }
+            c.source = p;
+        }
+        maxId = std::max({maxId, c.id, c.lien});
+        m_clips << c;
+    }
+    // un même endroit ne peut avoir qu'un clip (fichier abîmé) : le dernier lu gagne
+    trier();
+    for (int i = int(m_clips.size()) - 1; i > 0; --i)
+        if (m_clips[i].piste == m_clips[i - 1].piste && m_clips[i - 1].fin() > m_clips[i].debut)
+            m_clips.removeAt(i - 1);
+
+    for (const QJsonValue &v : o.value("transitions").toArray()) {
+        const QJsonObject j = v.toObject();
+        Trans t;
+        t.id = j.value("id").toInt();
+        t.gauche = j.value("gauche").toInt();
+        t.droite = j.value("droite").toInt();
+        t.genre = j.value("genre").toString(QStringLiteral("fondu"));
+        t.duree = std::max(2, j.value("duree").toInt(ips));
+        t.lien = j.value("lien").toInt();
+        if (t.id <= 0)
+            continue;
+        maxId = std::max(maxId, t.id);
+        m_transitions << t;
+    }
+    nettoyerTransitions();
+    m_prochainId = std::max(m_prochainId, maxId + 1);
+    if (!m_clips.isEmpty())
+        m_profilFixe = true;
+    if (manquants)
+        *manquants = QStringList(absents.begin(), absents.end());
+
+    // état de départ de l'historique : le projet ouvert
+    m_historique.clear();
+    m_historique << Etat{m_pistes, m_clips, m_transitions, QString(), QString()};
+    m_etat = m_etatEnregistre = 0;
+    m_position = std::max(0, o.value("position").toInt());
+    reconstruire();
+    if (m_sortie) {
+        m_position = std::clamp(m_position, 0, std::max(0, duree() - 1));
+        allerA(m_position);
+    }
+    return true;
+}
+
+void Moteur::marquerEnregistre()
+{
+    m_etatEnregistre = m_etat;
+    emit montageChange();
 }
 
 // ---------------------------------------------------------------------------------------------------------------

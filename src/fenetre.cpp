@@ -21,6 +21,7 @@
 #include <QCloseEvent>
 #include <QDir>
 #include <QDockWidget>
+#include <QFile>
 #include <QFileInfo>
 #include <QProcess>
 #include <QStandardPaths>
@@ -58,6 +59,7 @@ Fenetre::Fenetre(QWidget *parent)
     setCentralWidget(centre);
 
     creerActions();
+    creerProjet();
     creerMenus();
     creerBarre();
     creerPanneaux();
@@ -225,6 +227,11 @@ void Fenetre::creerActions()
 void Fenetre::creerMenus()
 {
     auto *m = menuBar()->addMenu(tr("&Fichier"));
+    m->addActions({m_aNouveau, m_aOuvrir});
+    m->addMenu(m_menuRecents);
+    m->addSeparator();
+    m->addActions({m_aEnregistrer, m_aEnregistrerSous});
+    m->addSeparator();
     m->addAction(m_aImporter);
     m->addAction(m_aExporter);
     m->addSeparator();
@@ -327,6 +334,9 @@ void Fenetre::creerBarre()
     b->setMovable(false);
     b->setIconSize(QSize(tailleIcones(), tailleIcones()));
     b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    b->addAction(m_aOuvrir);
+    b->addAction(m_aEnregistrer);
+    b->addSeparator();
     b->addAction(m_aImporter);
     b->addAction(m_aExporter);
     b->addSeparator();
@@ -343,7 +353,7 @@ void Fenetre::creerBarre()
     b->addAction(m_aZoomMoins);
     b->addAction(m_aZoomPlus);
     b->addAction(m_aAjuster);
-    for (auto *a : {m_aZoomMoins, m_aZoomPlus, m_aAjuster, m_aAnnuler, m_aRetablir, m_aCouper, m_aSupprimer,
+    for (auto *a : {m_aOuvrir, m_aEnregistrer, m_aZoomMoins, m_aZoomPlus, m_aAjuster, m_aAnnuler, m_aRetablir, m_aCouper, m_aSupprimer,
                     m_aMagnetisme, m_aTransition}) // icônes seules (le nom est dans la bulle d'aide)
         if (auto *w = b->widgetForAction(a))
             if (auto *bouton = qobject_cast<QToolButton *>(w))
@@ -466,6 +476,8 @@ void Fenetre::choisirTheme(theme::Mode mode)
 void Fenetre::majIcones()
 {
     m_aImporter->setIcon(icones::icone("importer"));
+    m_aOuvrir->setIcon(icones::icone("ouvrir"));
+    m_aEnregistrer->setIcon(icones::icone("enregistrer"));
     m_aExporter->setIcon(icones::icone("exporter"));
     m_panneauExports->majIcones();
     m_aZoomPlus->setIcon(icones::icone("zoom_plus"));
@@ -562,10 +574,6 @@ void Fenetre::changerEchelle(int pc)
     QString question = tr("La nouvelle taille de l'interface (%1 %) sera utilisée au prochain démarrage de "
                           "Pixane Video.\n\nRedémarrer maintenant ?")
                            .arg(pc);
-    if (m_moteur->duree() > 0)
-        question += QStringLiteral("\n\n")
-                    + tr("Attention : le montage en cours sera perdu (l'enregistrement des projets n'existe pas "
-                         "encore).");
     if (QMessageBox::question(this, QStringLiteral("Pixane Video"), question) == QMessageBox::Yes)
         redemarrer();
 }
@@ -635,6 +643,11 @@ void Fenetre::closeEvent(QCloseEvent *e)
         }
         m_exports->toutArreter();
     }
+    if (!demanderEnregistrer()) {
+        e->ignore();
+        return;
+    }
+    QFile::remove(fichierAuto()); // fermeture normale : rien à récupérer au prochain lancement
     QSettings reglages;
     reglages.setValue("fenetre/geometrie", saveGeometry());
     reglages.setValue("fenetre/etat", saveState());

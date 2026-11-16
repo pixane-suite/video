@@ -4,6 +4,7 @@
 
 #include "theme.h"
 
+#include <QJsonObject>
 #include <QMainWindow>
 
 class FileExport;
@@ -26,8 +27,12 @@ public:
     explicit Fenetre(QWidget *parent = nullptr);
     ~Fenetre() override;
 
+    static constexpr const char *EXTENSION = ".pixvid"; // projets
+
     // Fichiers donnés au lancement (« Ouvrir avec Pixane Video ») : importés dans MÉDIAS.
     void importer(const QStringList &chemins);
+    // Au lancement : sauvegarde automatique à récupérer, projet (.pixvid) ou médias donnés.
+    void demarrerAvec(const QStringList &arguments);
 
 protected:
     void closeEvent(QCloseEvent *e) override;
@@ -52,6 +57,22 @@ private:
     void changerTailleIcones(int n);
     void redemarrer();
 
+    // projets (fenetre_projet.cpp)
+    void creerProjet();
+    void nouveauProjet();
+    void ouvrirProjet(const QString &chemin = QString());
+    bool chargerProjet(const QString &chemin, bool recuperation);
+    bool enregistrerProjet(bool sous);
+    bool ecrireProjet(const QString &chemin, const QJsonObject &projet);
+    bool demanderEnregistrer(); // false : l'utilisateur annule
+    QJsonObject projetVersJson(const QString &dossier) const;
+    void ajouterRecent(const QString &chemin);
+    void majRecents();
+    void majTitre();
+    void sauvegardeAuto();
+    QString dossierProjets() const;
+    QString fichierAuto() const;
+
     Moteur *m_moteur;
     Moniteur *m_moniteur;
     Medias *m_medias;
@@ -67,6 +88,10 @@ private:
     QString m_signatureWindows;
 
     QAction *m_aImporter, *m_aExporter, *m_aQuitter;
+    QAction *m_aNouveau, *m_aOuvrir, *m_aEnregistrer, *m_aEnregistrerSous;
+    class QMenu *m_menuRecents = nullptr;
+    class QTimer *m_autoSauvegarde = nullptr;
+    QString m_projet;            // chemin du projet ouvert (vide : pas encore enregistré)
     QAction *m_aAnnuler, *m_aRetablir, *m_aCouper, *m_aSupprimer, *m_aSupprimerRefermer, *m_aMagnetisme;
     QAction *m_aTitre, *m_aTransition, *m_aDelier, *m_aPisteVideo, *m_aPisteAudio;
     QAction *m_aLecture, *m_aPrec, *m_aSuiv, *m_aDebut, *m_aFin;

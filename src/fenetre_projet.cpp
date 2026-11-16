@@ -1,0 +1,307 @@
+// Fenêtre principale : projets (Nouveau, Ouvrir, Enregistrer, récents) et sauvegarde automatique.
+// Un projet est un fichier « .pixvid » en JSON : le montage (moteur), la liste des médias, la tête de lecture.
+#include "fenetre.h"
+
+#include "ligne_temps.h"
+#include "medias.h"
+#include "moteur.h"
+
+#include <QAction>
+#include <QApplication>
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QLocale>
+#include <QMenu>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QSaveFile>
+#include <QSettings>
+#include <QStandardPaths>
+#include <QStatusBar>
+#include <QTimer>
+
+namespace {
+constexpr int VERSION_FORMAT = 1;
+constexpr int MAX_RECENTS = 10;
+
+QString filtreProjets()
+{
+    return QObject::tr("Projets Pixane Video (*%1)").arg(Fenetre::EXTENSION);
+}
+} // namespace
+
+void Fenetre::creerProjet()
+{
+    m_aNouveau = new QAction(tr("&Nouveau projet"), this);
+    m_aNouveau->setShortcut(QKeySequence::New);
+    connect(m_aNouveau, &QAction::triggered, this, &Fenetre::nouveauProjet);
+    m_aOuvrir = new QAction(tr("&Ouvrir un projet…"), this);
+    m_aOuvrir->setShortcut(QKeySequence::Open);
+    m_aOuvrir->setToolTip(tr("Ouvrir un projet (Ctrl+O)"));
+    connect(m_aOuvrir, &QAction::triggered, this, [this] { ouvrirProjet(); });
+    m_aEnregistrer = new QAction(tr("&Enregistrer"), this);
+    m_aEnregistrer->setShortcut(QKeySequence::Save);
+    m_aEnregistrer->setToolTip(tr("Enregistrer le projet (Ctrl+S)"));
+    connect(m_aEnregistrer, &QAction::triggered, this, [this] { enregistrerProjet(false); });
+    m_aEnregistrerSous = new QAction(tr("Enregistrer &sous…"), this);
+    m_aEnregistrerSous->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S));
+    connect(m_aEnregistrerSous, &QAction::triggered, this, [this] { enregistrerProjet(true); });
+    m_menuRecents = new QMenu(tr("Projets &récents"), this);
+    connect(m_menuRecents, &QMenu::aboutToShow, this, &Fenetre::majRecents);
+
+    connect(m_moteur, &Moteur::montageChange, this, &Fenetre::majTitre);
+    // sauvegarde automatique : chaque minute si le montage a changé
+    m_autoSauvegarde = new QTimer(this);
+    connect(m_autoSauvegarde, &QTimer::timeout, this, &Fenetre::sauvegardeAuto);
+    m_autoSauvegarde->start(60 * 1000);
+    majTitre();
+}
+
+QString Fenetre::dossierProjets() const
+{
+    const QString defaut = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + "/Pixane Video";
+    return QSettings().value("dossiers/projets", defaut).toString();
+}
+
+QString Fenetre::fichierAuto() const
+{
+    const QString defaut = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
+                           + "/Pixane/Pixane Video/sauvegardes";
+    const QString dossier = QSettings().value("dossiers/sauvegardes", defaut).toString();
+    return dossier + "/sauvegarde-auto" + EXTENSION;
+}
+
+void Fenetre::majTitre()
+{
+    const QString nom = m_projet.isEmpty() ? tr("Sans titre") : QFileInfo(m_projet).fileName();
+    setWindowTitle(QStringLiteral("%1%2 – Pixane Video").arg(nom, m_moteur->modifie() ? "*" : ""));
+    m_aEnregistrer->setEnabled(m_moteur->modifie() || m_projet.isEmpty());
+}
+
+QJsonObject Fenetre::projetVersJson(const QString &dossier) const
+{
+    QJsonArray medias;
+    for (const QString &c : m_medias->chemins())
+        medias.append(QDir::fromNativeSeparators(c));
+    return QJsonObject{{"format", "Pixane Video"},
+                       {"version", VERSION_FORMAT},
+                       {"logiciel", QApplication::applicationVersion()},
+                       {"montage", m_moteur->versJson(dossier)},
+                       {"medias", medias}};
+}
+
+bool Fenetre::ecrireProjet(const QString &chemin, const QJsonObject &projet)
+{
+    QDir().mkpath(QFileInfo(chemin).absolutePath());
+    QSaveFile f(chemin); // écrit à côté puis remplace : jamais de projet à moitié écrit
+    if (!f.open(QIODevice::WriteOnly))
+        return false;
+    f.write(QJsonDocument(projet).toJson(QJsonDocument::Indented));
+    return f.commit();
+}
+
+bool Fenetre::enregistrerProjet(bool sous)
+{
+    QString chemin = m_projet;
+    if (sous || chemin.isEmpty()) {
+        const QString depart = chemin.isEmpty() ? dossierProjets() + "/" + tr("Mon film") + EXTENSION : chemin;
+        QDir().mkpath(QFileInfo(depart).absolutePath());
+        chemin = QFileDialog::getSaveFileName(this, tr("Enregistrer le projet"), depart, filtreProjets());
+        if (chemin.isEmpty())
+            return false;
+        if (!chemin.endsWith(EXTENSION, Qt::CaseInsensitive))
+            chemin += EXTENSION;
+    }
+    if (!ecrireProjet(chemin, projetVersJson(QFileInfo(chemin).absolutePath()))) {
+        QMessageBox::warning(this, tr("Enregistrer le projet"),
+                             tr("Impossible d'écrire le fichier :\n%1").arg(QDir::toNativeSeparators(chemin)));
+        return false;
+    }
+    m_projet = chemin;
+    m_moteur->marquerEnregistre();
+    QFile::remove(fichierAuto()); // tout est enregistré
+    ajouterRecent(chemin);
+    majTitre();
+    statusBar()->showMessage(tr("Projet enregistré : %1").arg(QFileInfo(chemin).fileName()), 4000);
+    return true;
+}
+
+bool Fenetre::demanderEnregistrer()
+{
+    if (!m_moteur->modifie() || m_moteur->clips().isEmpty())
+        return true;
+    QMessageBox boite(QMessageBox::Question, QStringLiteral("Pixane Video"),
+                      tr("Le projet « %1 » a été modifié.\nEnregistrer les modifications ?")
+                          .arg(m_projet.isEmpty() ? tr("Sans titre") : QFileInfo(m_projet).fileName()),
+                      QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, this);
+    boite.setDefaultButton(QMessageBox::Save);
+    boite.button(QMessageBox::Save)->setText(tr("Enregistrer"));
+    boite.button(QMessageBox::Discard)->setText(tr("Ne pas enregistrer"));
+    const int r = boite.exec();
+    if (r == QMessageBox::Save)
+        return enregistrerProjet(false);
+    return r == QMessageBox::Discard;
+}
+
+void Fenetre::nouveauProjet()
+{
+    if (!demanderEnregistrer())
+        return;
+    m_moteur->pause();
+    m_moteur->vider();
+    m_medias->vider();
+    m_projet.clear();
+    QFile::remove(fichierAuto());
+    majTitre();
+}
+
+bool Fenetre::chargerProjet(const QString &chemin, bool recuperation)
+{
+    QFile f(chemin);
+    QJsonParseError erreur{};
+    const QJsonDocument doc = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll(), &erreur)
+                                                         : QJsonDocument();
+    const QJsonObject o = doc.object();
+    if (o.value("format").toString() != QLatin1String("Pixane Video")) {
+        QMessageBox::warning(this, tr("Ouvrir un projet"),
+                             tr("Ce fichier n'est pas un projet Pixane Video, ou il est abîmé :\n%1")
+                                 .arg(QDir::toNativeSeparators(chemin)));
+        return false;
+    }
+    if (o.value("version").toInt() > VERSION_FORMAT)
+        QMessageBox::information(this, tr("Ouvrir un projet"),
+                                 tr("Ce projet vient d'une version plus récente de Pixane Video (%1) : certains "
+                                    "réglages peuvent manquer.")
+                                     .arg(o.value("logiciel").toString()));
+    // le projet d'origine (pour une sauvegarde automatique récupérée)
+    const QString projet = recuperation ? o.value("projet").toString() : chemin;
+    const QString dossier = QFileInfo(projet.isEmpty() ? chemin : projet).absolutePath();
+
+    m_moteur->pause();
+    m_medias->vider();
+    QStringList medias;
+    for (const QJsonValue &v : o.value("medias").toArray())
+        if (QFileInfo::exists(v.toString()))
+            medias << v.toString();
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    QStringList manquants;
+    const bool ok = m_moteur->depuisJson(o.value("montage").toObject(), dossier, &manquants);
+    QApplication::restoreOverrideCursor();
+    if (!ok) {
+        QMessageBox::warning(this, tr("Ouvrir un projet"), tr("Le projet est abîmé : impossible de le lire."));
+        m_moteur->vider();
+        return false;
+    }
+    m_medias->importer(medias);
+    m_projet = projet;
+    if (recuperation)
+        m_moteur->marquerNonEnregistre(); // à enregistrer : la sauvegarde automatique n'est pas le projet
+    else
+        ajouterRecent(chemin);
+    m_ligneTemps->ajusterAuMontage();
+    majTitre();
+    if (!manquants.isEmpty()) {
+        manquants.sort();
+        QMessageBox::warning(
+            this, tr("Ouvrir un projet"),
+            tr("%n fichier(s) introuvable(s) : leurs clips ont été retirés du montage.\n"
+               "(Si les fichiers ont été déplacés, remets-les à leur place puis rouvre le projet sans l'enregistrer.)",
+               nullptr, int(manquants.size()))
+                + "\n\n" + manquants.mid(0, 15).join('\n') + (manquants.size() > 15 ? "\n…" : ""));
+    }
+    return true;
+}
+
+void Fenetre::ouvrirProjet(const QString &cheminDonne)
+{
+    if (!demanderEnregistrer())
+        return;
+    QString chemin = cheminDonne;
+    if (chemin.isEmpty()) {
+        const QString depart = m_projet.isEmpty() ? dossierProjets() : QFileInfo(m_projet).absolutePath();
+        chemin = QFileDialog::getOpenFileName(this, tr("Ouvrir un projet"), depart, filtreProjets());
+        if (chemin.isEmpty())
+            return;
+    }
+    if (chargerProjet(chemin, false))
+        QFile::remove(fichierAuto());
+}
+
+void Fenetre::ajouterRecent(const QString &chemin)
+{
+    QSettings r;
+    QStringList l = r.value("projets/recents").toStringList();
+    const QString propre = QDir::fromNativeSeparators(QFileInfo(chemin).absoluteFilePath());
+    l.removeAll(propre);
+    l.prepend(propre);
+    r.setValue("projets/recents", l.mid(0, MAX_RECENTS));
+}
+
+void Fenetre::majRecents()
+{
+    m_menuRecents->clear();
+    QStringList l = QSettings().value("projets/recents").toStringList();
+    for (const QString &c : std::as_const(l)) {
+        auto *a = m_menuRecents->addAction(QFileInfo(c).fileName(), this, [this, c] { ouvrirProjet(c); });
+        a->setToolTip(QDir::toNativeSeparators(c));
+        a->setStatusTip(QDir::toNativeSeparators(c));
+        a->setEnabled(QFileInfo::exists(c));
+    }
+    if (l.isEmpty())
+        m_menuRecents->addAction(tr("(aucun)"))->setEnabled(false);
+    else {
+        m_menuRecents->addSeparator();
+        m_menuRecents->addAction(tr("Vider la liste"), this, [] { QSettings().remove("projets/recents"); });
+    }
+}
+
+void Fenetre::sauvegardeAuto()
+{
+    if (!m_moteur->modifie() || m_moteur->clips().isEmpty())
+        return;
+    QJsonObject o = projetVersJson(m_projet.isEmpty() ? QString() : QFileInfo(m_projet).absolutePath());
+    o.insert("projet", QDir::fromNativeSeparators(m_projet));
+    o.insert("date", QDateTime::currentDateTime().toString(Qt::ISODate));
+    if (ecrireProjet(fichierAuto(), o))
+        statusBar()->showMessage(tr("Sauvegarde automatique faite."), 2000);
+}
+
+void Fenetre::demarrerAvec(const QStringList &arguments)
+{
+    // un projet donné au lancement (double-clic sur un .pixvid) est ouvert ; les autres fichiers vont dans MÉDIAS
+    QStringList medias;
+    QString projet;
+    for (const QString &a : arguments) {
+        if (!a.endsWith(EXTENSION, Qt::CaseInsensitive))
+            medias << a;
+        else if (projet.isEmpty())
+            projet = a;
+    }
+
+    // Pixane Video ne s'est pas fermé normalement : proposer la sauvegarde automatique
+    const QString autoSauve = fichierAuto();
+    if (QFileInfo::exists(autoSauve)) {
+        const QString quand = QLocale().toString(QFileInfo(autoSauve).lastModified(), QLocale::ShortFormat);
+        const auto r = QMessageBox::question(
+            this, QStringLiteral("Pixane Video"),
+            tr("Pixane Video ne s'est pas fermé normalement.\n"
+               "Récupérer le montage sauvegardé automatiquement (%1) ?")
+                .arg(quand),
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
+        if (r == QMessageBox::Yes && chargerProjet(autoSauve, true)) {
+            projet.clear(); // le montage récupéré passe avant
+        } else if (r == QMessageBox::No) {
+            QFile::remove(autoSauve);
+        }
+    }
+    if (!projet.isEmpty())
+        chargerProjet(projet, false);
+    if (!medias.isEmpty())
+        m_medias->importer(medias);
+}

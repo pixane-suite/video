@@ -1,6 +1,6 @@
 # Pixane Video guide
 
-*Version 0.6.0 — first skeleton, under development.*
+*Version 0.7.0 — first skeleton, under development.*
 
 ## The window
 
@@ -14,6 +14,23 @@
   **A2**…).
 
 Each panel can be hidden or shown again from the **View** menu.
+
+## Projects
+
+- A project is a **.pixvid** file: it keeps the whole edit (tracks, clips, cuts, titles, fades, transitions), the
+  MEDIA list and the playhead position. Videos, sounds and pictures are **not copied** into it: the project remembers
+  where they are.
+- **File > Save** (**Ctrl+S**, or the disk button); **Save as…** (**Ctrl+Shift+S**) for a copy under another name.
+  Folder suggested the first time: `Documents\Pixane Video`.
+- **File > Open a project…** (**Ctrl+O**, or the folder button), **Recent projects**, or double-click a .pixvid
+  file. **New project** (**Ctrl+N**): an empty edit.
+- The window title shows the project name; a **\*** means "modified, not saved yet". When closing, opening another
+  project or starting a new one, Pixane Video offers to save.
+- If the media were moved **together with** the project (same folder or a sub-folder), they are found again. A
+  missing file is reported: its clips are removed (reopening without saving after putting the file back brings
+  them back).
+- **Automatic backup**: every minute if the edit changed, in `%LOCALAPPDATA%\Pixane\Pixane Video\sauvegardes`. If
+  Pixane Video closed abnormally (power cut, crash), it offers to **recover** the edit at the next start.
 
 ## Importing media
 
@@ -137,8 +154,8 @@ Clicking or dragging on the timeline moves the playhead.
 
 - **View → Interface size**: from 75 % (very compact) to 200 %. Everything changes together (text, icons, buttons,
   panels), on top of the Windows scaling. Useful on a small screen (85 % or 75 %) or a very large one (125 %,
-  150 %…). The change applies at the **next start**: Pixane Video offers to restart right away (the current edit
-  cannot be saved yet: it would be lost).
+  150 %…). The change applies at the **next start**: Pixane Video offers to restart right away (offering
+  to save the project first).
 - **View → Tool icon size**: small, normal, large or very large; right away.
 
 ## Theme

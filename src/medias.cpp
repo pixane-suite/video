@@ -213,6 +213,21 @@ QIcon Medias::iconeDe(const InfosMedia &infos) const
     return QIcon(pm);
 }
 
+QStringList Medias::chemins() const
+{
+    QStringList l;
+    for (int i = 0; i < m_liste->count(); ++i)
+        l << m_liste->item(i)->data(Qt::UserRole).toString();
+    return l;
+}
+
+void Medias::vider()
+{
+    m_liste->clear();
+    m_infos.clear();
+    m_ajouter->setEnabled(false);
+}
+
 QString Medias::texteDe(const InfosMedia &infos) const
 {
     if (m_mode != QLatin1String("liste"))
