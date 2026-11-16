@@ -1,5 +1,6 @@
 #include "fenetre.h"
 #include "dossiers.h"
+#include "proxys.h"
 
 #include "dialogue_export.h"
 #include "exportation.h"
@@ -71,6 +72,23 @@ Fenetre::Fenetre(QWidget *parent)
     m_etatProfil->setText(tr("Montage vide"));
     statusBar()->addPermanentWidget(m_etatProfil);
     connect(m_moteur, &Moteur::montageChange, this, [this] { m_etatProfil->setText(m_moteur->descriptionProfil()); });
+
+    // copies allégées des grosses vidéos (proxys), faites en arrière-plan pour un aperçu fluide
+    m_proxys = new FileProxys(this);
+    m_etatProxys = new QLabel(this);
+    m_etatProxys->setObjectName("pastille_etat");
+    m_etatProxys->setToolTip(tr("Pixane Video fabrique des copies allégées des grosses vidéos (4K…) pour que l'aperçu "
+                                "reste fluide. L'exportation utilise toujours les originaux."));
+    m_etatProxys->hide();
+    statusBar()->insertPermanentWidget(0, m_etatProxys);
+    connect(m_medias, &Medias::importe, m_proxys, &FileProxys::demander);
+    connect(m_proxys, &FileProxys::prete, m_moteur, &Moteur::ajouterProxy);
+    connect(m_proxys, &FileProxys::avance, this, [this] {
+        const int n = m_proxys->restantes();
+        m_etatProxys->setVisible(n > 0);
+        m_etatProxys->setText(tr("Copies allégées : %n à faire (%1 %)", nullptr, n).arg(m_proxys->pourcentEnCours()));
+    });
+    m_moteur->setProxysActifs(m_aProxys->isChecked());
 
     restoreGeometry(reglages.value("fenetre/geometrie").toByteArray());
     restoreState(reglages.value("fenetre/etat").toByteArray());
@@ -164,6 +182,15 @@ void Fenetre::creerActions()
     m_aTitre->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_T));
     m_aTitre->setToolTip(tr("Ajouter un titre sur la piste V2, à la tête de lecture (Ctrl+T)"));
     connect(m_aTitre, &QAction::triggered, this, [this] { ajouterTitre(QStringLiteral("centre")); });
+    m_aProxys = new QAction(tr("Aperçu avec les copies allégées"), this);
+    m_aProxys->setCheckable(true);
+    m_aProxys->setChecked(QSettings().value("proxys/actifs", true).toBool());
+    m_aProxys->setToolTip(tr("L'aperçu lit les copies allégées des grosses vidéos (plus fluide). Décocher pour voir "
+                             "les originaux. L'exportation utilise toujours les originaux."));
+    connect(m_aProxys, &QAction::toggled, this, [this](bool actif) {
+        QSettings().setValue("proxys/actifs", actif);
+        m_moteur->setProxysActifs(actif);
+    });
     m_aTransition = new QAction(tr("Ajouter une transition"), this);
     m_aTransition->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_D));
     m_aTransition->setToolTip(tr("Fondu enchaîné sur la coupe la plus proche de la tête de lecture (Ctrl+D)"));
@@ -268,6 +295,8 @@ void Fenetre::creerMenus()
     m->addActions({m_aDebut, m_aFin});
 
     m = menuBar()->addMenu(tr("&Affichage"));
+    m->addAction(m_aProxys);
+    m->addSeparator();
     auto *mh = m->addMenu(tr("Hauteur des pistes"));
     for (const auto &[pc, nom] : {std::pair{60, tr("Petite")}, std::pair{100, tr("Moyenne")}, std::pair{150, tr("Grande")}}) {
         auto *a = mh->addAction(nom, this, [this, pc] { m_ligneTemps->setHauteurPistes(pc); });

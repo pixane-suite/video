@@ -21,6 +21,7 @@ public:
     bool travailChange() const;       // le dossier de travail a changé (ou a été vidé)
 
 signals:
+    void avantVider();                // le dossier de travail va être vidé
     void travailVide();               // le dossier de travail vient d'être vidé
 
 private:
@@ -29,6 +30,7 @@ private:
 
     QHash<int, QLineEdit *> m_champs; // par genre de dossier
     QComboBox *m_minutes;
+    QComboBox *m_proxys;
     QLabel *m_place;
     bool m_vide = false;
 };

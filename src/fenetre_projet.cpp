@@ -5,6 +5,7 @@
 
 #include "ligne_temps.h"
 #include "preferences.h"
+#include "proxys.h"
 #include "medias.h"
 #include "moteur.h"
 
@@ -266,15 +267,32 @@ void Fenetre::majRecents()
 void Fenetre::preferences()
 {
     DialoguePreferences d(this);
-    connect(&d, &DialoguePreferences::travailVide, m_moteur, &Moteur::oublierTitres);
+    // vider le dossier de travail efface aussi les copies allégées : arrêter celle en cours d'abord
+    connect(&d, &DialoguePreferences::avantVider, m_proxys, &FileProxys::toutArreter);
+    connect(&d, &DialoguePreferences::travailVide, this, [this] {
+        m_moteur->oublierTitres();
+        reglerProxys();
+    });
     if (d.exec() != QDialog::Accepted)
         return;
     const bool travail = d.travailChange();
+    const QString modeProxys = proxys::mode();
     d.appliquer();
-    if (travail)
+    if (travail) {
         m_moteur->oublierTitres(); // les titres sont refaits dans le nouveau dossier
+        reglerProxys();
+    } else if (proxys::mode() != modeProxys) {
+        reglerProxys();
+    }
     reglerSauvegardeAuto();
     statusBar()->showMessage(tr("Préférences enregistrées."), 3000);
+}
+
+void Fenetre::reglerProxys()
+{
+    m_proxys->toutArreter();
+    m_moteur->oublierProxys();
+    m_medias->reemettre(); // copies redemandées selon le réglage (celles déjà faites resservent)
 }
 
 void Fenetre::reglerSauvegardeAuto()

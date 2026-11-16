@@ -1193,7 +1193,7 @@ void Moteur::reconstruire()
                 const int dispoAvant = std::min(avant, c.entree);
                 const int dispoApres = std::min(apres, std::max(0, c.dureeSource - 1 - c.sortie));
                 if (dispoAvant == avant && dispoApres == apres) {
-                    liste.append(*c.source, c.entree - avant, c.sortie + apres);
+                    liste.append(apercu(c), c.entree - avant, c.sortie + apres);
                 } else {
                     // il manque des images pour la transition : première / dernière image répétée (son : silence)
                     auto garde = std::make_shared<Mlt::Playlist>(*m_profil);
@@ -1205,7 +1205,7 @@ void Moteur::reconstruire()
                         else
                             morceaux.append(*imageFigee(c, 0), 0, avant - dispoAvant - 1);
                     }
-                    morceaux.append(*c.source, c.entree - dispoAvant, c.sortie + dispoApres);
+                    morceaux.append(apercu(c), c.entree - dispoAvant, c.sortie + dispoApres);
                     if (apres > dispoApres) {
                         if (c.estSon)
                             morceaux.blank(apres - dispoApres - 1);
@@ -1417,7 +1417,66 @@ bool Moteur::enregistrerMontage(const QString &chemin)
     xml.connect(*m_tracteur);
     xml.run();
     m_tracteur->unlock();
-    return QFileInfo(chemin).size() > 0;
+    if (QFileInfo(chemin).size() <= 0)
+        return false;
+    // l'exportation se fait TOUJOURS avec les originaux : les copies allégées sont remplacées par leurs sources
+    if (!m_cheminsProxys.isEmpty()) {
+        QFile f(chemin);
+        if (!f.open(QIODevice::ReadOnly))
+            return false;
+        QString xmlTexte = QString::fromUtf8(f.readAll());
+        f.close();
+        for (auto it = m_cheminsProxys.cbegin(); it != m_cheminsProxys.cend(); ++it)
+            xmlTexte.replace(QLatin1Char('>') + it.value().toHtmlEscaped() + QLatin1Char('<'),
+                             QLatin1Char('>') + it.key().toHtmlEscaped() + QLatin1Char('<'));
+        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+            return false;
+        f.write(xmlTexte.toUtf8());
+    }
+    return true;
+}
+
+Mlt::Producer &Moteur::apercu(const Clip &c)
+{
+    if (m_proxysActifs && !c.estSon && !c.estImage && !c.estTitre) {
+        auto it = m_proxys.constFind(c.chemin);
+        if (it != m_proxys.cend())
+            return **it;
+    }
+    return *c.source;
+}
+
+void Moteur::ajouterProxy(const QString &source, const QString &copie)
+{
+    auto p = std::make_shared<Mlt::Producer>(*m_profil, "avformat", copie.toUtf8().constData());
+    if (!p->is_valid())
+        return;
+    p->set("audio_index", -1);
+    // la copie remplace l'ancienne (gardée en vie une reconstruction de plus, comme les pistes)
+    if (auto ancien = m_proxys.value(source))
+        m_vivants.push_back(ancien);
+    m_proxys.insert(source, p);
+    m_cheminsProxys.insert(source, copie);
+    if (m_proxysActifs)
+        reconstruire();
+}
+
+void Moteur::oublierProxys()
+{
+    for (const auto &p : std::as_const(m_proxys))
+        m_vivants.push_back(p);
+    m_proxys.clear();
+    m_cheminsProxys.clear();
+    reconstruire();
+}
+
+void Moteur::setProxysActifs(bool actifs)
+{
+    if (actifs == m_proxysActifs)
+        return;
+    m_proxysActifs = actifs;
+    if (!m_proxys.isEmpty())
+        reconstruire();
 }
 
 // ---------------------------------------------------------------------------------------------------------------

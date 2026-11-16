@@ -1,6 +1,6 @@
 # Guide de Pixane Video
 
-*Version 0.8.0 — premier squelette, en cours de développement.*
+*Version 0.9.0 — premier squelette, en cours de développement.*
 
 ## La fenêtre
 
@@ -143,6 +143,20 @@ Cliquer ou glisser sur la ligne de temps déplace la tête de lecture.
   jusqu'au bout du fichier), la dernière image du clip de gauche ou la première du clip de droite est **répétée**
   (PROPRIÉTÉS l'indique) : rogner un peu les clips l'évite. Une transition prend au plus la moitié de chaque clip.
   La durée du montage ne change pas.
+
+## Aperçu fluide : les copies allégées
+
+- Une vidéo 4K est lourde à lire : l'aperçu peut saccader. Pixane Video fabrique donc en arrière-plan une **copie
+  allégée** (540 lignes, sans le son) de chaque grosse vidéo importée. Dès qu'elle est prête, l'aperçu la lit à la
+  place de l'original. L'avancement est montré en bas de la fenêtre (« Copies allégées : 1 à faire (45 %) »).
+- **L'exportation utilise toujours les originaux** : la qualité du film n'est jamais réduite.
+- **Affichage > Aperçu avec les copies allégées** : décocher pour voir les originaux dans l'aperçu (pour juger la
+  netteté, par exemple).
+- **Édition > Préférences > Aperçu** : copies pour les vidéos plus grandes que 1080p (réglage de base), pour toutes
+  les vidéos plus grandes que 540p, ou jamais. Les copies sont rangées dans le dossier de travail
+  (`travail\proxys`) et resservent d'une fois à l'autre ; **Vider le dossier de travail** les efface.
+- La copie est faite par la carte NVIDIA quand elle est là, sinon par le processeur. Compter quelques minutes pour
+  un clip 4K de 4 minutes ; on peut monter pendant ce temps.
 
 ## Exporter
 

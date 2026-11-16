@@ -1,6 +1,7 @@
 #include "preferences.h"
 
 #include "icones.h"
+#include "proxys.h"
 
 #include <QApplication>
 #include <QComboBox>
@@ -51,7 +52,7 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
     m_place->setWordWrap(true);
     auto *vider = new QPushButton(icones::icone("supprimer"), tr("Vider le dossier de travail"), this);
     vider->setToolTip(tr("Effacer les fichiers refaits automatiquement (images des titres, motifs des transitions, "
-                         "montages déjà exportés)"));
+                         "montages déjà exportés, copies allégées)"));
     connect(vider, &QPushButton::clicked, this, [this] {
         const QString d = dossiers::travail();
         if (QMessageBox::question(this, tr("Préférences"),
@@ -60,6 +61,7 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
                                       .arg(QDir::toNativeSeparators(d)))
             != QMessageBox::Yes)
             return;
+        emit avantVider();
         QApplication::setOverrideCursor(Qt::WaitCursor);
         dossiers::vider(d);
         QApplication::restoreOverrideCursor();
@@ -78,6 +80,24 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
     note->setObjectName("discret");
     note->setWordWrap(true);
     f->addRow(QString(), note);
+
+    // --- aperçu
+    v->addSpacing(fontMetrics().lineSpacing() / 2);
+    v->addWidget(section(tr("APERÇU"), this));
+    m_proxys = new QComboBox(this);
+    m_proxys->addItem(tr("Pour les vidéos plus grandes que 1080p (4K…)"), "grandes");
+    m_proxys->addItem(tr("Pour toutes les vidéos plus grandes que 540p"), "toutes");
+    m_proxys->addItem(tr("Jamais"), "jamais");
+    m_proxys->setCurrentIndex(std::max(0, m_proxys->findData(proxys::mode())));
+    auto *f3 = new QFormLayout;
+    f3->addRow(tr("Copies allégées"), m_proxys);
+    auto *note3 = new QLabel(tr("Petites copies (540 lignes) faites en arrière-plan dans le dossier de travail, pour que "
+                                "l'aperçu reste fluide. L'exportation utilise toujours les originaux."),
+                             this);
+    note3->setObjectName("discret");
+    note3->setWordWrap(true);
+    f3->addRow(QString(), note3);
+    v->addLayout(f3);
 
     // --- sauvegarde automatique
     v->addSpacing(fontMetrics().lineSpacing() / 2);
@@ -160,4 +180,5 @@ void DialoguePreferences::appliquer()
         dossiers::regler(g, d);
     }
     QSettings().setValue("projets/sauvegarde_minutes", m_minutes->currentData().toInt());
+    proxys::setMode(m_proxys->currentData().toString());
 }

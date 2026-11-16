@@ -183,6 +183,13 @@ public:
     bool modifie() const { return m_etat != m_etatEnregistre; }
     void marquerEnregistre();
     void oublierTitres(); // images des titres à refaire (dossier de travail vidé ou changé)
+
+    // --- copies allégées (proxys) : l'aperçu lit la copie, l'exportation l'original
+    void ajouterProxy(const QString &source, const QString &copie);
+    void oublierProxys();                       // dossier de travail vidé ou changé
+    void setProxysActifs(bool actifs);          // Affichage > Aperçu avec les copies allégées
+    bool proxysActifs() const { return m_proxysActifs; }
+    int nombreProxys() const { return int(m_proxys.size()); }
     void marquerNonEnregistre()
     {
         m_etatEnregistre = -1;
@@ -255,6 +262,7 @@ private:
     std::shared_ptr<Mlt::Producer> imageFigee(const Clip &c, int image); // une image du fichier, répétée
     int imagesEnPlus(const Clip &c, bool avant) const; // images disponibles avant l'entrée / après la sortie
     static ClipPose versPose(const Clip &c);
+    Mlt::Producer &apercu(const Clip &c);        // la copie allégée si elle sert, sinon la source
 
     std::unique_ptr<Mlt::Profile> m_profil;
     std::unique_ptr<Mlt::Tractor> m_tracteur;
@@ -279,5 +287,8 @@ private:
     int m_prochainId = 1;
     QHash<QString, std::shared_ptr<Mlt::Producer>> m_titresPrets; // producteurs de titres déjà fabriqués
     QHash<QString, std::shared_ptr<Mlt::Producer>> m_figees;      // images figées (transitions)
+    QHash<QString, std::shared_ptr<Mlt::Producer>> m_proxys;      // copies allégées, par fichier source
+    QHash<QString, QString> m_cheminsProxys;                       // fichier source -> fichier de la copie
+    bool m_proxysActifs = true;
     std::vector<std::shared_ptr<Mlt::Producer>> m_vivants, m_anciens; // pistes actuelles / précédentes
 };

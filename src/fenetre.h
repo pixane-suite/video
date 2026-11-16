@@ -8,6 +8,7 @@
 #include <QMainWindow>
 
 class FileExport;
+class FileProxys;
 class LigneTemps;
 class PanneauExports;
 class PanneauTransitions;
@@ -82,6 +83,10 @@ private:
     ProprietesClip *m_proprietes;
     PanneauTransitions *m_transitions;
     FileExport *m_exports;
+    FileProxys *m_proxys = nullptr;
+    class QLabel *m_etatProxys = nullptr;
+    QAction *m_aProxys = nullptr;
+    void reglerProxys(); // copies allégées : réglage changé ou dossier de travail vidé
     PanneauExports *m_panneauExports;
     int m_numeroExport = 0;
     QToolBar *m_barre = nullptr;

@@ -174,6 +174,7 @@ int Medias::importer(const QStringList &chemins)
                                         .toUtf8());
         item->setToolTip(QDir::toNativeSeparators(propre));
         ++ajoutes;
+        emit importe(infos);
         QApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
     }
     QApplication::restoreOverrideCursor();
@@ -219,6 +220,12 @@ QStringList Medias::chemins() const
     for (int i = 0; i < m_liste->count(); ++i)
         l << m_liste->item(i)->data(Qt::UserRole).toString();
     return l;
+}
+
+void Medias::reemettre()
+{
+    for (int i = 0; i < m_liste->count(); ++i)
+        emit importe(m_infos.value(m_liste->item(i)->data(Qt::UserRole).toString()));
 }
 
 void Medias::vider()

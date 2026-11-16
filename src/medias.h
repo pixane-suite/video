@@ -24,6 +24,7 @@ public:
     void setAffichage(const QString &mode); // "petit", "moyen", "grand" ou "liste"
     QStringList chemins() const;            // médias importés, dans l'ordre
     void vider();
+    void reemettre();                       // signal « importe » de nouveau pour chaque média (copies allégées)
 
     static QString filtreFichiers();
 
@@ -31,6 +32,7 @@ signals:
     void ajouterDemande(const QString &chemin);
     void selection(const InfosMedia &infos);
     void message(const QString &texte);
+    void importe(const InfosMedia &infos);  // un fichier vient d'être importé
 
 protected:
     void dragEnterEvent(QDragEnterEvent *e) override;

@@ -1,6 +1,6 @@
 # Pixane Video guide
 
-*Version 0.8.0 — first skeleton, under development.*
+*Version 0.9.0 — first skeleton, under development.*
 
 ## The window
 
@@ -139,6 +139,20 @@ Clicking or dragging on the timeline moves the playhead.
   the last frame of the left clip or the first frame of the right clip is **repeated** (PROPERTIES says so):
   trimming the clips a little avoids it. A transition takes at most half of each clip. The length of the edit
   does not change.
+
+## Smooth preview: the lighter copies
+
+- A 4K video is heavy to play: the preview may stutter. So Pixane Video makes, in the background, a **lighter copy**
+  (540 lines, without sound) of each big imported video. As soon as it is ready, the preview plays it instead of the
+  original. Progress is shown at the bottom of the window ("Lighter copies: 1 to do (45 %)").
+- **Export always uses the originals**: the quality of the film is never reduced.
+- **View > Preview with the lighter copies**: untick to see the originals in the preview (to judge sharpness, for
+  example).
+- **Edit > Preferences > Preview**: copies for videos larger than 1080p (default), for all videos larger than 540p,
+  or never. The copies are stored in the work folder (`travail\proxys`) and are reused from one time to the next;
+  **Empty the work folder** deletes them.
+- The copy is made by the NVIDIA card when there is one, otherwise by the processor. Allow a few minutes for a
+  4-minute 4K clip; you can keep editing meanwhile.
 
 ## Export
 
