@@ -14,6 +14,7 @@ class Moniteur;
 class Moteur;
 class QAction;
 class QLabel;
+class QToolBar;
 struct InfosMedia;
 
 class Fenetre : public QMainWindow
@@ -41,6 +42,11 @@ private:
     void aPropos();
     void majEdition();
     void exporter();
+    int echelleReglee() const;   // Affichage > Taille de l'interface (en %)
+    int tailleIcones() const;    // Affichage > Taille des icônes des outils (en pixels)
+    void changerEchelle(int pc);
+    void changerTailleIcones(int n);
+    void redemarrer();
 
     Moteur *m_moteur;
     Moniteur *m_moniteur;
@@ -50,6 +56,7 @@ private:
     FileExport *m_exports;
     PanneauExports *m_panneauExports;
     int m_numeroExport = 0;
+    QToolBar *m_barre = nullptr;
     QLabel *m_etatProfil;
     theme::Mode m_mode = theme::Mode::Auto;
     QString m_signatureWindows;

@@ -66,15 +66,19 @@ QByteArray svg(const QString &nom, const QString &couleur, const QString &accent
 QIcon icone(const QString &nom, const QString &couleur, const QString &accent, int taille)
 {
     QSvgRenderer rendu(svg(nom, couleur, accent));
+    // plusieurs tailles nettes : icônes réglables (Affichage > Taille des icônes), taille de l'interface et
+    // mise à l'échelle de Windows peuvent se cumuler
     QIcon ic;
-    for (int echelle : {1, 2}) {
-        QPixmap pm(taille * echelle, taille * echelle);
+    QList<int> cotes = {16, 18, 20, 22, 24, 28, 32, 36, 40, 44, 48, 56, 64, 72, 84, 96, 108, 128};
+    if (!cotes.contains(taille))
+        cotes << taille;
+    for (int cote : std::as_const(cotes)) {
+        QPixmap pm(cote, cote);
         pm.fill(Qt::transparent);
         QPainter p(&pm);
         p.setRenderHint(QPainter::Antialiasing);
-        rendu.render(&p, QRectF(0, 0, taille * echelle, taille * echelle));
+        rendu.render(&p, QRectF(0, 0, cote, cote));
         p.end();
-        pm.setDevicePixelRatio(echelle);
         ic.addPixmap(pm);
     }
     return ic;

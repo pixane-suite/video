@@ -18,6 +18,7 @@
 #include <QDir>
 #include <QDockWidget>
 #include <QFileInfo>
+#include <QProcess>
 #include <QStandardPaths>
 #include <QLabel>
 #include <QLocale>
@@ -226,6 +227,33 @@ void Fenetre::creerMenus()
                                      tr("La nouvelle langue sera utilisée au prochain démarrage de Pixane Video."));
         });
     }
+    // taille de toute l'interface (au prochain démarrage) et des icônes de la barre d'outils (tout de suite)
+    auto *e = m->addMenu(tr("Taille de l'interface"));
+    auto *groupeEchelle = new QActionGroup(this);
+    const int echelle = echelleReglee();
+    for (int pc : {75, 85, 100, 115, 125, 150, 200}) {
+        const QString texte = pc == 75    ? tr("%1 % (très compacte)").arg(pc)
+                              : pc == 85  ? tr("%1 % (compacte, petits écrans)").arg(pc)
+                              : pc == 100 ? tr("%1 % (normale)").arg(pc)
+                                          : QStringLiteral("%1 %").arg(pc);
+        auto *a = e->addAction(texte);
+        a->setCheckable(true);
+        a->setChecked(pc == echelle);
+        groupeEchelle->addAction(a);
+        connect(a, &QAction::triggered, this, [this, pc] { changerEchelle(pc); });
+    }
+    auto *ic = m->addMenu(tr("Taille des icônes des outils"));
+    auto *groupeIcones = new QActionGroup(this);
+    const int icones = tailleIcones();
+    const QList<QPair<int, QString>> tailles = {
+        {18, tr("Petites")}, {22, tr("Normales")}, {28, tr("Grandes")}, {36, tr("Très grandes")}};
+    for (const auto &[n, texte] : tailles) {
+        auto *a = ic->addAction(texte);
+        a->setCheckable(true);
+        a->setChecked(n == icones);
+        groupeIcones->addAction(a);
+        connect(a, &QAction::triggered, this, [this, n] { changerTailleIcones(n); });
+    }
     m->addSeparator();
     m->addActions({m_aZoomPlus, m_aZoomMoins, m_aAjuster});
     m->addSeparator();
@@ -238,9 +266,10 @@ void Fenetre::creerMenus()
 void Fenetre::creerBarre()
 {
     auto *b = new QToolBar(tr("Barre d'outils"), this);
+    m_barre = b;
     b->setObjectName("barre_principale");
     b->setMovable(false);
-    b->setIconSize(QSize(22, 22));
+    b->setIconSize(QSize(tailleIcones(), tailleIcones()));
     b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     b->addAction(m_aImporter);
     b->addAction(m_aExporter);
@@ -407,6 +436,53 @@ void Fenetre::aPropos()
            "OpenH264, dav1d, libvpx, Opus, LAME, SVT-AV1, libass, FreeType, HarfBuzz, FriBidi, soxr, libwebp, "
            "libebur128 et d'autres bibliothèques libres."));
     boite.exec();
+}
+
+int Fenetre::echelleReglee() const
+{
+    bool ok = false;
+    const int pc = QSettings().value("echelle_interface", 100).toInt(&ok);
+    return ok ? pc : 100;
+}
+
+int Fenetre::tailleIcones() const
+{
+    const int n = QSettings().value("taille_icones", 22).toInt();
+    return (n == 18 || n == 22 || n == 28 || n == 36) ? n : 22;
+}
+
+void Fenetre::changerEchelle(int pc)
+{
+    // Affichage > Taille de l'interface : textes, icônes, boutons et panneaux ensemble, au prochain démarrage
+    if (pc == echelleReglee())
+        return;
+    QSettings().setValue("echelle_interface", pc);
+    QString question = tr("La nouvelle taille de l'interface (%1 %) sera utilisée au prochain démarrage de "
+                          "Pixane Video.\n\nRedémarrer maintenant ?")
+                           .arg(pc);
+    if (m_moteur->duree() > 0)
+        question += QStringLiteral("\n\n")
+                    + tr("Attention : le montage en cours sera perdu (l'enregistrement des projets n'existe pas "
+                         "encore).");
+    if (QMessageBox::question(this, QStringLiteral("Pixane Video"), question) == QMessageBox::Yes)
+        redemarrer();
+}
+
+void Fenetre::changerTailleIcones(int n)
+{
+    // Affichage > Taille des icônes des outils : la barre d'outils, tout de suite
+    QSettings().setValue("taille_icones", n);
+    m_barre->setIconSize(QSize(n, n));
+    for (auto *bouton : m_barre->findChildren<QToolButton *>())
+        bouton->setIconSize(QSize(n, n));
+}
+
+void Fenetre::redemarrer()
+{
+    // fermeture normale (avec les questions habituelles), puis relance du programme
+    if (!close())
+        return;
+    QProcess::startDetached(QCoreApplication::applicationFilePath(), {});
 }
 
 void Fenetre::exporter()

@@ -13,8 +13,37 @@
 #include <clocale>
 #include <memory>
 
+namespace {
+
+// Taille de toute l'interface (Affichage > Taille de l'interface) : facteur donné à Qt avant de créer
+// l'application (QT_SCALE_FACTOR), en plus de la mise à l'échelle de Windows. Même façon de faire que Pixane Photo :
+// un QT_SCALE_FACTOR hérité d'un Pixane qui se relance (marqué par PIXANE_ECHELLE) est remplacé par le réglage ;
+// un autre (mis à la main) est respecté.
+void echelleInterface()
+{
+    const QByteArray heritee = qgetenv("QT_SCALE_FACTOR");
+    if (!heritee.isEmpty() && heritee == qgetenv("PIXANE_ECHELLE"))
+        qunsetenv("QT_SCALE_FACTOR");
+    qunsetenv("PIXANE_ECHELLE");
+    if (!qgetenv("QT_SCALE_FACTOR").isEmpty())
+        return;
+    bool ok = false;
+    const int pc = QSettings(QSettings::NativeFormat, QSettings::UserScope, QStringLiteral("Pixane"),
+                             QStringLiteral("Pixane Video"))
+                       .value("echelle_interface", 100)
+                       .toInt(&ok);
+    if (ok && pc != 100 && pc >= 50 && pc <= 300) {
+        const QByteArray facteur = QByteArray::number(pc / 100.0, 'g', 4);
+        qputenv("QT_SCALE_FACTOR", facteur);
+        qputenv("PIXANE_ECHELLE", facteur);
+    }
+}
+
+} // namespace
+
 int main(int argc, char *argv[])
 {
+    echelleInterface();
     QApplication app(argc, argv);
     // réglages dans le registre : HKCU\Software\Pixane\Pixane Video
     QApplication::setOrganizationName(QStringLiteral("Pixane"));

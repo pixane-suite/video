@@ -1,6 +1,6 @@
 # Guide de Pixane Video
 
-*Version 0.3.0 — premier squelette, en cours de développement.*
+*Version 0.4.0 — premier squelette, en cours de développement.*
 
 ## La fenêtre
 
@@ -74,6 +74,14 @@ Cliquer ou glisser sur la ligne de temps déplace la tête de lecture.
 - Avec une **carte graphique NVIDIA**, le H.264 et le H.265 sont calculés par la carte (très rapide). Sans elle, le
   H.264 est calculé par le processeur (OpenH264) et le H.265 est remplacé par du H.264.
 - Les encodeurs « x264 / x265 » ne sont pas fournis (licence GPL, incompatible avec la Licence Pixane).
+
+## Taille de l'interface et des icônes
+
+- **Affichage → Taille de l'interface** : de 75 % (très compacte) à 200 %. Tout change ensemble (textes, icônes,
+  boutons, panneaux), en plus de la mise à l'échelle de Windows. Utile sur un petit écran (85 % ou 75 %) ou un très
+  grand écran (125 %, 150 %…). Le changement s'applique au **redémarrage** : Pixane Video propose de redémarrer tout
+  de suite (le montage en cours n'est pas encore enregistrable : il serait perdu).
+- **Affichage → Taille des icônes des outils** : petites, normales, grandes ou très grandes ; tout de suite.
 
 ## Thème
 

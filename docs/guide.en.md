@@ -1,6 +1,6 @@
 # Pixane Video guide
 
-*Version 0.3.0 — first skeleton, under development.*
+*Version 0.4.0 — first skeleton, under development.*
 
 ## The window
 
@@ -72,6 +72,14 @@ Clicking or dragging on the timeline moves the playhead.
 - With an **NVIDIA graphics card**, H.264 and H.265 are encoded by the card (very fast). Without one, H.264 is
   encoded by the processor (OpenH264) and H.265 is replaced by H.264.
 - The "x264 / x265" encoders are not included (GPL licence, not compatible with the Pixane Licence).
+
+## Interface and icon size
+
+- **View → Interface size**: from 75 % (very compact) to 200 %. Everything changes together (text, icons, buttons,
+  panels), on top of the Windows scaling. Useful on a small screen (85 % or 75 %) or a very large one (125 %,
+  150 %…). The change applies at the **next start**: Pixane Video offers to restart right away (the current edit
+  cannot be saved yet: it would be lost).
+- **View → Tool icon size**: small, normal, large or very large; right away.
 
 ## Theme
 
