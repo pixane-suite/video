@@ -1,6 +1,6 @@
 # Pixane Video guide
 
-*Version 0.12.0 — first skeleton, under development.*
+*Version 0.13.0 — first skeleton, under development.*
 
 ## The window
 
@@ -201,6 +201,17 @@ Select a video clip or a photo, then PROPERTIES > EFFECTS (a clip with effects s
   **Empty the work folder** deletes them.
 - The copy is made by the NVIDIA card when there is one, otherwise by the processor. Allow a few minutes for a
   4-minute 4K clip; you can keep editing meanwhile.
+
+## Bringing in an Adobe Premiere Pro edit
+
+- In Premiere: **File > Export > Final Cut Pro XML** (the most complete) or **File > Export > EDL**.
+- In Pixane Video: **File > Import an edit (Premiere: XML, EDL)…** and pick the file. Clips are placed at the same
+  times, on the same tracks (after the end of the edit already open), with their cross-fades. The files used join
+  MEDIA. **Undo** (Ctrl+Z) removes the whole import at once.
+- Files are looked for at their path, otherwise by name next to the imported file and in the folders of media
+  already imported (useful for an EDL, which only gives clip names).
+- Not brought over: effects, titles, speed changes and the Premiere project (.prproj, whose format is not
+  published). A video's sound follows its picture; sound-only clips (music…) go on separate audio tracks.
 
 ## Export
 

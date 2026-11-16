@@ -5,12 +5,14 @@
 
 #include "../src/moteur.h"
 #include "../src/dossiers.h"
+#include "../src/import_montage.h"
 #include "../src/ondes.h"
 #include "../src/transitions.h"
 
 #include <Mlt.h>
 
 #include <QDir>
+#include <QUrl>
 #include <QFile>
 #include <QElapsedTimer>
 #include <QGuiApplication>
@@ -653,6 +655,86 @@ int main(int argc, char *argv[])
         verifier(different > 3 * std::max({e2, e3, e4, e5}) && std::max({e2, e3, e4, e5}) < 6,
                  "vidéo qui bouge : accéléré, marche arrière et image figée montrent les bonnes images");
         m.pause();
+    }
+
+    // --- import d'un montage Premiere : Final Cut Pro XML et EDL
+    {
+        const QString url = QStringLiteral("file://localhost/")
+                            + QString::fromLatin1(QUrl::toPercentEncoding(QDir::fromNativeSeparators(video), "/"));
+        const QString xml = QDir::temp().filePath(QStringLiteral("pixane-essai-import.xml"));
+        {
+            QFile f(xml);
+            if (f.open(QIODevice::WriteOnly))
+                f.write(QStringLiteral(R"(<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE xmeml>
+<xmeml version="4"><sequence id="sequence-1"><name>Essai</name><rate><timebase>25</timebase><ntsc>FALSE</ntsc></rate>
+<media><video>
+<track>
+ <clipitem id="clipitem-1"><name>a</name><start>0</start><end>-1</end><in>25</in><out>125</out>
+  <file id="file-1"><name>essai_son.mp4</name><pathurl>%1</pathurl><rate><timebase>25</timebase></rate></file></clipitem>
+ <transitionitem><start>90</start><end>110</end><alignment>center</alignment><effect><name>Cross Dissolve</name></effect></transitionitem>
+ <clipitem id="clipitem-2"><name>b</name><start>-1</start><end>200</end><in>10</in><out>110</out><file id="file-1"/></clipitem>
+</track>
+<track>
+ <clipitem id="clipitem-3"><name>c</name><start>250</start><end>300</end><in>0</in><out>50</out><file id="file-1"/></clipitem>
+ <clipitem id="clipitem-4"><name>titre</name><start>300</start><end>350</end><in>0</in><out>50</out></clipitem>
+</track>
+</video><audio><track>
+ <clipitem id="clipitem-5"><name>a</name><start>0</start><end>100</end><in>25</in><out>125</out><file id="file-1"/></clipitem>
+</track></audio></media></sequence></xmeml>
+)").arg(url.toHtmlEscaped()).toUtf8());
+        }
+        Moteur m;
+        const auto r = importation::importer(xml, m, 0);
+        std::printf("        import XML : %d clips, %d transition(s), %d ignoré(s), %d manquant(s) %s\n", r.clips,
+                    r.transitions, r.ignores, int(r.manquants.size()), qPrintable(r.erreur));
+        verifier(r.lu && r.clips == 3 && r.transitions == 1 && r.ignores == 1 && r.manquants.isEmpty(),
+                 "Final Cut Pro XML : 3 clips, 1 fondu enchaîné, le titre ignoré");
+        QVector<ClipPose> images;
+        int sons = 0;
+        for (const ClipPose &c : m.clips())
+            c.estSon ? ++sons : (images << c, 0);
+        std::sort(images.begin(), images.end(), [](const ClipPose &a, const ClipPose &b) { return a.debut < b.debut; });
+        verifier(images.size() == 3 && sons == 3, "image et son de chaque clip (le son seul de la vidéo n'est pas doublé)");
+        if (images.size() == 3) {
+            std::printf("        clips : %d+%d (de %d), %d+%d (de %d), %d+%d (de %d) sur %s\n", images[0].debut,
+                        images[0].duree(), images[0].entree, images[1].debut, images[1].duree(), images[1].entree,
+                        images[2].debut, images[2].duree(), images[2].entree, qPrintable(m.piste(images[2].piste).nom));
+            verifier(images[0].debut == 0 && images[0].duree() == 100 && images[0].entree == 25
+                         && images[1].debut == 100 && images[1].duree() == 100 && images[1].entree == 10
+                         && images[2].debut == 250 && images[2].duree() == 50 && m.piste(images[2].piste).nom == QLatin1String("V2"),
+                     "XML : positions, passages et pistes justes");
+        }
+        verifier(m.annuler() && m.clips().isEmpty(), "Annuler une fois retire tout l'import");
+        m.pause();
+
+        const QString edl = QDir::temp().filePath(QStringLiteral("pixane-essai-import.edl"));
+        {
+            QFile f(edl);
+            if (f.open(QIODevice::WriteOnly | QIODevice::Text))
+                f.write("TITLE: ESSAI\nFCM: NON-DROP FRAME\n\n"
+                        "001  AX       V     C        00:00:01:00 00:00:03:00 01:00:00:00 01:00:02:00\n"
+                        "* FROM CLIP NAME: essai_son.mp4\n\n"
+                        "002  AX       V     C        00:00:00:00 00:00:00:00 01:00:02:00 01:00:02:00\n"
+                        "002  AX       V     D    025 00:00:02:00 00:00:04:00 01:00:02:00 01:00:04:00\n"
+                        "* FROM CLIP NAME: essai_son.mp4\n\n"
+                        "003  AX       V     C        00:00:00:00 00:00:01:00 01:00:05:00 01:00:06:00\n"
+                        "* FROM CLIP NAME: introuvable.mov\n");
+        }
+        Moteur m2;
+        const auto r2 = importation::importer(edl, m2, 10, {video});
+        std::printf("        import EDL : %d clips, %d transition(s), manquants : %s\n", r2.clips, r2.transitions,
+                    qPrintable(r2.manquants.join(QStringLiteral(", "))));
+        QVector<ClipPose> i2;
+        for (const ClipPose &c : m2.clips())
+            if (!c.estSon)
+                i2 << c;
+        std::sort(i2.begin(), i2.end(), [](const ClipPose &a, const ClipPose &b) { return a.debut < b.debut; });
+        verifier(r2.clips == 2 && r2.transitions == 1 && r2.manquants == QStringList{QStringLiteral("introuvable.mov")}
+                     && i2.size() == 2 && i2[0].debut == 10 && i2[0].duree() == 50 && i2[0].entree == 25
+                     && i2[1].debut == 60 && i2[1].duree() == 50 && i2[1].entree == 50,
+                 "EDL : 2 clips aux bonnes places, fondu de 25 images, fichier manquant signalé");
+        m2.pause();
     }
 
     // --- mesure du niveau (indicateur à côté de l'aperçu) : crête du son de chaque image

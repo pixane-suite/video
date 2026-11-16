@@ -185,6 +185,13 @@ public:
     bool figerImage(int position, int idPrefere = 0);
     // Effets de base d'un clip d'image (pas un son ni un titre) ; les retouches successives = une étape d'annulation.
     bool reglerEffets(int id, const Effets &effets);
+    // Pose le passage [entree, sortie] (images du fichier) d'un média à une position (import d'un montage).
+    int poserMorceau(const QString &chemin, int debut, int piste, int entree, int sortie);
+    // Montage encore vide : sa taille et sa cadence viennent de cette vidéo (avant de calculer des positions).
+    void fixerProfil(const QString &chemin);
+    // Lot : les modifications faites entre les deux ne font qu'une étape d'annulation (import d'un montage).
+    void commencerLot() { ++m_lot; }
+    void finirLot(const QString &action);
     static constexpr double VOLUME_MIN = -60, VOLUME_MAX = 12;
     int fonduMaximum(int id) const;                     // durée de fondu possible (en images)
 
@@ -348,7 +355,8 @@ private:
     QHash<QString, std::shared_ptr<Mlt::Producer>> m_figees;      // images figées (transitions)
     QHash<QString, std::shared_ptr<Mlt::Producer>> m_proxys;      // copies allégées, par fichier source
     QHash<QString, QString> m_cheminsProxys;                       // fichier source -> fichier de la copie
-    QHash<QString, std::shared_ptr<Mlt::Producer>> m_proxysVitesse; // copies ralenties / accélérées (« vitesse|source »)
+    QHash<QString, std::shared_ptr<Mlt::Producer>> m_proxysVitesse;
+    int m_lot = 0; // > 0 : modifications groupées, mémorisées à la fin (finirLot) // copies ralenties / accélérées (« vitesse|source »)
     bool m_proxysActifs = true;
     std::vector<std::shared_ptr<Mlt::Producer>> m_vivants, m_anciens; // pistes actuelles / précédentes
 };

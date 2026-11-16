@@ -849,6 +849,40 @@ void Moteur::appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int d
     }
 }
 
+void Moteur::fixerProfil(const QString &chemin)
+{
+    if (m_profilFixe || estImageFixe(chemin) || estFichierSon(chemin))
+        return;
+    Mlt::Producer p(*m_profil, chemin.toUtf8().constData());
+    if (!p.is_valid() || !aUnFlux(p, "video"))
+        return;
+    m_profil->from_producer(p);
+    m_profil->set_explicit(1);
+    m_profilFixe = true;
+}
+
+int Moteur::poserMorceau(const QString &chemin, int debut, int piste, int entree, int sortie)
+{
+    ++m_lot;
+    const int id = poser(chemin, debut, piste);
+    if (id) {
+        for (int m : membres(id)) {
+            Clip &c = m_clips[indexDe(m)];
+            const int duree = std::max(1, sortie - entree + 1);
+            if (c.estImage) { // une photo : seulement la durée
+                c.sortie = c.entree + duree - 1;
+            } else {
+                c.entree = std::clamp(entree, 0, c.dureeSource - 1);
+                c.sortie = std::clamp(c.entree + duree - 1, c.entree, c.dureeSource - 1);
+            }
+        }
+    }
+    --m_lot;
+    if (id)
+        memoriser(tr("Poser un clip"));
+    return id;
+}
+
 bool Moteur::reglerEffets(int id, const Effets &effets)
 {
     const int i = indexDe(id);
@@ -1167,8 +1201,23 @@ const TransitionPose *Moteur::transition(int id) const
 // ---------------------------------------------------------------------------------------------------------------
 // Annuler / rétablir
 
+void Moteur::finirLot(const QString &action)
+{
+    m_lot = std::max(0, m_lot - 1);
+    if (m_lot == 0) {
+        trier();
+        nettoyerTransitions();
+        if (action.isEmpty())
+            reconstruire(); // rien de posé : pas d'étape d'annulation
+        else
+            memoriser(action);
+    }
+}
+
 void Moteur::memoriser(const QString &action, const QString &fusion)
 {
+    if (m_lot > 0)
+        return; // mémorisé en une fois par finirLot()
     const qint64 maintenant = QDateTime::currentMSecsSinceEpoch();
     if (!fusion.isEmpty() && m_etat == m_historique.size() - 1 && m_etat > 0
         && m_historique[m_etat].fusion == fusion && maintenant - m_derniereFusion < 2000) {

@@ -1,6 +1,6 @@
 # Guide de Pixane Video
 
-*Version 0.12.0 — premier squelette, en cours de développement.*
+*Version 0.13.0 — premier squelette, en cours de développement.*
 
 ## La fenêtre
 
@@ -207,6 +207,18 @@ Choisir un clip vidéo ou une photo, puis PROPRIÉTÉS > EFFETS (un clip avec de
   (`travail\proxys`) et resservent d'une fois à l'autre ; **Vider le dossier de travail** les efface.
 - La copie est faite par la carte NVIDIA quand elle est là, sinon par le processeur. Compter quelques minutes pour
   un clip 4K de 4 minutes ; on peut monter pendant ce temps.
+
+## Reprendre un montage d'Adobe Premiere Pro
+
+- Dans Premiere : **Fichier > Exporter > Final Cut Pro XML** (le plus complet) ou **Fichier > Exporter > EDL**.
+- Dans Pixane Video : **Fichier > Importer un montage (Premiere : XML, EDL)…** et choisir le fichier. Les clips sont
+  posés aux mêmes places, sur les mêmes pistes (après la fin du montage déjà ouvert), avec leurs fondus enchaînés.
+  Les fichiers utilisés rejoignent MÉDIAS. **Annuler** (Ctrl+Z) retire tout l'import d'un coup.
+- Les fichiers sont cherchés à leur chemin, sinon par leur nom à côté du fichier importé et dans les dossiers des
+  médias déjà importés (utile pour une EDL, qui ne donne que le nom des clips).
+- Ne sont pas repris : les effets, les titres, les changements de vitesse et le projet Premiere (.prproj, dont le
+  format n'est pas publié). Le son d'une vidéo suit son image ; les sons seuls (musique…) vont sur des pistes audio à
+  part.
 
 ## Exporter
 

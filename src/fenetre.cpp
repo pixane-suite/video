@@ -3,6 +3,7 @@
 #include "proxys.h"
 #include "ondes.h"
 #include "vumetre.h"
+#include "import_montage.h"
 
 #include "dialogue_export.h"
 #include "exportation.h"
@@ -26,6 +27,7 @@
 #include <QDir>
 #include <QDockWidget>
 #include <QFile>
+#include <QFileDialog>
 #include <QHBoxLayout>
 #include <QFileInfo>
 #include <QProcess>
@@ -152,11 +154,54 @@ void Fenetre::importer(const QStringList &chemins)
         m_medias->importer(chemins);
 }
 
+void Fenetre::importerMontage()
+{
+    const QString fichier = QFileDialog::getOpenFileName(
+        this, tr("Importer un montage"), dossiers::projets(),
+        tr("Montages (*.xml *.edl);;Final Cut Pro XML (*.xml);;EDL CMX 3600 (*.edl)"));
+    if (fichier.isEmpty())
+        return;
+    m_moteur->pause();
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    // posé après la fin du montage actuel (au début s'il est vide)
+    const auto r = importation::importer(fichier, *m_moteur, m_moteur->duree(), m_medias->chemins());
+    QApplication::restoreOverrideCursor();
+    if (!r.erreur.isEmpty() && r.clips == 0) {
+        QMessageBox::warning(this, tr("Importer un montage"), r.erreur);
+        return;
+    }
+    // les fichiers du montage rejoignent MÉDIAS
+    QStringList fichiers;
+    for (const ClipPose &c : m_moteur->clips())
+        if (!c.chemin.isEmpty() && !fichiers.contains(c.chemin) && !m_medias->chemins().contains(c.chemin))
+            fichiers << c.chemin;
+    if (!fichiers.isEmpty())
+        m_medias->importer(fichiers);
+    QString texte = tr("%n clip(s) importé(s)", nullptr, r.clips);
+    if (r.transitions)
+        texte += QStringLiteral(", ") + tr("%n fondu(s) enchaîné(s)", nullptr, r.transitions);
+    texte += QStringLiteral(".");
+    if (r.ignores)
+        texte += QStringLiteral("\n\n") + tr("%n élément(s) sans fichier (titres, générateurs…) ou désactivé(s) "
+                                              "ne sont pas repris.", nullptr, r.ignores);
+    if (!r.manquants.isEmpty())
+        texte += QStringLiteral("\n\n") + tr("Fichiers introuvables (copie-les à côté du montage importé, ou "
+                                              "importe-les d'abord dans MÉDIAS) :")
+                 + QStringLiteral("\n• ") + r.manquants.mid(0, 12).join(QStringLiteral("\n• "));
+    texte += QStringLiteral("\n\n") + tr("Les effets, titres et changements de vitesse de l'autre logiciel ne "
+                                          "sont pas repris.");
+    QMessageBox::information(this, tr("Importer un montage"), texte);
+}
+
 void Fenetre::creerActions()
 {
     m_aImporter = new QAction(tr("&Importer des médias…"), this);
     m_aImporter->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_I));
     connect(m_aImporter, &QAction::triggered, this, [this] { m_medias->choisirFichiers(); });
+    m_aImporterMontage = new QAction(tr("Importer un montage (Premiere : XML, EDL)…"), this);
+    m_aImporterMontage->setToolTip(tr("Reprendre un montage exporté par Adobe Premiere Pro ou un autre logiciel "
+                                      "(Final Cut Pro XML ou EDL)"));
+    connect(m_aImporterMontage, &QAction::triggered, this, &Fenetre::importerMontage);
     m_aExporter = new QAction(tr("&Exporter…"), this);
     m_aExporter->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_M));
     m_aExporter->setToolTip(tr("Exporter le montage en fichier vidéo : MP4, MKV, WebM (Ctrl+M)"));
@@ -281,6 +326,7 @@ void Fenetre::creerMenus()
     m->addActions({m_aEnregistrer, m_aEnregistrerSous});
     m->addSeparator();
     m->addAction(m_aImporter);
+    m->addAction(m_aImporterMontage);
     m->addAction(m_aExporter);
     m->addSeparator();
     m->addAction(m_aQuitter);

@@ -94,7 +94,8 @@ private:
     theme::Mode m_mode = theme::Mode::Auto;
     QString m_signatureWindows;
 
-    QAction *m_aImporter, *m_aExporter, *m_aQuitter;
+    QAction *m_aImporter, *m_aImporterMontage, *m_aExporter, *m_aQuitter;
+    void importerMontage();
     QAction *m_aNouveau, *m_aOuvrir, *m_aEnregistrer, *m_aEnregistrerSous, *m_aPreferences;
     class QMenu *m_menuRecents = nullptr;
     class QTimer *m_autoSauvegarde = nullptr;
