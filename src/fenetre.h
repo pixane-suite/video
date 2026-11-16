@@ -6,7 +6,9 @@
 
 #include <QMainWindow>
 
+class FileExport;
 class LigneTemps;
+class PanneauExports;
 class Medias;
 class Moniteur;
 class Moteur;
@@ -38,17 +40,21 @@ private:
     void ajouterALaLigneDeTemps(const QString &chemin);
     void aPropos();
     void majEdition();
+    void exporter();
 
     Moteur *m_moteur;
     Moniteur *m_moniteur;
     Medias *m_medias;
     LigneTemps *m_ligneTemps;
     QLabel *m_proprietes;
+    FileExport *m_exports;
+    PanneauExports *m_panneauExports;
+    int m_numeroExport = 0;
     QLabel *m_etatProfil;
     theme::Mode m_mode = theme::Mode::Auto;
     QString m_signatureWindows;
 
-    QAction *m_aImporter, *m_aQuitter;
+    QAction *m_aImporter, *m_aExporter, *m_aQuitter;
     QAction *m_aAnnuler, *m_aRetablir, *m_aCouper, *m_aSupprimer, *m_aSupprimerRefermer, *m_aMagnetisme;
     QAction *m_aLecture, *m_aPrec, *m_aSuiv, *m_aDebut, *m_aFin;
     QAction *m_aZoomPlus, *m_aZoomMoins, *m_aAjuster;

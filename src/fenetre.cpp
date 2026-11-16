@@ -1,6 +1,9 @@
 #include "fenetre.h"
 
+#include "dialogue_export.h"
+#include "exportation.h"
 #include "icones.h"
+#include "panneau_exports.h"
 #include "langue.h"
 #include "ligne_temps.h"
 #include "medias.h"
@@ -12,7 +15,10 @@
 #include <QActionGroup>
 #include <QApplication>
 #include <QCloseEvent>
+#include <QDir>
 #include <QDockWidget>
+#include <QFileInfo>
+#include <QStandardPaths>
 #include <QLabel>
 #include <QLocale>
 #include <QMenuBar>
@@ -101,6 +107,10 @@ void Fenetre::creerActions()
     m_aImporter = new QAction(tr("&Importer des médias…"), this);
     m_aImporter->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_I));
     connect(m_aImporter, &QAction::triggered, this, [this] { m_medias->choisirFichiers(); });
+    m_aExporter = new QAction(tr("&Exporter…"), this);
+    m_aExporter->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_M));
+    m_aExporter->setToolTip(tr("Exporter le montage en fichier vidéo : MP4, MKV, WebM (Ctrl+M)"));
+    connect(m_aExporter, &QAction::triggered, this, &Fenetre::exporter);
     m_aQuitter = new QAction(tr("&Quitter"), this);
     m_aQuitter->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Q));
     connect(m_aQuitter, &QAction::triggered, this, &QWidget::close);
@@ -181,6 +191,7 @@ void Fenetre::creerMenus()
 {
     auto *m = menuBar()->addMenu(tr("&Fichier"));
     m->addAction(m_aImporter);
+    m->addAction(m_aExporter);
     m->addSeparator();
     m->addAction(m_aQuitter);
 
@@ -232,6 +243,7 @@ void Fenetre::creerBarre()
     b->setIconSize(QSize(22, 22));
     b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     b->addAction(m_aImporter);
+    b->addAction(m_aExporter);
     b->addSeparator();
     b->addAction(m_aAnnuler);
     b->addAction(m_aRetablir);
@@ -287,6 +299,17 @@ void Fenetre::creerPanneaux()
     addDockWidget(Qt::RightDockWidgetArea, dock);
     affichage->addAction(dock->toggleViewAction());
 
+    m_exports = new FileExport(this);
+    m_panneauExports = new PanneauExports(m_exports, this);
+    auto *dockProprietes = dock;
+    dock = new QDockWidget(tr("EXPORTATIONS"), this);
+    dock->setObjectName("dock_exports");
+    dock->setWidget(m_panneauExports);
+    addDockWidget(Qt::RightDockWidgetArea, dock);
+    tabifyDockWidget(dockProprietes, dock);
+    dockProprietes->raise();
+    affichage->addAction(dock->toggleViewAction());
+
     m_ligneTemps = new LigneTemps(m_moteur, this);
     dock = new QDockWidget(tr("LIGNE DE TEMPS"), this);
     dock->setObjectName("dock_ligne_temps");
@@ -324,6 +347,8 @@ void Fenetre::choisirTheme(theme::Mode mode)
 void Fenetre::majIcones()
 {
     m_aImporter->setIcon(icones::icone("importer"));
+    m_aExporter->setIcon(icones::icone("exporter"));
+    m_panneauExports->majIcones();
     m_aZoomPlus->setIcon(icones::icone("zoom_plus"));
     m_aZoomMoins->setIcon(icones::icone("zoom_moins"));
     m_aAjuster->setIcon(icones::icone("ajuster"));
@@ -384,8 +409,54 @@ void Fenetre::aPropos()
     boite.exec();
 }
 
+void Fenetre::exporter()
+{
+    if (m_moteur->duree() <= 0) {
+        QMessageBox::information(this, tr("Exporter le montage"),
+                                 tr("Le montage est vide : pose d'abord un clip sur la ligne de temps."));
+        return;
+    }
+    m_moteur->pause();
+    QApplication::setOverrideCursor(Qt::WaitCursor); // premier essai de la carte graphique (environ 1 s)
+    exportation::nvencDisponible();
+    QApplication::restoreOverrideCursor();
+    DialogueExport d(m_moteur->tailleImage(), m_moteur->rapportAffichage(), this);
+    if (d.exec() != QDialog::Accepted)
+        return;
+
+    // le montage est enregistré tel qu'il est maintenant : on peut continuer à monter pendant l'export
+    const QString dossier = QStandardPaths::writableLocation(QStandardPaths::TempLocation) + "/Pixane Video";
+    QDir().mkpath(dossier);
+    const QString montage =
+        dossier + QStringLiteral("/export-%1-%2.mlt").arg(QCoreApplication::applicationPid()).arg(++m_numeroExport);
+    if (!m_moteur->enregistrerMontage(montage)
+        || (!d.tailleDuMontage() && !exportation::adapterTaille(montage, d.taille()))) {
+        QMessageBox::warning(this, tr("Exporter le montage"), tr("Impossible de préparer l'exportation."));
+        return;
+    }
+    const auto p = exportation::prereglage(d.cle());
+    const QStringList proprietes =
+        (exportation::nvencDisponible() || p.processeur.isEmpty()) ? p.nvidia : p.processeur;
+    m_exports->ajouter(d.fichier(), montage, proprietes, p.nom);
+    if (auto *dock = findChild<QDockWidget *>("dock_exports")) {
+        dock->show();
+        dock->raise();
+    }
+    statusBar()->showMessage(tr("Exportation ajoutée à la file : %1").arg(QFileInfo(d.fichier()).fileName()), 5000);
+}
+
 void Fenetre::closeEvent(QCloseEvent *e)
 {
+    if (m_exports->occupe()) {
+        if (QMessageBox::question(this, QStringLiteral("Pixane Video"),
+                                  tr("Une exportation n'est pas terminée. Quitter quand même ?\n"
+                                     "Elle sera arrêtée et le fichier commencé sera effacé."))
+            != QMessageBox::Yes) {
+            e->ignore();
+            return;
+        }
+        m_exports->toutArreter();
+    }
     QSettings reglages;
     reglages.setValue("fenetre/geometrie", saveGeometry());
     reglages.setValue("fenetre/etat", saveState());

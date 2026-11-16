@@ -1,6 +1,6 @@
 # Pixane Video guide
 
-*Version 0.2.0 — first skeleton, under development.*
+*Version 0.3.0 — first skeleton, under development.*
 
 ## The window
 
@@ -50,6 +50,28 @@ Clicking or dragging on the timeline moves the playhead.
 - **Delete** the chosen clip: **Del** (leaves a gap); **Shift+Del**: delete and close the gap (the following clips
   move back).
 - **Undo / Redo**: **Ctrl+Z** / **Ctrl+Y** (or Ctrl+Shift+Z). The Edit menu says what will be undone.
+
+## Export
+
+- **File → Export…** (**Ctrl+M**) or the **Export…** button in the toolbar.
+- Choose a **preset**:
+  - **YouTube**: MP4, high quality H.264, AAC sound 320 kb/s (also for Vimeo, Facebook);
+  - **Instagram / TikTok (vertical)**: upright MP4 1080 × 1920 (Reels, TikTok, Shorts); a landscape edit gets black
+    bars;
+  - **Family (small file)**: H.265 MP4, file about half the size;
+  - **Archive (very high quality)**: MKV, very high quality H.265, lossless FLAC sound (large file);
+  - **Open web (WebM)**: VP9 and Opus, open format for websites;
+  - **AV1 (MKV)**: very good compression, slower to encode.
+- Choose the **picture size** (same as the edit, 4K, 1440p, 1080p or 720p), the file **name** and **folder** (the
+  folder is remembered for next time).
+- **Add to export queue**: the export runs in the background, in the **EXPORTS** panel (progress, time left). You
+  can keep editing meanwhile: the edit is exported as it was when you clicked. Several exports run one after the
+  other.
+- In the panel: the **folder** button shows the finished file in Explorer; the **cross** cancels an export (the
+  unfinished file is deleted) or removes a finished line.
+- With an **NVIDIA graphics card**, H.264 and H.265 are encoded by the card (very fast). Without one, H.264 is
+  encoded by the processor (OpenH264) and H.265 is replaced by H.264.
+- The "x264 / x265" encoders are not included (GPL licence, not compatible with the Pixane Licence).
 
 ## Theme
 

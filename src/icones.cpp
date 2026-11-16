@@ -42,7 +42,10 @@ const QHash<QString, QString> &dessins()
         {"son", R"(<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path stroke="A" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>)"},
         {"image", R"(<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><circle stroke="A" cx="9" cy="9.5" r="1.8"/><path d="M3.5 17l5-5 4 4 2.5-2.5 5.5 5.5"/>)"},
         {"couper", R"(<circle cx="6.5" cy="17.5" r="3"/><circle cx="17.5" cy="17.5" r="3"/><path d="M8.6 15.4 17 4M15.4 15.4 7 4"/><path stroke="A" d="M12 9.5v.01"/>)"},
-        {"aimant", R"(<path d="M5.5 4.5v8a6.5 6.5 0 0 0 13 0v-8"/><path stroke="A" d="M5.5 4.5h3.5v3H5.5zM15 4.5h3.5v3H15z"/><path d="M9 7.5v5a3 3 0 0 0 6 0v-5"/>)"},
+        {"exporter", R"(<path d="M20.5 14v4.5A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5V14"/><path stroke="A" d="M12 15.5V4.5M8 8.5l4-4 4 4"/>)"},
+        {"dossier", R"(<path d="M3.5 18.5V6a1.5 1.5 0 0 1 1.5-1.5h4l2 2.5h8A1.5 1.5 0 0 1 20.5 8.5v10A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5z"/>)"},
+        {"fermer", R"(<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>)"},
+        {"aimant",R"(<path d="M5.5 4.5v8a6.5 6.5 0 0 0 13 0v-8"/><path stroke="A" d="M5.5 4.5h3.5v3H5.5zM15 4.5h3.5v3H15z"/><path d="M9 7.5v5a3 3 0 0 0 6 0v-5"/>)"},
         {"ligne_temps", R"(<path d="M3.5 6.5h17M3.5 17.5h17"/><rect x="5" y="9" width="7" height="6" rx="1"/><rect x="13.5" y="9" width="5.5" height="6" rx="1"/><path stroke="A" d="M10 3.5v17"/>)"},
     };
     return d;

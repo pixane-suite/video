@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(PixaneVideo VERSION 0.2.0 LANGUAGES CXX)
+project(PixaneVideo VERSION 0.3.0 LANGUAGES CXX)
 
 # Pixane Video — logiciel de montage vidéo de la Suite Pixane (Licence Pixane 1.3)
 
@@ -29,6 +29,9 @@ add_executable(PixaneVideo WIN32
     src/medias.cpp src/medias.h
     src/ligne_temps.cpp src/ligne_temps.h
     src/fenetre.cpp src/fenetre.h
+    src/exportation.cpp src/exportation.h
+    src/dialogue_export.cpp src/dialogue_export.h
+    src/panneau_exports.cpp src/panneau_exports.h
     ressources/ressources.qrc
     ressources/pixane-video.rc
 )
@@ -64,3 +67,25 @@ endif()
 target_include_directories(essai_montage PRIVATE "${PIXANE_VCPKG}/include")
 target_link_libraries(essai_montage PRIVATE Qt6::Gui Mlt7::mlt++)
 add_dependencies(essai_montage PixaneVideo)
+
+# Programme d'exportation, lancé par la file d'exportation dans un processus séparé (n'utilise que MLT, LGPL)
+add_executable(pixane_export src/pixane_export.cpp)
+set_target_properties(pixane_export PROPERTIES OUTPUT_NAME "pixane-export")
+target_compile_definitions(pixane_export PRIVATE NOMINMAX UNICODE _UNICODE)
+if(MSVC)
+    target_compile_options(pixane_export PRIVATE /utf-8 /W3)
+endif()
+target_include_directories(pixane_export PRIVATE "${PIXANE_VCPKG}/include")
+target_link_libraries(pixane_export PRIVATE Mlt7::mlt++)
+add_dependencies(PixaneVideo pixane_export)
+
+# Essai automatique de l'exportation : build\essai_export.exe <vidéo de test> <dossier de sortie>
+add_executable(essai_export tests/essai_export.cpp src/moteur.cpp src/moteur.h src/exportation.cpp
+    src/exportation.h)
+target_compile_definitions(essai_export PRIVATE NOMINMAX UNICODE _UNICODE)
+if(MSVC)
+    target_compile_options(essai_export PRIVATE /utf-8)
+endif()
+target_include_directories(essai_export PRIVATE "${PIXANE_VCPKG}/include")
+target_link_libraries(essai_export PRIVATE Qt6::Gui Mlt7::mlt++)
+add_dependencies(essai_export PixaneVideo)

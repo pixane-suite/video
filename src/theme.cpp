@@ -133,6 +133,12 @@ QPushButton:default:hover, QPushButton#principal:hover { background: @accent; bo
 QLineEdit, QSpinBox, QDoubleSpinBox { background: @panneau; border: 1px solid @bordure; border-radius: 6px;
                                       padding: 5px 8px; selection-background-color: @accent; }
 QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus { border-color: @accent; }
+QComboBox { background: @panneau; border: 1px solid @bordure; border-radius: 6px; padding: 5px 8px; }
+QComboBox:hover, QComboBox:focus { border-color: @accent; }
+QComboBox::drop-down { border: none; width: 22px; }
+QComboBox::down-arrow { image: url("@bas"); width: 9px; height: 9px; }
+QComboBox QAbstractItemView { background: @panneau; border: 1px solid @bordure; outline: 0; padding: 2px;
+                              selection-background-color: @accent_doux; selection-color: @texte; }
 QRadioButton, QCheckBox { spacing: 8px; }
 QSpinBox, QDoubleSpinBox { padding-right: 22px; }
 QSpinBox::up-button, QDoubleSpinBox::up-button, QSpinBox::down-button, QDoubleSpinBox::down-button {

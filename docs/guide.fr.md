@@ -1,6 +1,6 @@
 # Guide de Pixane Video
 
-*Version 0.2.0 — premier squelette, en cours de développement.*
+*Version 0.3.0 — premier squelette, en cours de développement.*
 
 ## La fenêtre
 
@@ -52,6 +52,28 @@ Cliquer ou glisser sur la ligne de temps déplace la tête de lecture.
 - **Supprimer** le clip choisi : **Suppr** (laisse un espace vide) ; **Maj+Suppr** : supprimer et refermer
   l'espace (les clips suivants reculent).
 - **Annuler / Rétablir** : **Ctrl+Z** / **Ctrl+Y** (ou Ctrl+Maj+Z). Le menu Édition indique ce qui sera annulé.
+
+## Exporter
+
+- **Fichier → Exporter…** (**Ctrl+M**) ou le bouton **Exporter…** de la barre d'outils.
+- Choisir un **préréglage** :
+  - **YouTube** : MP4, H.264 haute qualité, son AAC 320 kb/s (aussi pour Vimeo, Facebook) ;
+  - **Instagram / TikTok (vertical)** : MP4 en hauteur 1080 × 1920 (Reels, TikTok, Shorts) ; un montage en largeur
+    reçoit des bandes noires ;
+  - **Famille (fichier léger)** : MP4 en H.265, fichier environ deux fois plus petit ;
+  - **Archive (très haute qualité)** : MKV, H.265 très haute qualité, son FLAC sans perte (gros fichier) ;
+  - **Web ouvert (WebM)** : VP9 et Opus, format libre pour les sites web ;
+  - **AV1 (MKV)** : très bonne compression, calcul plus lent.
+- Choisir la **taille de l'image** (celle du montage, 4K, 1440p, 1080p ou 720p), le **nom** et le **dossier** du
+  fichier (le dossier choisi est retenu pour la fois suivante).
+- **Ajouter à la file d'exportation** : l'export se fait en arrière-plan, dans le panneau **EXPORTATIONS**
+  (progression, temps restant). On peut continuer à monter pendant ce temps : c'est le montage tel qu'il était au
+  moment du clic qui est exporté. Plusieurs exports passent l'un après l'autre.
+- Dans le panneau : le bouton **dossier** montre le fichier fini dans l'Explorateur ; la **croix** annule un export
+  (le fichier commencé est effacé) ou retire une ligne terminée.
+- Avec une **carte graphique NVIDIA**, le H.264 et le H.265 sont calculés par la carte (très rapide). Sans elle, le
+  H.264 est calculé par le processeur (OpenH264) et le H.265 est remplacé par du H.264.
+- Les encodeurs « x264 / x265 » ne sont pas fournis (licence GPL, incompatible avec la Licence Pixane).
 
 ## Thème
 

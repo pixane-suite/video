@@ -1,0 +1,36 @@
+// Panneau EXPORTATIONS : la file d'exportation, avec la progression, le temps restant, Annuler et Ouvrir.
+#pragma once
+
+#include <QHash>
+#include <QWidget>
+
+class FileExport;
+class QLabel;
+class QProgressBar;
+class QToolButton;
+class QVBoxLayout;
+
+class PanneauExports : public QWidget
+{
+    Q_OBJECT
+public:
+    explicit PanneauExports(FileExport *file, QWidget *parent = nullptr);
+    void majIcones();
+
+private:
+    struct Ligne {
+        QWidget *cadre;
+        QLabel *nom, *etat;
+        QProgressBar *barre;
+        QToolButton *ouvrir, *fermer;
+    };
+    void ajouter(int id);
+    void maj(int id);
+    void retirer(int id);
+    void majVide();
+
+    FileExport *m_file;
+    QVBoxLayout *m_liste;
+    QLabel *m_vide;
+    QHash<int, Ligne> m_lignes;
+};

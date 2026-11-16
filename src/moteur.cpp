@@ -2,6 +2,7 @@
 
 #include <Mlt.h>
 
+#include <QFile>
 #include <QFileInfo>
 #include <QLocale>
 #include <QSet>
@@ -69,17 +70,24 @@ Moteur::Moteur(QObject *parent)
     // profil provisoire (1080p, 25 i/s) : remplacé par celui du premier clip vidéo
     m_profil = std::make_unique<Mlt::Profile>("atsc_1080p_25");
     m_tracteur = std::make_unique<Mlt::Tractor>(*m_profil);
+    // fond noir sous la piste V1 : les espaces vides du montage sont noirs (sans lui, MLT les montre en blanc)
+    m_noir = std::make_unique<Mlt::Producer>(*m_profil, "color:#ff000000");
+    m_noir->set("length", 24 * 3600 * 60);
+    m_noir->set("out", 24 * 3600 * 60 - 1);
+    m_fond = std::make_unique<Mlt::Playlist>(*m_profil);
+    m_fond->set("hide", 2); // son du fond : jamais entendu
     m_pisteV1 = std::make_unique<Mlt::Playlist>(*m_profil);
     m_pisteA1 = std::make_unique<Mlt::Playlist>(*m_profil);
     m_pisteA1->set("hide", 1); // piste son : son image n'est jamais montrée
-    m_tracteur->set_track(*m_pisteV1, 0);
-    m_tracteur->set_track(*m_pisteA1, 1);
+    m_tracteur->set_track(*m_fond, 0);
+    m_tracteur->set_track(*m_pisteV1, 1);
+    m_tracteur->set_track(*m_pisteA1, 2);
     // le son de la piste A1 s'ajoute à celui de V1
     m_mixage = std::make_unique<Mlt::Transition>(*m_profil, "mix");
     if (m_mixage->is_valid()) {
         m_mixage->set("always_active", 1);
         m_mixage->set("sum", 1);
-        m_tracteur->plant_transition(*m_mixage, 0, 1);
+        m_tracteur->plant_transition(*m_mixage, 1, 2);
     }
     m_historique << Etat{{}, QString()}; // état de départ : montage vide
 }
@@ -372,6 +380,9 @@ void Moteur::reconstruire()
         m_pisteV1->append(*c.source, c.entree, c.sortie);
         t = c.fin();
     }
+    m_fond->clear();
+    if (t > 0)
+        m_fond->append(*m_noir, 0, t - 1); // aussi long que le montage
     m_tracteur->unlock();
     m_tracteur->refresh();
     if (!m_sortie && !m_clips.isEmpty()) {
@@ -428,6 +439,27 @@ double Moteur::rapportAffichage() const
 {
     const double r = m_profil->dar();
     return r > 0 ? r : 16.0 / 9.0;
+}
+
+QSize Moteur::tailleImage() const
+{
+    return QSize(m_profil->width(), m_profil->height());
+}
+
+bool Moteur::enregistrerMontage(const QString &chemin)
+{
+    if (m_clips.isEmpty())
+        return false;
+    QFile::remove(chemin);
+    Mlt::Consumer xml(*m_profil, "xml", chemin.toUtf8().constData());
+    if (!xml.is_valid())
+        return false;
+    xml.set("no_meta", 1);
+    // racine vide : chemins des fichiers gardés en entier (et évite getcwd, mal déclaré sous MSVC dans MLT)
+    xml.set("root", "");
+    xml.connect(*m_tracteur);
+    xml.run();
+    return QFileInfo(chemin).size() > 0;
 }
 
 bool Moteur::enLecture() const

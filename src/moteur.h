@@ -4,6 +4,7 @@
 #pragma once
 
 #include <QImage>
+#include <QSize>
 #include <QObject>
 #include <QString>
 #include <QVector>
@@ -81,6 +82,10 @@ public:
     QString descriptionProfil() const;
     double rapportAffichage() const; // largeur / hauteur de l'image affichée
     bool enLecture() const;
+    QSize tailleImage() const;  // taille de l'image du montage (largeur × hauteur)
+
+    // Enregistre le montage dans un fichier MLT XML (lu par pixane-export.exe pour l'exportation).
+    bool enregistrerMontage(const QString &chemin);
 
 public slots:
     void lire();
@@ -122,6 +127,8 @@ private:
 
     std::unique_ptr<Mlt::Profile> m_profil;
     std::unique_ptr<Mlt::Tractor> m_tracteur;
+    std::unique_ptr<Mlt::Producer> m_noir;
+    std::unique_ptr<Mlt::Playlist> m_fond;
     std::unique_ptr<Mlt::Playlist> m_pisteV1;
     std::unique_ptr<Mlt::Playlist> m_pisteA1;
     std::unique_ptr<Mlt::Transition> m_mixage;
