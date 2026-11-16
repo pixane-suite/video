@@ -9,6 +9,7 @@
 class QListWidget;
 class QListWidgetItem;
 class QPushButton;
+class QToolButton;
 
 class Medias : public QWidget
 {
@@ -20,6 +21,7 @@ public:
     int importer(const QStringList &chemins);
     void choisirFichiers();
     void majIcones();
+    void setAffichage(const QString &mode); // "petit", "moyen", "grand" ou "liste"
 
     static QString filtreFichiers();
 
@@ -34,10 +36,13 @@ protected:
 
 private:
     QIcon iconeDe(const InfosMedia &infos) const;
+    QString texteDe(const InfosMedia &infos) const; // texte sous la vignette ou dans la liste
 
     Moteur *m_moteur;
     QListWidget *m_liste;
     QPushButton *m_importer;
     QPushButton *m_ajouter;
+    QToolButton *m_affichage;
+    QString m_mode = QStringLiteral("moyen");
     QHash<QString, InfosMedia> m_infos; // par chemin
 };

@@ -1,0 +1,11 @@
+--- a/src/modules/avformat/producer_avformat.c
++++ b/src/modules/avformat/producer_avformat.c
+@@ -2785,7 +2785,7 @@
+     pthread_mutex_lock(&self->video_mutex);
+     mlt_log_timings_begin();
+ 
+-    if (self->autorotate && self->video_index != -1
++    if (self->autorotate && self->video_index != -1 && self->video_format /* Pixane */
+         && get_rotation(properties, self->video_format->streams[self->video_index])
+                != self->rotation) {
+         // Rotation has changed. Clear any cached frames.

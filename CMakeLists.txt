@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(PixaneVideo VERSION 0.5.0 LANGUAGES CXX)
+project(PixaneVideo VERSION 0.6.0 LANGUAGES CXX)
 
 # Pixane Video â€” logiciel de montage vidÃ©o de la Suite Pixane (Licence Pixane 1.3)
 
@@ -53,7 +53,7 @@ if(MSVC)
 endif()
 # les en-tÃªtes de MLT demandent pthread.h (PThreads4W, fourni par vcpkg)
 target_include_directories(PixaneVideo PRIVATE "${PIXANE_VCPKG}/include")
-target_link_libraries(PixaneVideo PRIVATE Qt6::Widgets Qt6::Svg Mlt7::mlt++ advapi32)
+target_link_libraries(PixaneVideo PRIVATE Qt6::Widgets Qt6::Svg Mlt7::mlt++ advapi32 dbghelp)
 
 # AprÃ¨s compilation : mettre Ã  cÃ´tÃ© du programme tout ce qu'il faut pour le lancer
 # (MLT et ses modules, bibliothÃ¨ques vcpkg, Qt).
@@ -76,7 +76,7 @@ if(MSVC)
 endif()
 target_include_directories(essai_montage PRIVATE "${PIXANE_VCPKG}/include")
 target_link_libraries(essai_montage PRIVATE Qt6::Gui Mlt7::mlt++)
-add_dependencies(essai_montage PixaneVideo)
+add_dependencies(essai_montage pixane_export)
 
 # Programme d'exportation, lancÃ© par la file d'exportation dans un processus sÃ©parÃ© (n'utilise que MLT, LGPL)
 add_executable(pixane_export src/pixane_export.cpp src/filtres_pixane.cpp src/filtres_pixane.h)

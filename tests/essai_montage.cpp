@@ -11,7 +11,9 @@
 #include <QDir>
 #include <QGuiApplication>
 
+#include <QThread>
 #include <clocale>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
@@ -44,6 +46,29 @@ QImage rendre(Moteur &m, int position)
     if (!o || format != mlt_image_rgba)
         return {};
     return QImage(o, l, h, l * 4, QImage::Format_RGBA8888).copy();
+}
+
+// Volume moyen (0 à 1) du son du montage à une position ; -1 si pas de son.
+double volume(Moteur &m, int position)
+{
+    const QString fichier = QDir::temp().filePath(QStringLiteral("pixane-essai-son.mlt"));
+    if (!m.enregistrerMontage(fichier))
+        return -1;
+    Mlt::Profile profil;
+    Mlt::Producer p(profil, "xml", fichier.toUtf8().constData());
+    if (!p.is_valid())
+        return -1;
+    p.seek(position);
+    std::unique_ptr<Mlt::Frame> f(p.get_frame());
+    mlt_audio_format format = mlt_audio_f32le;
+    int frequence = 48000, canaux = 2, echantillons = 1920;
+    const float *s = static_cast<const float *>(f->get_audio(format, frequence, canaux, echantillons));
+    if (!s || format != mlt_audio_f32le || echantillons <= 0)
+        return -1;
+    double somme = 0;
+    for (int i = 0; i < echantillons * canaux; ++i)
+        somme += std::abs(s[i]);
+    return somme / (echantillons * canaux);
 }
 
 QRect zoneDe(const QImage &i, QRectF zone)
@@ -221,7 +246,7 @@ int main(int argc, char *argv[])
         ti.couleurFond = QColor(220, 20, 20);
         ti.entree = ti.sortie = QStringLiteral("aucune");
         const int idT = m.ajouterTitre(ti, 20);
-        verifier(idT != 0 && m.clip(idT).piste == 1, "titre posé sur V2");
+        verifier(idT != 0 && m.clip(idT).piste == m.pisteVideo(1), "titre posé sur V2");
         const QRectF centre(0.3, 0.42, 0.4, 0.16);
         const double rouge = partRouge(rendre(m, 40), centre);
         std::printf("        part de rouge au centre avec le titre : %.2f\n", rouge);
@@ -247,6 +272,88 @@ int main(int argc, char *argv[])
         while (m.annuler())
             ++n;
         verifier(m.clips().isEmpty(), qPrintable(QStringLiteral("tout annuler (%1 étapes)").arg(n)));
+        m.pause();
+    }
+
+    // --- pistes, son lié, transition centrée sur la jonction
+    {
+        Moteur m;
+        const int a = m.ajouterALaFin(video);
+        const int b = m.ajouterALaFin(video);
+        const auto tout = m.clips();
+        verifier(tout.size() == 4, "deux vidéos : 2 clips d'image + 2 clips de son");
+        verifier(m.lies(a).size() == 2 && m.clip(m.lies(a).last()).estSon
+                     && m.clip(m.lies(a).last()).piste == m.pisteAudio(0),
+                 "le son de la 1re vidéo est sur A1, lié à l'image");
+
+        const double son = volume(m, 50);
+        std::printf("        volume du son à l'image 50 : %.4f\n", son);
+        verifier(son > 0.001, "le son sort (piste A1)");
+        m.reglerPiste(m.pisteAudio(0), false, true);
+        verifier(volume(m, 50) >= 0 && volume(m, 50) < 0.0001, "A1 coupée : silence");
+        m.annuler();
+
+        // deux fichiers entiers : pas d'images en plus, la transition reste centrée (images répétées)
+        const int t = m.ajouterTransition(a, b, QStringLiteral("fondu"), 25);
+        const TransitionPose *tp = m.transition(t);
+        verifier(tp && tp->dureeEffective == 25 && tp->debut == 138 && tp->figees == 25,
+                 "transition centrée sur la jonction (138 à 163), 25 images répétées");
+        int sons = 0;
+        for (const auto &x : m.transitions())
+            sons += x.son;
+        verifier(m.transitions().size() == 2 && sons == 1, "le son se croise aussi (transition jumelle sur A1)");
+        verifier(m.duree() == 300, "durée inchangée (300)");
+        const QImage i150 = rendre(m, 150);
+        verifier(!i150.isNull() && lumiere(i150) > 30, "image au milieu de la transition rendue");
+        verifier(m.supprimerTransition(t) && m.transitions().isEmpty(), "retirer la transition retire aussi le son");
+
+        // délier : l'image bouge seule
+        verifier(m.delier(a) && m.lies(a).size() == 1, "délier l'image et le son");
+        verifier(m.deplacer(a, 10) && m.clip(a).debut == 10 && m.clipsDe(m.pisteAudio(0)).first().debut == 0,
+                 "l'image déplacée seule, le son reste");
+
+        // poser sur V2 (le son va sur A2), puis rendre image et son
+        const int sur2 = m.poser(video, 60, m.pisteVideo(1));
+        verifier(sur2 && m.clip(m.lies(sur2).last()).piste == m.pisteAudio(1), "poser sur V2 : le son va sur A2");
+        verifier(!rendre(m, 80).isNull() && volume(m, 80) > 0.001, "V2 et A2 rendus (image et son)");
+        m.lire();
+        QThread::msleep(1500);
+        m.pause();
+        verifier(true, "lecture avec V2 et A2 sans plantage");
+        // aperçu là où V2 recouvre la transition (images figées), comme dans le logiciel
+        m.annuler();
+        {
+            Moteur m2;
+            const int x = m2.ajouterALaFin(video), y = m2.ajouterALaFin(video);
+            const int tr2 = m2.ajouterTransition(x, y, QStringLiteral("fondu"), 25);
+            m2.poser(video, 50, m2.pisteVideo(1));
+            for (int pos : {130, 140, 145, 150, 160}) {
+                m2.allerA(pos);
+                QThread::msleep(300);
+            }
+            m2.allerA(120);
+            m2.lire();
+            QThread::msleep(2500);
+            m2.pause();
+            verifier(tr2 != 0, "aperçu de V2 sur la transition sans plantage");
+        }
+
+        // pistes
+        const int v3 = m.ajouterPiste(true);
+        verifier(m.pistes().size() == 5 && m.piste(v3).nom == QLatin1String("V3"), "ajouter une piste V3");
+        const int a3 = m.ajouterPiste(false);
+        verifier(m.piste(a3).nom == QLatin1String("A3"), "ajouter une piste A3");
+        const int c3 = m.poser(video, 400, v3);
+        verifier(c3 && m.clip(c3).piste == v3 && m.clip(m.lies(c3).last()).piste == a3,
+                 "poser sur V3 : le son va sur A3");
+        verifier(m.reglerPiste(v3, true, false) && m.piste(v3).masquee, "masquer V3");
+        verifier(m.supprimerPiste(v3) && m.pistes().size() == 5 && m.clip(c3).id == 0, "supprimer V3 et son clip");
+        verifier(!m.supprimerPiste(m.pisteAudio(0)) || m.pisteAudio(0) != 0, "il reste toujours une piste audio");
+
+        int n = 0;
+        while (m.annuler())
+            ++n;
+        verifier(m.clips().isEmpty() && m.pistes().size() == 4, "tout annuler : montage vide, 4 pistes");
         m.pause();
     }
     Moteur::arreter();

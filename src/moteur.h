@@ -1,9 +1,11 @@
 // Lien avec MLT : le montage (une « tractor » avec ses pistes), la lecture et l'aperçu.
-// Le montage est tenu ici sous forme de listes (clips, transitions) ; les pistes MLT sont reconstruites à chaque
-// modification, ce qui rend Annuler / Rétablir simple et sûr.
+// Le montage est tenu ici sous forme de listes (pistes, clips, transitions) ; les pistes MLT sont reconstruites à
+// chaque modification, ce qui rend Annuler / Rétablir simple et sûr.
 //
-// Pistes MLT : 0 = fond noir, 1 = V1 (vidéos, images, sons), 2 = V2 (titres, incrustations), 3 = A1 (réservée).
-// V1 et V2 sont superposées au fond par la transition « affine » (gère la transparence).
+// Pistes : autant de pistes vidéo (V1, V2…) et audio (A1, A2…) qu'on veut. Une vidéo avec du son donne deux clips
+// liés : l'image sur une piste vidéo, le son sur une piste audio (« Délier » les sépare).
+// Pistes MLT : 0 = fond noir, puis les pistes vidéo (V1 en dessous), puis les pistes audio. Les pistes vidéo sont
+// superposées au fond par la transition « affine » (gère la transparence), le son des pistes audio est additionné.
 #pragma once
 
 #include "titres.h"
@@ -16,6 +18,7 @@
 #include <QVector>
 
 #include <memory>
+#include <unordered_map>
 
 namespace Mlt {
 class Consumer;
@@ -41,11 +44,24 @@ struct InfosMedia {
     QImage vignette;
 };
 
+// Une piste de la ligne de temps.
+struct PisteInfo {
+    int id = 0;            // identifiant stable
+    bool video = true;     // piste vidéo (V…) ou audio (A…)
+    QString nom;           // V1, V2… / A1, A2…
+    bool masquee = false;  // piste vidéo cachée
+    bool muette = false;   // piste audio coupée
+    bool operator==(const PisteInfo &p) const
+    {
+        return id == p.id && video == p.video && masquee == p.masquee && muette == p.muette;
+    }
+};
+
 // Fondu d'ouverture ou de fermeture d'un clip.
 struct Fondu {
     int duree = 0;                         // en images (0 = pas de fondu)
-    QString genre = QStringLiteral("noir"); // noir, blanc, transparent
-    bool son = true;                       // le son suit le fondu
+    QString genre = QStringLiteral("noir"); // noir, blanc, transparent (image seulement)
+    bool son = true;                       // image : le son lié suit le fondu
     bool operator==(const Fondu &f) const { return duree == f.duree && genre == f.genre && son == f.son; }
 };
 
@@ -53,28 +69,33 @@ struct Fondu {
 struct ClipPose {
     int id = 0;           // identifiant stable (survit aux modifications)
     QString nom;
-    int piste = 0;        // 0 = V1, 1 = V2
+    int piste = 0;        // identifiant de la piste
     int debut = 0;        // en images, sur la ligne de temps
     int entree = 0;       // première image utilisée dans le fichier
     int sortie = 0;       // dernière image utilisée dans le fichier
     int dureeSource = 0;  // nombre d'images du fichier
+    int lien = 0;         // clips liés (image et son d'un même fichier) : même numéro ; 0 = seul
     bool estTitre = false;
     bool estImage = false;
+    bool estSon = false;  // clip de son (sur une piste audio)
     Titre titre;
     Fondu ouverture, fermeture;
     int duree() const { return sortie - entree + 1; }
     int fin() const { return debut + duree(); } // première image après le clip
 };
 
-// Transition entre deux clips voisins de la même piste.
+// Transition entre deux clips voisins de la même piste, toujours centrée sur la jonction.
 struct TransitionPose {
     int id = 0;
     int gauche = 0, droite = 0;   // clips de part et d'autre de la coupe
     QString genre;
     int duree = 0;                // durée voulue
-    // calculé : partie réellement jouée (limitée par les images disponibles en plus dans les fichiers)
-    int debut = 0;
-    int dureeEffective = 0;
+    bool son = false;             // fondu croisé du son (piste audio)
+    int lien = 0;                 // transition jumelle (son d'une transition d'image), 0 si aucune
+    // calculé
+    int debut = 0;                // première image de la transition
+    int dureeEffective = 0;       // limitée par la longueur des clips
+    int figees = 0;               // images répétées faute d'images en plus dans les fichiers
     int piste = 0;
     int coupe = 0;                // position de la coupe
 };
@@ -93,21 +114,36 @@ public:
     // Ouvre un fichier pour en lire les infos et fabriquer une vignette (sans le poser sur la ligne de temps).
     InfosMedia analyser(const QString &chemin, QSize tailleVignette = QSize(160, 90));
 
+    // --- pistes
+    QVector<PisteInfo> pistes() const;                  // V1, V2… puis A1, A2…
+    int ajouterPiste(bool video);                       // id de la nouvelle piste
+    bool supprimerPiste(int id);                        // et ses clips ; il reste toujours V1 et A1
+    bool reglerPiste(int id, bool masquee, bool muette);
+    PisteInfo piste(int id) const;
+    int pisteVideo(int rang) const;                     // id de V(rang+1), 0 si elle n'existe pas
+    int pisteAudio(int rang) const;
+
     // --- montage. Chaque modification peut être annulée.
-    int ajouterALaFin(const QString &chemin);           // sur V1 ; id du clip, 0 si le fichier ne peut pas être lu
-    int ajouterTitre(const Titre &titre, int position); // sur V2, à la position donnée ; id du clip
+    // Pose un fichier à « position » sur la piste « piste » (vidéo ou audio) : l'image sur une piste vidéo, le son
+    // sur la piste audio de même rang (clips liés). Renvoie l'id du clip posé sur « piste », 0 si illisible.
+    int poser(const QString &chemin, int position, int piste);
+    int ajouterALaFin(const QString &chemin);           // à la fin de V1 / A1
+    int ajouterTitre(const Titre &titre, int position); // sur V2 (créée au besoin), à la position donnée
     bool modifierTitre(int id, const Titre &titre);     // les retouches rapprochées comptent pour une seule étape
-    bool deplacer(int id, int debut, int piste = -1);   // écrase ce qui se trouve à la nouvelle place
-    bool rogner(int id, bool gauche, int position);     // bord gauche ou droit amené à « position »
+    bool deplacer(int id, int debut, int piste = -1);   // avec ses clips liés ; écrase ce qui se trouve à la place
+    bool rogner(int id, bool gauche, int position);     // bord gauche ou droit amené à « position » (et clips liés)
     int rognageAutorise(int id, bool gauche, int position) const; // position corrigée (source, voisins)
-    bool couperA(int position, int idPrefere = 0);      // coupe le clip choisi (ou ceux) sous la position
-    bool supprimer(int id, bool refermer);              // refermer : les clips suivants reculent
+    bool couperA(int position, int idPrefere = 0);      // coupe le clip choisi (et ses liés), ou tous, à la position
+    bool supprimer(int id, bool refermer);              // avec ses clips liés ; refermer : les suivants reculent
+    bool delier(int id);                                // sépare l'image et le son
+    QVector<int> lies(int id) const;                    // le clip et ses clips liés
     bool reglerFondu(int id, bool ouverture, const Fondu &fondu);
     int fonduMaximum(int id) const;                     // durée de fondu possible (en images)
 
     // transitions
     int ajouterTransition(int gauche, int droite, const QString &genre, int duree); // id, 0 si impossible
-    // coupe entre deux clips voisins la plus proche de « position » (à moins de distanceMax images) : true si trouvée
+    // coupe entre deux clips voisins la plus proche de « position » (à moins de distanceMax images) ; piste = -1 :
+    // toutes les pistes vidéo, puis audio. true si trouvée
     bool coupePres(int position, int piste, int &gauche, int &droite, int distanceMax = 1 << 30) const;
     bool modifierTransition(int id, const QString &genre, int duree);
     bool supprimerTransition(int id);
@@ -121,10 +157,11 @@ public:
     QString texteAnnuler() const;
     QString texteRetablir() const;
 
-    QVector<ClipPose> clips() const;                    // tous les clips (V1 puis V2)
-    QVector<ClipPose> clipsV1() const;
+    QVector<ClipPose> clips() const;                    // tous les clips
+    QVector<ClipPose> clipsV1() const;                  // clips de la piste V1
+    QVector<ClipPose> clipsDe(int piste) const;
     ClipPose clip(int id) const;
-    int clipA(int position, int piste = -1) const;      // id du clip sous la position (V2 d'abord), 0 si aucun
+    int clipA(int position, int piste = -1) const;      // id du clip vidéo sous la position (du haut), 0 si aucun
     int duree() const;          // durée totale du montage, en images
     int position() const;
     double ips() const;
@@ -156,10 +193,12 @@ private:
     struct Clip {
         int id = 0;
         std::shared_ptr<Mlt::Producer> source;
+        QString chemin;
         QString nom;
         int piste = 0;
         int debut = 0, entree = 0, sortie = 0, dureeSource = 0;
-        bool estTitre = false, estImage = false;
+        int lien = 0;
+        bool estTitre = false, estImage = false, estSon = false;
         Titre titre;
         Fondu ouverture, fermeture;
         int duree() const { return sortie - entree + 1; }
@@ -169,8 +208,10 @@ private:
         int id = 0, gauche = 0, droite = 0;
         QString genre;
         int duree = 0;
+        int lien = 0; // transition jumelle (son)
     };
     struct Etat {
+        QVector<PisteInfo> pistes;
         QVector<Clip> clips;
         QVector<Trans> transitions;
         QString action;  // ce qui a été fait pour arriver à cet état (« Couper », « Déplacer »…)
@@ -179,15 +220,23 @@ private:
 
     void demarrerSortie();
     void rafraichir();
+    void construireTracteur();                   // pistes MLT selon m_pistes (si elles ont changé)
     void reconstruire();                         // pistes MLT <- m_clips, m_transitions
     void memoriser(const QString &action, const QString &fusion = QString()); // APRÈS une modification
     void nettoyerTransitions();                  // retire les transitions dont les clips ne se touchent plus
+    void nommerPistes();
     QVector<TransitionPose> calculerTransitions() const;
     int indexDe(int id) const;
-    void liberer(int piste, int debut, int fin, int saufId); // écrase [debut, fin[ sur une piste (sauf saufId)
+    int indexPiste(int id) const;
+    bool pisteVideoId(int id) const;
+    int rangPiste(int id) const;                 // 0 pour V1 ou A1…
+    void liberer(int piste, int debut, int fin, const QVector<int> &sauf); // écrase [debut, fin[ sur une piste
     void trier();
     const Clip *voisin(const Clip &c, bool gauche) const;
+    int rognageSeul(const Clip &c, bool gauche, int position) const;
+    QVector<int> membres(int id) const;          // le clip et ses liés (ids)
     std::shared_ptr<Mlt::Producer> producteurTitre(const Clip &c, int avant, int apres);
+    std::shared_ptr<Mlt::Producer> imageFigee(const Clip &c, int image); // une image du fichier, répétée
     int imagesEnPlus(const Clip &c, bool avant) const; // images disponibles avant l'entrée / après la sortie
     static ClipPose versPose(const Clip &c);
 
@@ -195,20 +244,23 @@ private:
     std::unique_ptr<Mlt::Tractor> m_tracteur;
     std::unique_ptr<Mlt::Producer> m_noir;
     std::unique_ptr<Mlt::Playlist> m_fond;
-    std::unique_ptr<Mlt::Playlist> m_pistes[2]; // V1, V2
-    std::unique_ptr<Mlt::Playlist> m_pisteA1;
-    std::vector<std::unique_ptr<Mlt::Transition>> m_melanges; // superposition et son des pistes
-    std::vector<std::unique_ptr<Mlt::Filter>> m_filtres[2];   // fondus posés sur V1 / V2
+    QHash<int, std::shared_ptr<Mlt::Playlist>> m_listes;            // par piste
+    QVector<int> m_structure;                                       // pistes du tracteur actuel
+    std::vector<std::unique_ptr<Mlt::Transition>> m_melanges;       // superposition et son des pistes
+    std::unordered_map<int, std::vector<std::unique_ptr<Mlt::Filter>>> m_filtres; // fondus posés sur les pistes
     std::unique_ptr<Mlt::Consumer> m_sortie;
     std::unique_ptr<Mlt::Event> m_ecoute;
     bool m_profilFixe = false;
     int m_position = 0;
     qint64 m_derniereFusion = 0;
 
-    QVector<Clip> m_clips;      // triés par début, sans chevauchement sur une même piste
+    QVector<PisteInfo> m_pistes; // V… puis A…
+    QVector<Clip> m_clips;       // triés par piste puis début, sans chevauchement sur une même piste
     QVector<Trans> m_transitions;
-    QVector<Etat> m_historique; // m_historique[m_etat] == état actuel
+    QVector<Etat> m_historique;  // m_historique[m_etat] == état actuel
     int m_etat = 0;
     int m_prochainId = 1;
     QHash<QString, std::shared_ptr<Mlt::Producer>> m_titresPrets; // producteurs de titres déjà fabriqués
+    QHash<QString, std::shared_ptr<Mlt::Producer>> m_figees;      // images figées (transitions)
+    std::vector<std::shared_ptr<Mlt::Producer>> m_vivants, m_anciens; // pistes actuelles / précédentes
 };

@@ -146,6 +146,7 @@ ProprietesClip::ReglageFondu ProprietesClip::creerFondu(QWidget *parent, bool ou
     auto *bloc = new QWidget(parent);
     auto *f = new QFormLayout(bloc);
     f->setContentsMargins(0, 0, 0, 4);
+    r.forme = f;
     r.duree = new QDoubleSpinBox(bloc);
     r.duree->setRange(0, 600);
     r.duree->setDecimals(2);
@@ -242,7 +243,7 @@ void ProprietesClip::majClip()
     m_maj = true;
     const double ips = m_moteur->ips() > 0 ? m_moteur->ips() : 25;
     m_titreClip->setText(QStringLiteral("<b style='font-size:11pt'>%1</b><br><span>%2 · %3</span>")
-                             .arg(c.nom.toHtmlEscaped(), c.piste == 0 ? QStringLiteral("V1") : QStringLiteral("V2"),
+                             .arg(c.nom.toHtmlEscaped(), m_moteur->piste(c.piste).nom,
                                   temps::code(c.duree(), ips)));
     m_blocTitre->setVisible(c.estTitre);
     if (c.estTitre && !m_attente->isActive() && !(m_editeur->titre() == c.titre))
@@ -254,6 +255,9 @@ void ProprietesClip::majClip()
         r.duree->setValue(f.duree / ips);
         r.genre->setCurrentIndex(std::max(0, r.genre->findData(f.genre)));
         r.son->setChecked(f.son);
+        // son : ni couleur ni « le son suit » (c'est déjà le son)
+        r.forme->setRowVisible(r.genre, !c.estSon);
+        r.forme->setRowVisible(r.son, !c.estSon);
     }
     m_maj = false;
 }
@@ -282,14 +286,21 @@ void ProprietesClip::majTransition()
     m_maj = true;
     const double ips = m_moteur->ips() > 0 ? m_moteur->ips() : 25;
     m_genreTransition->setCurrentIndex(std::max(0, m_genreTransition->findData(t->genre)));
+    m_genreTransition->setEnabled(!t->son); // son : toujours un fondu croisé
     m_dureeTransition->setValue(t->duree / ips);
+    QStringList notes;
+    if (t->son)
+        notes << tr("Fondu croisé du son (il suit la transition de l'image).");
     if (t->dureeEffective == 0)
-        m_noteTransition->setText(tr("Impossible ici : les fichiers n'ont pas d'images en plus de part et d'autre de "
-                                     "la coupe. Raccourcis un peu les clips (rognage) pour faire de la place."));
+        notes << tr("Impossible ici : les clips sont trop courts.");
     else if (t->dureeEffective < t->duree)
-        m_noteTransition->setText(tr("Raccourcie à %1 s : il n'y a pas assez d'images en plus dans les fichiers.")
-                                      .arg(QLocale().toString(t->dureeEffective / ips, 'f', 2)));
-    else
-        m_noteTransition->clear();
+        notes << tr("Raccourcie à %1 s : une transition prend au plus la moitié de chaque clip.")
+                     .arg(QLocale().toString(t->dureeEffective / ips, 'f', 2));
+    if (t->figees > 0)
+        notes << tr("La transition est centrée sur la coupe. Les fichiers n'ont pas assez d'images en plus : "
+                    "%1 image(s) sont répétées (la dernière du clip de gauche, la première du clip de droite). "
+                    "Rogner un peu les clips évite cela.")
+                     .arg(t->figees);
+    m_noteTransition->setText(notes.join(QStringLiteral("\n\n")));
     m_maj = false;
 }

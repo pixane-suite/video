@@ -3,6 +3,9 @@
 #include "icones.h"
 #include "theme.h"
 
+#include "temps.h"
+
+#include <QActionGroup>
 #include <QApplication>
 #include <QDir>
 #include <QDragEnterEvent>
@@ -17,11 +20,31 @@
 #include <QPushButton>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 namespace {
-const QSize TAILLE_VIGNETTE(160, 90);
-}
+const QSize TAILLE_VIGNETTE(240, 135); // vignette fabriquée (réduite à l'affichage)
+constexpr int ROLE_GLISSER = Qt::UserRole + 1; // ce que la ligne de temps reçoit quand on glisse le média
+
+// Liste qui se glisse vers la ligne de temps (type « application/x-pixane-media »).
+class ListeMedias : public QListWidget
+{
+public:
+    using QListWidget::QListWidget;
+
+protected:
+    QStringList mimeTypes() const override { return {QStringLiteral("application/x-pixane-media")}; }
+    QMimeData *mimeData(const QList<QListWidgetItem *> &items) const override
+    {
+        if (items.isEmpty())
+            return nullptr;
+        auto *m = new QMimeData;
+        m->setData(QStringLiteral("application/x-pixane-media"), items.first()->data(ROLE_GLISSER).toByteArray());
+        return m;
+    }
+};
+} // namespace
 
 QString Medias::filtreFichiers()
 {
@@ -35,16 +58,15 @@ Medias::Medias(Moteur *moteur, QWidget *parent)
     , m_moteur(moteur)
 {
     setAcceptDrops(true);
-    m_liste = new QListWidget(this);
-    m_liste->setViewMode(QListView::IconMode);
-    m_liste->setIconSize(TAILLE_VIGNETTE);
-    m_liste->setGridSize(TAILLE_VIGNETTE + QSize(24, 44));
+    m_liste = new ListeMedias(this);
     m_liste->setResizeMode(QListView::Adjust);
     m_liste->setMovement(QListView::Static);
     m_liste->setWordWrap(true);
     m_liste->setSelectionMode(QAbstractItemView::ExtendedSelection);
     m_liste->setContextMenuPolicy(Qt::CustomContextMenu);
     m_liste->setAcceptDrops(false);
+    m_liste->setDragEnabled(true); // glisser un média sur la ligne de temps
+    m_liste->setDragDropMode(QAbstractItemView::DragOnly);
 
     m_importer = new QPushButton(tr("Importer…"), this);
     m_importer->setToolTip(tr("Ajouter des vidéos, des sons ou des images (Ctrl+I) ; on peut aussi les glisser ici "
@@ -52,15 +74,37 @@ Medias::Medias(Moteur *moteur, QWidget *parent)
     m_ajouter = new QPushButton(tr("Sur la ligne de temps"), this);
     m_ajouter->setToolTip(tr("Poser les médias choisis à la fin de la ligne de temps (ou double-clic)"));
     m_ajouter->setEnabled(false);
+    // affichage : vignettes (3 tailles) ou liste en texte
+    m_affichage = new QToolButton(this);
+    m_affichage->setAutoRaise(true);
+    m_affichage->setPopupMode(QToolButton::InstantPopup);
+    m_affichage->setToolTip(tr("Affichage des médias : vignettes ou liste"));
+    auto *menuAffichage = new QMenu(m_affichage);
+    auto *groupe = new QActionGroup(menuAffichage);
+    for (const auto &[cle, nom] : {std::pair{"petit", tr("Petites vignettes")}, std::pair{"moyen", tr("Vignettes moyennes")},
+                                   std::pair{"grand", tr("Grandes vignettes")}, std::pair{"liste", tr("Liste (texte)")}}) {
+        auto *a = menuAffichage->addAction(nom);
+        a->setCheckable(true);
+        a->setData(QString::fromLatin1(cle));
+        groupe->addAction(a);
+        connect(a, &QAction::triggered, this, [this, c = QString::fromLatin1(cle)] { setAffichage(c); });
+    }
+    connect(menuAffichage, &QMenu::aboutToShow, this, [this, groupe] {
+        for (auto *a : groupe->actions())
+            a->setChecked(a->data().toString() == m_mode);
+    });
+    m_affichage->setMenu(menuAffichage);
 
     auto *boutons = new QHBoxLayout;
     boutons->addWidget(m_importer);
     boutons->addWidget(m_ajouter);
     boutons->addStretch();
+    boutons->addWidget(m_affichage);
     auto *v = new QVBoxLayout(this);
     v->setContentsMargins(8, 0, 8, 8);
     v->addLayout(boutons);
     v->addWidget(m_liste, 1);
+    setAffichage(QSettings().value("medias/affichage", "moyen").toString());
 
     connect(m_importer, &QPushButton::clicked, this, &Medias::choisirFichiers);
     auto ajouterChoisis = [this] {
@@ -118,8 +162,16 @@ int Medias::importer(const QStringList &chemins)
             continue;
         }
         m_infos.insert(propre, infos);
-        auto *item = new QListWidgetItem(iconeDe(infos), infos.nom, m_liste);
+        auto *item = new QListWidgetItem(iconeDe(infos), texteDe(infos), m_liste);
         item->setData(Qt::UserRole, propre);
+        // chemin, durée (images), images par seconde, genre, son (lignes)
+        item->setData(ROLE_GLISSER, QStringLiteral("%1\n%2\n%3\n%4\n%5")
+                                        .arg(propre)
+                                        .arg(infos.duree)
+                                        .arg(infos.ips, 0, 'g', 10)
+                                        .arg(infos.genre)
+                                        .arg(infos.codecAudio.isEmpty() ? 0 : 1)
+                                        .toUtf8());
         item->setToolTip(QDir::toNativeSeparators(propre));
         ++ajoutes;
         QApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
@@ -153,14 +205,62 @@ QIcon Medias::iconeDe(const InfosMedia &infos) const
                     infos.vignette);
     } else {
         const QString nom = infos.genre == QLatin1String("son") ? "son" : "film";
-        icones::icone(nom, c.discret, c.accent, 40).paint(&p, QRect(60, 25, 40, 40));
+        const int cote = TAILLE_VIGNETTE.height() * 4 / 9;
+        icones::icone(nom, c.discret, c.accent, cote)
+            .paint(&p, QRect((TAILLE_VIGNETTE.width() - cote) / 2, (TAILLE_VIGNETTE.height() - cote) / 2, cote, cote));
     }
     p.end();
     return QIcon(pm);
 }
 
+QString Medias::texteDe(const InfosMedia &infos) const
+{
+    if (m_mode != QLatin1String("liste"))
+        return infos.nom;
+    QString genre = infos.genre == QLatin1String("son")     ? tr("Son")
+                    : infos.genre == QLatin1String("image") ? tr("Image")
+                                                            : tr("Vidéo");
+    QStringList details{genre};
+    if (infos.genre != QLatin1String("image"))
+        details << temps::code(infos.duree, infos.ips);
+    if (infos.largeur > 0 && infos.hauteur > 0)
+        details << QStringLiteral("%1 × %2").arg(infos.largeur).arg(infos.hauteur);
+    return infos.nom + QLatin1Char('\n') + details.join(QStringLiteral(" · "));
+}
+
+void Medias::setAffichage(const QString &mode)
+{
+    m_mode = QStringList{"petit", "moyen", "grand", "liste"}.contains(mode) ? mode : QStringLiteral("moyen");
+    QSettings().setValue("medias/affichage", m_mode);
+    const int ligne = fontMetrics().lineSpacing();
+    if (m_mode == QLatin1String("liste")) {
+        m_liste->setViewMode(QListView::ListMode);
+        m_liste->setIconSize(QSize(ligne * 2 * 16 / 9, ligne * 2));
+        m_liste->setGridSize(QSize());
+        m_liste->setSpacing(2);
+        m_liste->setWordWrap(false);
+    } else {
+        const int h = m_mode == QLatin1String("petit") ? 54 : m_mode == QLatin1String("grand") ? 135 : 90;
+        const QSize taille(h * 16 / 9, h);
+        m_liste->setViewMode(QListView::IconMode);
+        m_liste->setIconSize(taille);
+        m_liste->setGridSize(taille + QSize(24, ligne * 2 + 14));
+        m_liste->setSpacing(0);
+        m_liste->setWordWrap(true);
+    }
+    m_liste->setMovement(QListView::Static);
+    m_liste->setDragEnabled(true);
+    m_liste->setDragDropMode(QAbstractItemView::DragOnly);
+    for (int i = 0; i < m_liste->count(); ++i) {
+        auto *item = m_liste->item(i);
+        item->setText(texteDe(m_infos.value(item->data(Qt::UserRole).toString())));
+    }
+    majIcones();
+}
+
 void Medias::majIcones()
 {
+    m_affichage->setIcon(icones::icone(m_mode == QLatin1String("liste") ? "liste" : "vignettes"));
     for (int i = 0; i < m_liste->count(); ++i) {
         auto *item = m_liste->item(i);
         item->setIcon(iconeDe(m_infos.value(item->data(Qt::UserRole).toString())));

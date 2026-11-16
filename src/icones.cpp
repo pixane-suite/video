@@ -48,6 +48,9 @@ const QHash<QString, QString> &dessins()
         {"aimant",R"(<path d="M5.5 4.5v8a6.5 6.5 0 0 0 13 0v-8"/><path stroke="A" d="M5.5 4.5h3.5v3H5.5zM15 4.5h3.5v3H15z"/><path d="M9 7.5v5a3 3 0 0 0 6 0v-5"/>)"},
         {"transition", R"(<rect x="3.5" y="5.5" width="8.5" height="13" rx="1.5"/><path stroke="A" d="M12 5.5h7a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5h-7"/><path stroke="A" d="M12 5.5 8 18.5"/>)"},
         {"titre", R"(<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path stroke="A" d="M8 9h8M12 9v6.5"/>)"},
+        {"vignettes", R"(<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect stroke="A" x="13" y="13" width="7" height="7" rx="1.5"/>)"},
+        {"liste", R"(<path d="M9 6.5h11M9 12h11M9 17.5h11"/><path stroke="A" d="M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/>)"},
+        {"hauteur", R"(<path d="M4 7h16M4 17h16"/><path stroke="A" d="M12 9.5v5M10 11l2-2 2 2M10 13l2 2 2-2"/>)"},
         {"ligne_temps", R"(<path d="M3.5 6.5h17M3.5 17.5h17"/><rect x="5" y="9" width="7" height="6" rx="1"/><rect x="13.5" y="9" width="5.5" height="6" rx="1"/><path stroke="A" d="M10 3.5v17"/>)"},
     };
     return d;

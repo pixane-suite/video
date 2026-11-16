@@ -1,16 +1,17 @@
 # Guide de Pixane Video
 
-*Version 0.5.0 — premier squelette, en cours de développement.*
+*Version 0.6.0 — premier squelette, en cours de développement.*
 
 ## La fenêtre
 
-- **MÉDIAS** (à gauche) : les fichiers importés, avec une vignette.
+- **MÉDIAS** (à gauche) : les fichiers importés, en vignettes (petites, moyennes, grandes) ou en liste (nom,
+  durée, taille) : bouton d'affichage en haut à droite du panneau.
 - **Moniteur** (au centre) : l'image du montage, le temps (heures:minutes:secondes:image) et les boutons de lecture.
 - **TRANSITIONS** (onglet à côté de MÉDIAS) : les transitions, à glisser sur la ligne de temps.
 - **PROPRIÉTÉS** (à droite) : les informations du média choisi, ou les réglages du clip, du titre ou de la
   transition choisis sur la ligne de temps.
-- **LIGNE DE TEMPS** (en bas) : la piste **V2** (titres, au-dessus), la piste **V1** (vidéo, avec le son du fichier) et la piste **A1** (son, pour la
-  musique plus tard).
+- **LIGNE DE TEMPS** (en bas) : les pistes vidéo (**V1**, **V2**… ; les titres vont sur V2) et les pistes audio
+  (**A1**, **A2**…).
 
 Chaque panneau peut être caché ou remis par le menu **Affichage**.
 
@@ -24,8 +25,11 @@ Chaque panneau peut être caché ou remis par le menu **Affichage**.
 
 ## Poser un média sur la ligne de temps
 
-- **Double-clic** sur la vignette, le bouton **Sur la ligne de temps**, ou clic droit > **Poser sur la ligne de temps**.
-- Le média se place à la fin de la piste V1. Une image fixe dure 5 secondes.
+- **Glisser** le média depuis MÉDIAS sur la ligne de temps : il se pose sur la piste et à l'endroit visés (sa
+  place est montrée pendant le glissement ; il s'aimante aux bords des clips et à la tête de lecture).
+- Ou : **double-clic** sur la vignette, le bouton **Sur la ligne de temps**, ou clic droit > **Poser sur la ligne
+  de temps** : le média se place à la fin de la piste V1 (un son : à la fin de A1).
+- Une image fixe dure 5 secondes.
 - Le **premier clip vidéo** décide de la taille de l'image et de la cadence du montage (affichées en bas à droite).
 
 ## Lire et se déplacer
@@ -35,7 +39,8 @@ Chaque panneau peut être caché ou remis par le menu **Affichage**.
 | Lecture / pause | Espace |
 | Image précédente / suivante | ← / → |
 | Début / fin du montage | Début / Fin |
-| Zoom avant / arrière sur la ligne de temps | Ctrl + molette, Ctrl++ / Ctrl+- |
+| Zoom avant / arrière sur la ligne de temps (autour de la souris) | Molette, Ctrl++ / Ctrl+- |
+| Faire défiler la ligne de temps | Maj + molette |
 | Voir tout le montage | Ctrl+0 |
 
 Cliquer ou glisser sur la ligne de temps déplace la tête de lecture.
@@ -54,6 +59,22 @@ Cliquer ou glisser sur la ligne de temps déplace la tête de lecture.
 - **Supprimer** le clip choisi : **Suppr** (laisse un espace vide) ; **Maj+Suppr** : supprimer et refermer
   l'espace (les clips suivants reculent).
 - **Annuler / Rétablir** : **Ctrl+Z** / **Ctrl+Y** (ou Ctrl+Maj+Z). Le menu Édition indique ce qui sera annulé.
+
+## Pistes, image et son
+
+- La ligne de temps a des **pistes vidéo** (V1, V2…, la plus haute passe devant) et des **pistes audio** (A1,
+  A2…, en vert ; leurs sons s'additionnent).
+- Une vidéo avec du son donne **deux clips liés** : l'image sur une piste vidéo, le son sur la piste audio de même
+  numéro (V2 → A2). Ils se déplacent, se rognent, se coupent et se suppriment ensemble.
+- **Délier** (Ctrl+L, menu Montage ou clic droit sur le clip) : l'image et le son deviennent indépendants, par
+  exemple pour garder le son d'une vidéo et mettre une autre image dessus.
+- Une vidéo ou une image ne va que sur une piste vidéo, un son (MP3, WAV…) que sur une piste audio.
+- **Ajouter / supprimer une piste** : clic droit sur la ligne de temps, ou **Montage > Ajouter une piste vidéo /
+  audio**. Il reste toujours au moins une piste vidéo et une piste audio.
+- **Œil** à côté du nom d'une piste vidéo : la masquer ; **haut-parleur** d'une piste audio : couper son son.
+- **Hauteur des pistes** (clic droit sur la ligne de temps, ou menu Affichage) : petite, moyenne ou grande ; ou
+  **Ctrl + molette** pour la régler finement. S'il y a trop de pistes, une barre de défilement apparaît à droite
+  (**Alt + molette** pour monter / descendre).
 
 ## Titres
 
@@ -84,13 +105,14 @@ Cliquer ou glisser sur la ligne de temps déplace la tête de lecture.
 - **Ctrl+D** (ou **Montage > Ajouter une transition**) : fondu enchaîné d'une seconde sur la coupe la plus proche.
 - Transitions : fondu enchaîné, passage par le noir, passage par le blanc, volets (droite, gauche, bas, haut,
   diagonale), cercle, losange, portes, horloge, stores, glissements (gauche, droite, haut), zoom. Le son passe d'un
-  clip à l'autre en fondu.
+  clip à l'autre en fondu (une transition de son, en vert, se pose aussi sur la piste audio).
 - Cliquer sur la transition (bande hachurée sur la coupe) pour changer son genre ou sa durée dans **PROPRIÉTÉS** ;
-  **Suppr** pour la retirer.
-- La transition utilise des **images en plus** des deux fichiers, de part et d'autre de la coupe (comme dans les
-  autres logiciels de montage). Si un clip utilise déjà son fichier jusqu'au bout, la transition est raccourcie, ou
-  marquée en rouge « impossible ici » : rogner un peu les clips pour faire de la place. La durée du montage ne
-  change pas.
+  **Suppr** pour la retirer. Glisser un **bord** de la transition change sa durée.
+- La transition est toujours **centrée sur la jonction** (à cheval sur les deux clips), comme dans Premiere. Elle
+  utilise des **images en plus** des deux fichiers, de part et d'autre de la coupe. S'il en manque (clip utilisé
+  jusqu'au bout du fichier), la dernière image du clip de gauche ou la première du clip de droite est **répétée**
+  (PROPRIÉTÉS l'indique) : rogner un peu les clips l'évite. Une transition prend au plus la moitié de chaque clip.
+  La durée du montage ne change pas.
 
 ## Exporter
 

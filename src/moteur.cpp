@@ -26,17 +26,25 @@ bool estImageFixe(const QString &chemin)
     return extensions.contains(QFileInfo(chemin).suffix().toLower());
 }
 
-// Le fichier contient-il un flux vidéo ?
-bool aUneVideo(Mlt::Producer &p)
+// Fichiers de son (l'image éventuelle, souvent une pochette, est ignorée).
+bool estFichierSon(const QString &chemin)
+{
+    static const QSet<QString> extensions = {"mp3", "wav", "flac", "m4a", "aac", "ogg", "oga", "opus", "wma",
+                                             "aif", "aiff", "ac3", "eac3", "mka", "alac", "ape", "wv"};
+    return extensions.contains(QFileInfo(chemin).suffix().toLower());
+}
+
+bool aUnFlux(Mlt::Producer &p, const char *genre)
 {
     const int flux = p.get_int("meta.media.nb_streams");
     for (int i = 0; i < flux; ++i)
-        if (qstrcmp(p.get(("meta.media." + QByteArray::number(i) + ".stream.type").constData()), "video") == 0)
+        if (qstrcmp(p.get(("meta.media." + QByteArray::number(i) + ".stream.type").constData()), genre) == 0)
             return true;
     return false;
 }
 
-constexpr int SECONDES_IMAGE = 5; // durée d'une image fixe posée sur la ligne de temps
+constexpr int SECONDES_IMAGE = 5;        // durée d'une image fixe posée sur la ligne de temps
+constexpr int ILLIMITE = 1 << 28;        // images en plus disponibles pour une image fixe ou un titre
 
 void surImageMontree(mlt_properties, void *moteur, mlt_event_data donnees)
 {
@@ -54,13 +62,13 @@ QImage imageDeTrame(Mlt::Frame &trame, int largeur, int hauteur)
 }
 
 // Le lecteur avformat ne donne une image fixe (photo, titre) qu'à sa toute première position : le filtre « freeze »
-// (module kdenlive, LGPL) la garde en mémoire et la montre à toutes les positions.
-void figer(Mlt::Producer &p, Mlt::Profile &profil)
+// (module kdenlive, LGPL) garde l'image « image » en mémoire et la montre à toutes les positions.
+void figer(Mlt::Producer &p, Mlt::Profile &profil, int image = 0)
 {
     Mlt::Filter f(profil, "freeze");
     if (!f.is_valid())
         return;
-    f.set("frame", 0);
+    f.set("frame", image);
     p.attach(f);
 }
 
@@ -70,6 +78,8 @@ bool Moteur::demarrer()
 {
     // Sous Windows, MLT cherche ses modules dans « lib\mlt » et ses données dans « share\mlt »
     // à côté du programme.
+    // fichiers ouverts en même temps (clips, images figées, images des titres) : 4 par défaut, bien trop peu
+    qputenv("MLT_AVFORMAT_PRODUCER_CACHE", "200");
     g_depot = Mlt::Factory::init(nullptr);
     enregistrerFiltresPixane(g_depot); // fondus et volume (aussi dans pixane-export.exe)
     return g_depot != nullptr;
@@ -86,38 +96,21 @@ Moteur::Moteur(QObject *parent)
 {
     // profil provisoire (1080p, 25 i/s) : remplacé par celui du premier clip vidéo
     m_profil = std::make_unique<Mlt::Profile>("atsc_1080p_25");
-    m_tracteur = std::make_unique<Mlt::Tractor>(*m_profil);
     // fond noir sous les pistes : les espaces vides sont noirs (et silencieux)
     m_noir = std::make_unique<Mlt::Producer>(*m_profil, "color:black");
     m_noir->set("length", 24 * 3600 * 60);
     m_noir->set("out", 24 * 3600 * 60 - 1);
     m_noir->set("set.test_audio", 0);
-    m_fond = std::make_unique<Mlt::Playlist>(*m_profil);
-    for (auto &piste : m_pistes)
-        piste = std::make_unique<Mlt::Playlist>(*m_profil);
-    m_pisteA1 = std::make_unique<Mlt::Playlist>(*m_profil);
-    m_pisteA1->set("hide", 1); // piste son : son image n'est jamais montrée
-    m_tracteur->set_track(*m_fond, 0);
-    m_tracteur->set_track(*m_pistes[0], 1);
-    m_tracteur->set_track(*m_pistes[1], 2);
-    m_tracteur->set_track(*m_pisteA1, 3);
-    // V1 et V2 posées sur le fond (transparence comprise) ; le son de chaque piste s'ajoute
-    for (int b : {1, 2}) {
-        auto image = std::make_unique<Mlt::Transition>(*m_profil, "affine");
-        image->set("always_active", 1);
-        image->set("fill", 1);
-        image->set("distort", 0);
-        m_tracteur->plant_transition(*image, 0, b);
-        m_melanges.push_back(std::move(image));
+    // pistes de départ : V1, V2, A1, A2
+    for (bool video : {true, true, false, false}) {
+        PisteInfo p;
+        p.id = m_prochainId++;
+        p.video = video;
+        m_pistes << p;
     }
-    for (int b : {1, 2, 3}) {
-        auto son = std::make_unique<Mlt::Transition>(*m_profil, "mix");
-        son->set("always_active", 1);
-        son->set("sum", 1);
-        m_tracteur->plant_transition(*son, 0, b);
-        m_melanges.push_back(std::move(son));
-    }
-    m_historique << Etat{{}, {}, QString(), QString()}; // état de départ : montage vide
+    nommerPistes();
+    construireTracteur();
+    m_historique << Etat{m_pistes, {}, {}, QString(), QString()}; // état de départ : montage vide
 }
 
 Moteur::~Moteur()
@@ -159,7 +152,7 @@ InfosMedia Moteur::analyser(const QString &chemin, QSize tailleVignette)
         else if (type == QLatin1String("audio") && infos.codecAudio.isEmpty())
             infos.codecAudio = codec;
     }
-    if (infos.codecVideo.isEmpty())
+    if (infos.codecVideo.isEmpty() || estFichierSon(chemin))
         infos.genre = QStringLiteral("son");
     else if (estImageFixe(chemin))
         infos.genre = QStringLiteral("image");
@@ -187,70 +180,249 @@ InfosMedia Moteur::analyser(const QString &chemin, QSize tailleVignette)
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// Pistes
+
+void Moteur::nommerPistes()
+{
+    int v = 0, a = 0;
+    for (PisteInfo &p : m_pistes)
+        p.nom = p.video ? QStringLiteral("V%1").arg(++v) : QStringLiteral("A%1").arg(++a);
+}
+
+QVector<PisteInfo> Moteur::pistes() const
+{
+    return m_pistes;
+}
+
+int Moteur::indexPiste(int id) const
+{
+    for (int i = 0; i < m_pistes.size(); ++i)
+        if (m_pistes[i].id == id)
+            return i;
+    return -1;
+}
+
+bool Moteur::pisteVideoId(int id) const
+{
+    const int i = indexPiste(id);
+    return i >= 0 && m_pistes[i].video;
+}
+
+int Moteur::rangPiste(int id) const
+{
+    int rang = 0;
+    for (const PisteInfo &p : m_pistes) {
+        if (p.id == id)
+            return rang;
+        if (p.video == pisteVideoId(id))
+            ++rang;
+    }
+    return 0;
+}
+
+int Moteur::pisteVideo(int rang) const
+{
+    for (const PisteInfo &p : m_pistes)
+        if (p.video && rang-- == 0)
+            return p.id;
+    return 0;
+}
+
+int Moteur::pisteAudio(int rang) const
+{
+    for (const PisteInfo &p : m_pistes)
+        if (!p.video && rang-- == 0)
+            return p.id;
+    return 0;
+}
+
+PisteInfo Moteur::piste(int id) const
+{
+    const int i = indexPiste(id);
+    return i < 0 ? PisteInfo{} : m_pistes[i];
+}
+
+int Moteur::ajouterPiste(bool video)
+{
+    PisteInfo p;
+    p.id = m_prochainId++;
+    p.video = video;
+    int i = int(m_pistes.size());
+    if (video) { // après la dernière piste vidéo
+        i = 0;
+        while (i < m_pistes.size() && m_pistes[i].video)
+            ++i;
+    }
+    m_pistes.insert(i, p);
+    nommerPistes();
+    memoriser(video ? tr("Ajouter une piste vidéo") : tr("Ajouter une piste audio"));
+    return p.id;
+}
+
+bool Moteur::supprimerPiste(int id)
+{
+    const int i = indexPiste(id);
+    if (i < 0)
+        return false;
+    int memeGenre = 0;
+    for (const PisteInfo &p : std::as_const(m_pistes))
+        memeGenre += p.video == m_pistes[i].video;
+    if (memeGenre <= 1)
+        return false; // garder au moins une piste vidéo et une piste audio
+    m_clips.erase(std::remove_if(m_clips.begin(), m_clips.end(), [id](const Clip &c) { return c.piste == id; }),
+                  m_clips.end());
+    m_pistes.removeAt(i);
+    nommerPistes();
+    nettoyerTransitions();
+    memoriser(tr("Supprimer une piste"));
+    return true;
+}
+
+bool Moteur::reglerPiste(int id, bool masquee, bool muette)
+{
+    const int i = indexPiste(id);
+    if (i < 0 || (m_pistes[i].masquee == masquee && m_pistes[i].muette == muette))
+        return false;
+    m_pistes[i].masquee = masquee;
+    m_pistes[i].muette = muette;
+    memoriser(m_pistes[i].video ? (masquee ? tr("Masquer une piste") : tr("Afficher une piste"))
+                                : (muette ? tr("Couper le son d'une piste") : tr("Remettre le son d'une piste")));
+    return true;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Montage
 
-int Moteur::ajouterALaFin(const QString &chemin)
+int Moteur::poser(const QString &chemin, int position, int pisteVisee)
 {
+    if (indexPiste(pisteVisee) < 0)
+        return 0;
     const bool image = estImageFixe(chemin);
     auto p = std::make_shared<Mlt::Producer>(*m_profil, chemin.toUtf8().constData());
     if (!p->is_valid() || QString::fromUtf8(p->get("mlt_service")) == QLatin1String("color"))
         return 0;
+    const bool video = image || (!estFichierSon(chemin) && aUnFlux(*p, "video"));
+    const bool son = !image && aUnFlux(*p, "audio");
+    if (!video && !son)
+        return 0;
+    // une vidéo ou une image va sur une piste vidéo, un son sur une piste audio (le son d'une vidéo suit tout seul)
+    if (video != pisteVideoId(pisteVisee))
+        return 0;
 
     if (!m_profilFixe) {
-        // le premier clip décide de la taille et de la cadence du montage (comme les autres logiciels)
-        if (!image && aUneVideo(*p)) {
+        // le premier clip vidéo décide de la taille et de la cadence du montage (comme les autres logiciels)
+        if (video && !image) {
             m_profil->from_producer(*p);
             m_profil->set_explicit(1);
         }
         m_profilFixe = true; // ne plus changer : la sortie est démarrée avec ce profil
     }
+    const int ips = std::max(1, int(std::lround(m_profil->fps())));
 
-    Clip c;
-    c.id = m_prochainId++;
-    c.source = p;
-    c.nom = QFileInfo(chemin).fileName();
-    c.piste = 0;
-    int fin = 0;
-    for (const Clip &x : std::as_const(m_clips))
-        if (x.piste == 0)
-            fin = std::max(fin, x.fin());
-    c.debut = fin;
+    // pistes : celle visée, et celle de même rang de l'autre genre (sinon la première)
+    const int rang = rangPiste(pisteVisee);
+    int pisteV = pisteVideoId(pisteVisee) ? pisteVisee : pisteVideo(rang);
+    int pisteA = pisteVideoId(pisteVisee) ? pisteAudio(rang) : pisteVisee;
+    if (!pisteV)
+        pisteV = pisteVideo(0);
+    if (!pisteA)
+        pisteA = pisteAudio(0);
+
+    Clip modele;
+    modele.chemin = chemin;
+    modele.nom = QFileInfo(chemin).fileName();
+    modele.debut = std::max(0, position);
     if (image) {
         // une image fixe peut durer jusqu'à une heure ; 5 secondes au départ, prises au milieu (de quoi
-        // rallonger des deux côtés et faire des transitions)
-        const int ips = std::max(1, int(std::lround(m_profil->fps())));
-        c.estImage = true;
-        c.dureeSource = 3600 * ips;
-        p->set("length", c.dureeSource);
-        p->set("out", c.dureeSource - 1);
+        // rallonger des deux côtés)
+        modele.estImage = true;
+        modele.dureeSource = 3600 * ips;
+        p->set("length", modele.dureeSource);
+        p->set("out", modele.dureeSource - 1);
         figer(*p, *m_profil);
-        c.entree = c.dureeSource / 2;
-        c.sortie = c.entree + SECONDES_IMAGE * ips - 1;
+        modele.entree = modele.dureeSource / 2;
+        modele.sortie = modele.entree + SECONDES_IMAGE * ips - 1;
     } else {
-        c.dureeSource = std::max(1, p->get_length());
-        c.sortie = c.dureeSource - 1;
+        modele.dureeSource = std::max(1, p->get_length());
+        modele.sortie = modele.dureeSource - 1;
     }
-    m_clips << c;
+    modele.lien = (video && son) ? m_prochainId++ : 0;
+
+    QVector<int> nouveaux;
+    int idVise = 0;
+    if (video) {
+        Clip c = modele;
+        c.id = m_prochainId++;
+        c.source = p;
+        c.piste = pisteV;
+        m_clips << c;
+        nouveaux << c.id;
+        if (pisteV == pisteVisee || !idVise)
+            idVise = c.id;
+    }
+    if (son) {
+        Clip c = modele;
+        c.id = m_prochainId++;
+        c.estSon = true;
+        c.piste = pisteA;
+        if (video) { // le son a son propre lecteur (sans décoder l'image)
+            c.source = std::make_shared<Mlt::Producer>(*m_profil, chemin.toUtf8().constData());
+            c.source->set("video_index", -1);
+        } else {
+            c.source = p;
+        }
+        m_clips << c;
+        nouveaux << c.id;
+        if (pisteA == pisteVisee || !idVise)
+            idVise = c.id;
+    }
+    for (int id : std::as_const(nouveaux)) {
+        const Clip &c = m_clips[indexDe(id)];
+        liberer(c.piste, c.debut, c.fin(), nouveaux);
+    }
     trier();
+    nettoyerTransitions();
     memoriser(tr("Poser un clip"));
-    return c.id;
+    return idVise;
+}
+
+int Moteur::ajouterALaFin(const QString &chemin)
+{
+    // une vidéo ou une image : à la fin de V1 ; un son : à la fin de A1
+    const bool son = estFichierSon(chemin);
+    const int pisteId = son ? pisteAudio(0) : pisteVideo(0);
+    int fin = 0;
+    for (const Clip &x : std::as_const(m_clips))
+        if (x.piste == pisteId)
+            fin = std::max(fin, x.fin());
+    return poser(chemin, fin, pisteId);
 }
 
 int Moteur::ajouterTitre(const Titre &titre, int position)
 {
     m_profilFixe = true;
+    int pisteId = pisteVideo(1);
+    if (!pisteId) { // pas de V2 : la créer (dans la même étape d'annulation)
+        PisteInfo p;
+        p.id = pisteId = m_prochainId++;
+        int i = 0;
+        while (i < m_pistes.size() && m_pistes[i].video)
+            ++i;
+        m_pistes.insert(i, p);
+        nommerPistes();
+    }
     Clip c;
     c.id = m_prochainId++;
     c.estTitre = true;
     c.titre = titre;
     c.nom = titres::nomModele(titre.modele);
-    c.piste = 1;
+    c.piste = pisteId;
     c.debut = std::max(0, position);
     const int ips = std::max(1, int(std::lround(m_profil->fps())));
     c.dureeSource = 24 * 3600 * ips; // un titre peut être aussi long qu'on veut
     c.entree = c.dureeSource / 2;
     c.sortie = c.entree + titres::dureeConseillee(titre, tailleImage(), m_profil->fps()) - 1;
-    liberer(c.piste, c.debut, c.fin(), 0);
+    liberer(c.piste, c.debut, c.fin(), {c.id});
     m_clips << c;
     trier();
     nettoyerTransitions();
@@ -280,10 +452,30 @@ int Moteur::indexDe(int id) const
     return -1;
 }
 
+QVector<int> Moteur::membres(int id) const
+{
+    const int i = indexDe(id);
+    if (i < 0)
+        return {};
+    if (!m_clips[i].lien)
+        return {id};
+    QVector<int> l;
+    for (const Clip &c : m_clips)
+        if (c.lien == m_clips[i].lien)
+            l << c.id;
+    return l;
+}
+
+QVector<int> Moteur::lies(int id) const
+{
+    return membres(id);
+}
+
 void Moteur::trier()
 {
-    std::stable_sort(m_clips.begin(), m_clips.end(), [](const Clip &a, const Clip &b) {
-        return a.piste != b.piste ? a.piste < b.piste : a.debut < b.debut;
+    std::stable_sort(m_clips.begin(), m_clips.end(), [this](const Clip &a, const Clip &b) {
+        const int pa = indexPiste(a.piste), pb = indexPiste(b.piste);
+        return pa != pb ? pa < pb : a.debut < b.debut;
     });
 }
 
@@ -301,12 +493,12 @@ const Moteur::Clip *Moteur::voisin(const Clip &c, bool gauche) const
     return meilleur;
 }
 
-void Moteur::liberer(int piste, int debut, int fin, int saufId)
+void Moteur::liberer(int piste, int debut, int fin, const QVector<int> &sauf)
 {
     // comme en mode « écraser » : ce qui se trouve dans [debut, fin[ est raccourci, coupé ou retiré
     QVector<Clip> resultat;
     for (const Clip &c : std::as_const(m_clips)) {
-        if (c.piste != piste || c.id == saufId || c.fin() <= debut || c.debut >= fin) {
+        if (c.piste != piste || sauf.contains(c.id) || c.fin() <= debut || c.debut >= fin) {
             resultat << c;
             continue;
         }
@@ -341,34 +533,57 @@ void Moteur::nettoyerTransitions()
         if (a >= 0 && b >= 0 && m_clips[a].piste == m_clips[b].piste && m_clips[a].fin() == m_clips[b].debut)
             gardees << t;
     }
+    for (Trans &t : gardees) { // jumelle disparue : plus de lien
+        bool trouvee = false;
+        for (const Trans &x : std::as_const(gardees))
+            trouvee |= x.id == t.lien;
+        if (!trouvee)
+            t.lien = 0;
+    }
     m_transitions = gardees;
 }
 
-bool Moteur::deplacer(int id, int debut, int piste)
+bool Moteur::deplacer(int id, int debut, int pisteCible)
 {
     const int i = indexDe(id);
     if (i < 0)
         return false;
-    debut = std::max(0, debut);
-    piste = piste < 0 ? m_clips[i].piste : std::clamp(piste, 0, 1);
-    if (debut == m_clips[i].debut && piste == m_clips[i].piste)
+    const QVector<int> ms = membres(id);
+    int delta = std::max(0, debut) - m_clips[i].debut;
+    for (int m : ms) // aucun clip lié ne passe avant le début du montage
+        delta = std::max(delta, -m_clips[indexDe(m)].debut);
+    int nouvellePiste = m_clips[i].piste;
+    if (pisteCible >= 0 && indexPiste(pisteCible) >= 0 && pisteVideoId(pisteCible) == pisteVideoId(nouvellePiste))
+        nouvellePiste = pisteCible;
+    if (delta == 0 && nouvellePiste == m_clips[i].piste)
         return false;
-    m_clips[i].debut = debut;
-    m_clips[i].piste = piste;
-    const Clip c = m_clips[i];
-    liberer(c.piste, c.debut, c.fin(), c.id);
+    // l'autre partie liée change aussi de piste du même nombre de rangs (si cette piste existe)
+    const int decalageRang = rangPiste(nouvellePiste) - rangPiste(m_clips[i].piste);
+    for (int m : ms) {
+        Clip &c = m_clips[indexDe(m)];
+        c.debut += delta;
+        if (m == id) {
+            c.piste = nouvellePiste;
+        } else if (decalageRang != 0) {
+            const bool video = pisteVideoId(c.piste);
+            const int rang = std::max(0, rangPiste(c.piste) + decalageRang);
+            const int autre = video ? pisteVideo(rang) : pisteAudio(rang);
+            if (autre)
+                c.piste = autre;
+        }
+    }
+    for (int m : ms) {
+        const Clip c = m_clips[indexDe(m)];
+        liberer(c.piste, c.debut, c.fin(), ms);
+    }
     trier();
     nettoyerTransitions();
     memoriser(tr("Déplacer un clip"));
     return true;
 }
 
-int Moteur::rognageAutorise(int id, bool gauche, int position) const
+int Moteur::rognageSeul(const Clip &c, bool gauche, int position) const
 {
-    const int i = indexDe(id);
-    if (i < 0)
-        return position;
-    const Clip &c = m_clips[i];
     if (gauche) {
         // pas avant le début du fichier, ni sur le clip précédent ; au moins une image
         int mini = c.debut - c.entree;
@@ -380,7 +595,24 @@ int Moteur::rognageAutorise(int id, bool gauche, int position) const
     int maxi = c.debut + (c.dureeSource - c.entree);
     if (const Clip *v = voisin(c, false))
         maxi = std::min(maxi, v->debut);
-    return std::clamp(position, c.debut + 1, maxi);
+    return std::clamp(position, c.debut + 1, std::max(c.debut + 1, maxi));
+}
+
+int Moteur::rognageAutorise(int id, bool gauche, int position) const
+{
+    const int i = indexDe(id);
+    if (i < 0)
+        return position;
+    const Clip &c = m_clips[i];
+    const int bord = gauche ? c.debut : c.fin();
+    // les clips liés dont le même bord est au même endroit sont rognés ensemble : la limite la plus stricte
+    for (int passe = 0; passe < 2; ++passe)
+        for (int m : membres(id)) {
+            const Clip &x = m_clips[indexDe(m)];
+            if ((gauche ? x.debut : x.fin()) == bord)
+                position = rognageSeul(x, gauche, position);
+        }
+    return position;
 }
 
 bool Moteur::rogner(int id, bool gauche, int position)
@@ -389,16 +621,19 @@ bool Moteur::rogner(int id, bool gauche, int position)
     if (i < 0)
         return false;
     position = rognageAutorise(id, gauche, position);
-    Clip &c = m_clips[i];
-    if (gauche) {
-        if (position == c.debut)
-            return false;
-        c.entree += position - c.debut;
-        c.debut = position;
-    } else {
-        if (position == c.fin())
-            return false;
-        c.sortie = c.entree + (position - c.debut) - 1;
+    const int bord = gauche ? m_clips[i].debut : m_clips[i].fin();
+    if (position == bord)
+        return false;
+    for (int m : membres(id)) {
+        Clip &c = m_clips[indexDe(m)];
+        if ((gauche ? c.debut : c.fin()) != bord)
+            continue;
+        if (gauche) {
+            c.entree += position - c.debut;
+            c.debut = position;
+        } else {
+            c.sortie = c.entree + (position - c.debut) - 1;
+        }
     }
     nettoyerTransitions();
     memoriser(tr("Rogner un clip"));
@@ -409,15 +644,19 @@ bool Moteur::couperA(int position, int idPrefere)
 {
     QVector<int> aCouper;
     const int p = indexDe(idPrefere);
-    if (p >= 0 && position > m_clips[p].debut && position < m_clips[p].fin()) {
-        aCouper << idPrefere;
+    auto traverse = [position](const Clip &c) { return position > c.debut && position < c.fin(); };
+    if (p >= 0 && traverse(m_clips[p])) {
+        for (int m : membres(idPrefere))
+            if (traverse(m_clips[indexDe(m)]))
+                aCouper << m;
     } else {
         for (const Clip &c : std::as_const(m_clips))
-            if (position > c.debut && position < c.fin())
+            if (traverse(c))
                 aCouper << c.id;
     }
     if (aCouper.isEmpty())
         return false; // rien à couper (ou déjà coupé ici)
+    QHash<int, int> nouveauLien; // les morceaux de droite restent liés entre eux
     for (int id : std::as_const(aCouper)) {
         const int i = indexDe(id);
         Clip apres = m_clips[i];
@@ -425,6 +664,11 @@ bool Moteur::couperA(int position, int idPrefere)
         apres.entree = m_clips[i].entree + (position - m_clips[i].debut);
         apres.debut = position;
         apres.ouverture = Fondu{};
+        if (apres.lien) {
+            if (!nouveauLien.contains(apres.lien))
+                nouveauLien.insert(apres.lien, m_prochainId++);
+            apres.lien = nouveauLien.value(apres.lien);
+        }
         m_clips[i].sortie = apres.entree - 1;
         m_clips[i].fermeture = Fondu{};
         for (Trans &t : m_transitions)
@@ -439,17 +683,33 @@ bool Moteur::couperA(int position, int idPrefere)
 
 bool Moteur::supprimer(int id, bool refermer)
 {
-    const int i = indexDe(id);
-    if (i < 0)
+    const QVector<int> ms = membres(id);
+    if (ms.isEmpty())
         return false;
-    const Clip c = m_clips[i];
-    m_clips.removeAt(i);
-    if (refermer)
-        for (Clip &x : m_clips)
-            if (x.piste == c.piste && x.debut >= c.fin())
-                x.debut -= c.duree();
+    for (int m : ms) {
+        const int i = indexDe(m);
+        const Clip c = m_clips[i];
+        m_clips.removeAt(i);
+        if (refermer)
+            for (Clip &x : m_clips)
+                if (x.piste == c.piste && x.debut >= c.fin())
+                    x.debut -= c.duree();
+    }
     nettoyerTransitions();
     memoriser(refermer ? tr("Supprimer et refermer") : tr("Supprimer un clip"));
+    return true;
+}
+
+bool Moteur::delier(int id)
+{
+    const QVector<int> ms = membres(id);
+    if (ms.size() < 2)
+        return false;
+    for (int m : ms)
+        m_clips[indexDe(m)].lien = 0;
+    for (Trans &t : m_transitions)
+        t.lien = 0;
+    memoriser(tr("Délier l'image et le son"));
     return true;
 }
 
@@ -464,12 +724,29 @@ bool Moteur::reglerFondu(int id, bool ouverture, const Fondu &fondu)
     const int i = indexDe(id);
     if (i < 0)
         return false;
-    Fondu f = fondu;
-    f.duree = std::clamp(f.duree, 0, m_clips[i].duree());
-    Fondu &actuel = ouverture ? m_clips[i].ouverture : m_clips[i].fermeture;
-    if (actuel == f)
+    bool change = false;
+    auto appliquer = [&](Clip &c, Fondu f) {
+        f.duree = std::clamp(f.duree, 0, c.duree());
+        Fondu &actuel = ouverture ? c.ouverture : c.fermeture;
+        if (!(actuel == f)) {
+            actuel = f;
+            change = true;
+        }
+    };
+    appliquer(m_clips[i], fondu);
+    if (!m_clips[i].estSon) { // le son lié suit le fondu de l'image (s'il est au même bord)
+        const Clip c = m_clips[i];
+        for (int m : membres(id)) {
+            Clip &x = m_clips[indexDe(m)];
+            if (!x.estSon || (ouverture ? x.debut != c.debut : x.fin() != c.fin()))
+                continue;
+            Fondu f = ouverture ? x.ouverture : x.fermeture;
+            f.duree = fondu.son ? fondu.duree : 0;
+            appliquer(x, f);
+        }
+    }
+    if (!change)
         return false;
-    actuel = f;
     memoriser(ouverture ? tr("Régler le fondu d'ouverture") : tr("Régler le fondu de fermeture"),
               QStringLiteral("fondu:%1:%2").arg(id).arg(ouverture));
     return true;
@@ -480,11 +757,16 @@ bool Moteur::reglerFondu(int id, bool ouverture, const Fondu &fondu)
 
 bool Moteur::coupePres(int position, int piste, int &gauche, int &droite, int distanceMax) const
 {
-    int meilleur = distanceMax + 1;
     gauche = droite = 0;
-    for (const Clip &a : m_clips)
-        for (const Clip &b : m_clips)
-            if (a.piste == b.piste && (piste < 0 || a.piste == piste) && a.fin() == b.debut && a.id != b.id) {
+    // une piste précise ; sinon les pistes vidéo d'abord, puis les pistes audio
+    for (int passe = 0; passe < 2 && !gauche; ++passe) {
+        int meilleur = distanceMax + 1;
+        for (const Clip &a : m_clips)
+            for (const Clip &b : m_clips) {
+                if (a.piste != b.piste || a.fin() != b.debut || a.id == b.id)
+                    continue;
+                if (piste >= 0 ? a.piste != piste : pisteVideoId(a.piste) != (passe == 0))
+                    continue;
                 const int d = std::abs(a.fin() - position);
                 if (d < meilleur) {
                     meilleur = d;
@@ -492,6 +774,9 @@ bool Moteur::coupePres(int position, int piste, int &gauche, int &droite, int di
                     droite = b.id;
                 }
             }
+        if (piste >= 0)
+            break;
+    }
     return gauche != 0;
 }
 
@@ -500,33 +785,82 @@ int Moteur::ajouterTransition(int gauche, int droite, const QString &genre, int 
     const int a = indexDe(gauche), b = indexDe(droite);
     if (a < 0 || b < 0 || m_clips[a].piste != m_clips[b].piste || m_clips[a].fin() != m_clips[b].debut)
         return 0;
+    const bool video = pisteVideoId(m_clips[a].piste);
+    const QString g = video ? genre : QStringLiteral("fondu"); // son : fondu croisé
+    duree = std::max(2, duree);
+
+    // le son lié des deux clips se croise aussi (s'ils se touchent sur une piste audio)
+    auto jumelle = [&](int idVideo) {
+        if (!video)
+            return;
+        int sa = 0, sb = 0;
+        for (int m : membres(gauche))
+            if (m_clips[indexDe(m)].estSon)
+                sa = m;
+        for (int m : membres(droite))
+            if (m_clips[indexDe(m)].estSon)
+                sb = m;
+        if (!sa || !sb)
+            return;
+        const Clip &ca = m_clips[indexDe(sa)], &cb = m_clips[indexDe(sb)];
+        if (ca.piste != cb.piste || ca.fin() != cb.debut)
+            return;
+        Trans *t = nullptr;
+        for (Trans &x : m_transitions)
+            if (x.gauche == sa && x.droite == sb)
+                t = &x;
+        if (!t) {
+            Trans n;
+            n.id = m_prochainId++;
+            n.gauche = sa;
+            n.droite = sb;
+            m_transitions << n;
+            t = &m_transitions.last();
+        }
+        t->genre = QStringLiteral("fondu");
+        t->duree = duree;
+        t->lien = idVideo;
+        for (Trans &x : m_transitions)
+            if (x.id == idVideo)
+                x.lien = t->id;
+    };
+
     for (Trans &t : m_transitions)
         if (t.gauche == gauche && t.droite == droite) { // déjà une transition ici : la remplacer
-            t.genre = genre;
-            t.duree = std::max(2, duree);
+            t.genre = g;
+            t.duree = duree;
+            const int id = t.id;
+            jumelle(id);
             memoriser(tr("Changer une transition"));
-            return t.id;
+            return id;
         }
     Trans t;
     t.id = m_prochainId++;
     t.gauche = gauche;
     t.droite = droite;
-    t.genre = genre;
-    t.duree = std::max(2, duree);
+    t.genre = g;
+    t.duree = duree;
     m_transitions << t;
+    jumelle(t.id);
     memoriser(tr("Ajouter une transition"));
     return t.id;
 }
 
 bool Moteur::modifierTransition(int id, const QString &genre, int duree)
 {
+    duree = std::max(2, duree);
     for (Trans &t : m_transitions)
         if (t.id == id) {
-            duree = std::max(2, duree);
-            if (t.genre == genre && t.duree == duree)
+            const bool video = pisteVideoId(m_clips[indexDe(t.gauche)].piste);
+            const QString g = video ? genre : QStringLiteral("fondu");
+            if (t.genre == g && t.duree == duree)
                 return false;
-            t.genre = genre;
+            t.genre = g;
             t.duree = duree;
+            const int lien = t.lien;
+            for (Trans &x : m_transitions) // la jumelle garde la même durée
+                if (lien && x.id == lien)
+                    x.duree = duree;
             memoriser(tr("Changer une transition"), QStringLiteral("transition:%1").arg(id));
             return true;
         }
@@ -535,25 +869,31 @@ bool Moteur::modifierTransition(int id, const QString &genre, int duree)
 
 bool Moteur::supprimerTransition(int id)
 {
-    for (int i = 0; i < m_transitions.size(); ++i)
-        if (m_transitions[i].id == id) {
-            m_transitions.removeAt(i);
-            memoriser(tr("Supprimer une transition"));
-            return true;
-        }
-    return false;
+    int lien = -1;
+    for (const Trans &t : std::as_const(m_transitions))
+        if (t.id == id)
+            lien = t.lien;
+    if (lien < 0)
+        return false;
+    m_transitions.erase(std::remove_if(m_transitions.begin(), m_transitions.end(),
+                                       [&](const Trans &t) { return t.id == id || (lien && t.id == lien); }),
+                        m_transitions.end());
+    memoriser(tr("Supprimer une transition"));
+    return true;
 }
 
 int Moteur::imagesEnPlus(const Clip &c, bool avant) const
 {
+    if (c.estTitre || c.estImage)
+        return ILLIMITE; // une image fixe se répète autant qu'il faut
     return avant ? c.entree : std::max(0, c.dureeSource - 1 - c.sortie);
 }
 
 QVector<TransitionPose> Moteur::calculerTransitions() const
 {
-    // La transition se joue de part et d'autre de la coupe : le clip de gauche continue (images en plus après
-    // sa sortie) pendant que celui de droite commence plus tôt (images en plus avant son entrée). S'il en
-    // manque d'un côté, la transition est décalée ; s'il en manque des deux, elle est raccourcie.
+    // La transition est toujours centrée sur la jonction : le clip de gauche continue après la coupe (images en
+    // plus après sa sortie) pendant que celui de droite commence avant (images en plus avant son entrée). S'il
+    // manque des images dans un fichier, sa dernière (ou première) image est répétée, comme dans Premiere.
     QVector<TransitionPose> l;
     for (const Trans &t : m_transitions) {
         const int ia = indexDe(t.gauche), ib = indexDe(t.droite);
@@ -566,14 +906,21 @@ QVector<TransitionPose> Moteur::calculerTransitions() const
         p.droite = t.droite;
         p.genre = t.genre;
         p.duree = t.duree;
+        p.lien = t.lien;
         p.piste = a.piste;
+        p.son = !pisteVideoId(a.piste);
         p.coupe = a.fin();
-        const int maxAvant = std::min(imagesEnPlus(b, true), (a.duree() - 1) / 2);  // partie avant la coupe
-        const int maxApres = std::min(imagesEnPlus(a, false), (b.duree() - 1) / 2); // partie après la coupe
-        const int d = std::min(t.duree, maxAvant + maxApres);
-        const int avant = std::clamp(d / 2, d - maxApres, maxAvant);
-        p.dureeEffective = d >= 2 ? d : 0;
-        p.debut = p.coupe - avant;
+        // au plus la moitié de chaque clip (une transition de chaque côté reste possible)
+        const int avant = std::min(t.duree / 2, a.duree() / 2);
+        const int apres = std::min(t.duree - t.duree / 2, b.duree() / 2);
+        const int d = avant + apres;
+        if (d >= 2) {
+            p.dureeEffective = d;
+            p.debut = p.coupe - avant;
+            p.figees = std::max(0, avant - imagesEnPlus(b, true)) + std::max(0, apres - imagesEnPlus(a, false));
+        } else {
+            p.debut = p.coupe;
+        }
         l << p;
     }
     return l;
@@ -603,10 +950,10 @@ void Moteur::memoriser(const QString &action, const QString &fusion)
     const qint64 maintenant = QDateTime::currentMSecsSinceEpoch();
     if (!fusion.isEmpty() && m_etat == m_historique.size() - 1 && m_etat > 0
         && m_historique[m_etat].fusion == fusion && maintenant - m_derniereFusion < 2000) {
-        m_historique[m_etat] = Etat{m_clips, m_transitions, action, fusion}; // même retouche : une seule étape
+        m_historique[m_etat] = Etat{m_pistes, m_clips, m_transitions, action, fusion}; // même retouche
     } else {
         m_historique.resize(m_etat + 1); // ce qui avait été annulé est oublié
-        m_historique << Etat{m_clips, m_transitions, action, fusion};
+        m_historique << Etat{m_pistes, m_clips, m_transitions, action, fusion};
         m_etat = int(m_historique.size()) - 1;
         if (m_historique.size() > 200) { // garder les 200 dernières modifications
             m_historique.removeFirst();
@@ -622,6 +969,7 @@ bool Moteur::annuler()
     if (!peutAnnuler())
         return false;
     --m_etat;
+    m_pistes = m_historique[m_etat].pistes;
     m_clips = m_historique[m_etat].clips;
     m_transitions = m_historique[m_etat].transitions;
     m_derniereFusion = 0;
@@ -634,6 +982,7 @@ bool Moteur::retablir()
     if (!peutRetablir())
         return false;
     ++m_etat;
+    m_pistes = m_historique[m_etat].pistes;
     m_clips = m_historique[m_etat].clips;
     m_transitions = m_historique[m_etat].transitions;
     m_derniereFusion = 0;
@@ -664,6 +1013,58 @@ QString Moteur::texteRetablir() const
 // ---------------------------------------------------------------------------------------------------------------
 // Construction des pistes MLT
 
+void Moteur::construireTracteur()
+{
+    QVector<int> structure;
+    for (const PisteInfo &p : std::as_const(m_pistes))
+        structure << p.id;
+    if (m_tracteur && structure == m_structure)
+        return;
+    // nouvelles pistes : on refait le tracteur (fond noir, pistes vidéo de V1 vers le haut, pistes audio)
+    auto tracteur = std::make_unique<Mlt::Tractor>(*m_profil);
+    auto fond = std::make_unique<Mlt::Playlist>(*m_profil);
+    tracteur->set_track(*fond, 0);
+    QHash<int, std::shared_ptr<Mlt::Playlist>> listes;
+    std::vector<std::unique_ptr<Mlt::Transition>> melanges;
+    int n = 1;
+    for (const PisteInfo &p : std::as_const(m_pistes)) {
+        auto l = std::make_shared<Mlt::Playlist>(*m_profil);
+        tracteur->set_track(*l, n);
+        listes.insert(p.id, l);
+        if (p.video) { // posée sur ce qui est dessous (transparence comprise)
+            auto image = std::make_unique<Mlt::Transition>(*m_profil, "affine");
+            image->set("always_active", 1);
+            image->set("fill", 1);
+            image->set("distort", 0);
+            tracteur->plant_transition(*image, 0, n);
+            melanges.push_back(std::move(image));
+        } else { // son additionné
+            auto son = std::make_unique<Mlt::Transition>(*m_profil, "mix");
+            son->set("always_active", 1);
+            son->set("sum", 1);
+            tracteur->plant_transition(*son, 0, n);
+            melanges.push_back(std::move(son));
+        }
+        ++n;
+    }
+    const bool enMarche = m_sortie && !m_sortie->is_stopped();
+    if (enMarche)
+        m_sortie->stop();
+    if (m_sortie)
+        m_sortie->connect(*tracteur);
+    m_filtres.clear();
+    m_melanges = std::move(melanges);
+    m_listes = listes;
+    m_fond = std::move(fond);
+    m_tracteur = std::move(tracteur);
+    m_structure = structure;
+    if (enMarche) {
+        m_tracteur->set_speed(0);
+        m_tracteur->seek(m_position);
+        m_sortie->start();
+    }
+}
+
 std::shared_ptr<Mlt::Producer> Moteur::producteurTitre(const Clip &c, int avant, int apres)
 {
     const QSize taille = tailleImage();
@@ -677,8 +1078,11 @@ std::shared_ptr<Mlt::Producer> Moteur::producteurTitre(const Clip &c, int avant,
                               .arg(m_profil->fps());
     if (auto p = m_titresPrets.value(cle))
         return p;
-    if (m_titresPrets.size() > 300)
+    if (m_titresPrets.size() > 300) {
+        for (const auto &x : std::as_const(m_titresPrets))
+            m_vivants.push_back(x);
         m_titresPrets.clear();
+    }
 
     const auto morceaux = titres::preparer(c.titre, taille, m_profil->fps(), c.duree());
     auto liste = std::make_shared<Mlt::Playlist>(*m_profil);
@@ -718,18 +1122,45 @@ std::shared_ptr<Mlt::Producer> Moteur::producteurTitre(const Clip &c, int avant,
     return p;
 }
 
+std::shared_ptr<Mlt::Producer> Moteur::imageFigee(const Clip &c, int image)
+{
+    const QString cle = c.chemin + QStringLiteral("|%1").arg(image);
+    if (auto p = m_figees.value(cle))
+        return p;
+    auto p = std::make_shared<Mlt::Producer>(*m_profil, c.chemin.toUtf8().constData());
+    p->set("length", 24 * 3600 * 60);
+    p->set("out", 24 * 3600 * 60 - 1);
+    figer(*p, *m_profil, image);
+    if (m_figees.size() > 100) {
+        for (const auto &x : std::as_const(m_figees))
+            m_vivants.push_back(x);
+        m_figees.clear();
+    }
+    m_figees.insert(cle, p);
+    return p;
+}
+
 void Moteur::reconstruire()
 {
+    // L'aperçu dessine peut-être encore une image prise dans les anciennes pistes : ce qui n'appartenait qu'à
+    // elles (morceaux, caches vidés) reste en vie une reconstruction de plus.
+    m_anciens = std::move(m_vivants);
+    m_vivants.clear();
+    construireTracteur();
     const QVector<TransitionPose> trans = calculerTransitions();
     const QSize taille = tailleImage();
     m_tracteur->lock();
     int finMontage = 0;
-    for (int piste = 0; piste < 2; ++piste) {
-        Mlt::Playlist &liste = *m_pistes[piste];
+    for (const PisteInfo &pisteInfo : std::as_const(m_pistes)) {
+        const int piste = pisteInfo.id;
+        const bool video = pisteInfo.video;
+        Mlt::Playlist &liste = *m_listes.value(piste);
         for (auto &f : m_filtres[piste])
             liste.detach(*f);
         m_filtres[piste].clear();
         liste.clear();
+        // piste vidéo : image seulement ; piste audio : son seulement (hide : 1 = image, 2 = son, 3 = les deux)
+        liste.set("hide", video ? (pisteInfo.masquee ? 3 : 2) : (pisteInfo.muette ? 3 : 1));
 
         // images en plus à prendre avant / après chaque clip pour ses transitions
         QHash<int, int> enPlusAvant, enPlusApres;
@@ -756,7 +1187,30 @@ void Moteur::reconstruire()
                 // image fixe : toujours depuis le début du fichier (le filtre « freeze » la répète)
                 liste.append(*c.source, 0, avant + c.duree() + apres - 1);
             } else {
-                liste.append(*c.source, c.entree - avant, c.sortie + apres);
+                const int dispoAvant = std::min(avant, c.entree);
+                const int dispoApres = std::min(apres, std::max(0, c.dureeSource - 1 - c.sortie));
+                if (dispoAvant == avant && dispoApres == apres) {
+                    liste.append(*c.source, c.entree - avant, c.sortie + apres);
+                } else {
+                    // il manque des images pour la transition : première / dernière image répétée (son : silence)
+                    auto garde = std::make_shared<Mlt::Playlist>(*m_profil);
+                    m_vivants.push_back(garde); // gardé en vie (voir m_vivants)
+                    Mlt::Playlist &morceaux = *garde;
+                    if (avant > dispoAvant) {
+                        if (c.estSon)
+                            morceaux.blank(avant - dispoAvant - 1);
+                        else
+                            morceaux.append(*imageFigee(c, 0), 0, avant - dispoAvant - 1);
+                    }
+                    morceaux.append(*c.source, c.entree - dispoAvant, c.sortie + dispoApres);
+                    if (apres > dispoApres) {
+                        if (c.estSon)
+                            morceaux.blank(apres - dispoApres - 1);
+                        else
+                            morceaux.append(*imageFigee(c, c.dureeSource - 1), 0, apres - dispoApres - 1);
+                    }
+                    liste.append(morceaux, 0, avant + c.duree() + apres - 1);
+                }
             }
             indexListe[c.id] = liste.count() - 1;
             t = c.fin();
@@ -769,12 +1223,17 @@ void Moteur::reconstruire()
             const int i = indexListe.value(x.gauche, -1);
             if (i < 0 || indexListe.value(x.droite, -1) != i + 1)
                 continue;
-            std::unique_ptr<Mlt::Transition> image(transitions::creer(*m_profil, x.genre, x.dureeEffective, taille));
-            liste.mix(i, x.dureeEffective, image.get());
-            Mlt::Transition son(*m_profil, "mix");
-            son.set("start", 0.0);
-            son.set("end", 1.0);
-            liste.mix_add(i + 1, &son);
+            if (video) {
+                std::unique_ptr<Mlt::Transition> image(
+                    transitions::creer(*m_profil, x.genre, x.dureeEffective, taille));
+                liste.mix(i, x.dureeEffective, image.get());
+            } else { // son : fondu croisé
+                liste.mix(i, x.dureeEffective);
+                Mlt::Transition son(*m_profil, "mix");
+                son.set("start", 0.0);
+                son.set("end", 1.0);
+                liste.mix_add(i + 1, &son);
+            }
         }
 
         // fondus (posés sur la piste, aux positions de la ligne de temps)
@@ -803,23 +1262,27 @@ void Moteur::reconstruire()
                 const int debut = ouverture ? c.debut : c.fin() - n;
                 const QByteArray cles = ouverture ? "0=0;" + QByteArray::number(n) + "=1"
                                                   : "0=1;" + QByteArray::number(n - 1) + "=0";
-                const bool alpha = f.genre == QLatin1String("transparent");
-                const QString couleur = f.genre == QLatin1String("blanc") ? QStringLiteral("#ffffff")
-                                                                          : QStringLiteral("#000000");
-                ajouterFiltre("pixane_fondu", debut, n, "niveau", cles, couleur, alpha);
-                if (f.son)
+                if (video) {
+                    const bool alpha = f.genre == QLatin1String("transparent");
+                    const QString couleur = f.genre == QLatin1String("blanc") ? QStringLiteral("#ffffff")
+                                                                              : QStringLiteral("#000000");
+                    ajouterFiltre("pixane_fondu", debut, n, "niveau", cles, couleur, alpha);
+                } else {
                     ajouterFiltre("pixane_volume", debut, n, "gain", cles, QString(), false);
+                }
             }
         }
         // passage par le noir / le blanc : l'image s'efface vers la couleur puis revient
-        for (const auto &x : std::as_const(ici)) {
-            const QString couleur = transitions::couleurPassage(x.genre);
-            if (couleur.isEmpty())
-                continue;
-            const int d = x.dureeEffective, m = d / 2;
-            const QByteArray cles = "0=1;" + QByteArray::number(m) + "=0;" + QByteArray::number(d - 1) + "=1";
-            ajouterFiltre("pixane_fondu", x.debut, d, "niveau", cles, couleur, false);
-        }
+        if (video)
+            for (const auto &x : std::as_const(ici)) {
+                const QString couleur = transitions::couleurPassage(x.genre);
+                if (couleur.isEmpty())
+                    continue;
+                const int d = x.dureeEffective, m = d / 2;
+                const QByteArray cles =
+                    "0=1;" + QByteArray::number(m) + "=0;" + QByteArray::number(d - 1) + "=1";
+                ajouterFiltre("pixane_fondu", x.debut, d, "niveau", cles, couleur, false);
+            }
     }
     m_fond->clear();
     if (finMontage > 0)
@@ -850,8 +1313,10 @@ ClipPose Moteur::versPose(const Clip &c)
     p.entree = c.entree;
     p.sortie = c.sortie;
     p.dureeSource = c.dureeSource;
+    p.lien = c.lien;
     p.estTitre = c.estTitre;
     p.estImage = c.estImage;
+    p.estSon = c.estSon;
     p.titre = c.titre;
     p.ouverture = c.ouverture;
     p.fermeture = c.fermeture;
@@ -866,13 +1331,18 @@ QVector<ClipPose> Moteur::clips() const
     return l;
 }
 
-QVector<ClipPose> Moteur::clipsV1() const
+QVector<ClipPose> Moteur::clipsDe(int piste) const
 {
     QVector<ClipPose> l;
     for (const Clip &c : m_clips)
-        if (c.piste == 0)
+        if (c.piste == piste)
             l << versPose(c);
     return l;
+}
+
+QVector<ClipPose> Moteur::clipsV1() const
+{
+    return clipsDe(pisteVideo(0));
 }
 
 ClipPose Moteur::clip(int id) const
@@ -883,11 +1353,12 @@ ClipPose Moteur::clip(int id) const
 
 int Moteur::clipA(int position, int piste) const
 {
-    for (int p : {1, 0}) {
-        if (piste >= 0 && p != piste)
+    for (int k = int(m_pistes.size()) - 1; k >= 0; --k) { // pistes vidéo du haut d'abord
+        const PisteInfo &p = m_pistes[k];
+        if (piste >= 0 ? p.id != piste : !p.video)
             continue;
         for (const Clip &c : m_clips)
-            if (c.piste == p && position >= c.debut && position < c.fin())
+            if (c.piste == p.id && position >= c.debut && position < c.fin())
                 return c.id;
     }
     return 0;

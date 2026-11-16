@@ -1,15 +1,17 @@
 # Pixane Video guide
 
-*Version 0.5.0 — first skeleton, under development.*
+*Version 0.6.0 — first skeleton, under development.*
 
 ## The window
 
-- **MEDIA** (left): imported files, with a thumbnail.
+- **MEDIA** (left): imported files, as thumbnails (small, medium, large) or as a list (name, length, size):
+  display button at the top right of the panel.
 - **Monitor** (centre): the edit's picture, the time (hours:minutes:seconds:frame) and the playback buttons.
 - **TRANSITIONS** (tab next to MEDIA): the transitions, to drag onto the timeline.
 - **PROPERTIES** (right): information about the chosen media, or the settings of the clip, title or transition
   chosen on the timeline.
-- **TIMELINE** (bottom): track **V2** (titles, on top), track **V1** (video, with the file's sound) and track **A1** (sound, for music later).
+- **TIMELINE** (bottom): the video tracks (**V1**, **V2**…; titles go on V2) and the audio tracks (**A1**,
+  **A2**…).
 
 Each panel can be hidden or shown again from the **View** menu.
 
@@ -22,8 +24,11 @@ Each panel can be hidden or shown again from the **View** menu.
 
 ## Putting media on the timeline
 
-- **Double-click** the thumbnail, the **On the timeline** button, or right-click > **Put on the timeline**.
-- The media goes to the end of track V1. A still picture lasts 5 seconds.
+- **Drag** the media from MEDIA onto the timeline: it goes on the track and at the place aimed at (its place is
+  shown while dragging; it snaps to clip edges and to the playhead).
+- Or: **double-click** the thumbnail, the **On the timeline** button, or right-click > **Put on the timeline**:
+  the media goes to the end of track V1 (a sound: to the end of A1).
+- A still picture lasts 5 seconds.
 - The **first video clip** sets the edit's picture size and frame rate (shown at the bottom right).
 
 ## Playing and moving around
@@ -33,7 +38,8 @@ Each panel can be hidden or shown again from the **View** menu.
 | Play / pause | Space |
 | Previous / next frame | ← / → |
 | Start / end of the edit | Home / End |
-| Zoom the timeline in / out | Ctrl + wheel, Ctrl++ / Ctrl+- |
+| Zoom the timeline in / out (around the mouse) | Wheel, Ctrl++ / Ctrl+- |
+| Scroll the timeline | Shift + wheel |
 | Show the whole edit | Ctrl+0 |
 
 Clicking or dragging on the timeline moves the playhead.
@@ -52,6 +58,21 @@ Clicking or dragging on the timeline moves the playhead.
 - **Delete** the chosen clip: **Del** (leaves a gap); **Shift+Del**: delete and close the gap (the following clips
   move back).
 - **Undo / Redo**: **Ctrl+Z** / **Ctrl+Y** (or Ctrl+Shift+Z). The Edit menu says what will be undone.
+
+## Tracks, picture and sound
+
+- The timeline has **video tracks** (V1, V2…, the highest one is in front) and **audio tracks** (A1, A2…, in green;
+  their sounds are added together).
+- A video with sound gives **two linked clips**: the picture on a video track, the sound on the audio track with the
+  same number (V2 → A2). They move, trim, split and delete together.
+- **Unlink** (Ctrl+L, Sequence menu or right-click on the clip): picture and sound become independent, for example
+  to keep the sound of a video and put another picture over it.
+- A video or a picture only goes on a video track, a sound (MP3, WAV…) only on an audio track.
+- **Add / delete a track**: right-click on the timeline, or **Sequence > Add a video / audio track**. At least one
+  video track and one audio track always remain.
+- **Eye** next to the name of a video track: hide it; **speaker** of an audio track: mute it.
+- **Track height** (right-click on the timeline, or View menu): small, medium or large; or **Ctrl + wheel** to set it
+  finely. With many tracks a scroll bar appears on the right (**Alt + wheel** to go up / down).
 
 ## Titles
 
@@ -80,12 +101,15 @@ Clicking or dragging on the timeline moves the playhead.
   **double-click** it to put it on the cut nearest the playhead.
 - **Ctrl+D** (or **Sequence > Add a transition**): one-second cross dissolve on the nearest cut.
 - Transitions: cross dissolve, dip to black, dip to white, wipes (right, left, down, up, diagonal), circle, diamond,
-  doors, clock, blinds, slides (left, right, up), zoom. The sound fades from one clip to the other.
+  doors, clock, blinds, slides (left, right, up), zoom. The sound fades from one clip to the other
+  (a sound transition, in green, also goes on the audio track).
 - Click the transition (hatched band on the cut) to change its kind or length in **PROPERTIES**; **Delete** removes
-  it.
-- The transition uses **extra frames** from both files, on either side of the cut (as in other editing software). If
-  a clip already uses its file up to the end, the transition is shortened, or marked in red "not possible here":
-  trim the clips a little to make room. The length of the edit does not change.
+  it. Dragging an **edge** of the transition changes its length.
+- The transition is always **centred on the cut** (straddling both clips), as in Premiere. It uses **extra
+  frames** from both files, on either side of the cut. If some are missing (clip used up to the end of its file),
+  the last frame of the left clip or the first frame of the right clip is **repeated** (PROPERTIES says so):
+  trimming the clips a little avoids it. A transition takes at most half of each clip. The length of the edit
+  does not change.
 
 ## Export
 

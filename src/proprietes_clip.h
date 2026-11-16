@@ -34,6 +34,7 @@ private:
         QDoubleSpinBox *duree;
         QComboBox *genre;
         QCheckBox *son;
+        class QFormLayout *forme;
     };
     ReglageFondu creerFondu(QWidget *parent, bool ouverture);
     void majClip();

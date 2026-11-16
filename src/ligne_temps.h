@@ -1,8 +1,10 @@
-// Ligne de temps : règle graduée, pistes V2 (titres, incrustations), V1 (vidéo) et A1 (son), clips, transitions,
+// Ligne de temps : règle graduée, pistes vidéo (V1, V2… de bas en haut) et audio (A1, A2…), clips, transitions,
 // tête de lecture.
 // Souris : clic = choisir un clip / une transition ou placer la tête de lecture ; glisser un clip = le déplacer
-// (aussi d'une piste à l'autre) ; glisser un bord = le rogner ; glisser une poignée ronde en haut d'un coin =
-// régler le fondu ; Ctrl + molette = zoom. On peut déposer une transition (panneau TRANSITIONS) sur une coupe.
+// (avec ses clips liés, aussi vers une autre piste) ; glisser un bord = rogner ; glisser une poignée ronde en haut
+// d'un coin = régler le fondu ; glisser un bord d'une transition = changer sa durée ; roulette = zoom (Maj +
+// roulette : défiler ; Ctrl + roulette : hauteur des pistes) ; clic droit sur le nom d'une piste = ajouter / supprimer des pistes. On peut y déposer un
+// média (panneau MÉDIAS) ou une transition (panneau TRANSITIONS).
 #pragma once
 
 #include "moteur.h"
@@ -15,9 +17,10 @@ class LigneTemps : public QWidget
 {
     Q_OBJECT
 public:
+    static constexpr const char *TYPE_MEDIA = "application/x-pixane-media";
     explicit LigneTemps(Moteur *moteur, QWidget *parent = nullptr);
 
-    void zoomer(double facteur);
+    void zoomer(double facteur, double ancreX = -1); // ancreX : position (pixels) qui reste en place
     void ajusterAuMontage();
     int selection() const { return m_selection; }
     int transitionChoisie() const { return m_transitionChoisie; }
@@ -25,17 +28,21 @@ public:
     void choisirTransition(int id);
     bool magnetisme() const { return m_magnetisme; }
     void setMagnetisme(bool actif) { m_magnetisme = actif; }
+    int hauteurPistes() const { return m_hauteur; }  // en % (40 à 200)
+    void setHauteurPistes(int pourcent);
 
 signals:
     void selectionChangee(int id);
     void transitionChangee(int id);
     void transitionDeposee(int gauche, int droite, const QString &genre);
+    void message(const QString &texte);
 
 protected:
     void paintEvent(QPaintEvent *) override;
     void mousePressEvent(QMouseEvent *e) override;
     void mouseMoveEvent(QMouseEvent *e) override;
     void mouseReleaseEvent(QMouseEvent *e) override;
+    void contextMenuEvent(QContextMenuEvent *e) override;
     void wheelEvent(QWheelEvent *e) override;
     void resizeEvent(QResizeEvent *) override;
     void leaveEvent(QEvent *) override;
@@ -45,47 +52,71 @@ protected:
     void dropEvent(QDropEvent *e) override;
 
 private:
-    enum class Geste { Aucun, Tete, Deplacer, RognerGauche, RognerDroite, FonduOuverture, FonduFermeture, Transition };
+    enum class Geste {
+        Aucun, Tete, Deplacer, RognerGauche, RognerDroite, FonduOuverture, FonduFermeture, Transition,
+        TransitionBord, BoutonPiste
+    };
     struct Touche {
         int id = 0;
         Geste geste = Geste::Aucun;
+    };
+    struct Rangee {           // une piste affichée
+        PisteInfo piste;
+        double haut = 0;      // y du haut (défilement compris)
+        double hauteur = 0;
+    };
+    struct Depot {            // média en train d'être glissé depuis MÉDIAS
+        QString chemin;
+        int duree = 0;        // en images du montage
+        bool video = false, son = false;
+        int debut = -1;
+        int piste = 0;
     };
 
     int imageA(double x) const;      // image sous la position x (en pixels)
     double xDe(int image) const;     // position x d'une image
     int largeurUtile() const;
+    int hauteurTotale() const;       // hauteur totale des pistes
+    double hauteurPiste(bool video) const;
     void majDefilement();
+    void majRangees();
     void suivreTete();
-    double hautPiste(int rangee) const;        // rangée 0 = V2, 1 = V1, 2 = A1
-    static int rangeeDe(int piste) { return piste == 1 ? 0 : 1; }
-    int pisteA(double y) const;                // piste (0 = V1, 1 = V2) sous y, -1 si aucune
+    const Rangee *rangee(int piste) const;
+    int pisteA(double y) const;      // id de la piste sous y, 0 si aucune
+    int pisteMemeGenre(int piste, bool video) const; // piste de même rang de l'autre genre
     QRectF rectClip(const ClipPose &c) const;
     QRectF rectTransition(const TransitionPose &t) const;
+    QRectF rectBouton(const Rangee &r) const; // bouton œil / son dans l'en-tête
     QPointF poigneeFondu(const ClipPose &c, bool ouverture) const;
     Touche toucheA(const QPointF &p) const;  // ce qui se trouve sous la souris
-    int aimanter(int image, int saufId, int *repere = nullptr) const; // colle aux repères proches
+    int aimanter(int image, const QVector<int> &sauf, int *repere = nullptr) const; // colle aux repères proches
     const ClipPose *clip(int id) const;
+    QVector<int> lies(int id) const;
     bool coupeSous(const QPointF &p, int &gauche, int &droite) const; // dépôt d'une transition
 
     Moteur *m_moteur;
     QScrollBar *m_defilement;
+    QScrollBar *m_defilementV;
     QVector<ClipPose> m_clips;
     QVector<TransitionPose> m_transitions;
+    QVector<Rangee> m_rangees;       // de haut en bas : V… (la plus haute d'abord), puis A1, A2…
     int m_tete = 0;
     double m_pixelsParImage = 2.0;
     int m_selection = 0;
     int m_transitionChoisie = 0;
     bool m_magnetisme = true;
+    int m_hauteur = 100;             // hauteur des pistes (%)
 
     // geste en cours
     Geste m_geste = Geste::Aucun;
     int m_idGeste = 0;
     int m_decalage = 0;     // déplacement : écart entre la souris et le début du clip (en images)
-    int m_apercu = -1;      // déplacement : nouveau début ; rognage : nouvelle position du bord ; fondu : durée
-    int m_pisteApercu = -1; // déplacement : piste visée
+    int m_apercu = -1;      // déplacement : nouveau début ; rognage : bord ; fondu / transition : durée
+    int m_pisteApercu = 0;  // déplacement : piste visée
     int m_repere = -1;      // repère magnétique atteint (trait affiché)
     QPointF m_appui;
     bool m_bouge = false;
     int m_coupeVisee = -1;  // glisser-déposer d'une transition : position de la coupe visée
-    int m_pisteVisee = -1;
+    int m_pisteVisee = 0;
+    Depot m_depot;
 };

@@ -11,7 +11,13 @@
 #include <QSettings>
 
 #include <clocale>
+#include <cstdio>
+#include <cstdlib>
 #include <memory>
+
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <dbghelp.h>
 
 namespace {
 
@@ -39,10 +45,63 @@ void echelleInterface()
     }
 }
 
+// En cas de plantage : la pile d'appels est écrite dans %LOCALAPPDATA%\Pixane\Pixane Video\plantage.txt (pour
+// trouver la cause ; rien n'est envoyé nulle part).
+LONG WINAPI surPlantage(EXCEPTION_POINTERS *e)
+{
+    char dossier[MAX_PATH] = {};
+    if (!GetEnvironmentVariableA("LOCALAPPDATA", dossier, MAX_PATH))
+        return EXCEPTION_CONTINUE_SEARCH;
+    char chemin[MAX_PATH + 64];
+    std::snprintf(chemin, sizeof chemin, "%s/Pixane/Pixane Video/plantage.txt", dossier);
+    FILE *f = nullptr;
+    if (fopen_s(&f, chemin, "w") != 0 || !f)
+        return EXCEPTION_CONTINUE_SEARCH;
+    std::fprintf(f, "Pixane Video %s - code %08lX\n", PIXANE_VERSION, e->ExceptionRecord->ExceptionCode);
+    HANDLE processus = GetCurrentProcess(), fil = GetCurrentThread();
+    SymSetOptions(SYMOPT_LOAD_LINES | SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS);
+    SymInitialize(processus, nullptr, TRUE);
+    CONTEXT contexte = *e->ContextRecord;
+    STACKFRAME64 cadre = {};
+    cadre.AddrPC.Offset = contexte.Rip;
+    cadre.AddrFrame.Offset = contexte.Rbp;
+    cadre.AddrStack.Offset = contexte.Rsp;
+    cadre.AddrPC.Mode = cadre.AddrFrame.Mode = cadre.AddrStack.Mode = AddrModeFlat;
+    alignas(SYMBOL_INFO) char tampon[sizeof(SYMBOL_INFO) + 256] = {};
+    auto *symbole = reinterpret_cast<SYMBOL_INFO *>(tampon);
+    for (int i = 0; i < 40 && StackWalk64(IMAGE_FILE_MACHINE_AMD64, processus, fil, &cadre, &contexte, nullptr,
+                                          SymFunctionTableAccess64, SymGetModuleBase64, nullptr);
+         ++i) {
+        const DWORD64 adresse = cadre.AddrPC.Offset;
+        symbole->SizeOfStruct = sizeof(SYMBOL_INFO);
+        symbole->MaxNameLen = 255;
+        DWORD64 decalage = 0;
+        IMAGEHLP_LINE64 ligne = {};
+        ligne.SizeOfStruct = sizeof ligne;
+        DWORD col = 0;
+        char module[MAX_PATH] = "?";
+        if (const DWORD64 base = SymGetModuleBase64(processus, adresse))
+            GetModuleFileNameA(reinterpret_cast<HMODULE>(base), module, MAX_PATH);
+        auto sansDossier = [](const char *s) {
+            const char *b = std::strrchr(s, '\\');
+            return b ? b + 1 : s;
+        };
+        const bool nom = SymFromAddr(processus, adresse, &decalage, symbole);
+        if (SymGetLineFromAddr64(processus, adresse, &col, &ligne))
+            std::fprintf(f, "%2d %s!%s  (%s:%lu)\n", i, sansDossier(module), nom ? symbole->Name : "?",
+                         sansDossier(ligne.FileName), ligne.LineNumber);
+        else
+            std::fprintf(f, "%2d %s!%s\n", i, sansDossier(module), nom ? symbole->Name : "?");
+    }
+    std::fclose(f);
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
 } // namespace
 
 int main(int argc, char *argv[])
 {
+    SetUnhandledExceptionFilter(surPlantage);
     echelleInterface();
     QApplication app(argc, argv);
     // réglages dans le registre : HKCU\Software\Pixane\Pixane Video

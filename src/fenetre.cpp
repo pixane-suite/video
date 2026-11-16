@@ -111,6 +111,7 @@ void Fenetre::majEdition()
     m_aSupprimerRefermer->setEnabled(choisi);
     m_aTransition->setEnabled(m_moteur->duree() > 0);
     m_aCouper->setEnabled(m_moteur->duree() > 0);
+    m_aDelier->setEnabled(choisi && m_moteur->lies(m_ligneTemps->selection()).size() > 1);
 }
 
 void Fenetre::importer(const QStringList &chemins)
@@ -165,6 +166,14 @@ void Fenetre::creerActions()
     m_aTransition->setToolTip(tr("Fondu enchaîné sur la coupe la plus proche de la tête de lecture (Ctrl+D)"));
     connect(m_aTransition, &QAction::triggered, this,
             [this] { poserTransition(transitions::genres().first().cle); });
+    m_aPisteVideo = new QAction(icones::icone("ajouter"), tr("Ajouter une piste vidéo"), this);
+    connect(m_aPisteVideo, &QAction::triggered, this, [this] { m_moteur->ajouterPiste(true); });
+    m_aPisteAudio = new QAction(icones::icone("ajouter"), tr("Ajouter une piste audio"), this);
+    connect(m_aPisteAudio, &QAction::triggered, this, [this] { m_moteur->ajouterPiste(false); });
+    m_aDelier = new QAction(tr("Délier l'image et le son"), this);
+    m_aDelier->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_L));
+    m_aDelier->setToolTip(tr("Séparer l'image et le son du clip choisi, pour les déplacer seuls (Ctrl+L)"));
+    connect(m_aDelier, &QAction::triggered, this, [this] { m_moteur->delier(m_ligneTemps->selection()); });
     m_aMagnetisme = new QAction(tr("Magnétisme"), this);
     m_aMagnetisme->setCheckable(true);
     m_aMagnetisme->setShortcut(QKeySequence(Qt::Key_N));
@@ -238,6 +247,10 @@ void Fenetre::creerMenus()
     auto *mtr = m->addMenu(tr("Transition sur la coupe la plus proche"));
     for (const auto &g : transitions::genres())
         connect(mtr->addAction(g.nom), &QAction::triggered, this, [this, cle = g.cle] { poserTransition(cle); });
+    m->addSeparator();
+    m->addAction(m_aDelier);
+    m->addSeparator();
+    m->addActions({m_aPisteVideo, m_aPisteAudio});
 
     m = menuBar()->addMenu(tr("&Lecture"));
     m->addActions({m_aLecture, m_aPrec, m_aSuiv});
@@ -245,6 +258,13 @@ void Fenetre::creerMenus()
     m->addActions({m_aDebut, m_aFin});
 
     m = menuBar()->addMenu(tr("&Affichage"));
+    auto *mh = m->addMenu(tr("Hauteur des pistes"));
+    for (const auto &[pc, nom] : {std::pair{60, tr("Petite")}, std::pair{100, tr("Moyenne")}, std::pair{150, tr("Grande")}}) {
+        auto *a = mh->addAction(nom, this, [this, pc] { m_ligneTemps->setHauteurPistes(pc); });
+        a->setCheckable(true);
+        connect(mh, &QMenu::aboutToShow, a, [this, a, pc] { a->setChecked(m_ligneTemps->hauteurPistes() == pc); });
+    }
+    m->addSeparator();
     auto *t = m->addMenu(tr("Thème"));
     t->addActions({m_aThemeAuto, m_aThemeClair, m_aThemeSombre});
     auto *l = m->addMenu(tr("Langue"));
@@ -425,6 +445,7 @@ void Fenetre::creerPanneaux()
                     m_ligneTemps->choisirTransition(id);
             });
     connect(m_moteur, &Moteur::montageChange, this, &Fenetre::majEdition);
+    connect(m_ligneTemps, &LigneTemps::message, this, [this](const QString &t) { statusBar()->showMessage(t, 5000); });
 
     resizeDocks({findChild<QDockWidget *>("dock_medias"), findChild<QDockWidget *>("dock_proprietes")}, {360, 340},
                 Qt::Horizontal);
@@ -457,6 +478,8 @@ void Fenetre::majIcones()
     m_aMagnetisme->setIcon(icones::icone("aimant"));
     m_aTitre->setIcon(icones::icone("titre"));
     m_aTransition->setIcon(icones::icone("transition"));
+    m_aPisteVideo->setIcon(icones::icone("ajouter"));
+    m_aPisteAudio->setIcon(icones::icone("ajouter"));
     m_aLecture->setIcon(icones::icone("lecture"));
     m_aBasculerTheme->setIcon(icones::icone(theme::courantes().sombre ? "soleil" : "lune"));
     m_moniteur->majIcones();

@@ -13,6 +13,7 @@
 
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <memory>
@@ -52,6 +53,7 @@ int wmain(int argc, wchar_t **argv)
     const std::string sortie = utf8(argv[2]);
 
     // MLT cherche ses modules dans « lib\mlt » et ses données dans « share\mlt » à côté du programme
+    _putenv_s("MLT_AVFORMAT_PRODUCER_CACHE", "200"); // comme dans le logiciel (voir moteur.cpp)
     Mlt::Repository *depot = Mlt::Factory::init(nullptr);
     if (!depot) {
         std::printf("erreur moteur\n");
