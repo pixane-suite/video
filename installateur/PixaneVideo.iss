@@ -1,0 +1,324 @@
+﻿; Pixane Video — © 2026 Georges Christophe (chrypox).
+; Installateur de Pixane Video (Inno Setup 7, gratuit : https://jrsoftware.org/isdl.php), même présentation que
+; celui de Pixane Photo (D:\retouche-ia\installateur\Pixane.iss).
+; Compilé par construire-installateur.cmd, qui prépare d'abord les fichiers dans publication\Pixane Video
+; (installateur\preparer.py) et donne la version (lue dans CMakeLists.txt).
+; Une nouvelle version = un nouveau Pixane-Video-Setup-x.y.z-64bits.exe : lancé sur un PC où Pixane Video est déjà
+; installé, il le met à jour (même AppId ci-dessous, à NE JAMAIS changer). Réglages (registre) et dossiers de travail
+; ne sont pas touchés.
+; Pages : langue, accueil, licence, dossier, options (icône, fichiers .pixvid, taille de l'interface), installation.
+; Rien n'est téléchargé : tout est dans l'installateur.
+; Désinstallation : propose de supprimer aussi les réglages et le dossier de travail (non par défaut) ; les projets
+; et les vidéos exportées ne sont jamais touchés.
+
+#ifndef AppVersion
+  #define AppVersion "0.0.0"
+#endif
+
+; ESSAIS SUR LE PC DE CHRISTOPHE : compiler avec /DEssai (identifiant, nom, raccourcis et clé de registre à part),
+; comme pour Pixane Photo : un essai fait avec le vrai AppId puis désinstallé effacerait l'inscription de la vraie
+; installation. Un essai n'associe jamais les .pixvid.
+[Setup]
+#ifdef Essai
+#define NomRaccourci "Pixane Video essai"
+AppId={{0AC52C14-44F5-4A83-ACAB-550022E087C2}
+#define CleDesinst "Software\Microsoft\Windows\CurrentVersion\Uninstall\{0AC52C14-44F5-4A83-ACAB-550022E087C2}_is1"
+AppName=Pixane Video essai
+#define CleReglages "Software\Pixane\Pixane Video-essais"
+#else
+#define NomRaccourci "Pixane Video"
+AppId={{D6D96532-2AA7-496C-BD94-E5C0C1F19C2D}
+#define CleDesinst "Software\Microsoft\Windows\CurrentVersion\Uninstall\{D6D96532-2AA7-496C-BD94-E5C0C1F19C2D}_is1"
+AppName=Pixane Video
+#define CleReglages "Software\Pixane\Pixane Video"
+#endif
+AppVersion={#AppVersion}
+AppVerName=Pixane Video {#AppVersion}
+AppPublisher=chrypox
+AppCopyright=© 2026 Georges Christophe (chrypox)
+ShowLanguageDialog=yes
+VersionInfoVersion={#AppVersion}
+VersionInfoDescription=Installation de Pixane Video
+; Program Files\Pixane\Pixane Video (le dossier Pixane réunit la Suite Pixane) ; une mise à jour garde le dossier choisi
+#ifdef Essai
+DefaultDirName={autopf}\Pixane\Pixane Video essai
+DefaultGroupName=Pixane essai
+#else
+DefaultDirName={autopf}\Pixane\Pixane Video
+DefaultGroupName=Pixane
+#endif
+DisableProgramGroupPage=yes
+UsePreviousAppDir=yes
+DisableDirPage=no
+OutputDir=..\publication\installateur
+#ifdef Essai
+OutputBaseFilename=Pixane-Video-Setup-{#AppVersion}-64bits-ESSAI
+UninstallDisplayName=Pixane Video essai
+#else
+OutputBaseFilename=Pixane-Video-Setup-{#AppVersion}-64bits
+UninstallDisplayName=Pixane Video
+#endif
+SetupIconFile=..\ressources\pixane-video.ico
+UninstallDisplayIcon={app}\pixane-video.ico
+WizardStyle=modern
+; Présentation : bande bleu nuit à gauche des pages d'accueil et de fin (logo, nom, petite capture), bandeau bleu nuit
+; en haut des autres pages (voir [Code]). Images fabriquées par images\fabrique_images.py, une par réglage d'affichage
+; (100 % à 250 %) ; Setup prend la mieux adaptée. Capture anglaise chargée dans [Code].
+DisableWelcomePage=no
+WizardImageFile=images\accueil-fr-202x386.png,images\accueil-fr-269x515.png,images\accueil-fr-336x643.png,images\accueil-fr-403x772.png,images\accueil-fr-430x824.png,images\accueil-fr-534x1022.png
+WizardSmallImageFile=images\logo-58.png,images\logo-77.png,images\logo-97.png,images\logo-116.png,images\logo-124.png,images\logo-143.png,images\logo-159.png
+Compression=lzma2/max
+SolidCompression=yes
+SetupArchitecture=x64
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+MinVersion=10.0
+; Par défaut pour l'utilisateur seulement (sans droits administrateur), avec le choix « pour tous les utilisateurs ».
+PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=dialog
+UsedUserAreasWarning=no
+CloseApplications=yes
+RestartApplications=no
+ChangesAssociations=yes
+
+[Languages]
+; Page de licence (Licence Pixane 1.3) : le texte français fait foi, l'anglais est une traduction de courtoisie.
+Name: "french"; MessagesFile: "compiler:Languages\French.isl"; LicenseFile: "..\LICENSE"
+Name: "english"; MessagesFile: "compiler:Default.isl"; LicenseFile: "..\LICENSE.en.txt"
+
+[CustomMessages]
+french.DossierProtege=Windows n'autorise pas Pixane Video à écrire dans « %1 » : c'est un dossier protégé (comme Program Files), et l'installation se fait « pour moi seulement », sans droits administrateur.%n%nChoisissez un autre dossier, par exemple :%n%2%n%nou relancez l'installateur et choisissez « Installer pour tous les utilisateurs ».
+french.CreerIcone=Créer une icône sur le Bureau
+french.Associer=Ouvrir les projets Pixane Video (.pixvid) avec Pixane Video
+french.TailleInterface=Taille de l'interface (modifiable ensuite dans Affichage > Taille de l'interface ; ce choix ne remplace pas celui déjà fait dans Pixane Video) :
+french.Taille100=Normale (100 %)
+french.Taille85=Compacte (85 %, pour les petits écrans)
+french.Taille125=Grande (125 %)
+french.Taille150=Très grande (150 %, pour les écrans 4K)
+french.TypeProjet=Projet Pixane Video
+french.DesinstReglages=Supprimer aussi les réglages de Pixane Video (langue, dossiers choisis, projets récents…), son dossier de travail et ses sauvegardes automatiques ?%n%nTes projets et tes vidéos exportées ne sont pas touchés.%n%nNon : les réglages resserviront si tu réinstalles Pixane Video.
+english.DossierProtege=Windows does not allow Pixane Video to write to "%1": it is a protected folder (like Program Files), and the installation is "for me only", without administrator rights.%n%nChoose another folder, for example:%n%2%n%nor run the installer again and choose "Install for all users".
+english.CreerIcone=Create a desktop icon
+english.Associer=Open Pixane Video projects (.pixvid) with Pixane Video
+english.TailleInterface=Interface size (can be changed later in View > Interface size; this choice does not replace one already made in Pixane Video):
+english.Taille100=Normal (100 %)
+english.Taille85=Compact (85 %, for small screens)
+english.Taille125=Large (125 %)
+english.Taille150=Very large (150 %, for 4K screens)
+english.TypeProjet=Pixane Video project
+english.DesinstReglages=Also delete Pixane Video's settings (language, chosen folders, recent projects…), its work folder and its automatic backups?%n%nYour projects and exported videos are not touched.%n%nNo: the settings will be reused if you reinstall Pixane Video.
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreerIcone}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+#ifndef Essai
+Name: "associer"; Description: "{cm:Associer}"; GroupDescription: "{cm:AdditionalIcons}"
+#endif
+Name: "taille100"; Description: "{cm:Taille100}"; GroupDescription: "{cm:TailleInterface}"; Flags: exclusive
+Name: "taille85"; Description: "{cm:Taille85}"; GroupDescription: "{cm:TailleInterface}"; Flags: exclusive unchecked
+Name: "taille125"; Description: "{cm:Taille125}"; GroupDescription: "{cm:TailleInterface}"; Flags: exclusive unchecked
+Name: "taille150"; Description: "{cm:Taille150}"; GroupDescription: "{cm:TailleInterface}"; Flags: exclusive unchecked
+
+[InstallDelete]
+; Mise à jour : les bibliothèques de l'ancienne version sont retirées avant de copier la nouvelle (les noms des DLL
+; changent d'une version de FFmpeg ou de Qt à l'autre : aucune ne doit rester).
+Type: files; Name: "{app}\*.dll"
+Type: filesandordirs; Name: "{app}\lib"
+Type: filesandordirs; Name: "{app}\share"
+Type: filesandordirs; Name: "{app}\generic"
+Type: filesandordirs; Name: "{app}\iconengines"
+Type: filesandordirs; Name: "{app}\imageformats"
+Type: filesandordirs; Name: "{app}\networkinformation"
+Type: filesandordirs; Name: "{app}\platforms"
+Type: filesandordirs; Name: "{app}\styles"
+Type: filesandordirs; Name: "{app}\tls"
+Type: filesandordirs; Name: "{app}\translations"
+Type: filesandordirs; Name: "{app}\licences"
+Type: filesandordirs; Name: "{app}\docs"
+
+[Files]
+; Seulement le programme et ses bibliothèques (préparés par preparer.py) : aucun réglage, projet ni vidéo.
+Source: "..\publication\Pixane Video\*"; DestDir: "{app}"; Excludes: "*.pixvid,*.log,*.pdb,*.ilk"; Flags: ignoreversion recursesubdirs createallsubdirs
+; Images de l'accueil en anglais : seulement pour l'installateur, jamais copiées sur le PC.
+Source: "images\accueil-en-*.png"; Flags: dontcopy
+
+[Registry]
+; Langue choisie dans l'installateur = langue de Pixane Video (modifiable ensuite dans Affichage > Langue).
+Root: HKCU; Subkey: "{#CleReglages}"; ValueType: string; ValueName: "langue"; ValueData: "fr"; Languages: french
+Root: HKCU; Subkey: "{#CleReglages}"; ValueType: string; ValueName: "langue"; ValueData: "en"; Languages: english
+; Option « Taille de l'interface » : seulement si Pixane Video n'en a pas déjà une (choisie dans Affichage).
+Root: HKCU; Subkey: "{#CleReglages}"; ValueType: string; ValueName: "echelle_interface"; ValueData: "100"; Flags: createvalueifdoesntexist; Tasks: taille100
+Root: HKCU; Subkey: "{#CleReglages}"; ValueType: string; ValueName: "echelle_interface"; ValueData: "85"; Flags: createvalueifdoesntexist; Tasks: taille85
+Root: HKCU; Subkey: "{#CleReglages}"; ValueType: string; ValueName: "echelle_interface"; ValueData: "125"; Flags: createvalueifdoesntexist; Tasks: taille125
+Root: HKCU; Subkey: "{#CleReglages}"; ValueType: string; ValueName: "echelle_interface"; ValueData: "150"; Flags: createvalueifdoesntexist; Tasks: taille150
+; Fichiers .pixvid ouverts par Pixane Video (seulement si la case est cochée ; jamais par un essai). Identifiant à
+; part, « Pixane.Video.Projet » : Pixane Photo utilise « Pixane.Projet » pour ses .piximg (les deux ne se gênent pas).
+#ifndef Essai
+Root: HKA; Subkey: "Software\Classes\.pixvid"; ValueType: string; ValueName: ""; ValueData: "Pixane.Video.Projet"; Flags: uninsdeletevalue; Tasks: associer
+Root: HKA; Subkey: "Software\Classes\Pixane.Video.Projet"; ValueType: string; ValueName: ""; ValueData: "{cm:TypeProjet}"; Flags: uninsdeletekey; Tasks: associer
+Root: HKA; Subkey: "Software\Classes\Pixane.Video.Projet\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\pixane-video.ico"; Tasks: associer
+Root: HKA; Subkey: "Software\Classes\Pixane.Video.Projet\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Pixane Video.exe"" ""%1"""; Tasks: associer
+#endif
+
+[Icons]
+Name: "{autoprograms}\{#NomRaccourci}"; Filename: "{app}\Pixane Video.exe"; WorkingDir: "{app}"
+Name: "{autodesktop}\{#NomRaccourci}"; Filename: "{app}\Pixane Video.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\Pixane Video.exe"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,Pixane Video}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+
+[Code]
+const
+  { Couleurs au format Inno Setup ($BBGGRR). }
+  BannerColor = $33241D;      { bleu nuit de la Suite Pixane, RGB 29, 36, 51 }
+  BannerLineColor = $FF7C4F;  { bleu du logo de Pixane Video, RGB 79, 124, 255 }
+  BannerTextColor = $EBD7C8;  { bleu très clair, RGB 200, 215, 235 }
+
+var
+  SupprimerReglages: Boolean;
+
+{ ---------------------------------------------------------------- présentation (comme Pixane Photo) }
+procedure StyleBanner(Panel: TPanel; Bevel: TBevel; Logo: TBitmapImage; Title, Description: TNewStaticText);
+var
+  Name: TNewStaticText;
+  Line: TPanel;
+  Margin, TextLeft, LineHeight: Integer;
+begin
+  Margin := ScaleX(16);
+  LineHeight := ScaleY(3);
+  Panel.ParentBackground := False;
+  Panel.Color := BannerColor;
+  Bevel.Visible := False;
+
+  Line := TPanel.Create(Panel);
+  Line.Parent := Panel;
+  Line.BevelOuter := bvNone;
+  Line.ParentBackground := False;
+  Line.Color := BannerLineColor;
+  Line.Height := LineHeight;
+  Line.Align := alBottom;
+
+  Logo.BackColor := BannerColor;
+  Logo.Left := Margin;
+  Logo.Top := (Panel.Height - LineHeight - Logo.Height) div 2;
+
+  Name := TNewStaticText.Create(Panel);
+  Name.Parent := Panel;
+  Name.Caption := 'Pixane Video';
+  Name.AutoSize := True;
+  Name.Font.Style := [fsBold];
+  Name.Font.Size := 13;
+  Name.Font.Color := BannerLineColor;
+  Name.Color := BannerColor;
+  Name.Left := Panel.Width - Name.Width - Margin - ScaleX(4);
+  Name.Top := (Panel.Height - LineHeight - Name.Height) div 2;
+  Name.Anchors := [akTop, akRight];
+
+  TextLeft := Logo.Left + Logo.Width + ScaleX(14);
+  Title.Left := TextLeft;
+  Title.Width := Name.Left - TextLeft - Margin;
+  Title.Color := BannerColor;
+  Title.Font.Color := clWhite;
+  Description.Left := TextLeft;
+  Description.Width := Name.Left - TextLeft - Margin;
+  Description.Color := BannerColor;
+  Description.Font.Color := BannerTextColor;
+end;
+
+procedure LoadEnglishWelcomeImage;
+var
+  Sizes: TArrayOfString;
+  I, Width: Integer;
+  FileName: String;
+begin
+  Sizes := ['202x386', '269x515', '336x643', '403x772', '430x824', '534x1022'];
+  FileName := Sizes[GetArrayLength(Sizes) - 1];
+  for I := 0 to GetArrayLength(Sizes) - 1 do
+  begin
+    Width := StrToInt(Copy(Sizes[I], 1, Pos('x', Sizes[I]) - 1));
+    if Width >= WizardForm.WizardBitmapImage.Width then
+    begin
+      FileName := Sizes[I];
+      Break;
+    end;
+  end;
+  FileName := 'accueil-en-' + FileName + '.png';
+  ExtractTemporaryFile(FileName);
+  WizardForm.WizardBitmapImage.PngImage.LoadFromFile(ExpandConstant('{tmp}\' + FileName));
+  WizardForm.WizardBitmapImage2.PngImage.LoadFromFile(ExpandConstant('{tmp}\' + FileName));
+end;
+
+{ ---------------------------------------------------------------- dossier inscriptible ?
+  Sans droits administrateur, Windows refuse d'écrire dans un dossier protégé (C:\Program Files, mais aussi
+  D:\Program Files, la racine d'un disque…). On essaie d'écrire un petit fichier dans le dossier choisi, ou dans le
+  plus proche dossier qui existe déjà (même vérification que Pixane Photo). }
+function DossierInscriptible(Dossier: String): Boolean;
+var
+  Essai: String;
+begin
+  Dossier := RemoveBackslashUnlessRoot(Dossier);
+  while not DirExists(Dossier) do
+  begin
+    if Length(ExtractFilePath(Dossier)) >= Length(Dossier) then Break;
+    Dossier := RemoveBackslashUnlessRoot(ExtractFilePath(Dossier));
+  end;
+  Essai := AddBackslash(Dossier) + 'pixane-essai-ecriture.tmp';
+  Result := SaveStringToFile(Essai, 'essai', False);
+  if Result then DeleteFile(Essai);
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+begin
+  Result := True;
+  if (CurPageID = wpSelectDir) and not IsAdminInstallMode and not DossierInscriptible(WizardDirValue) then
+  begin
+    MsgBox(FmtMessage(CustomMessage('DossierProtege'), [WizardDirValue,
+      ExpandConstant('{autopf}\Pixane\Pixane Video')]), mbError, MB_OK);
+    Result := False;
+  end;
+end;
+
+{ ---------------------------------------------------------------- étapes }
+procedure InitializeWizard;
+begin
+  StyleBanner(WizardForm.MainPanel, WizardForm.Bevel1, WizardForm.WizardSmallBitmapImage,
+    WizardForm.PageNameLabel, WizardForm.PageDescriptionLabel);
+  if ActiveLanguage = 'english' then
+    LoadEnglishWelcomeImage;
+end;
+
+{ ---------------------------------------------------------------- désinstallation
+  Propose (réponse « Non » par défaut) de supprimer les réglages (HKCU\Software\Pixane\Pixane Video seulement : les
+  autres logiciels de la Suite Pixane gardent les leurs) et les dossiers de travail et de sauvegarde automatique
+  (%LOCALAPPDATA%\Pixane\Pixane Video). Les projets (.pixvid) et les vidéos exportées ne sont jamais touchés. }
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Donnees, Travail: String;
+begin
+  if (CurUninstallStep = usUninstall) and not UninstallSilent then
+    SupprimerReglages := MsgBox(CustomMessage('DesinstReglages'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
+  if (CurUninstallStep = usPostUninstall) and SupprimerReglages then
+  begin
+    { dossier de travail choisi dans les Préférences (s'il a été changé), lu avant d'effacer les réglages }
+    if RegQueryStringValue(HKCU, '{#CleReglages}\dossiers', 'travail', Travail) and (Travail <> '') then
+    begin
+      StringChangeEx(Travail, '/', '\', True);
+      DelTree(AddBackslash(Travail) + 'titres', True, True, True);
+      DelTree(AddBackslash(Travail) + 'motifs', True, True, True);
+      DelTree(AddBackslash(Travail) + 'exports', True, True, True);
+      RemoveDir(Travail);                   { seulement s'il est vide }
+    end;
+    RegDeleteKeyIncludingSubkeys(HKCU, '{#CleReglages}');
+    RegDeleteKeyIfEmpty(HKCU, 'Software\Pixane');
+#ifndef Essai
+    Donnees := ExpandConstant('{localappdata}\Pixane\Pixane Video');
+    DelTree(Donnees, True, True, True);
+    RemoveDir(ExpandConstant('{localappdata}\Pixane'));   { seulement s'il est vide (moteur IA, Pixane Photo…) }
+#endif
+  end;
+end;
+
+procedure InitializeUninstallProgressForm;
+begin
+  StyleBanner(UninstallProgressForm.MainPanel, UninstallProgressForm.Bevel1, UninstallProgressForm.WizardSmallBitmapImage,
+    UninstallProgressForm.PageNameLabel, UninstallProgressForm.PageDescriptionLabel);
+end;

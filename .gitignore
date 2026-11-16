@@ -15,3 +15,5 @@ CLAUDE.md
 !ressources/**
 *.log
 image test/
+# installateur fabriqué
+publication/
