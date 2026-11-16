@@ -807,6 +807,57 @@ bool Moteur::reglerVitesse(int id, double vitesse, bool inverse)
     return true;
 }
 
+void Moteur::appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int duree)
+{
+    if (e.couleurs()) {
+        Mlt::Filter f(*m_profil, "pixane_couleur");
+        f.set("luminosite", e.luminosite);
+        f.set("contraste", e.contraste);
+        f.set("saturation", e.saturation);
+        f.set("temperature", e.temperature);
+        p.attach(f);
+    }
+    if (e.recadre()) {
+        Mlt::Filter f(*m_profil, "pixane_recadrage");
+        f.set("gauche", e.gauche);
+        f.set("droite", e.droite);
+        f.set("haut", e.haut);
+        f.set("bas", e.bas);
+        p.attach(f);
+    }
+    if (e.cadre()) {
+        // filtre « affine » (module plus de MLT, LGPL) : l'image est posée dans un rectangle, le reste transparent
+        Mlt::Filter f(*m_profil, "affine");
+        if (!f.is_valid())
+            return;
+        // en % de l'image : juste aussi pour une exportation dans une autre taille
+        auto rect = [](double zoom, double x, double y) {
+            auto pc = [](double v) { return QByteArray::number(v, 'f', 3) + '%'; };
+            return pc((100 - zoom) / 2 + x) + ' ' + pc((100 - zoom) / 2 + y) + ' ' + pc(zoom) + ' ' + pc(zoom) + " 1";
+        };
+        QByteArray valeur = rect(e.zoom, e.x, e.y);
+        if (e.anime && duree > 1)
+            valeur = QByteArray::number(debut) + '=' + valeur + ';' + QByteArray::number(debut + duree - 1) + '='
+                     + rect(e.zoomFin, e.xFin, e.yFin);
+        f.set("transition.rect", valeur.constData());
+        f.set("transition.fill", 1);
+        f.set("transition.distort", 0);
+        f.set("transition.fix_rotate_x", e.rotation);
+        f.set("background", "colour:0");
+        p.attach(f);
+    }
+}
+
+bool Moteur::reglerEffets(int id, const Effets &effets)
+{
+    const int i = indexDe(id);
+    if (i < 0 || m_clips[i].estSon || m_clips[i].estTitre || m_clips[i].effets == effets)
+        return false;
+    m_clips[i].effets = effets;
+    memoriser(tr("Régler les effets"), QStringLiteral("effets:%1").arg(id));
+    return true;
+}
+
 std::shared_ptr<Mlt::Producer> Moteur::creerSource(const Clip &c)
 {
     const QByteArray chemin = c.chemin.toUtf8();
@@ -1351,17 +1402,25 @@ void Moteur::reconstruire()
             if (c.debut > t)
                 liste.blank(c.debut - t - 1); // espace vide
             const int avant = enPlusAvant.value(c.id), apres = enPlusApres.value(c.id);
+            // clip avec des effets : posé dans une enveloppe qui porte les filtres (gardés aussi pendant les
+            // transitions, qui recoupent l'enveloppe)
+            std::shared_ptr<Mlt::Playlist> enveloppe;
+            if (!c.estSon && !c.estTitre && !c.effets.neutres()) {
+                enveloppe = std::make_shared<Mlt::Playlist>(*m_profil);
+                m_vivants.push_back(enveloppe);
+            }
+            Mlt::Playlist *cible = enveloppe ? enveloppe.get() : &liste;
             if (c.estTitre) {
                 auto p = producteurTitre(c, avant, apres);
                 liste.append(*p, 0, avant + c.duree() + apres - 1);
             } else if (c.estImage || c.figee >= 0) {
                 // image fixe : toujours depuis le début du fichier (le filtre « freeze » la répète)
-                liste.append(*c.source, 0, avant + c.duree() + apres - 1);
+                cible->append(*c.source, 0, avant + c.duree() + apres - 1);
             } else {
                 const int dispoAvant = std::min(avant, c.entree);
                 const int dispoApres = std::min(apres, std::max(0, c.dureeSource - 1 - c.sortie));
                 if (dispoAvant == avant && dispoApres == apres) {
-                    liste.append(apercu(c), c.entree - avant, c.sortie + apres);
+                    cible->append(apercu(c), c.entree - avant, c.sortie + apres);
                 } else {
                     // il manque des images pour la transition : première / dernière image répétée (son : silence)
                     auto garde = std::make_shared<Mlt::Playlist>(*m_profil);
@@ -1382,8 +1441,12 @@ void Moteur::reconstruire()
                             morceaux.append(*imageFigee(c, int(versPose(c).imageFichier(c.dureeSource - 1))), 0,
                                             apres - dispoApres - 1);
                     }
-                    liste.append(morceaux, 0, avant + c.duree() + apres - 1);
+                    cible->append(morceaux, 0, avant + c.duree() + apres - 1);
                 }
+            }
+            if (enveloppe) {
+                appliquerEffets(*enveloppe, c.effets, avant, c.duree());
+                liste.append(*enveloppe, 0, avant + c.duree() + apres - 1);
             }
             indexListe[c.id] = liste.count() - 1;
             t = c.fin();
@@ -1522,7 +1585,78 @@ ClipPose Moteur::versPose(const Clip &c)
     p.inverse = c.inverse;
     p.dureeFichier = c.dureeFichier;
     p.figee = c.figee;
+    p.effets = c.effets;
     return p;
+}
+
+bool Effets::couleurs() const
+{
+    return std::abs(luminosite) > 0.01 || std::abs(contraste) > 0.01 || std::abs(saturation - 100) > 0.01
+           || std::abs(temperature) > 0.01;
+}
+
+bool Effets::recadre() const
+{
+    return gauche + droite + haut + bas > 0.01;
+}
+
+bool Effets::cadre() const
+{
+    auto bouge = [](double z, double x, double y) { return std::abs(z - 100) > 0.01 || std::abs(x) > 0.01 || std::abs(y) > 0.01; };
+    return bouge(zoom, x, y) || (anime && bouge(zoomFin, xFin, yFin)) || std::abs(rotation) > 0.01;
+}
+
+QJsonObject Effets::versJson() const
+{
+    QJsonObject o;
+    auto mettre = [&o](const char *cle, double v, double neutre) {
+        if (std::abs(v - neutre) > 1e-6)
+            o.insert(QLatin1String(cle), v);
+    };
+    mettre("luminosite", luminosite, 0);
+    mettre("contraste", contraste, 0);
+    mettre("saturation", saturation, 100);
+    mettre("temperature", temperature, 0);
+    mettre("gauche", gauche, 0);
+    mettre("droite", droite, 0);
+    mettre("haut", haut, 0);
+    mettre("bas", bas, 0);
+    mettre("zoom", zoom, 100);
+    mettre("x", x, 0);
+    mettre("y", y, 0);
+    if (anime) {
+        o.insert("anime", true);
+        o.insert("zoom_fin", zoomFin);
+        o.insert("x_fin", xFin);
+        o.insert("y_fin", yFin);
+    }
+    mettre("rotation", rotation, 0);
+    return o;
+}
+
+Effets Effets::depuisJson(const QJsonObject &o)
+{
+    Effets e;
+    auto lire = [&o](const char *cle, double neutre, double mini, double maxi) {
+        return std::clamp(o.value(QLatin1String(cle)).toDouble(neutre), mini, maxi);
+    };
+    e.luminosite = lire("luminosite", 0, -100, 100);
+    e.contraste = lire("contraste", 0, -100, 100);
+    e.saturation = lire("saturation", 100, 0, 200);
+    e.temperature = lire("temperature", 0, -100, 100);
+    e.gauche = lire("gauche", 0, 0, 100);
+    e.droite = lire("droite", 0, 0, 100);
+    e.haut = lire("haut", 0, 0, 100);
+    e.bas = lire("bas", 0, 0, 100);
+    e.zoom = lire("zoom", 100, 1, 1000);
+    e.x = lire("x", 0, -200, 200);
+    e.y = lire("y", 0, -200, 200);
+    e.anime = o.value("anime").toBool();
+    e.zoomFin = lire("zoom_fin", 100, 1, 1000);
+    e.xFin = lire("x_fin", 0, -200, 200);
+    e.yFin = lire("y_fin", 0, -200, 200);
+    e.rotation = lire("rotation", 0, -360, 360);
+    return e;
 }
 
 double ClipPose::imageFichier(double imageSource) const
@@ -1785,6 +1919,8 @@ QJsonObject Moteur::versJson(const QString &dossier) const
             o.insert("figee", c.figee);
         if (c.dureeFichier != c.dureeSource)
             o.insert("duree_fichier", c.dureeFichier);
+        if (!c.effets.neutres())
+            o.insert("effets", c.effets.versJson());
         if (!c.pointsVolume.isEmpty()) {
             QJsonArray pts;
             for (auto it = c.pointsVolume.cbegin(); it != c.pointsVolume.cend(); ++it)
@@ -1917,6 +2053,7 @@ bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringLis
         c.inverse = j.value("inverse").toBool();
         c.figee = j.value("figee").toInt(-1);
         c.dureeFichier = std::max(1, j.value("duree_fichier").toInt(c.dureeSource));
+        c.effets = Effets::depuisJson(j.value("effets").toObject());
         for (const auto &v : j.value("points_volume").toArray()) {
             const QJsonArray pt = v.toArray();
             if (pt.size() == 2)

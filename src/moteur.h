@@ -67,6 +67,27 @@ struct Fondu {
     bool operator==(const Fondu &f) const { return duree == f.duree && genre == f.genre && son == f.son; }
 };
 
+// Effets de base d'un clip d'image (vidéo, photo, image figée).
+struct Effets {
+    // couleurs : -100 à 100 (saturation : 0 à 200, 100 = inchangée)
+    double luminosite = 0, contraste = 0, saturation = 100, temperature = 0;
+    // recadrage : bords retirés, en % de l'image (deviennent transparents)
+    double gauche = 0, droite = 0, haut = 0, bas = 0;
+    // cadre : zoom en %, décalage du centre en % de la largeur / hauteur ; « anime » = du début (zoom, x, y) à la
+    // fin du clip (zoomFin, xFin, yFin) : effet « Ken Burns »
+    double zoom = 100, x = 0, y = 0;
+    bool anime = false;
+    double zoomFin = 100, xFin = 0, yFin = 0;
+    double rotation = 0; // degrés
+    bool couleurs() const;
+    bool recadre() const;
+    bool cadre() const;
+    bool neutres() const { return !couleurs() && !recadre() && !cadre(); }
+    QJsonObject versJson() const;
+    static Effets depuisJson(const QJsonObject &o);
+    bool operator==(const Effets &e) const = default;
+};
+
 // Un clip posé sur la ligne de temps (ce que la ligne de temps affiche).
 struct ClipPose {
     int id = 0;           // identifiant stable (survit aux modifications)
@@ -92,6 +113,7 @@ struct ClipPose {
     bool inverse = false;
     int dureeFichier = 0; // nombre d'images du fichier à vitesse normale
     int figee = -1;       // image figée : numéro de l'image du fichier montrée tout le long (-1 = non)
+    Effets effets;        // clips d'image
     int duree() const { return sortie - entree + 1; }
     int fin() const { return debut + duree(); } // première image après le clip
     double volumeA(int imageSource) const;      // volume (dB) à une image du fichier
@@ -161,6 +183,8 @@ public:
     // Image figée : à partir de la position, le clip vidéo (choisi de préférence) montre une seule image, celle de
     // la position ; le son continue. Le clip est coupé à la position (sauf au tout début du clip).
     bool figerImage(int position, int idPrefere = 0);
+    // Effets de base d'un clip d'image (pas un son ni un titre) ; les retouches successives = une étape d'annulation.
+    bool reglerEffets(int id, const Effets &effets);
     static constexpr double VOLUME_MIN = -60, VOLUME_MAX = 12;
     int fonduMaximum(int id) const;                     // durée de fondu possible (en images)
 
@@ -254,6 +278,7 @@ private:
         bool inverse = false;
         int dureeFichier = 0;
         int figee = -1;
+        Effets effets;
         int duree() const { return sortie - entree + 1; }
         int fin() const { return debut + duree(); }
     };
@@ -290,7 +315,8 @@ private:
     QVector<int> membres(int id) const;          // le clip et ses liés (ids)
     std::shared_ptr<Mlt::Producer> producteurTitre(const Clip &c, int avant, int apres);
     std::shared_ptr<Mlt::Producer> imageFigee(const Clip &c, int image); // une image du fichier, répétée
-    std::shared_ptr<Mlt::Producer> creerSource(const Clip &c);  // lecteur selon la vitesse / l'image figée
+    std::shared_ptr<Mlt::Producer> creerSource(const Clip &c);
+    void appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int duree); // filtres des effets  // lecteur selon la vitesse / l'image figée
     QHash<int, int> couper(int position, int idPrefere);         // sans mémoriser ; ancien id -> morceau de droite
     int imagesEnPlus(const Clip &c, bool avant) const; // images disponibles avant l'entrée / après la sortie
     static ClipPose versPose(const Clip &c);

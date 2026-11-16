@@ -627,6 +627,8 @@ void LigneTemps::paintEvent(QPaintEvent *)
             QString nom = clip.nom;
             if (clip.estTitre && !clip.titre.texte.isEmpty())
                 nom = QStringLiteral("T  ") + clip.titre.texte.section(QLatin1Char('\n'), 0, 0);
+            if (!clip.effets.neutres())
+                nom = QStringLiteral("fx · ") + nom;
             // vitesse, marche arrière, image figée : rappelés devant le nom
             if (clip.figee >= 0)
                 nom = tr("Image figée") + QStringLiteral(" · ") + nom;

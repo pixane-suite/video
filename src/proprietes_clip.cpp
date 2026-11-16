@@ -160,6 +160,86 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     connect(m_vitesse, &QDoubleSpinBox::valueChanged, this, &ProprietesClip::envoyerVitesse);
     connect(m_inverse, &QCheckBox::toggled, this, &ProprietesClip::envoyerVitesse);
 
+    // effets de base (vidéo, photo, image figée)
+    m_blocEffets = new QWidget(pageClip);
+    auto *ve = new QVBoxLayout(m_blocEffets);
+    ve->setContentsMargins(0, 0, 0, 4);
+    ve->addWidget(titreSection(tr("EFFETS"), m_blocEffets));
+    auto *fe = new QFormLayout;
+    ve->addLayout(fe);
+    // une case (et un curseur pour les couleurs) reliée à un réglage
+    auto caseEffet = [this](QWidget *parent, double Effets::*champ, double mini, double maxi, const QString &suffixe,
+                            bool curseur) -> QWidget * {
+        auto *s = new QDoubleSpinBox(parent);
+        s->setRange(mini, maxi);
+        s->setDecimals(0);
+        s->setSuffix(suffixe);
+        s->setKeyboardTracking(false);
+        m_casesEffets.emplace_back(s, champ);
+        connect(s, &QDoubleSpinBox::valueChanged, this, &ProprietesClip::envoyerEffets);
+        if (!curseur)
+            return s;
+        auto *ligne = new QWidget(parent);
+        auto *h = new QHBoxLayout(ligne);
+        h->setContentsMargins(0, 0, 0, 0);
+        auto *c = new QSlider(Qt::Horizontal, ligne);
+        c->setRange(int(mini), int(maxi));
+        connect(c, &QSlider::valueChanged, s, [s](int v) { s->setValue(v); });
+        connect(s, &QDoubleSpinBox::valueChanged, c, [c](double v) {
+            const QSignalBlocker b(c);
+            c->setValue(int(std::lround(v)));
+        });
+        h->addWidget(c, 1);
+        h->addWidget(s);
+        return ligne;
+    };
+    fe->addRow(tr("Luminosité"), caseEffet(m_blocEffets, &Effets::luminosite, -100, 100, QString(), true));
+    fe->addRow(tr("Contraste"), caseEffet(m_blocEffets, &Effets::contraste, -100, 100, QString(), true));
+    fe->addRow(tr("Saturation"), caseEffet(m_blocEffets, &Effets::saturation, 0, 200, tr(" %"), true));
+    fe->addRow(tr("Température"), caseEffet(m_blocEffets, &Effets::temperature, -100, 100, QString(), true));
+    auto rangee = [&](std::initializer_list<std::pair<QString, QWidget *>> cases) {
+        auto *w = new QWidget(m_blocEffets);
+        auto *h = new QHBoxLayout(w);
+        h->setContentsMargins(0, 0, 0, 0);
+        for (const auto &[nom, c] : cases) {
+            if (!nom.isEmpty())
+                h->addWidget(new QLabel(nom, w));
+            h->addWidget(c, 1);
+        }
+        return w;
+    };
+    fe->addRow(tr("Recadrer"), rangee({{tr("G"), caseEffet(m_blocEffets, &Effets::gauche, 0, 100, tr(" %"), false)},
+                                       {tr("D"), caseEffet(m_blocEffets, &Effets::droite, 0, 100, tr(" %"), false)}}));
+    fe->addRow(QString(), rangee({{tr("H"), caseEffet(m_blocEffets, &Effets::haut, 0, 100, tr(" %"), false)},
+                                  {tr("B"), caseEffet(m_blocEffets, &Effets::bas, 0, 100, tr(" %"), false)}}));
+    fe->addRow(tr("Zoom"), caseEffet(m_blocEffets, &Effets::zoom, 10, 1000, tr(" %"), true));
+    fe->addRow(tr("Position"), rangee({{tr("X"), caseEffet(m_blocEffets, &Effets::x, -200, 200, tr(" %"), false)},
+                                       {tr("Y"), caseEffet(m_blocEffets, &Effets::y, -200, 200, tr(" %"), false)}}));
+    fe->addRow(tr("Rotation"), caseEffet(m_blocEffets, &Effets::rotation, -360, 360, tr(" °"), true));
+    m_anime = new QCheckBox(tr("Mouvement (Ken Burns)"), m_blocEffets);
+    m_anime->setToolTip(tr("Le zoom et la position ci-dessus sont ceux du début du clip ; ils glissent doucement "
+                           "vers ceux de la fin."));
+    fe->addRow(m_anime);
+    m_blocFin = new QWidget(m_blocEffets);
+    auto *ff = new QFormLayout(m_blocFin);
+    ff->setContentsMargins(0, 0, 0, 0);
+    ff->addRow(tr("Zoom à la fin"), caseEffet(m_blocFin, &Effets::zoomFin, 10, 1000, tr(" %"), true));
+    ff->addRow(tr("Position à la fin"),
+               rangee({{tr("X"), caseEffet(m_blocFin, &Effets::xFin, -200, 200, tr(" %"), false)},
+                       {tr("Y"), caseEffet(m_blocFin, &Effets::yFin, -200, 200, tr(" %"), false)}}));
+    fe->addRow(m_blocFin);
+    connect(m_anime, &QCheckBox::toggled, this, [this](bool oui) {
+        m_blocFin->setVisible(oui);
+        envoyerEffets();
+    });
+    auto *remise = new QPushButton(tr("Retirer les effets"), m_blocEffets);
+    connect(remise, &QPushButton::clicked, this, [this] {
+        if (m_clip)
+            m_moteur->reglerEffets(m_clip, Effets{});
+    });
+    fe->addRow(remise);
+    vc->addWidget(m_blocEffets);
+
     vc->addWidget(titreSection(tr("FONDU D'OUVERTURE"), pageClip));
     m_ouverture = creerFondu(pageClip, true);
     vc->addWidget(titreSection(tr("FONDU DE FERMETURE"), pageClip));
@@ -253,6 +333,17 @@ ProprietesClip::ReglageFondu ProprietesClip::creerFondu(QWidget *parent, bool ou
     return r;
 }
 
+void ProprietesClip::envoyerEffets()
+{
+    if (m_maj || !m_clip)
+        return;
+    Effets e;
+    for (const auto &[s, champ] : m_casesEffets)
+        e.*champ = s->value();
+    e.anime = m_anime->isChecked();
+    m_moteur->reglerEffets(m_clip, e);
+}
+
 void ProprietesClip::envoyerVitesse()
 {
     if (m_maj || !m_clip)
@@ -339,6 +430,13 @@ void ProprietesClip::majClip()
     m_blocTitre->setVisible(c.estTitre);
     m_blocVolume->setVisible(c.estSon);
     m_blocVitesse->setVisible(!c.estTitre && !c.estImage && c.figee < 0);
+    m_blocEffets->setVisible(!c.estSon && !c.estTitre);
+    if (m_blocEffets->isVisible()) {
+        for (const auto &[s, champ] : m_casesEffets)
+            s->setValue(c.effets.*champ);
+        m_anime->setChecked(c.effets.anime);
+        m_blocFin->setVisible(c.effets.anime);
+    }
     if (m_blocVitesse->isVisible()) {
         m_vitesse->setValue(c.vitesse * 100);
         m_inverse->setChecked(c.inverse);

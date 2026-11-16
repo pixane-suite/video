@@ -1,6 +1,6 @@
 # Pixane Video guide
 
-*Version 0.10.0 — first skeleton, under development.*
+*Version 0.11.0 — first skeleton, under development.*
 
 ## The window
 
@@ -131,6 +131,20 @@ Clicking or dragging on the timeline moves the playhead.
 - **Freeze frame** (**Edit > Freeze frame**, **Shift+F**, or right-click > "Freeze frame here"): from the
   playhead on, the clip shows a single picture, the one at that moment; the sound goes on. The frozen clip can be
   lengthened or shortened like a photo.
+
+## Effects: colours, crop, zoom, rotation
+
+Select a video clip or a photo, then PROPERTIES > EFFECTS (a clip with effects shows "fx" before its name):
+
+- **Brightness, Contrast, Temperature** (warmer / cooler) from −100 to 100; **Saturation** from 0 % (black and
+  white) to 200 % (vivid colours).
+- **Crop**: remove the left (L), right (R), top (T), bottom (B) edges, in %; they become transparent (the track
+  below shows through, or black).
+- **Zoom** (100 % = normal size), **Position** X / Y (offset in % of the picture), **Rotation** in degrees. What
+  goes outside the frame is transparent.
+- **Motion (Ken Burns)**: the zoom and position above are those at the **start** of the clip; set those at the
+  **end**: the picture moves smoothly from one to the other (great for bringing photos to life).
+- **Remove effects** resets everything. Successive changes to the same clip are undone in one go.
 
 ## Titles
 

@@ -1,6 +1,6 @@
 # Guide de Pixane Video
 
-*Version 0.10.0 — premier squelette, en cours de développement.*
+*Version 0.11.0 — premier squelette, en cours de développement.*
 
 ## La fenêtre
 
@@ -136,6 +136,20 @@ Cliquer ou glisser sur la ligne de temps déplace la tête de lecture.
 - **Image figée** (Montage > Figer l'image, **Maj+F**, ou clic droit > « Figer l'image ici ») : à partir de la tête
   de lecture, le clip montre une seule image, celle de cet instant ; le son continue. Le clip figé se rallonge ou se
   raccourcit comme une photo.
+
+## Effets : couleurs, recadrage, zoom, rotation
+
+Choisir un clip vidéo ou une photo, puis PROPRIÉTÉS > EFFETS (un clip avec des effets porte « fx » devant son nom) :
+
+- **Luminosité, Contraste, Température** (plus chaud / plus froid) de −100 à 100 ; **Saturation** de 0 % (noir et
+  blanc) à 200 % (couleurs vives).
+- **Recadrer** : retirer les bords gauche (G), droit (D), haut (H), bas (B), en % ; ils deviennent transparents
+  (on voit la piste du dessous, ou du noir).
+- **Zoom** (100 % = taille normale), **Position** X / Y (décalage en % de l'image), **Rotation** en degrés. Ce qui
+  sort du cadre est transparent.
+- **Mouvement (Ken Burns)** : le zoom et la position ci-dessus sont ceux du **début** du clip ; régler ceux de la
+  **fin** : l'image glisse doucement de l'un à l'autre (idéal pour animer des photos).
+- **Retirer les effets** remet tout à zéro. Les retouches successives d'un même clip s'annulent en une fois.
 
 ## Titres
 

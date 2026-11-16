@@ -444,6 +444,69 @@ int main(int argc, char *argv[])
         verifier(m.clips().isEmpty() && m.pistes().size() == 4, "tout annuler : montage vide, 4 pistes");
         m.pause();
     }
+    // --- effets de base : couleurs, recadrage, zoom / position (Ken Burns), rotation
+    {
+        Moteur m;
+        const int a = m.ajouterALaFin(video);
+        const QImage depart = rendre(m, 20);
+        const double l0 = lumiere(depart);
+        const QRectF coin(0, 0, 0.08, 0.08), centre(0.4, 0.4, 0.2, 0.2), gauche(0, 0.3, 0.2, 0.4);
+        Effets e;
+        e.luminosite = 40;
+        verifier(m.reglerEffets(a, e), "effets : luminosité +40");
+        const double l1 = lumiere(rendre(m, 20));
+        verifier(l1 > l0 + 20, qPrintable(QStringLiteral("image plus claire (%1 -> %2)").arg(l0).arg(l1)));
+        e = Effets{};
+        e.saturation = 0;
+        m.reglerEffets(a, e);
+        {
+            const QImage i = rendre(m, 20);
+            const QColor c = i.pixelColor(i.width() / 2, i.height() / 2);
+            const QColor c0 = depart.pixelColor(depart.width() / 2, depart.height() / 2);
+            verifier(std::abs(c.red() - c.blue()) < 6 && std::abs(c0.red() - c0.blue()) > 60,
+                     "saturation 0 : image en gris");
+        }
+        e = Effets{};
+        e.gauche = 25;
+        m.reglerEffets(a, e);
+        {
+            const QImage i = rendre(m, 20);
+            verifier(lumiere(i, gauche) < 3 && std::abs(lumiere(i, centre) - lumiere(depart, centre)) < 3,
+                     "recadrage à gauche : bord retiré (fond noir), centre intact");
+        }
+        e = Effets{};
+        e.zoom = 50;
+        m.reglerEffets(a, e);
+        {
+            const QImage i = rendre(m, 20);
+            verifier(lumiere(i, coin) < 3 && std::abs(lumiere(i, centre) - lumiere(depart, centre)) < 4,
+                     "zoom 50 % : l'image rapetisse au milieu");
+        }
+        e.zoom = 100;
+        e.rotation = 45;
+        m.reglerEffets(a, e);
+        verifier(lumiere(rendre(m, 20), QRectF(0, 0, 0.03, 0.03)) < 3, "rotation 45° : les coins se vident");
+        e = Effets{};
+        e.anime = true;
+        e.zoom = 50;
+        e.zoomFin = 100;
+        m.reglerEffets(a, e);
+        const int fin = m.clip(a).duree() - 1;
+        const double debutCoin = lumiere(rendre(m, 0), coin), finCoin = lumiere(rendre(m, fin), coin);
+        verifier(debutCoin < 3 && finCoin > l0 - 5,
+                 qPrintable(QStringLiteral("Ken Burns : zoom 50 % -> 100 % (coin %1 -> %2)").arg(debutCoin).arg(finCoin)));
+        Moteur m2;
+        m2.depuisJson(m.versJson(QDir::tempPath()), QDir::tempPath());
+        verifier(m2.clip(a).effets == e, "effets gardés dans le projet");
+        verifier(!m.reglerEffets(m.lies(a).last(), e), "pas d'effets d'image sur un clip de son");
+        int n = 0;
+        while (m.annuler())
+            ++n;
+        verifier(n == 2 && m.clips().isEmpty(), qPrintable(QStringLiteral("effets : une étape d'annulation (%1 étapes en tout)").arg(n)));
+        m.pause();
+        m2.pause();
+    }
+
     // --- vitesse : ralenti, accéléré, marche arrière ; image figée
     {
         Moteur m;

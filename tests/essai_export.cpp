@@ -58,6 +58,17 @@ int main(int argc, char *argv[])
         const int b = m.ajouterALaFin(video);
         m.rogner(b, false, 200);
         m.deplacer(b, 175);
+        {
+            // effets sur le 1er clip : l'exportation (processus à part) doit connaître nos filtres et « affine »
+            Effets e;
+            e.luminosite = 20;
+            e.gauche = 10;
+            e.anime = true;
+            e.zoom = 80;
+            e.zoomFin = 120;
+            e.rotation = 5;
+            m.reglerEffets(a, e);
+        }
         const int attendu = m.duree();
         verifier(a && b && attendu == 225, QStringLiteral("montage de %1 images (225 attendues)").arg(attendu));
         const QSize tailleMontage = m.tailleImage();

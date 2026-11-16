@@ -4,6 +4,10 @@
 
 #include <QWidget>
 
+#include <vector>
+
+struct Effets;
+
 class EditeurTitre;
 class Moteur;
 class QCheckBox;
@@ -60,6 +64,12 @@ private:
     QCheckBox *m_inverse;
     QLabel *m_noteVitesse;
     void envoyerVitesse();
+    // effets (clips d'image) : chaque case est reliée à un réglage de la structure Effets
+    QWidget *m_blocEffets;
+    QWidget *m_blocFin;
+    QCheckBox *m_anime;
+    std::vector<std::pair<QDoubleSpinBox *, double Effets::*>> m_casesEffets;
+    void envoyerEffets();
     ReglageFondu m_ouverture, m_fermeture;
     int m_clip = 0;
     QTimer *m_attente;      // retouches de titre envoyées après une courte pause (le dessin prend du temps)
