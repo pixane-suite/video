@@ -1,6 +1,6 @@
 # Guide de Pixane Video
 
-*Version 0.11.0 — premier squelette, en cours de développement.*
+*Version 0.12.0 — premier squelette, en cours de développement.*
 
 ## La fenêtre
 
@@ -155,11 +155,16 @@ Choisir un clip vidéo ou une photo, puis PROPRIÉTÉS > EFFETS (un clip avec de
 
 - **Montage > Ajouter un titre** et choisir un modèle, ou **Ctrl+T** (titre centré), ou le bouton **Ajouter un titre**.
   Le titre se pose sur la piste **V2**, à la tête de lecture, au-dessus de la vidéo.
-- Six modèles : **titre centré**, **titre et sous-titre**, **bandeau** (nom et lieu, en bas à gauche), **texte
-  encadré**, **générique qui défile** (de bas en haut) et **machine à écrire** (les lettres apparaissent une à une).
+- Sept modèles : **titre centré**, **titre et sous-titre**, **bandeau** (nom et lieu, en bas à gauche), **texte
+  encadré**, **générique qui défile** (de bas en haut, pour la fin du film), **machine à écrire** (les lettres
+  apparaissent une à une) et **texte défilant** (une ligne qui traverse l'image de droite à gauche, comme une info en
+  continu ; plusieurs lignes du texte sont mises bout à bout).
+- Générique et texte défilant : la **vitesse** se règle en pixels par seconde ; en changeant de modèle, la durée du
+  titre est calculée pour que tout le texte défile.
 - Le titre choisi se règle dans **PROPRIÉTÉS** : texte (plusieurs lignes), sous-titre, police, taille, gras,
   italique, couleur, contour, ombre, fond (avec transparence), position (grille de 9 places), animation d'**entrée**
-  et de **sortie** (aucune, fondu, glissement, zoom), vitesse du générique et de la machine à écrire.
+  et de **sortie** (aucune, fondu, glissement, zoom, zoom avec rebond, par la gauche, la droite, le haut ou le
+  bas), vitesse du générique, du texte défilant et de la machine à écrire.
 - Un titre se déplace, se rogne, se coupe et se supprime comme un clip. Il peut aussi aller sur la piste V1 (fond
   noir) en le glissant.
 - Les titres sont dessinés par Pixane Video et gardés dans le dossier de travail

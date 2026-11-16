@@ -450,7 +450,8 @@ bool Moteur::modifierTitre(int id, const Titre &titre)
     const bool nouveauModele = m_clips[i].titre.modele != titre.modele;
     m_clips[i].titre = titre;
     m_clips[i].nom = titres::nomModele(titre.modele);
-    if (nouveauModele && titre.modele == QLatin1String("generique")) // générique : assez long pour tout défiler
+    if (nouveauModele && (titre.modele == QLatin1String("generique") || titre.modele == QLatin1String("defilant")))
+        // générique, texte défilant : assez long pour tout faire défiler
         m_clips[i].sortie = m_clips[i].entree + titres::dureeConseillee(titre, tailleImage(), m_profil->fps()) - 1;
     memoriser(tr("Modifier un titre"), QStringLiteral("titre:%1").arg(id));
     return true;

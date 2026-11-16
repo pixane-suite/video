@@ -215,10 +215,11 @@ void EditeurTitre::majChamps()
         m_texte->setPlainText(m_titre.texte);
     if (m_sousTexte->toPlainText() != m_titre.sousTexte)
         m_sousTexte->setPlainText(m_titre.sousTexte);
+    const bool defilant = m_titre.modele == QLatin1String("defilant");
     const bool generique = m_titre.modele == QLatin1String("generique");
     const bool machine = m_titre.modele == QLatin1String("machine");
-    m_sousTexte->setVisible(!generique);
-    m_etiquetteSous->setVisible(!generique);
+    m_sousTexte->setVisible(!generique && !defilant);
+    m_etiquetteSous->setVisible(!generique && !defilant);
     m_police->setCurrentFont(QFont(m_titre.police));
     m_taille->setValue(m_titre.taille);
     m_gras->setChecked(m_titre.gras);
@@ -232,9 +233,9 @@ void EditeurTitre::majChamps()
     m_entree->setCurrentIndex(std::max(0, m_entree->findData(m_titre.entree)));
     m_sortie->setCurrentIndex(std::max(0, m_sortie->findData(m_titre.sortie)));
     m_vitesse->setValue(m_titre.vitesse);
-    m_vitesse->setVisible(generique || machine);
-    m_etiquetteVitesse->setVisible(generique || machine);
-    m_vitesse->setSuffix(generique ? tr(" px/s") : tr(" (10 = 1 lettre/s)"));
+    m_vitesse->setVisible(generique || machine || defilant);
+    m_etiquetteVitesse->setVisible(generique || machine || defilant);
+    m_vitesse->setSuffix(generique || defilant ? tr(" px/s") : tr(" (10 = 1 lettre/s)"));
     peindreBouton(m_couleur, m_titre.couleur);
     peindreBouton(m_couleurContour, m_titre.couleurContour);
     peindreBouton(m_couleurFond, m_titre.couleurFond);

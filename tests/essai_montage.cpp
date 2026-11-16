@@ -133,6 +133,25 @@ double ecart(const QImage &a, const QImage &b)
     return somme / (64 * 36 * 3);
 }
 
+// Position horizontale moyenne (0 à 1) des points rougeâtres d'une zone ; -1 s'il n'y en a pas.
+double milieuRouge(const QImage &i, QRectF zone)
+{
+    if (i.isNull())
+        return -1;
+    const QRect r = zoneDe(i, zone);
+    double s = 0;
+    int n = 0;
+    for (int y = r.top(); y <= r.bottom(); y += 2)
+        for (int x = r.left(); x <= r.right(); x += 2) {
+            const QColor c = i.pixelColor(x, y);
+            if (c.red() > c.blue() + 40) {
+                s += double(x) / i.width();
+                ++n;
+            }
+        }
+    return n > 20 ? s / n : -1;
+}
+
 QString resume(const Moteur &m)
 {
     QString s;
@@ -286,6 +305,16 @@ int main(int argc, char *argv[])
         const double rougeDebut = partRouge(rendre(m, 20), centre);
         std::printf("        part de rouge à la première image du titre : %.2f\n", rougeDebut);
         verifier(rougeDebut < rouge, "le titre apparaît en fondu");
+        ti.entree = QStringLiteral("droite");
+        m.modifierTitre(idT, ti);
+        const QRectF bande(0, 0.42, 1, 0.16);
+        const double xDebut = milieuRouge(rendre(m, 25), bande), xFin = milieuRouge(rendre(m, 40), bande);
+        std::printf("        arrivée par la droite : milieu du rouge %.2f puis %.2f\n", xDebut, xFin);
+        verifier(xDebut > 0.58 && std::abs(xFin - 0.5) < 0.05, "le titre arrive par la droite");
+        ti.entree = QStringLiteral("rebond");
+        m.modifierTitre(idT, ti);
+        verifier(partRouge(rendre(m, 21), centre) < rouge && partRouge(rendre(m, 40), centre) > 0.2,
+                 "zoom avec rebond : petit au début, normal ensuite");
 
         // générique qui défile (suite d'images)
         Titre g = titres::parDefaut(QStringLiteral("generique"));
@@ -294,6 +323,28 @@ int main(int argc, char *argv[])
         verifier(idG != 0, "générique ajouté");
         const QImage gi = rendre(m, m.clip(idG).debut + 10);
         verifier(!gi.isNull(), "générique rendu");
+
+        // texte défilant (bandeau) : entre par la droite, sort par la gauche
+        {
+            Moteur md;
+            md.ajouterALaFin(video);
+            Titre d = titres::parDefaut(QStringLiteral("defilant"));
+            d.texte = QStringLiteral("ESSAI DEFILANT");
+            d.fond = d.ombre = false;
+            d.couleur = QColor(230, 20, 20);
+            d.vitesse = 1200;
+            const int idD = md.ajouterTitre(d, 0);
+            const int duree = md.clip(idD).duree();
+            const int attendue = titres::dureeConseillee(d, md.tailleImage(), md.ips());
+            const QRectF bas(0, 0.75, 1, 0.2);
+            const double r0 = partRouge(rendre(md, 0), bas), r1 = partRouge(rendre(md, duree / 2), bas),
+                         r2 = partRouge(rendre(md, duree - 1), bas);
+            std::printf("        texte défilant : %d images (%d conseillées), rouge %.3f / %.3f / %.3f\n", duree,
+                        attendue, r0, r1, r2);
+            verifier(duree == attendue && r0 < 0.001 && r1 > 0.003 && r2 < 0.001,
+                     "texte défilant : durée juste, il traverse l'image de droite à gauche");
+            md.pause();
+        }
 
         // Annuler revient en arrière sur tout
         int n = 0;

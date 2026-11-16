@@ -33,7 +33,13 @@ struct Etat {
     QPointF decalage;        // en pixels
     int caracteres = -1;     // machine à écrire : nombre de lettres visibles (-1 = toutes)
     double haut = -1;        // générique : position du haut du texte (en pixels), -1 = selon la position
+    double gauche = 0;       // texte défilant : position du bord gauche du texte (en pixels)
 };
+
+bool defilant(const Titre &t)
+{
+    return t.modele == QLatin1String("defilant");
+}
 
 struct Ligne {
     QString texte;
@@ -60,6 +66,11 @@ QVector<Ligne> lignes(const Titre &t, double k)
             l << Ligne{m, police, fm.horizontalAdvance(m), fm.height() * 1.12, fm.ascent()};
         }
     };
+    if (defilant(t)) { // une seule ligne : les retours à la ligne deviennent des points
+        if (!t.texte.isEmpty())
+            ajouter(QString(t.texte).replace(QLatin1Char('\n'), QStringLiteral("     •     ")), f);
+        return l;
+    }
     if (!t.texte.isEmpty())
         ajouter(t.texte, f);
     if (!t.sousTexte.isEmpty() && t.modele != QLatin1String("generique"))
@@ -84,7 +95,7 @@ QImage dessiner(const Titre &t, QSize taille, const Etat &e)
     }
     const bool generique = t.modele == QLatin1String("generique");
     const bool bandeau = t.modele == QLatin1String("bandeau");
-    const int colonne = generique ? 1 : t.position % 3;
+    const int colonne = generique ? 1 : defilant(t) ? 0 : t.position % 3;
     const int rangee = t.position / 3;
     const double margeX = taille.width() * 0.07, margeY = taille.height() * 0.08;
     const double rembourrage = t.fond ? l.first().hauteur * 0.35 : 0;
@@ -99,6 +110,8 @@ QImage dessiner(const Titre &t, QSize taille, const Etat &e)
                              : taille.height() - margeY - rembourrage - hauteurBloc;
     if (generique)
         y0 = e.haut;
+    if (defilant(t))
+        x0 = e.gauche;
 
     QPainter p(&image);
     p.setRenderHint(QPainter::Antialiasing);
@@ -113,8 +126,10 @@ QImage dessiner(const Titre &t, QSize taille, const Etat &e)
 
     // fond (encadré, bandeau)
     if (t.fond) {
-        const QRectF cadre(x0 - rembourrage - barre, y0 - rembourrage * 0.8, largeurBloc + 2 * rembourrage + barre,
-                           hauteurBloc + 1.6 * rembourrage);
+        QRectF cadre(x0 - rembourrage - barre, y0 - rembourrage * 0.8, largeurBloc + 2 * rembourrage + barre,
+                     hauteurBloc + 1.6 * rembourrage);
+        if (defilant(t)) // bandeau sur toute la largeur, le texte glisse dedans
+            cadre = QRectF(-2, cadre.top(), taille.width() + 4, cadre.height());
         QPainterPath forme;
         forme.addRoundedRect(cadre, 14 * k, 14 * k);
         p.fillPath(forme, t.couleurFond);
@@ -153,6 +168,15 @@ QImage dessiner(const Titre &t, QSize taille, const Etat &e)
     p.fillPath(chemin, t.couleur);
     p.end();
     return image;
+}
+
+// Largeur du texte (texte défilant).
+double largeurTexte(const Titre &t, QSize taille)
+{
+    double l = 0;
+    for (const Ligne &x : lignes(t, taille.height() / 1080.0))
+        l = std::max(l, x.largeur);
+    return l;
 }
 
 // Hauteur totale du texte (générique).
@@ -194,6 +218,17 @@ Etat etatAnimation(const QString &genre, double a, QSize taille, bool bandeau)
     } else if (genre == QLatin1String("zoom")) {
         e.opacite = std::min(1.0, a * 1.4);
         e.echelle = 0.6 + 0.4 * doux;
+    } else if (genre == QLatin1String("gauche") || genre == QLatin1String("droite")) {
+        e.opacite = std::min(1.0, a * 2);
+        e.decalage = QPointF((genre == QLatin1String("gauche") ? -1 : 1) * (1 - doux) * taille.width() * 0.6, 0);
+    } else if (genre == QLatin1String("haut") || genre == QLatin1String("bas")) {
+        e.opacite = std::min(1.0, a * 2);
+        e.decalage = QPointF(0, (genre == QLatin1String("haut") ? -1 : 1) * (1 - doux) * taille.height() * 0.5);
+    } else if (genre == QLatin1String("rebond")) {
+        // grossit un peu trop, puis revient (« retour élastique »)
+        const double c = 1.70158, u = a - 1;
+        e.opacite = std::min(1.0, a * 2.5);
+        e.echelle = std::max(0.05, 0.3 + 0.7 * (1 + (c + 1) * u * u * u + c * u * u));
     }
     return e;
 }
@@ -272,7 +307,8 @@ QVector<Modele> modeles()
 {
     return {{"centre", tr("Titre centré")},     {"sous_titre", tr("Titre et sous-titre")},
             {"bandeau", tr("Bandeau (nom, lieu)")}, {"encadre", tr("Texte encadré")},
-            {"machine", tr("Machine à écrire")}, {"generique", tr("Générique qui défile")}};
+            {"machine", tr("Machine à écrire")}, {"generique", tr("Générique qui défile")},
+            {"defilant", tr("Texte défilant (bandeau)")}};
 }
 
 QString nomModele(const QString &cle)
@@ -285,7 +321,11 @@ QString nomModele(const QString &cle)
 
 QVector<Modele> animations()
 {
-    return {{"aucune", tr("Aucune")}, {"fondu", tr("Fondu")}, {"glisser", tr("Glissement")}, {"zoom", tr("Zoom")}};
+    return {{"aucune", tr("Aucune")},          {"fondu", tr("Fondu")},
+            {"glisser", tr("Glissement")},      {"zoom", tr("Zoom")},
+            {"rebond", tr("Zoom avec rebond")}, {"gauche", tr("Par la gauche")},
+            {"droite", tr("Par la droite")},    {"haut", tr("Par le haut")},
+            {"bas", tr("Par le bas")}};
 }
 
 Titre parDefaut(const QString &modele)
@@ -319,6 +359,14 @@ Titre parDefaut(const QString &modele)
         t.police = QStringLiteral("Consolas");
         t.entree = QStringLiteral("aucune");
         t.vitesse = 150; // 15 lettres par seconde
+    } else if (modele == QLatin1String("defilant")) {
+        t.texte = tr("Dernière nouvelle : le texte défile de droite à gauche\nAjoutez d'autres lignes");
+        t.taille = 54;
+        t.gras = false;
+        t.fond = true;
+        t.position = 7; // en bas
+        t.entree = t.sortie = QStringLiteral("aucune");
+        t.vitesse = 200;
     } else if (modele == QLatin1String("generique")) {
         t.texte = tr("Merci d'avoir regardé\n\nRéalisation\nVotre nom\n\nMusique\nTitre du morceau\n\nAvec\n"
                      "Toute la famille");
@@ -334,6 +382,10 @@ Titre parDefaut(const QString &modele)
 
 int dureeConseillee(const Titre &t, QSize taille, double ips)
 {
+    if (defilant(t)) {
+        const double pixelsParImage = std::max(1, t.vitesse) * (taille.height() / 1080.0) / ips;
+        return int(std::ceil((taille.width() + largeurTexte(t, taille)) / pixelsParImage)) + 1;
+    }
     if (t.modele == QLatin1String("generique")) {
         const double k = taille.height() / 1080.0;
         const double pixelsParImage = std::max(1, t.vitesse) * k / ips;
@@ -354,8 +406,9 @@ QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree)
 {
     QVector<Morceau> m;
     duree = std::max(1, duree);
-    if (t.modele == QLatin1String("generique")) {
-        // une image par image de montage : le texte monte à vitesse constante (images réutilisées si on rallonge)
+    if (t.modele == QLatin1String("generique") || defilant(t)) {
+        // une image par image de montage : le texte monte (ou glisse vers la gauche) à vitesse constante
+        // (images réutilisées si on rallonge)
         const QByteArray donnees = QJsonDocument(t.versJson()).toJson(QJsonDocument::Compact) + '|'
                                    + QByteArray::number(taille.width()) + 'x' + QByteArray::number(taille.height())
                                    + '|' + QByteArray::number(ips, 'f', 4);
@@ -368,6 +421,7 @@ QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree)
             if (!QFileInfo::exists(chemin)) {
                 Etat e;
                 e.haut = taille.height() - i * pixelsParImage;
+                e.gauche = taille.width() - i * pixelsParImage;
                 ecrireQoi(dessiner(t, taille, e), chemin);
             }
         }
@@ -420,9 +474,11 @@ QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree)
 
 QImage apercu(const Titre &t, QSize taille, double ips, int duree, int image)
 {
-    if (t.modele == QLatin1String("generique")) {
+    if (t.modele == QLatin1String("generique") || defilant(t)) {
         Etat e;
-        e.haut = taille.height() - image * std::max(1, t.vitesse) * (taille.height() / 1080.0) / ips;
+        const double avance = image * std::max(1, t.vitesse) * (taille.height() / 1080.0) / ips;
+        e.haut = taille.height() - avance;
+        e.gauche = taille.width() - avance;
         return dessiner(t, taille, e);
     }
     Etat e;

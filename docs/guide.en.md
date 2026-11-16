@@ -1,6 +1,6 @@
 # Pixane Video guide
 
-*Version 0.11.0 — first skeleton, under development.*
+*Version 0.12.0 — first skeleton, under development.*
 
 ## The window
 
@@ -128,7 +128,7 @@ Clicking or dragging on the timeline moves the playhead.
 - A slowed-down clip grows up to the next clip on its track, no further: trim or move the next one to make room,
   then lengthen the slow clip by its right edge.
 - On the timeline, the speed is shown before the clip name ("50 % · …", "◀" for reverse).
-- **Freeze frame** (**Edit > Freeze frame**, **Shift+F**, or right-click > "Freeze frame here"): from the
+- **Freeze frame** (**Sequence > Freeze frame**, **Shift+F**, or right-click > "Freeze frame here"): from the
   playhead on, the clip shows a single picture, the one at that moment; the sound goes on. The frozen clip can be
   lengthened or shortened like a photo.
 
@@ -150,11 +150,16 @@ Select a video clip or a photo, then PROPERTIES > EFFECTS (a clip with effects s
 
 - **Sequence > Add a title** and choose a template, or **Ctrl+T** (centred title), or the **Add a title** button.
   The title goes on track **V2**, at the playhead, above the video.
-- Six templates: **centred title**, **title and subtitle**, **lower third** (name and place, bottom left), **boxed
-  text**, **rolling credits** (bottom to top) and **typewriter** (letters appear one by one).
+- Seven templates: **centred title**, **title and subtitle**, **lower third** (name and place, bottom left),
+  **boxed text**, **rolling credits** (bottom to top, for the end of the film), **typewriter** (letters appear one by
+  one) and **scrolling text** (one line crossing the picture from right to left, like a news ticker; several lines
+  of text are put end to end).
+- Credits and scrolling text: the **speed** is set in pixels per second; when changing template, the title length
+  is computed so that all the text scrolls by.
 - The chosen title is set in **PROPERTIES**: text (several lines), subtitle, font, size, bold, italic, colour,
   outline, shadow, background (with transparency), position (grid of 9 places), **in** and **out** animation (none,
-  fade, slide, zoom), speed of the credits and of the typewriter.
+  fade, slide, zoom, zoom with bounce, from the left, right, top or bottom), speed of the credits, of the scrolling
+  text and of the typewriter.
 - A title is moved, trimmed, split and deleted like a clip. It can also go on track V1 (black background) by
   dragging it.
 - Titles are drawn by Pixane Video and kept in the work folder (`%LOCALAPPDATA%\Pixane\Pixane Video\travail`).
