@@ -1,5 +1,7 @@
 #include "dossiers.h"
 
+#include <QCryptographicHash>
+#include <QDateTime>
 #include <QDir>
 #include <QDirIterator>
 #include <QSettings>
@@ -88,6 +90,15 @@ QString travail(const QString &sous)
     const QString d = sous.isEmpty() ? dossier(Genre::Travail) : dossier(Genre::Travail) + QLatin1Char('/') + sous;
     QDir().mkpath(d);
     return d;
+}
+
+QString empreinte(const QString &fichier)
+{
+    const QFileInfo f(fichier);
+    const QByteArray cle = (f.absoluteFilePath().toLower() + QLatin1Char('|') + QString::number(f.size())
+                            + QLatin1Char('|') + QString::number(f.lastModified().toMSecsSinceEpoch()))
+                               .toUtf8();
+    return QString::fromLatin1(QCryptographicHash::hash(cle, QCryptographicHash::Sha1).toHex().left(20));
 }
 
 qint64 taille(const QString &chemin)

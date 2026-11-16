@@ -1,6 +1,8 @@
 #include "fenetre.h"
 #include "dossiers.h"
 #include "proxys.h"
+#include "ondes.h"
+#include "vumetre.h"
 
 #include "dialogue_export.h"
 #include "exportation.h"
@@ -24,6 +26,7 @@
 #include <QDir>
 #include <QDockWidget>
 #include <QFile>
+#include <QHBoxLayout>
 #include <QFileInfo>
 #include <QProcess>
 #include <QStandardPaths>
@@ -55,9 +58,17 @@ Fenetre::Fenetre(QWidget *parent)
     m_moteur = new Moteur(this);
     m_moniteur = new Moniteur(m_moteur, this);
     auto *centre = new QWidget(this);
-    auto *v = new QVBoxLayout(centre);
+    auto *v = new QHBoxLayout(centre);
     v->setContentsMargins(4, 4, 4, 4);
-    v->addWidget(m_moniteur);
+    v->addWidget(m_moniteur, 1);
+    // indicateur de niveau du son, à droite de l'aperçu
+    auto *vu = new VuMetre(centre);
+    v->addWidget(vu);
+    connect(m_moteur, &Moteur::niveauSon, vu, &VuMetre::niveaux, Qt::QueuedConnection);
+    connect(m_moteur, &Moteur::lectureChangee, vu, [vu](bool lecture) {
+        if (!lecture)
+            vu->silence();
+    });
     setCentralWidget(centre);
 
     creerActions();
@@ -204,6 +215,15 @@ void Fenetre::creerActions()
     m_aDelier->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_L));
     m_aDelier->setToolTip(tr("Séparer l'image et le son du clip choisi, pour les déplacer seuls (Ctrl+L)"));
     connect(m_aDelier, &QAction::triggered, this, [this] { m_moteur->delier(m_ligneTemps->selection()); });
+    m_aFiger = new QAction(tr("Figer l'image"), this);
+    m_aFiger->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_F));
+    m_aFiger->setToolTip(tr("À partir de la tête de lecture, le clip vidéo montre une seule image ; le son continue "
+                            "(Maj+F)"));
+    connect(m_aFiger, &QAction::triggered, this, [this] {
+        m_moteur->pause();
+        if (!m_moteur->figerImage(m_moteur->position(), m_ligneTemps->selection()))
+            statusBar()->showMessage(tr("Place la tête de lecture sur un clip vidéo pour figer son image."), 4000);
+    });
     m_aMagnetisme = new QAction(tr("Magnétisme"), this);
     m_aMagnetisme->setCheckable(true);
     m_aMagnetisme->setShortcut(QKeySequence(Qt::Key_N));
@@ -286,6 +306,7 @@ void Fenetre::creerMenus()
         connect(mtr->addAction(g.nom), &QAction::triggered, this, [this, cle = g.cle] { poserTransition(cle); });
     m->addSeparator();
     m->addAction(m_aDelier);
+    m->addAction(m_aFiger);
     m->addSeparator();
     m->addActions({m_aPisteVideo, m_aPisteAudio});
 
@@ -678,6 +699,7 @@ void Fenetre::closeEvent(QCloseEvent *e)
         e->ignore();
         return;
     }
+    Ondes::instance().arreter();
     QFile::remove(fichierAuto()); // fermeture normale : rien à récupérer au prochain lancement
     QSettings reglages;
     reglages.setValue("fenetre/geometrie", saveGeometry());

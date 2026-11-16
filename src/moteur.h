@@ -12,6 +12,7 @@
 
 #include <QHash>
 #include <QJsonObject>
+#include <QMap>
 #include <QImage>
 #include <QObject>
 #include <QSize>
@@ -76,13 +77,25 @@ struct ClipPose {
     int sortie = 0;       // dernière image utilisée dans le fichier
     int dureeSource = 0;  // nombre d'images du fichier
     int lien = 0;         // clips liés (image et son d'un même fichier) : même numéro ; 0 = seul
+    QString chemin;       // fichier (vide pour un titre)
     bool estTitre = false;
     bool estImage = false;
     bool estSon = false;  // clip de son (sur une piste audio)
     Titre titre;
     Fondu ouverture, fermeture;
+    // volume d'un clip de son, en décibels : constant (volumeDb), ou suivant des points (image du fichier -> dB)
+    double volumeDb = 0;
+    QMap<int, double> pointsVolume;
+    // vitesse : 0,5 = ralenti (deux fois plus long), 2 = accéléré ; « inverse » = marche arrière. Les images
+    // « entree », « sortie », « dureeSource » sont alors comptées sur le fichier ralenti / accéléré.
+    double vitesse = 1;
+    bool inverse = false;
+    int dureeFichier = 0; // nombre d'images du fichier à vitesse normale
+    int figee = -1;       // image figée : numéro de l'image du fichier montrée tout le long (-1 = non)
     int duree() const { return sortie - entree + 1; }
     int fin() const { return debut + duree(); } // première image après le clip
+    double volumeA(int imageSource) const;      // volume (dB) à une image du fichier
+    double imageFichier(double imageSource) const; // image du fichier (vitesse normale) montrée à cette image
 };
 
 // Transition entre deux clips voisins de la même piste, toujours centrée sur la jonction.
@@ -139,6 +152,16 @@ public:
     bool delier(int id);                                // sépare l'image et le son
     QVector<int> lies(int id) const;                    // le clip et ses clips liés
     bool reglerFondu(int id, bool ouverture, const Fondu &fondu);
+    // volume d'un clip de son (-60 à +12 dB ; points : image du fichier -> dB, vides = volume constant)
+    bool reglerVolume(int id, double db, const QMap<int, double> &points);
+    // Vitesse d'un clip (et de ses liés) : de 0,1 (10 %) à 10 (1000 %), marche arrière ou non. Le clip garde le même
+    // passage du fichier ; plus long, il s'arrête au clip suivant de sa piste.
+    bool reglerVitesse(int id, double vitesse, bool inverse);
+    static constexpr double VITESSE_MIN = 0.1, VITESSE_MAX = 10;
+    // Image figée : à partir de la position, le clip vidéo (choisi de préférence) montre une seule image, celle de
+    // la position ; le son continue. Le clip est coupé à la position (sauf au tout début du clip).
+    bool figerImage(int position, int idPrefere = 0);
+    static constexpr double VOLUME_MIN = -60, VOLUME_MAX = 12;
     int fonduMaximum(int id) const;                     // durée de fondu possible (en images)
 
     // transitions
@@ -207,6 +230,7 @@ signals:
     void imagePrete(const QImage &image, int position);
     void montageChange();
     void lectureChangee(bool enLecture);
+    void niveauSon(double gauche, double droite); // pendant la lecture (crête de chaque canal, 1 = maximum)
 
 public:
     // Appelé par MLT (fil de lecture) quand une image est prête à être montrée.
@@ -224,6 +248,12 @@ private:
         bool estTitre = false, estImage = false, estSon = false;
         Titre titre;
         Fondu ouverture, fermeture;
+        double volumeDb = 0;
+        QMap<int, double> pointsVolume;
+        double vitesse = 1;
+        bool inverse = false;
+        int dureeFichier = 0;
+        int figee = -1;
         int duree() const { return sortie - entree + 1; }
         int fin() const { return debut + duree(); }
     };
@@ -260,6 +290,8 @@ private:
     QVector<int> membres(int id) const;          // le clip et ses liés (ids)
     std::shared_ptr<Mlt::Producer> producteurTitre(const Clip &c, int avant, int apres);
     std::shared_ptr<Mlt::Producer> imageFigee(const Clip &c, int image); // une image du fichier, répétée
+    std::shared_ptr<Mlt::Producer> creerSource(const Clip &c);  // lecteur selon la vitesse / l'image figée
+    QHash<int, int> couper(int position, int idPrefere);         // sans mémoriser ; ancien id -> morceau de droite
     int imagesEnPlus(const Clip &c, bool avant) const; // images disponibles avant l'entrée / après la sortie
     static ClipPose versPose(const Clip &c);
     Mlt::Producer &apercu(const Clip &c);        // la copie allégée si elle sert, sinon la source
@@ -273,6 +305,7 @@ private:
     std::vector<std::unique_ptr<Mlt::Transition>> m_melanges;       // superposition et son des pistes
     std::unordered_map<int, std::vector<std::unique_ptr<Mlt::Filter>>> m_filtres; // fondus posés sur les pistes
     std::unique_ptr<Mlt::Consumer> m_sortie;
+    std::unique_ptr<Mlt::Filter> m_mesureNiveau; // niveau du son, posé sur le tracteur
     std::unique_ptr<Mlt::Event> m_ecoute;
     bool m_profilFixe = false;
     int m_position = 0;
@@ -289,6 +322,7 @@ private:
     QHash<QString, std::shared_ptr<Mlt::Producer>> m_figees;      // images figées (transitions)
     QHash<QString, std::shared_ptr<Mlt::Producer>> m_proxys;      // copies allégées, par fichier source
     QHash<QString, QString> m_cheminsProxys;                       // fichier source -> fichier de la copie
+    QHash<QString, std::shared_ptr<Mlt::Producer>> m_proxysVitesse; // copies ralenties / accélérées (« vitesse|source »)
     bool m_proxysActifs = true;
     std::vector<std::shared_ptr<Mlt::Producer>> m_vivants, m_anciens; // pistes actuelles / précédentes
 };

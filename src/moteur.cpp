@@ -15,6 +15,7 @@
 #include <QSet>
 
 #include <algorithm>
+#include <climits>
 #include <cmath>
 
 namespace {
@@ -314,8 +315,16 @@ int Moteur::poser(const QString &chemin, int position, int pisteVisee)
     if (!m_profilFixe) {
         // le premier clip vidéo décide de la taille et de la cadence du montage (comme les autres logiciels)
         if (video && !image) {
+            const double avant = m_profil->fps();
             m_profil->from_producer(*p);
             m_profil->set_explicit(1);
+            // longueur comptée à l'ouverture avec l'ancienne cadence (25 i/s) : relire le fichier à la bonne cadence,
+            // sinon une vidéo à 30 i/s perd ses dernières secondes
+            if (std::abs(m_profil->fps() - avant) > 1e-6) {
+                p = std::make_shared<Mlt::Producer>(*m_profil, chemin.toUtf8().constData());
+                if (!p->is_valid())
+                    return 0;
+            }
         }
         m_profilFixe = true; // ne plus changer : la sortie est démarrée avec ce profil
     }
@@ -348,6 +357,7 @@ int Moteur::poser(const QString &chemin, int position, int pisteVisee)
         modele.dureeSource = std::max(1, p->get_length());
         modele.sortie = modele.dureeSource - 1;
     }
+    modele.dureeFichier = modele.dureeSource;
     modele.lien = (video && son) ? m_prochainId++ : 0;
 
     QVector<int> nouveaux;
@@ -644,6 +654,15 @@ bool Moteur::rogner(int id, bool gauche, int position)
 
 bool Moteur::couperA(int position, int idPrefere)
 {
+    if (couper(position, idPrefere).isEmpty())
+        return false; // rien à couper (ou déjà coupé ici)
+    memoriser(tr("Couper un clip"));
+    return true;
+}
+
+QHash<int, int> Moteur::couper(int position, int idPrefere)
+{
+    QHash<int, int> droite;
     QVector<int> aCouper;
     const int p = indexDe(idPrefere);
     auto traverse = [position](const Clip &c) { return position > c.debut && position < c.fin(); };
@@ -657,7 +676,7 @@ bool Moteur::couperA(int position, int idPrefere)
                 aCouper << c.id;
     }
     if (aCouper.isEmpty())
-        return false; // rien à couper (ou déjà coupé ici)
+        return droite;
     QHash<int, int> nouveauLien; // les morceaux de droite restent liés entre eux
     for (int id : std::as_const(aCouper)) {
         const int i = indexDe(id);
@@ -676,11 +695,142 @@ bool Moteur::couperA(int position, int idPrefere)
         for (Trans &t : m_transitions)
             if (t.gauche == id)
                 t.gauche = apres.id;
+        droite.insert(id, apres.id);
         m_clips.insert(i + 1, apres);
     }
     trier();
-    memoriser(tr("Couper un clip"));
+    return droite;
+}
+
+bool Moteur::figerImage(int position, int idPrefere)
+{
+    // le clip vidéo sous la position : celui choisi (ou l'image de ses liés), sinon celui de la piste la plus haute
+    auto convient = [position](const Clip &c) {
+        return !c.estSon && !c.estTitre && !c.estImage && c.figee < 0 && position >= c.debut && position < c.fin();
+    };
+    int id = 0;
+    for (int m : membres(idPrefere))
+        if (const int i = indexDe(m); i >= 0 && convient(m_clips[i]))
+            id = m;
+    if (!id)
+        for (int k = int(m_pistes.size()) - 1; k >= 0 && !id; --k)
+            for (const Clip &c : std::as_const(m_clips))
+                if (c.piste == m_pistes[k].id && m_pistes[k].video && convient(c))
+                    id = c.id;
+    if (!id)
+        return false;
+    int cible = id;
+    if (position > m_clips[indexDe(id)].debut)
+        cible = couper(position, id).value(id);
+    const int i = indexDe(cible);
+    if (i < 0)
+        return false;
+    Clip &h = m_clips[i];
+    const int ips = std::max(1, int(std::lround(m_profil->fps())));
+    const int duree = h.duree();
+    h.figee = int(std::lround(versPose(h).imageFichier(h.entree)));
+    h.figee = std::clamp(h.figee, 0, std::max(0, h.dureeFichier - 1));
+    h.vitesse = 1;
+    h.inverse = false;
+    // comme une photo : de quoi rallonger des deux côtés
+    h.dureeSource = 3600 * ips;
+    h.entree = h.dureeSource / 2;
+    h.sortie = h.entree + duree - 1;
+    h.pointsVolume.clear();
+    h.source = creerSource(h);
+    memoriser(tr("Figer l'image"));
     return true;
+}
+
+bool Moteur::reglerVitesse(int id, double vitesse, bool inverse)
+{
+    vitesse = std::clamp(std::abs(vitesse), VITESSE_MIN, VITESSE_MAX);
+    const QVector<int> ms = membres(id);
+    if (ms.isEmpty())
+        return false;
+    bool change = false;
+    for (int m : ms) {
+        const Clip &c = m_clips[indexDe(m)];
+        if (c.estTitre || c.estImage || c.figee >= 0 || c.dureeFichier <= 0)
+            return false;
+        change = change || std::abs(c.vitesse - vitesse) > 1e-6 || c.inverse != inverse;
+    }
+    if (!change)
+        return false;
+
+    struct Nouveau {
+        int entree, sortie, dureeSource;
+        QMap<int, double> points;
+    };
+    QHash<int, Nouveau> nouveaux;
+    int duree = INT_MAX;
+    for (int m : ms) {
+        const Clip &c = m_clips[indexDe(m)];
+        const double L = c.dureeFichier;
+        // passage du fichier (en images à vitesse normale) gardé : [a, b[
+        auto versFichier = [&](double k) { return c.inverse ? L - k * c.vitesse : k * c.vitesse; };
+        auto depuisFichier = [&](double f) { return inverse ? (L - f) / vitesse : f / vitesse; };
+        const double a = c.inverse ? versFichier(c.sortie + 1) : versFichier(c.entree);
+        const double b = c.inverse ? versFichier(c.entree) : versFichier(c.sortie + 1);
+        Nouveau n;
+        n.dureeSource = std::max(1, int(std::floor(L / vitesse)));
+        const double e = inverse ? depuisFichier(b) : depuisFichier(a);
+        const double s = inverse ? depuisFichier(a) : depuisFichier(b);
+        n.entree = std::clamp(int(std::lround(e)), 0, n.dureeSource - 1);
+        n.sortie = std::clamp(int(std::lround(s)) - 1, n.entree, n.dureeSource - 1);
+        for (auto it = c.pointsVolume.cbegin(); it != c.pointsVolume.cend(); ++it)
+            n.points.insert(std::clamp(int(std::lround(depuisFichier(versFichier(it.key())))), 0, n.dureeSource - 1),
+                            it.value());
+        duree = std::min(duree, n.sortie - n.entree + 1);
+        // plus long : jusqu'au clip suivant de la piste, pas plus loin
+        for (const Clip &x : std::as_const(m_clips))
+            if (x.piste == c.piste && x.debut > c.debut && !ms.contains(x.id))
+                duree = std::min(duree, x.debut - c.debut);
+        nouveaux.insert(m, n);
+    }
+    duree = std::max(1, duree);
+    for (int m : ms) {
+        Clip &c = m_clips[indexDe(m)];
+        const Nouveau &n = nouveaux[m];
+        c.vitesse = vitesse;
+        c.inverse = inverse;
+        c.dureeSource = n.dureeSource;
+        c.entree = n.entree;
+        c.sortie = std::min(n.dureeSource - 1, n.entree + duree - 1);
+        c.pointsVolume = n.points;
+        c.ouverture.duree = std::min(c.ouverture.duree, c.duree());
+        c.fermeture.duree = std::min(c.fermeture.duree, c.duree());
+        c.source = creerSource(c);
+    }
+    nettoyerTransitions();
+    memoriser(tr("Changer la vitesse"));
+    return true;
+}
+
+std::shared_ptr<Mlt::Producer> Moteur::creerSource(const Clip &c)
+{
+    const QByteArray chemin = c.chemin.toUtf8();
+    std::shared_ptr<Mlt::Producer> p;
+    if (c.figee >= 0) {
+        p = std::make_shared<Mlt::Producer>(*m_profil, chemin.constData());
+        if (p->is_valid()) {
+            p->set("length", c.dureeSource);
+            p->set("out", c.dureeSource - 1);
+            figer(*p, *m_profil, c.figee);
+        }
+        return p;
+    }
+    if (std::abs(c.vitesse - 1) > 1e-6 || c.inverse) {
+        // lecteur « timewarp » (module core de MLT, LGPL) : « vitesse:fichier », vitesse négative = marche arrière
+        const QByteArray v = QByteArray::number(c.inverse ? -c.vitesse : c.vitesse, 'g', 6);
+        p = std::make_shared<Mlt::Producer>(*m_profil, "timewarp", (v + ':' + chemin).constData());
+        if (p->is_valid())
+            return p;
+    }
+    p = std::make_shared<Mlt::Producer>(*m_profil, chemin.constData());
+    if (p->is_valid() && c.estSon && !estFichierSon(c.chemin) && aUnFlux(*p, "video"))
+        p->set("video_index", -1);
+    return p;
 }
 
 bool Moteur::supprimer(int id, bool refermer)
@@ -751,6 +901,24 @@ bool Moteur::reglerFondu(int id, bool ouverture, const Fondu &fondu)
         return false;
     memoriser(ouverture ? tr("Régler le fondu d'ouverture") : tr("Régler le fondu de fermeture"),
               QStringLiteral("fondu:%1:%2").arg(id).arg(ouverture));
+    return true;
+}
+
+bool Moteur::reglerVolume(int id, double db, const QMap<int, double> &points)
+{
+    const int i = indexDe(id);
+    if (i < 0 || !m_clips[i].estSon)
+        return false;
+    Clip &c = m_clips[i];
+    QMap<int, double> propres;
+    for (auto it = points.cbegin(); it != points.cend(); ++it)
+        propres.insert(it.key(), std::clamp(it.value(), VOLUME_MIN, VOLUME_MAX));
+    db = std::clamp(db, VOLUME_MIN, VOLUME_MAX);
+    if (std::abs(c.volumeDb - db) < 0.001 && c.pointsVolume == propres)
+        return false;
+    c.volumeDb = db;
+    c.pointsVolume = propres;
+    memoriser(tr("Régler le volume"), QStringLiteral("volume:%1").arg(id));
     return true;
 }
 
@@ -886,7 +1054,7 @@ bool Moteur::supprimerTransition(int id)
 
 int Moteur::imagesEnPlus(const Clip &c, bool avant) const
 {
-    if (c.estTitre || c.estImage)
+    if (c.estTitre || c.estImage || c.figee >= 0)
         return ILLIMITE; // une image fixe se répète autant qu'il faut
     return avant ? c.entree : std::max(0, c.dureeSource - 1 - c.sortie);
 }
@@ -1186,7 +1354,7 @@ void Moteur::reconstruire()
             if (c.estTitre) {
                 auto p = producteurTitre(c, avant, apres);
                 liste.append(*p, 0, avant + c.duree() + apres - 1);
-            } else if (c.estImage) {
+            } else if (c.estImage || c.figee >= 0) {
                 // image fixe : toujours depuis le début du fichier (le filtre « freeze » la répète)
                 liste.append(*c.source, 0, avant + c.duree() + apres - 1);
             } else {
@@ -1203,14 +1371,16 @@ void Moteur::reconstruire()
                         if (c.estSon)
                             morceaux.blank(avant - dispoAvant - 1);
                         else
-                            morceaux.append(*imageFigee(c, 0), 0, avant - dispoAvant - 1);
+                            morceaux.append(*imageFigee(c, int(versPose(c).imageFichier(0))), 0,
+                                            avant - dispoAvant - 1);
                     }
                     morceaux.append(apercu(c), c.entree - dispoAvant, c.sortie + dispoApres);
                     if (apres > dispoApres) {
                         if (c.estSon)
                             morceaux.blank(apres - dispoApres - 1);
                         else
-                            morceaux.append(*imageFigee(c, c.dureeSource - 1), 0, apres - dispoApres - 1);
+                            morceaux.append(*imageFigee(c, int(versPose(c).imageFichier(c.dureeSource - 1))), 0,
+                                            apres - dispoApres - 1);
                     }
                     liste.append(morceaux, 0, avant + c.duree() + apres - 1);
                 }
@@ -1254,6 +1424,28 @@ void Moteur::reconstruire()
             liste.attach(*f);
             m_filtres[piste].push_back(std::move(f));
         };
+        // volume des clips de son (constant ou suivant des points)
+        if (!video)
+            for (const Clip &c : std::as_const(m_clips)) {
+                if (c.piste != piste || (c.pointsVolume.isEmpty() && std::abs(c.volumeDb) < 0.01))
+                    continue;
+                const ClipPose pose = versPose(c);
+                auto gain = [](double db) {
+                    return db <= VOLUME_MIN + 0.01 ? 0.0 : std::min(4.0, std::pow(10.0, db / 20.0));
+                };
+                QByteArray cles;
+                const int n = c.duree();
+                // un point toutes les 6 images entre les points (le volume varie en décibels, pas en gain)
+                const int pas = c.pointsVolume.isEmpty() ? n : 6;
+                for (int k = 0; k < n; k += pas)
+                    cles += QByteArray::number(k) + '=' + QByteArray::number(gain(pose.volumeA(c.entree + k)), 'f', 5) + ';';
+                for (auto it = c.pointsVolume.cbegin(); it != c.pointsVolume.cend(); ++it)
+                    if (it.key() > c.entree && it.key() < c.sortie && (it.key() - c.entree) % pas)
+                        cles += QByteArray::number(it.key() - c.entree) + '='
+                                + QByteArray::number(gain(it.value()), 'f', 5) + ';';
+                cles += QByteArray::number(n - 1) + '=' + QByteArray::number(gain(pose.volumeA(c.sortie)), 'f', 5);
+                ajouterFiltre("pixane_volume", c.debut, n, "gain", cles, QString(), false);
+            }
         for (const Clip &c : std::as_const(m_clips)) {
             if (c.piste != piste)
                 continue;
@@ -1311,6 +1503,7 @@ ClipPose Moteur::versPose(const Clip &c)
     ClipPose p;
     p.id = c.id;
     p.nom = c.nom;
+    p.chemin = c.estTitre ? QString() : c.chemin;
     p.piste = c.piste;
     p.debut = c.debut;
     p.entree = c.entree;
@@ -1323,7 +1516,37 @@ ClipPose Moteur::versPose(const Clip &c)
     p.titre = c.titre;
     p.ouverture = c.ouverture;
     p.fermeture = c.fermeture;
+    p.volumeDb = c.volumeDb;
+    p.pointsVolume = c.pointsVolume;
+    p.vitesse = c.vitesse;
+    p.inverse = c.inverse;
+    p.dureeFichier = c.dureeFichier;
+    p.figee = c.figee;
     return p;
+}
+
+double ClipPose::imageFichier(double imageSource) const
+{
+    if (figee >= 0)
+        return figee;
+    const double f = imageSource * vitesse;
+    return std::clamp(inverse ? dureeFichier - 1 - f : f, 0.0, std::max(0.0, dureeFichier - 1.0));
+}
+
+double ClipPose::volumeA(int imageSource) const
+{
+    if (pointsVolume.isEmpty())
+        return volumeDb;
+    auto it = pointsVolume.lowerBound(imageSource);
+    if (it == pointsVolume.cbegin())
+        return it.value();
+    if (it == pointsVolume.cend())
+        return std::prev(it).value();
+    if (it.key() == imageSource)
+        return it.value();
+    const auto a = std::prev(it);
+    const double t = double(imageSource - a.key()) / double(it.key() - a.key());
+    return a.value() + (it.value() - a.value()) * t;
 }
 
 QVector<ClipPose> Moteur::clips() const
@@ -1427,8 +1650,7 @@ bool Moteur::enregistrerMontage(const QString &chemin)
         QString xmlTexte = QString::fromUtf8(f.readAll());
         f.close();
         for (auto it = m_cheminsProxys.cbegin(); it != m_cheminsProxys.cend(); ++it)
-            xmlTexte.replace(QLatin1Char('>') + it.value().toHtmlEscaped() + QLatin1Char('<'),
-                             QLatin1Char('>') + it.key().toHtmlEscaped() + QLatin1Char('<'));
+            xmlTexte.replace(it.value().toHtmlEscaped(), it.key().toHtmlEscaped()); // noms uniques (empreinte)
         if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate))
             return false;
         f.write(xmlTexte.toUtf8());
@@ -1438,10 +1660,23 @@ bool Moteur::enregistrerMontage(const QString &chemin)
 
 Mlt::Producer &Moteur::apercu(const Clip &c)
 {
-    if (m_proxysActifs && !c.estSon && !c.estImage && !c.estTitre) {
+    if (m_proxysActifs && !c.estSon && !c.estImage && !c.estTitre && c.figee < 0) {
         auto it = m_proxys.constFind(c.chemin);
-        if (it != m_proxys.cend())
-            return **it;
+        if (it != m_proxys.cend()) {
+            if (std::abs(c.vitesse - 1) < 1e-6 && !c.inverse)
+                return **it;
+            const QByteArray v = QByteArray::number(c.inverse ? -c.vitesse : c.vitesse, 'g', 6);
+            const QString cle = QString::fromLatin1(v) + QLatin1Char('|') + c.chemin;
+            if (auto p = m_proxysVitesse.value(cle))
+                return *p;
+            auto p = std::make_shared<Mlt::Producer>(
+                *m_profil, "timewarp", (v + ':' + m_cheminsProxys.value(c.chemin).toUtf8()).constData());
+            if (p->is_valid()) {
+                p->set("audio_index", -1);
+                m_proxysVitesse.insert(cle, p);
+                return *p;
+            }
+        }
     }
     return *c.source;
 }
@@ -1455,6 +1690,13 @@ void Moteur::ajouterProxy(const QString &source, const QString &copie)
     // la copie remplace l'ancienne (gardée en vie une reconstruction de plus, comme les pistes)
     if (auto ancien = m_proxys.value(source))
         m_vivants.push_back(ancien);
+    for (auto it = m_proxysVitesse.begin(); it != m_proxysVitesse.end();)
+        if (it.key().section(QLatin1Char('|'), 1) == source) {
+            m_vivants.push_back(it.value());
+            it = m_proxysVitesse.erase(it);
+        } else {
+            ++it;
+        }
     m_proxys.insert(source, p);
     m_cheminsProxys.insert(source, copie);
     if (m_proxysActifs)
@@ -1465,7 +1707,10 @@ void Moteur::oublierProxys()
 {
     for (const auto &p : std::as_const(m_proxys))
         m_vivants.push_back(p);
+    for (const auto &p : std::as_const(m_proxysVitesse))
+        m_vivants.push_back(p);
     m_proxys.clear();
+    m_proxysVitesse.clear();
     m_cheminsProxys.clear();
     reconstruire();
 }
@@ -1530,6 +1775,22 @@ QJsonObject Moteur::versJson(const QString &dossier) const
                       {"nom", c.nom},
                       {"ouverture", fonduVersJson(c.ouverture)},
                       {"fermeture", fonduVersJson(c.fermeture)}};
+        if (c.volumeDb != 0)
+            o.insert("volume_db", c.volumeDb);
+        if (std::abs(c.vitesse - 1) > 1e-6)
+            o.insert("vitesse", c.vitesse);
+        if (c.inverse)
+            o.insert("inverse", true);
+        if (c.figee >= 0)
+            o.insert("figee", c.figee);
+        if (c.dureeFichier != c.dureeSource)
+            o.insert("duree_fichier", c.dureeFichier);
+        if (!c.pointsVolume.isEmpty()) {
+            QJsonArray pts;
+            for (auto it = c.pointsVolume.cbegin(); it != c.pointsVolume.cend(); ++it)
+                pts.append(QJsonArray{it.key(), it.value()});
+            o.insert("points_volume", pts);
+        }
         if (c.estTitre) {
             o.insert("genre", "titre");
             o.insert("titre", c.titre.versJson());
@@ -1651,6 +1912,16 @@ bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringLis
         c.nom = j.value("nom").toString();
         c.ouverture = fonduDepuisJson(j.value("ouverture"));
         c.fermeture = fonduDepuisJson(j.value("fermeture"));
+        c.volumeDb = std::clamp(j.value("volume_db").toDouble(), VOLUME_MIN, VOLUME_MAX);
+        c.vitesse = std::clamp(j.value("vitesse").toDouble(1), VITESSE_MIN, VITESSE_MAX);
+        c.inverse = j.value("inverse").toBool();
+        c.figee = j.value("figee").toInt(-1);
+        c.dureeFichier = std::max(1, j.value("duree_fichier").toInt(c.dureeSource));
+        for (const auto &v : j.value("points_volume").toArray()) {
+            const QJsonArray pt = v.toArray();
+            if (pt.size() == 2)
+                c.pointsVolume.insert(pt[0].toInt(), std::clamp(pt[1].toDouble(), VOLUME_MIN, VOLUME_MAX));
+        }
         if (c.id <= 0 || indexPiste(c.piste) < 0)
             continue;
         const QString genre = j.value("genre").toString();
@@ -1675,6 +1946,16 @@ bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringLis
             c.estSon = genre == QLatin1String("son");
             if (c.nom.isEmpty())
                 c.nom = QFileInfo(chemin).fileName();
+            if (c.figee >= 0 || std::abs(c.vitesse - 1) > 1e-6 || c.inverse) { // lecteur à part
+                c.source = creerSource(c);
+                if (!c.source || !c.source->is_valid()) {
+                    absents.insert(QDir::toNativeSeparators(chemin));
+                    continue;
+                }
+                maxId = std::max({maxId, c.id, c.lien});
+                m_clips << c;
+                continue;
+            }
             const QString cle = chemin + QLatin1Char('|') + genre;
             auto p = lecteurs.value(cle);
             if (!p) {
@@ -1693,6 +1974,11 @@ bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringLis
                 lecteurs.insert(cle, p);
             }
             c.source = p;
+            if (!c.estImage && p->get_length() > c.dureeSource) {
+                // projet d'avant 0.10 : longueur comptée à 25 i/s pour une vidéo à 30 i/s (fin du fichier perdue)
+                c.dureeSource = p->get_length();
+                c.dureeFichier = c.dureeSource;
+            }
         }
         maxId = std::max({maxId, c.id, c.lien});
         m_clips << c;
@@ -1808,6 +2094,8 @@ void Moteur::imageDeMlt(void *trame)
     QImage image = imageDeTrame(f, m_profil->width(), m_profil->height());
     if (image.isNull())
         return;
+    if (enLecture())
+        emit niveauSon(f.get_double("pixane.niveau.0"), f.get_double("pixane.niveau.1"));
     if (enLecture()) {
         m_position = pos;
         if (pos >= duree() - 1)
@@ -1828,6 +2116,10 @@ void Moteur::demarrerSortie()
     m_sortie->set("rescale", "bilinear");
     m_sortie->set("channels", 2);
     m_sortie->set("frequency", 48000);
+    // niveau du son mesuré sur le mélange de toutes les pistes (indicateur de niveau)
+    m_mesureNiveau = std::make_unique<Mlt::Filter>(*m_profil, "pixane_niveau");
+    if (m_mesureNiveau->is_valid())
+        m_tracteur->attach(*m_mesureNiveau);
     m_sortie->connect(*m_tracteur);
     m_ecoute.reset(m_sortie->listen("consumer-frame-show", this, reinterpret_cast<mlt_listener>(surImageMontree)));
     m_tracteur->set_speed(0);

@@ -1,6 +1,6 @@
 # Guide de Pixane Video
 
-*Version 0.9.0 — premier squelette, en cours de développement.*
+*Version 0.10.0 — premier squelette, en cours de développement.*
 
 ## La fenêtre
 
@@ -105,6 +105,37 @@ Cliquer ou glisser sur la ligne de temps déplace la tête de lecture.
 - **Hauteur des pistes** (clic droit sur la ligne de temps, ou menu Affichage) : petite, moyenne ou grande ; ou
   **Ctrl + molette** pour la régler finement. S'il y a trop de pistes, une barre de défilement apparaît à droite
   (**Alt + molette** pour monter / descendre).
+
+## Le son : volume, forme d'onde, niveau
+
+- Les clips de son montrent leur **forme d'onde** (calculée la première fois en arrière-plan, puis gardée dans le
+  dossier de travail) et une **ligne jaune : le volume**.
+- **Volume d'un clip** : choisir le clip de son, puis dans PROPRIÉTÉS > VOLUME, le curseur ou la case (de muet à
+  +12 dB ; **0 dB** = volume d'origine, −6 dB = moitié). Ou bien, sur la ligne de temps, **glisser la ligne jaune**
+  vers le haut ou le bas.
+- **Volume qui change dans le temps** (baisser la musique pendant qu'on parle, faire monter un son…) :
+  **Ctrl + clic** sur la ligne jaune pose un point ; on le **glisse** pour régler son moment et son niveau. Entre deux
+  points, le volume passe doucement de l'un à l'autre. **Clic droit** sur un point : le retirer ; clic droit sur le
+  clip : « Retirer tous les points de volume » ou « Volume à 0 dB ».
+- Avec des points, le réglage de PROPRIÉTÉS monte ou baisse **toute la ligne** d'un coup.
+- **Indicateur de niveau** à droite de l'aperçu : pendant la lecture, deux barres (gauche, droite) montrent le niveau
+  du son. Vert : bien ; jaune : fort ; **rouge : trop fort**, le son risque de saturer (baisser le volume).
+- Une vidéo et son son étant liés, le volume se règle sur le **clip de son** (piste A).
+
+## Vitesse : ralenti, accéléré, marche arrière, image figée
+
+- Choisir un clip vidéo (ou de son), puis dans PROPRIÉTÉS > VITESSE : la case en % (de 10 % à 1000 %) ou les
+  boutons **25 %, 50 %, 100 %, 200 %, 400 %**. 50 % = ralenti (le clip dure deux fois plus longtemps), 200 % =
+  accéléré. **Marche arrière** : le passage est lu à l'envers.
+- L'image et le son liés changent ensemble. Le son ralenti devient plus grave, accéléré plus aigu (on peut le
+  délier puis le couper ou le baisser).
+- Un clip ralenti s'allonge jusqu'au clip suivant de sa piste, pas plus loin : rogner ou déplacer le suivant pour
+  lui faire de la place, puis rallonger le clip ralenti par son bord droit.
+- Sur la ligne de temps, la vitesse est rappelée devant le nom du clip (« 50 % · … », « ◀ » pour la marche
+  arrière).
+- **Image figée** (Montage > Figer l'image, **Maj+F**, ou clic droit > « Figer l'image ici ») : à partir de la tête
+  de lecture, le clip montre une seule image, celle de cet instant ; le son continue. Le clip figé se rallonge ou se
+  raccourcit comme une photo.
 
 ## Titres
 

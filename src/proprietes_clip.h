@@ -11,6 +11,7 @@ class QComboBox;
 class QDoubleSpinBox;
 class QLabel;
 class QPushButton;
+class QSlider;
 class QStackedWidget;
 class QTimer;
 struct InfosMedia;
@@ -48,6 +49,17 @@ private:
     QLabel *m_titreClip;
     EditeurTitre *m_editeur;
     QWidget *m_blocTitre;
+    // volume (clips de son)
+    QWidget *m_blocVolume;
+    QDoubleSpinBox *m_volume;
+    QSlider *m_curseurVolume;
+    QLabel *m_noteVolume;
+    // vitesse (clips vidéo et son)
+    QWidget *m_blocVitesse;
+    QDoubleSpinBox *m_vitesse;
+    QCheckBox *m_inverse;
+    QLabel *m_noteVitesse;
+    void envoyerVitesse();
     ReglageFondu m_ouverture, m_fermeture;
     int m_clip = 0;
     QTimer *m_attente;      // retouches de titre envoyées après une courte pause (le dessin prend du temps)

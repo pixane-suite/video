@@ -118,6 +118,48 @@ mlt_filter volumeInit(mlt_profile, mlt_service_type, const char *, const void *)
     return f;
 }
 
+// ---------- pixane_niveau -------------------------------------------------------------------------------------
+
+int niveauSon(mlt_frame trame, void **tampon, mlt_audio_format *format, int *frequence, int *canaux, int *echantillons)
+{
+    mlt_frame_pop_audio(trame); // le filtre (rien à lire)
+    *format = mlt_audio_f32le;
+    const int erreur = mlt_frame_get_audio(trame, tampon, format, frequence, canaux, echantillons);
+    if (erreur || !*tampon || *format != mlt_audio_f32le || *echantillons <= 0)
+        return erreur;
+    const auto *s = static_cast<const float *>(*tampon);
+    const int n = *echantillons, c = *canaux;
+    float crete[2] = {0, 0};
+    for (int i = 0; i < n; ++i)
+        for (int k = 0; k < c; ++k) {
+            const float v = std::abs(s[i * c + k]);
+            float &x = crete[std::min(k, 1)];
+            if (v > x)
+                x = v;
+        }
+    if (c == 1)
+        crete[1] = crete[0];
+    mlt_properties p = MLT_FRAME_PROPERTIES(trame);
+    mlt_properties_set_double(p, "pixane.niveau.0", crete[0]);
+    mlt_properties_set_double(p, "pixane.niveau.1", crete[1]);
+    return 0;
+}
+
+mlt_frame niveauProcess(mlt_filter filtre, mlt_frame trame)
+{
+    mlt_frame_push_audio(trame, filtre);
+    mlt_frame_push_audio(trame, reinterpret_cast<void *>(niveauSon));
+    return trame;
+}
+
+mlt_filter niveauInit(mlt_profile, mlt_service_type, const char *, const void *)
+{
+    mlt_filter f = mlt_filter_new();
+    if (f)
+        f->process = niveauProcess;
+    return f;
+}
+
 } // namespace
 
 void enregistrerFiltresPixane(Mlt::Repository *depot)
@@ -127,4 +169,6 @@ void enregistrerFiltresPixane(Mlt::Repository *depot)
     depot->register_service(mlt_service_filter_type, "pixane_fondu", reinterpret_cast<mlt_register_callback>(fonduInit));
     depot->register_service(mlt_service_filter_type, "pixane_volume",
                             reinterpret_cast<mlt_register_callback>(volumeInit));
+    depot->register_service(mlt_service_filter_type, "pixane_niveau",
+                            reinterpret_cast<mlt_register_callback>(niveauInit));
 }

@@ -18,6 +18,10 @@ QString sauvegardes();                // %LOCALAPPDATA%\Pixane\Pixane Video\sauv
 // montages envoyés à l'exportation ; plus tard les fichiers allégés (proxys). « sous » : sous-dossier, créé au besoin.
 QString travail(const QString &sous = QString());
 
+// Nom court tiré du chemin, de la taille et de la date d'un fichier (copies allégées, formes d'onde) :
+// un fichier remplacé a un nouveau nom.
+QString empreinte(const QString &fichier);
+
 qint64 taille(const QString &chemin); // place prise par un dossier (octets)
 bool vider(const QString &chemin);    // efface le contenu d'un dossier (pas le dossier)
 

@@ -100,7 +100,7 @@ private:
     class QTimer *m_autoSauvegarde = nullptr;
     QString m_projet;            // chemin du projet ouvert (vide : pas encore enregistré)
     QAction *m_aAnnuler, *m_aRetablir, *m_aCouper, *m_aSupprimer, *m_aSupprimerRefermer, *m_aMagnetisme;
-    QAction *m_aTitre, *m_aTransition, *m_aDelier, *m_aPisteVideo, *m_aPisteAudio;
+    QAction *m_aTitre, *m_aTransition, *m_aDelier, *m_aFiger, *m_aPisteVideo, *m_aPisteAudio;
     QAction *m_aLecture, *m_aPrec, *m_aSuiv, *m_aDebut, *m_aFin;
     QAction *m_aZoomPlus, *m_aZoomMoins, *m_aAjuster;
     QAction *m_aThemeAuto, *m_aThemeClair, *m_aThemeSombre, *m_aBasculerTheme;

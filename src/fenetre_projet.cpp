@@ -6,6 +6,7 @@
 #include "ligne_temps.h"
 #include "preferences.h"
 #include "proxys.h"
+#include "ondes.h"
 #include "medias.h"
 #include "moteur.h"
 
@@ -292,6 +293,7 @@ void Fenetre::reglerProxys()
 {
     m_proxys->toutArreter();
     m_moteur->oublierProxys();
+    Ondes::instance().oublier(); // formes d'onde : relues ou refaites
     m_medias->reemettre(); // copies redemandées selon le réglage (celles déjà faites resservent)
 }
 

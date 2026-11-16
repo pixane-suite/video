@@ -4,14 +4,19 @@
 // Renvoie 0 si tout est juste ; affiche chaque vérification.
 
 #include "../src/moteur.h"
+#include "../src/dossiers.h"
+#include "../src/ondes.h"
 #include "../src/transitions.h"
 
 #include <Mlt.h>
 
 #include <QDir>
+#include <QFile>
+#include <QElapsedTimer>
 #include <QGuiApplication>
 
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QJsonObject>
 #include <QThread>
 #include <clocale>
@@ -112,6 +117,22 @@ double partRouge(const QImage &i, QRectF zone)
     return n ? double(rouges) / n : -1;
 }
 
+// Écart moyen entre deux images (0 = pareilles, 255 = opposées), sur des copies réduites.
+double ecart(const QImage &a, const QImage &b)
+{
+    if (a.isNull() || b.isNull())
+        return 255;
+    const QImage x = a.scaled(64, 36).convertToFormat(QImage::Format_RGB32);
+    const QImage y = b.scaled(64, 36).convertToFormat(QImage::Format_RGB32);
+    double somme = 0;
+    for (int j = 0; j < 36; ++j)
+        for (int i = 0; i < 64; ++i) {
+            const QRgb u = x.pixel(i, j), v = y.pixel(i, j);
+            somme += std::abs(qRed(u) - qRed(v)) + std::abs(qGreen(u) - qGreen(v)) + std::abs(qBlue(u) - qBlue(v));
+        }
+    return somme / (64 * 36 * 3);
+}
+
 QString resume(const Moteur &m)
 {
     QString s;
@@ -126,6 +147,8 @@ int main(int argc, char *argv[])
     std::setvbuf(stdout, nullptr, _IONBF, 0); // afficher tout de suite (utile si le programme s'arrête)
     // pas de module « offscreen » : il n'a pas les polices de Windows (lettres en carrés)
     QGuiApplication app(argc, argv);
+    QCoreApplication::setOrganizationName("Pixane");
+    QCoreApplication::setApplicationName("Pixane Video essais"); // réglages à part, jamais ceux du logiciel
     std::setlocale(LC_NUMERIC, "C");
     if (argc < 2) {
         std::printf("usage : essai_montage <video>\n");
@@ -133,6 +156,9 @@ int main(int argc, char *argv[])
     }
     verifier(Moteur::demarrer(), "démarrer MLT");
     const QString video = QString::fromLocal8Bit(argv[1]);
+    QJsonObject projetVolume; // montage avec des points de volume (relu plus bas)
+    QMap<int, double> pointsVolume;
+    int idSonVolume = 0;
     {
         Moteur m;
         const int a = m.ajouterALaFin(video);
@@ -295,6 +321,25 @@ int main(int argc, char *argv[])
         verifier(volume(m, 50) >= 0 && volume(m, 50) < 0.0001, "A1 coupée : silence");
         m.annuler();
 
+        // volume d'un clip de son : -6 dB = moitié ; points de 0 dB à muet
+        const int sonA = m.lies(a).last();
+        verifier(m.reglerVolume(sonA, -6.0206, {}), "volume du clip à -6 dB");
+        const double moitie = volume(m, 50);
+        verifier(std::abs(moitie / son - 0.5) < 0.03, qPrintable(QStringLiteral("-6 dB : son divisé par 2 (%1)").arg(moitie / son, 0, 'f', 3)));
+        const ClipPose cs = m.clip(sonA);
+        QMap<int, double> pts{{cs.entree, 0.0}, {cs.entree + 100, Moteur::VOLUME_MIN}};
+        verifier(m.reglerVolume(sonA, 0, pts), "deux points de volume (0 dB puis muet)");
+        const double v0 = volume(m, 2), v50 = volume(m, 50), v100 = volume(m, 105);
+        verifier(v0 > son * 0.8 && v50 < v0 && v50 > 0 && v100 < 0.0001,
+                 qPrintable(QStringLiteral("le volume suit les points (%1 / %2 / %3)").arg(v0).arg(v50).arg(v100)));
+        verifier(std::abs(m.clip(sonA).volumeA(cs.entree + 50) - (-30)) < 0.01, "volume calculé entre deux points : -30 dB");
+        projetVolume = m.versJson(QDir::tempPath());
+        pointsVolume = pts;
+        idSonVolume = sonA;
+        m.annuler(); // les réglages de volume qui se suivent sur un clip = une seule étape
+        verifier(m.clip(sonA).volumeDb == 0 && m.clip(sonA).pointsVolume.isEmpty() && m.clips().size() == 4,
+                 "Annuler (une fois) : volume d'origine");
+
         // deux fichiers entiers : pas d'images en plus, la transition reste centrée (images répétées)
         const int t = m.ajouterTransition(a, b, QStringLiteral("fondu"), 25);
         const TransitionPose *tp = m.transition(t);
@@ -398,6 +443,160 @@ int main(int argc, char *argv[])
             ++n;
         verifier(m.clips().isEmpty() && m.pistes().size() == 4, "tout annuler : montage vide, 4 pistes");
         m.pause();
+    }
+    // --- vitesse : ralenti, accéléré, marche arrière ; image figée
+    {
+        Moteur m;
+        const int a = m.ajouterALaFin(video);
+        const int n = m.clip(a).duree();
+        const int sonA = m.lies(a).last();
+        verifier(m.reglerVitesse(a, 0.5, false), "ralenti à 50 %");
+        verifier(m.clip(a).duree() == 2 * n && m.clip(sonA).duree() == 2 * n && m.clip(sonA).vitesse == 0.5,
+                 qPrintable(QStringLiteral("50 % : deux fois plus long, image et son (%1 -> %2)").arg(n).arg(m.clip(a).duree())));
+        verifier(!rendre(m, 2 * n - 5).isNull() && volume(m, n) > 0.001, "ralenti : image et son rendus");
+        verifier(m.reglerVitesse(a, 2, false) && m.clip(a).duree() == n / 2, "accéléré à 200 % : deux fois plus court");
+        verifier(m.reglerVitesse(a, 1, true) && m.clip(a).duree() == n && m.clip(a).inverse, "marche arrière à 100 %");
+        verifier(!rendre(m, 10).isNull() && volume(m, 10) > 0.001, "marche arrière : image et son rendus");
+        {
+            const QString xml = QDir::temp().filePath(QStringLiteral("pixane-essai-vitesse.mlt"));
+            m.enregistrerMontage(xml);
+            QFile f(xml);
+            verifier(f.open(QIODevice::ReadOnly) && f.readAll().contains("timewarp"), "montage exporté : lecteur « timewarp »");
+        }
+        verifier(m.reglerVitesse(a, 1, false) && m.clip(a).duree() == n && m.clip(a).entree == 0
+                     && m.clip(a).sortie == n - 1,
+                 "retour à 100 % : le clip d'origine");
+        m.annuler();
+        verifier(m.clip(a).inverse && m.clip(a).duree() == n, "Annuler : marche arrière (vitesse = une étape à la fois)");
+
+        // ralenti contre le clip suivant : il s'arrête au clip suivant
+        Moteur m2;
+        const int c1 = m2.ajouterALaFin(video);
+        m2.ajouterALaFin(video);
+        verifier(m2.reglerVitesse(c1, 0.5, false) && m2.clip(c1).duree() == n && m2.clip(c1).entree == 0
+                     && m2.clip(c1).sortie == n - 1,
+                 "ralenti : le clip s'arrête au clip suivant (première moitié du passage)");
+        const QJsonObject j = m2.versJson(QDir::tempPath());
+        verifier(m2.figerImage(n / 2, c1), "figer l'image au milieu du 1er clip");
+        int figees = 0, sons = 0;
+        for (const ClipPose &c : m2.clips()) {
+            figees += c.figee >= 0;
+            sons += c.estSon;
+        }
+        verifier(figees == 1 && sons == 3 && m2.clips().size() == 6, "image figée : clip coupé, le son continue");
+        const ClipPose *fg = nullptr;
+        const auto tous = m2.clips();
+        for (const ClipPose &c : tous)
+            if (c.figee >= 0)
+                fg = &c;
+        verifier(fg && fg->debut == n / 2 && fg->duree() == n - n / 2 && std::abs(fg->figee - n / 4) <= 1,
+                 qPrintable(QStringLiteral("image figée : image %1 du fichier (ralenti 50 %)").arg(fg ? fg->figee : -1)));
+        verifier(!rendre(m2, n - 3).isNull(), "image figée rendue");
+        {
+            Moteur m3;
+            m3.depuisJson(m2.versJson(QDir::tempPath()), QDir::tempPath());
+            int f3 = 0;
+            for (const ClipPose &c : m3.clips())
+                f3 += c.figee >= 0;
+            Moteur m4;
+            m4.depuisJson(j, QDir::tempPath());
+            verifier(f3 == 1 && m4.clip(c1).vitesse == 0.5 && m4.clip(c1).duree() == n,
+                     "vitesse et image figée gardées dans le projet");
+            m3.pause();
+            m4.pause();
+        }
+        m.pause();
+        m2.pause();
+    }
+    // vitesse sur une vraie vidéo qui bouge (3e argument, facultatif) : les images montrées sont les bonnes
+    if (argc > 3) {
+        const QString mouvement = QString::fromLocal8Bit(argv[3]);
+        Moteur m;
+        const int a = m.ajouterALaFin(mouvement);
+        {
+            // longueur du fichier à la cadence du montage (avant 0.10 : comptée à 25 i/s, fin perdue)
+            Mlt::Profile pr;
+            Mlt::Producer px(pr, mouvement.toUtf8().constData());
+            pr.from_producer(px);
+            Mlt::Producer juste(pr, mouvement.toUtf8().constData());
+            verifier(m.clip(a).duree() == juste.get_length(),
+                     qPrintable(QStringLiteral("vidéo qui bouge : longueur entière (%1 images à %2 i/s)")
+                                    .arg(m.clip(a).duree()).arg(pr.fps())));
+        }
+        verifier(a && m.rogner(a, false, 200), "vidéo qui bouge : 200 premières images");
+        const QImage i40 = rendre(m, 40), i80 = rendre(m, 80), i199 = rendre(m, 199), i150 = rendre(m, 150),
+                     i60 = rendre(m, 60);
+        const double different = ecart(i40, i80);
+        m.reglerVitesse(a, 2, false);
+        const double e2 = ecart(rendre(m, 40), i80);
+        m.reglerVitesse(a, 1, true);
+        const double e3 = ecart(rendre(m, 0), i199), e4 = ecart(rendre(m, 49), i150);
+        m.reglerVitesse(a, 1, false);
+        m.figerImage(60, a);
+        const double e5 = ecart(rendre(m, 150), i60);
+        std::printf("        écarts : images différentes %.1f ; 200 %% %.1f ; arrière %.1f / %.1f ; figée %.1f\n", different,
+                    e2, e3, e4, e5);
+        verifier(different > 3 * std::max({e2, e3, e4, e5}) && std::max({e2, e3, e4, e5}) < 6,
+                 "vidéo qui bouge : accéléré, marche arrière et image figée montrent les bonnes images");
+        m.pause();
+    }
+
+    // --- mesure du niveau (indicateur à côté de l'aperçu) : crête du son de chaque image
+    {
+        Mlt::Profile profil;
+        Mlt::Producer p(profil, "avformat", video.toUtf8().constData());
+        Mlt::Filter niveau(profil, "pixane_niveau");
+        verifier(p.is_valid() && niveau.is_valid(), "filtre pixane_niveau");
+        p.attach(niveau);
+        p.seek(10);
+        std::unique_ptr<Mlt::Frame> f(p.get_frame());
+        mlt_audio_format format = mlt_audio_f32le;
+        int frequence = 48000, canaux = 2, echantillons = 1920;
+        const float *s = static_cast<const float *>(f->get_audio(format, frequence, canaux, echantillons));
+        float vrai = 0;
+        for (int i = 0; s && i < echantillons * canaux; i += canaux)
+            vrai = std::max(vrai, std::abs(s[i]));
+        const double g = f->get_double("pixane.niveau.0");
+        std::printf("        niveau mesuré %.3f (crête réelle %.3f)\n", g, vrai);
+        verifier(g > 0.05 && std::abs(g - vrai) < 0.01, "niveau mesuré = crête du son");
+    }
+
+    // --- points de volume gardés dans le projet ; projet d'exemple pour essayer à la main (2e argument)
+    {
+        Moteur m2;
+        m2.depuisJson(projetVolume, QDir::tempPath());
+        verifier(m2.clip(idSonVolume).pointsVolume == pointsVolume, "points de volume gardés dans le projet");
+        m2.pause();
+        if (argc > 2) {
+            QFile f(QString::fromLocal8Bit(argv[2]));
+            if (f.open(QIODevice::WriteOnly))
+                f.write(QJsonDocument(QJsonObject{{"format", "Pixane Video"}, {"version", 1},
+                                                  {"montage", projetVolume}, {"medias", QJsonArray{video}}})
+                            .toJson());
+        }
+    }
+
+    // --- forme d'onde : calculée dans un fil à part, puis gardée dans le dossier de travail
+    {
+        Ondes &o = Ondes::instance();
+        QFile::remove(dossiers::travail(QStringLiteral("ondes")) + QLatin1Char('/') + dossiers::empreinte(video)
+                      + QStringLiteral(".ondes")); // calcul refait à chaque essai
+        verifier(o.pics(video).isEmpty(), "forme d'onde : calcul lancé");
+        QElapsedTimer chrono;
+        chrono.start();
+        QByteArray pics;
+        while ((pics = o.pics(video)).isEmpty() && chrono.elapsed() < 120000) {
+            QCoreApplication::processEvents();
+            QThread::msleep(50);
+        }
+        int maxi = 0;
+        for (char c : std::as_const(pics))
+            maxi = std::max(maxi, int(quint8(c)));
+        std::printf("        forme d'onde : %d valeurs en %lld ms, crête %d\n", int(pics.size()), chrono.elapsed(), maxi);
+        verifier(pics.size() > 500 && maxi > 50, "forme d'onde calculée (100 valeurs par seconde)");
+        o.oublier();
+        verifier(o.pics(video) == pics, "forme d'onde relue depuis le dossier de travail");
+        o.arreter();
     }
     Moteur::arreter();
     std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);

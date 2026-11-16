@@ -1,6 +1,6 @@
 # Pixane Video guide
 
-*Version 0.9.0 — first skeleton, under development.*
+*Version 0.10.0 — first skeleton, under development.*
 
 ## The window
 
@@ -102,6 +102,35 @@ Clicking or dragging on the timeline moves the playhead.
 - **Eye** next to the name of a video track: hide it; **speaker** of an audio track: mute it.
 - **Track height** (right-click on the timeline, or View menu): small, medium or large; or **Ctrl + wheel** to set it
   finely. With many tracks a scroll bar appears on the right (**Alt + wheel** to go up / down).
+
+## Sound: volume, waveform, level
+
+- Sound clips show their **waveform** (computed the first time in the background, then kept in the work folder)
+  and a **yellow line: the volume**.
+- **Volume of a clip**: select the sound clip, then in PROPERTIES > VOLUME use the slider or the box (from muted to
+  +12 dB; **0 dB** = original volume, −6 dB = half). Or, on the timeline, **drag the yellow line** up or down.
+- **Volume that changes over time** (lower the music while someone speaks, make a sound rise…):
+  **Ctrl + click** on the yellow line places a point; **drag** it to set its time and level. Between two points the
+  volume moves smoothly from one to the other. **Right-click** a point to remove it; right-click the clip for
+  "Remove all volume points" or "Volume at 0 dB".
+- With points, the PROPERTIES setting raises or lowers **the whole line** at once.
+- **Level meter** to the right of the preview: during playback, two bars (left, right) show the sound level.
+  Green: fine; yellow: loud; **red: too loud**, the sound may clip (lower the volume).
+- Since a video and its sound are linked, the volume is set on the **sound clip** (track A).
+
+## Speed: slow motion, fast motion, reverse, freeze frame
+
+- Select a video (or sound) clip, then in PROPERTIES > SPEED: the % box (from 10 % to 1000 %) or the buttons
+  **25 %, 50 %, 100 %, 200 %, 400 %**. 50 % = slow motion (the clip lasts twice as long), 200 % = fast motion.
+  **Reverse**: the passage plays backwards.
+- Linked picture and sound change together. Slowed-down sound gets lower, sped-up sound higher (you can unlink it,
+  then mute or lower it).
+- A slowed-down clip grows up to the next clip on its track, no further: trim or move the next one to make room,
+  then lengthen the slow clip by its right edge.
+- On the timeline, the speed is shown before the clip name ("50 % · …", "◀" for reverse).
+- **Freeze frame** (**Edit > Freeze frame**, **Shift+F**, or right-click > "Freeze frame here"): from the
+  playhead on, the clip shows a single picture, the one at that moment; the sound goes on. The frozen clip can be
+  lengthened or shortened like a photo.
 
 ## Titles
 

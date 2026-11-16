@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(PixaneVideo VERSION 0.9.0 LANGUAGES CXX)
+project(PixaneVideo VERSION 0.10.0 LANGUAGES CXX)
 
 # Pixane Video — logiciel de montage vidéo de la Suite Pixane (Licence Pixane 1.3)
 
@@ -39,6 +39,8 @@ add_executable(PixaneVideo WIN32
     src/fenetre.cpp src/fenetre_projet.cpp src/fenetre.h
     src/preferences.cpp src/preferences.h
     src/proxys.cpp src/proxys.h
+    src/ondes.cpp src/ondes.h
+    src/vumetre.cpp src/vumetre.h
     src/exportation.cpp src/exportation.h
     src/dialogue_export.cpp src/dialogue_export.h
     src/panneau_exports.cpp src/panneau_exports.h
@@ -72,7 +74,7 @@ add_custom_command(TARGET PixaneVideo POST_BUILD
     VERBATIM)
 
 # Essai automatique du moteur de montage (sans fenêtre) : build\essai_montage.exe <vidéo de test>
-add_executable(essai_montage tests/essai_montage.cpp ${PIXANE_MOTEUR})
+add_executable(essai_montage tests/essai_montage.cpp ${PIXANE_MOTEUR} src/ondes.cpp src/ondes.h)
 target_compile_definitions(essai_montage PRIVATE NOMINMAX UNICODE _UNICODE)
 if(MSVC)
     target_compile_options(essai_montage PRIVATE /utf-8)

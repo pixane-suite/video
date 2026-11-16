@@ -3,7 +3,9 @@
 //   pixane_fondu  : image mélangée vers une couleur (noir, blanc…) ou rendue transparente.
 //                   « niveau » (animable) : 1 = image normale, 0 = couleur pleine (ou transparence totale) ;
 //                   « couleur » = #rrggbb ; « mode » = couleur | alpha.
-//   pixane_volume : son multiplié par « gain » (animable, 0 à 1), sans à-coups (gain lissé dans l'image).
+//   pixane_volume : son multiplié par « gain » (animable, 0 à 4), sans à-coups (gain lissé dans l'image).
+//   pixane_niveau : mesure le son sans le changer ; crête de chaque canal écrite dans la trame
+//                   (« pixane.niveau.0 », « pixane.niveau.1 », 1 = maximum), pour l'indicateur de niveau.
 #pragma once
 
 namespace Mlt {

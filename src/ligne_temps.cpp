@@ -1,6 +1,7 @@
 #include "ligne_temps.h"
 
 #include "icones.h"
+#include "ondes.h"
 #include "panneau_transitions.h"
 #include "temps.h"
 #include "theme.h"
@@ -8,6 +9,7 @@
 
 #include <QContextMenuEvent>
 #include <QDragEnterEvent>
+#include <QLocale>
 #include <QMenu>
 #include <QMimeData>
 #include <QMouseEvent>
@@ -48,6 +50,7 @@ LigneTemps::LigneTemps(Moteur *moteur, QWidget *parent)
         update();
     });
 
+    connect(&Ondes::instance(), &Ondes::pretes, this, qOverload<>(&QWidget::update));
     connect(m_moteur, &Moteur::montageChange, this, [this] {
         const bool premier = m_clips.isEmpty();
         m_clips = m_moteur->clips();
@@ -247,6 +250,33 @@ QRectF LigneTemps::rectBouton(const Rangee &r) const
     return QRectF(ENTETE - 12 - c, r.haut + (r.hauteur - c) / 2, c, c);
 }
 
+double LigneTemps::yVolume(const QRectF &r, double db) const
+{
+    // -60 dB en bas du clip, +12 dB en haut ; 0 dB aux cinq sixièmes
+    const double h = std::max(4.0, r.height() - 10);
+    const double f = (std::clamp(db, Moteur::VOLUME_MIN, Moteur::VOLUME_MAX) - Moteur::VOLUME_MIN)
+                     / (Moteur::VOLUME_MAX - Moteur::VOLUME_MIN);
+    return r.bottom() - 5 - f * h;
+}
+
+double LigneTemps::dbDeY(const QRectF &r, double y) const
+{
+    const double h = std::max(4.0, r.height() - 10);
+    const double f = (r.bottom() - 5 - y) / h;
+    return std::clamp(Moteur::VOLUME_MIN + f * (Moteur::VOLUME_MAX - Moteur::VOLUME_MIN), Moteur::VOLUME_MIN,
+                      Moteur::VOLUME_MAX);
+}
+
+int LigneTemps::sourceA(const ClipPose &c, double x) const
+{
+    return std::clamp(c.entree + imageA(x) - c.debut, c.entree, c.sortie);
+}
+
+double LigneTemps::xDeSource(const ClipPose &c, int image) const
+{
+    return xDe(c.debut + image - c.entree);
+}
+
 QPointF LigneTemps::poigneeFondu(const ClipPose &c, bool ouverture) const
 {
     const QRectF r = rectClip(c);
@@ -288,6 +318,21 @@ LigneTemps::Touche LigneTemps::toucheA(const QPointF &p) const
             const QPointF q = poigneeFondu(c, ouverture);
             if (std::hypot(p.x() - q.x(), p.y() - q.y()) <= RAYON + 3)
                 return {c.id, ouverture ? Geste::FonduOuverture : Geste::FonduFermeture};
+        }
+    }
+    if (const ClipPose *s = clip(m_selection); s && s->estSon) {
+        const QRectF r = rectClip(*s);
+        if (r.width() > 3 * BORD && r.adjusted(0, -3, 0, 3).contains(p)) {
+            for (auto it = s->pointsVolume.cbegin(); it != s->pointsVolume.cend(); ++it) {
+                if (it.key() < s->entree || it.key() > s->sortie)
+                    continue;
+                const QPointF q(xDeSource(*s, it.key()), yVolume(r, it.value()));
+                if (std::hypot(p.x() - q.x(), p.y() - q.y()) <= 6)
+                    return {s->id, Geste::VolumePoint, it.key()};
+            }
+            if (p.x() > r.left() + BORD && p.x() < r.right() - BORD
+                && std::abs(p.y() - yVolume(r, s->volumeA(sourceA(*s, p.x())))) <= 4)
+                return {s->id, Geste::VolumeLigne};
         }
     }
     for (const ClipPose &c : m_clips) {
@@ -521,6 +566,59 @@ void LigneTemps::paintEvent(QPaintEvent *)
                        ouverture ? QPointF(r.left() + d, r.top()) : QPointF(r.right() - d, r.top()));
         }
         p.restore();
+        if (clip.estSon && !clip.chemin.isEmpty()) {
+            ClipPose vol = clip;
+            if (clip.id == m_idGeste && (m_geste == Geste::VolumeLigne || m_geste == Geste::VolumePoint)) {
+                vol.volumeDb = m_volDb;
+                vol.pointsVolume = m_volPoints;
+            }
+            p.save();
+            p.setClipPath(forme);
+            const double x0 = std::max<double>(r.left(), ENTETE), x1 = std::min<double>(r.right(), width() - BARRE);
+            const QByteArray pics = Ondes::instance().pics(clip.chemin);
+            if (!pics.isEmpty()) {
+                // forme d'onde (crêtes), réduite ou grossie selon le volume du clip
+                QColor onde(teinte);
+                onde.setAlphaF(c.sombre ? 0.75f : 0.6f);
+                p.setPen(QPen(onde, 1));
+                const double milieu = r.center().y(), demi = r.height() / 2 - 3;
+                const double parImage = Ondes::PAR_SECONDE / ips;
+                for (double x = x0; x < x1; x += 1) {
+                    const double s0 = clip.entree + (x - r.left()) / m_pixelsParImage;
+                    const double s1 = s0 + 1 / m_pixelsParImage;
+                    // images du fichier à vitesse normale (clip ralenti, accéléré ou à l'envers)
+                    const double f0 = clip.imageFichier(s0), f1 = clip.imageFichier(s1);
+                    const int i0 = std::clamp(int(std::min(f0, f1) * parImage), 0, int(pics.size()) - 1);
+                    const int i1 = std::clamp(int(std::ceil(std::max(f0, f1) * parImage)), i0 + 1, int(pics.size()));
+                    int crete = 0;
+                    for (int i = i0; i < i1; ++i)
+                        crete = std::max(crete, int(quint8(pics[i])));
+                    const double db = vol.volumeA(int(s0));
+                    const double gain = db <= Moteur::VOLUME_MIN + 0.01 ? 0 : std::pow(10.0, db / 20.0);
+                    const double h = std::min(1.0, crete / 255.0 * std::sqrt(gain)) * demi;
+                    if (h >= 0.5)
+                        p.drawLine(QPointF(x, milieu - h), QPointF(x, milieu + h));
+                }
+            }
+            // ligne du volume (jaune) et ses points
+            const QColor jaune(0xF5, 0xC5, 0x42);
+            QPolygonF ligne;
+            for (double x = x0; x <= x1 + 2; x += 3) {
+                const double xx = std::min(x, x1);
+                ligne << QPointF(xx, yVolume(r, vol.volumeA(sourceA(clip, xx))));
+            }
+            p.setPen(QPen(jaune, choisi ? 1.6 : 1.1));
+            p.drawPolyline(ligne);
+            if (choisi) {
+                p.setBrush(jaune);
+                p.setPen(QPen(QColor(c.fond), 1));
+                for (auto it = vol.pointsVolume.cbegin(); it != vol.pointsVolume.cend(); ++it)
+                    if (it.key() >= clip.entree && it.key() <= clip.sortie)
+                        p.drawEllipse(QPointF(xDeSource(clip, it.key()), yVolume(r, it.value())), 3.5, 3.5);
+                p.setBrush(Qt::NoBrush);
+            }
+            p.restore();
+        }
         p.setPen(QPen(teinte, choisi ? 2.2 : lie ? 1.6 : 1.2));
         p.drawPath(forme);
         if (r.width() > 24) {
@@ -529,6 +627,12 @@ void LigneTemps::paintEvent(QPaintEvent *)
             QString nom = clip.nom;
             if (clip.estTitre && !clip.titre.texte.isEmpty())
                 nom = QStringLiteral("T  ") + clip.titre.texte.section(QLatin1Char('\n'), 0, 0);
+            // vitesse, marche arrière, image figée : rappelés devant le nom
+            if (clip.figee >= 0)
+                nom = tr("Image figée") + QStringLiteral(" · ") + nom;
+            else if (std::abs(clip.vitesse - 1) > 1e-6 || clip.inverse)
+                nom = (clip.inverse ? QStringLiteral("◀ ") : QString())
+                      + QLocale().toString(clip.vitesse * 100, 'g', 4) + QStringLiteral(" % · ") + nom;
             p.drawText(texte, Qt::AlignLeft | Qt::AlignTop,
                        p.fontMetrics().elidedText(nom, Qt::ElideRight, int(texte.width())));
             if (texte.height() > p.fontMetrics().lineSpacing() * 2) {
@@ -750,6 +854,31 @@ void LigneTemps::mousePressEvent(QMouseEvent *e)
     case Geste::TransitionBord:
         choisirTransition(t.id);
         return;
+    case Geste::VolumeLigne:
+    case Geste::VolumePoint: {
+        const ClipPose *c = clip(t.id);
+        if (!c)
+            return;
+        m_volDb = m_volDepartDb = c->volumeDb;
+        m_volPoints = m_volDepartPoints = c->pointsVolume;
+        m_volDepartY = e->position().y();
+        m_pointGeste = t.point;
+        if (t.geste == Geste::VolumeLigne && (e->modifiers() & Qt::ControlModifier)) {
+            // Ctrl + clic : nouveau point sur la ligne, qu'on peut tout de suite glisser
+            const int s = sourceA(*c, e->position().x());
+            m_volPoints.insert(s, c->volumeA(s));
+            if (c->pointsVolume.isEmpty()) // premier point : le volume constant devient deux points aux bords
+                for (int bord : {c->entree, c->sortie})
+                    if (bord != s)
+                        m_volPoints.insert(bord, c->volumeDb);
+            m_volDepartPoints = m_volPoints;
+            m_pointGeste = s;
+            m_geste = Geste::VolumePoint;
+            m_bouge = true;
+        }
+        update();
+        return;
+    }
     default:
         break;
     }
@@ -769,6 +898,8 @@ void LigneTemps::mouseMoveEvent(QMouseEvent *e)
                       ? Qt::SizeHorCursor
                   : t.geste == Geste::Deplacer                                    ? Qt::OpenHandCursor
                   : t.geste == Geste::Transition || t.geste == Geste::BoutonPiste ? Qt::PointingHandCursor
+                  : t.geste == Geste::VolumeLigne                                 ? Qt::SizeVerCursor
+                  : t.geste == Geste::VolumePoint                                 ? Qt::SizeAllCursor
                                                                                   : Qt::ArrowCursor);
         QString aide;
         if (t.geste == Geste::FonduOuverture)
@@ -777,6 +908,10 @@ void LigneTemps::mouseMoveEvent(QMouseEvent *e)
             aide = tr("Fondu de fermeture : glisser pour régler sa durée");
         else if (t.geste == Geste::TransitionBord)
             aide = tr("Glisser pour changer la durée de la transition");
+        else if (t.geste == Geste::VolumeLigne)
+            aide = tr("Volume : glisser pour monter ou baisser ; Ctrl + clic pour ajouter un point");
+        else if (t.geste == Geste::VolumePoint)
+            aide = tr("Point de volume : glisser pour le déplacer ; clic droit pour le retirer");
         else if (t.geste == Geste::BoutonPiste)
             aide = m_moteur->piste(t.id).video ? tr("Afficher / masquer la piste") : tr("Couper / remettre le son");
         else if (e->position().x() < ENTETE && pisteA(e->position().y()))
@@ -841,6 +976,37 @@ void LigneTemps::mouseMoveEvent(QMouseEvent *e)
             update();
         }
         break;
+    case Geste::VolumeLigne:
+    case Geste::VolumePoint:
+        if (c) {
+            m_bouge = true;
+            const QRectF r = rectClip(*c);
+            QString texte;
+            if (m_geste == Geste::VolumeLigne) {
+                // toute la ligne monte ou descend (les points avec)
+                const double ecart = dbDeY(r, r.center().y() + e->position().y() - m_volDepartY) - dbDeY(r, r.center().y());
+                m_volDb = std::clamp(m_volDepartDb + ecart, Moteur::VOLUME_MIN, Moteur::VOLUME_MAX);
+                m_volPoints.clear();
+                for (auto it = m_volDepartPoints.cbegin(); it != m_volDepartPoints.cend(); ++it)
+                    m_volPoints.insert(it.key(), std::clamp(it.value() + ecart, Moteur::VOLUME_MIN, Moteur::VOLUME_MAX));
+                texte = m_volPoints.isEmpty() ? tr("%1 dB").arg(m_volDb, 0, 'f', 1) : tr("%1 dB").arg(ecart, 0, 'f', 1);
+            } else {
+                // le point suit la souris, sans dépasser ses voisins
+                m_volPoints = m_volDepartPoints;
+                m_volPoints.remove(m_pointGeste);
+                int s = sourceA(*c, e->position().x());
+                auto suivant = m_volPoints.lowerBound(m_pointGeste);
+                const int maxi = suivant == m_volPoints.cend() ? c->sortie : suivant.key() - 1;
+                const int mini = suivant == m_volPoints.cbegin() ? c->entree : std::prev(suivant).key() + 1;
+                s = std::clamp(s, mini, std::max(mini, maxi));
+                const double db = dbDeY(r, e->position().y());
+                m_volPoints.insert(s, db);
+                texte = tr("%1 dB").arg(db, 0, 'f', 1);
+            }
+            QToolTip::showText(e->globalPosition().toPoint(), texte, this);
+            update();
+        }
+        break;
     case Geste::TransitionBord:
         for (const auto &t : std::as_const(m_transitions))
             if (t.id == m_idGeste) {
@@ -863,6 +1029,14 @@ void LigneTemps::mouseReleaseEvent(QMouseEvent *e)
     const Geste geste = m_geste;
     const int id = m_idGeste, apercu = m_apercu, piste = m_pisteApercu;
     const bool bouge = m_bouge;
+    if ((geste == Geste::VolumeLigne || geste == Geste::VolumePoint) && bouge) {
+        m_geste = Geste::Aucun;
+        m_idGeste = 0;
+        m_bouge = false;
+        m_moteur->reglerVolume(id, m_volDb, m_volPoints);
+        update();
+        return;
+    }
     m_geste = Geste::Aucun;
     m_idGeste = 0;
     m_apercu = m_repere = -1;
@@ -894,12 +1068,34 @@ void LigneTemps::contextMenuEvent(QContextMenuEvent *e)
     const int piste = pisteA(e->pos().y());
     const Touche t = toucheA(e->pos());
     QMenu menu(this);
-    if (t.id && (t.geste == Geste::Deplacer || t.geste == Geste::RognerGauche || t.geste == Geste::RognerDroite)) {
+    if (t.geste == Geste::VolumePoint) {
+        menu.addAction(icones::icone("supprimer"), tr("Retirer ce point de volume"), this, [this, t] {
+            const ClipPose c = m_moteur->clip(t.id);
+            QMap<int, double> pts = c.pointsVolume;
+            pts.remove(t.point);
+            m_moteur->reglerVolume(t.id, pts.isEmpty() ? c.volumeA(t.point) : c.volumeDb, pts);
+        });
+        menu.addSeparator();
+    }
+    if (t.id && (t.geste == Geste::Deplacer || t.geste == Geste::RognerGauche || t.geste == Geste::RognerDroite
+                 || t.geste == Geste::VolumeLigne || t.geste == Geste::VolumePoint)) {
         choisir(t.id);
+        if (const ClipPose *s = clip(t.id); s && s->estSon) {
+            menu.addAction(tr("Volume à 0 dB"), this, [this, id = t.id] { m_moteur->reglerVolume(id, 0, {}); });
+            if (!s->pointsVolume.isEmpty())
+                menu.addAction(tr("Retirer tous les points de volume"), this, [this, id = t.id] {
+                    const ClipPose c = m_moteur->clip(id);
+                    m_moteur->reglerVolume(id, c.volumeA(c.entree), {});
+                });
+            menu.addSeparator();
+        }
         if (lies(t.id).size() > 1)
             menu.addAction(tr("Délier l'image et le son"), this, [this, id = t.id] { m_moteur->delier(id); });
         menu.addAction(icones::icone("couper"), tr("Couper ici"), this,
                        [this, id = t.id, x = e->pos().x()] { m_moteur->couperA(imageA(x), id); });
+        if (const ClipPose *v = clip(t.id); v && !v->estSon && !v->estTitre && !v->estImage && v->figee < 0)
+            menu.addAction(tr("Figer l'image ici"), this,
+                           [this, id = t.id, x = e->pos().x()] { m_moteur->figerImage(imageA(x), id); });
         menu.addAction(icones::icone("supprimer"), tr("Supprimer le clip"), this,
                        [this, id = t.id] { m_moteur->supprimer(id, false); });
         menu.addSeparator();

@@ -41,13 +41,9 @@ bool utile(const InfosMedia &infos)
 
 QString fichier(const QString &source)
 {
-    // nom tiré du chemin, de la taille et de la date du fichier : une vidéo remplacée a une nouvelle copie
-    const QFileInfo f(source);
-    const QByteArray cle = (f.absoluteFilePath().toLower() + QLatin1Char('|') + QString::number(f.size())
-                            + QLatin1Char('|') + QString::number(f.lastModified().toMSecsSinceEpoch()))
-                               .toUtf8();
-    const QString nom = QString::fromLatin1(QCryptographicHash::hash(cle, QCryptographicHash::Sha1).toHex().left(20));
-    return dossiers::travail(QStringLiteral("proxys")) + QLatin1Char('/') + nom + QStringLiteral(".mkv");
+    // une vidéo remplacée a une nouvelle copie (nom tiré du chemin, de la taille et de la date)
+    return dossiers::travail(QStringLiteral("proxys")) + QLatin1Char('/') + dossiers::empreinte(source)
+           + QStringLiteral(".mkv");
 }
 
 bool prete(const QString &source)

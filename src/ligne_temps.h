@@ -5,6 +5,8 @@
 // d'un coin = régler le fondu ; glisser un bord d'une transition = changer sa durée ; roulette = zoom (Maj +
 // roulette : défiler ; Ctrl + roulette : hauteur des pistes) ; clic droit sur le nom d'une piste = ajouter / supprimer des pistes. On peut y déposer un
 // média (panneau MÉDIAS) ou une transition (panneau TRANSITIONS).
+// Clips de son : forme d'onde, et ligne jaune du volume. Sur le clip choisi : glisser la ligne = monter / baisser le
+// volume ; Ctrl + clic sur la ligne = ajouter un point ; glisser un point = le déplacer ; clic droit = le retirer.
 #pragma once
 
 #include "moteur.h"
@@ -54,11 +56,12 @@ protected:
 private:
     enum class Geste {
         Aucun, Tete, Deplacer, RognerGauche, RognerDroite, FonduOuverture, FonduFermeture, Transition,
-        TransitionBord, BoutonPiste
+        TransitionBord, BoutonPiste, VolumeLigne, VolumePoint
     };
     struct Touche {
         int id = 0;
         Geste geste = Geste::Aucun;
+        int point = -1;       // point de volume (image du fichier)
     };
     struct Rangee {           // une piste affichée
         PisteInfo piste;
@@ -93,6 +96,11 @@ private:
     const ClipPose *clip(int id) const;
     QVector<int> lies(int id) const;
     bool coupeSous(const QPointF &p, int &gauche, int &droite) const; // dépôt d'une transition
+    // volume (clips de son) : position verticale d'un niveau en dB dans le clip, et l'inverse
+    double yVolume(const QRectF &r, double db) const;
+    double dbDeY(const QRectF &r, double y) const;
+    int sourceA(const ClipPose &c, double x) const;     // image du fichier sous x
+    double xDeSource(const ClipPose &c, int image) const;
 
     Moteur *m_moteur;
     QScrollBar *m_defilement;
@@ -119,4 +127,11 @@ private:
     int m_coupeVisee = -1;  // glisser-déposer d'une transition : position de la coupe visée
     int m_pisteVisee = 0;
     Depot m_depot;
+    // volume en train d'être réglé (aperçu pendant le geste)
+    double m_volDb = 0;
+    QMap<int, double> m_volPoints;
+    int m_pointGeste = -1;
+    double m_volDepartY = 0;
+    QMap<int, double> m_volDepartPoints;
+    double m_volDepartDb = 0;
 };

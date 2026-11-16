@@ -13,7 +13,9 @@
 #include <QLabel>
 #include <QLocale>
 #include <QPushButton>
+#include <QHBoxLayout>
 #include <QScrollArea>
+#include <QSlider>
 #include <QStackedWidget>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -76,6 +78,88 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     m_editeur = new EditeurTitre(m_blocTitre);
     vt->addWidget(m_editeur);
     vc->addWidget(m_blocTitre);
+
+    // volume d'un clip de son
+    m_blocVolume = new QWidget(pageClip);
+    auto *vv = new QVBoxLayout(m_blocVolume);
+    vv->setContentsMargins(0, 0, 0, 4);
+    vv->addWidget(titreSection(tr("VOLUME"), m_blocVolume));
+    auto *lv = new QHBoxLayout;
+    m_curseurVolume = new QSlider(Qt::Horizontal, m_blocVolume);
+    m_curseurVolume->setRange(int(Moteur::VOLUME_MIN * 10), int(Moteur::VOLUME_MAX * 10));
+    m_volume = new QDoubleSpinBox(m_blocVolume);
+    m_volume->setRange(Moteur::VOLUME_MIN, Moteur::VOLUME_MAX);
+    m_volume->setDecimals(1);
+    m_volume->setSingleStep(0.5);
+    m_volume->setSuffix(tr(" dB"));
+    m_volume->setSpecialValueText(tr("muet"));
+    auto *zero = new QPushButton(tr("0 dB"), m_blocVolume);
+    zero->setToolTip(tr("Remettre le volume d'origine"));
+    lv->addWidget(m_curseurVolume, 1);
+    lv->addWidget(m_volume);
+    lv->addWidget(zero);
+    vv->addLayout(lv);
+    m_noteVolume = new QLabel(m_blocVolume);
+    m_noteVolume->setObjectName("discret");
+    m_noteVolume->setWordWrap(true);
+    vv->addWidget(m_noteVolume);
+    vc->addWidget(m_blocVolume);
+    connect(m_curseurVolume, &QSlider::valueChanged, this, [this](int v) {
+        if (!m_maj)
+            m_volume->setValue(v / 10.0);
+    });
+    connect(m_volume, &QDoubleSpinBox::valueChanged, this, [this](double db) {
+        if (m_maj || !m_clip)
+            return;
+        const ClipPose c = m_moteur->clip(m_clip);
+        // avec des points : toute la ligne monte ou descend du même écart
+        if (c.pointsVolume.isEmpty()) {
+            m_moteur->reglerVolume(m_clip, db, {});
+        } else {
+            const double ecart = db - c.pointsVolume.first();
+            QMap<int, double> pts;
+            for (auto it = c.pointsVolume.cbegin(); it != c.pointsVolume.cend(); ++it)
+                pts.insert(it.key(), it.value() + ecart);
+            m_moteur->reglerVolume(m_clip, c.volumeDb, pts);
+        }
+    });
+    connect(zero, &QPushButton::clicked, this, [this] {
+        if (m_clip)
+            m_moteur->reglerVolume(m_clip, 0, {});
+    });
+
+    // vitesse : ralenti, accéléré, marche arrière
+    m_blocVitesse = new QWidget(pageClip);
+    auto *fv = new QFormLayout(m_blocVitesse);
+    fv->setContentsMargins(0, 0, 0, 4);
+    fv->addRow(titreSection(tr("VITESSE"), m_blocVitesse));
+    auto *lvit = new QHBoxLayout;
+    m_vitesse = new QDoubleSpinBox(m_blocVitesse);
+    m_vitesse->setRange(Moteur::VITESSE_MIN * 100, Moteur::VITESSE_MAX * 100);
+    m_vitesse->setDecimals(0);
+    m_vitesse->setSingleStep(5);
+    m_vitesse->setSuffix(tr(" %"));
+    m_vitesse->setKeyboardTracking(false); // envoyé à la fin de la saisie, pas à chaque chiffre
+    lvit->addWidget(m_vitesse, 1);
+    for (int pc : {25, 50, 100, 200, 400}) {
+        auto *b = new QPushButton(QStringLiteral("%1 %").arg(pc), m_blocVitesse);
+        b->setToolTip(pc < 100 ? tr("Ralenti") : pc > 100 ? tr("Accéléré") : tr("Vitesse normale"));
+        b->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
+        b->setMinimumWidth(b->fontMetrics().horizontalAdvance(b->text()) + 12);
+        connect(b, &QPushButton::clicked, this, [this, pc] { m_vitesse->setValue(pc); });
+        lvit->addWidget(b);
+    }
+    fv->addRow(tr("Vitesse"), lvit);
+    m_inverse = new QCheckBox(tr("Marche arrière"), m_blocVitesse);
+    fv->addRow(QString(), m_inverse);
+    m_noteVitesse = new QLabel(m_blocVitesse);
+    m_noteVitesse->setObjectName("discret");
+    m_noteVitesse->setWordWrap(true);
+    fv->addRow(m_noteVitesse);
+    vc->addWidget(m_blocVitesse);
+    connect(m_vitesse, &QDoubleSpinBox::valueChanged, this, &ProprietesClip::envoyerVitesse);
+    connect(m_inverse, &QCheckBox::toggled, this, &ProprietesClip::envoyerVitesse);
+
     vc->addWidget(titreSection(tr("FONDU D'OUVERTURE"), pageClip));
     m_ouverture = creerFondu(pageClip, true);
     vc->addWidget(titreSection(tr("FONDU DE FERMETURE"), pageClip));
@@ -169,6 +253,13 @@ ProprietesClip::ReglageFondu ProprietesClip::creerFondu(QWidget *parent, bool ou
     return r;
 }
 
+void ProprietesClip::envoyerVitesse()
+{
+    if (m_maj || !m_clip)
+        return;
+    m_moteur->reglerVitesse(m_clip, m_vitesse->value() / 100.0, m_inverse->isChecked());
+}
+
 void ProprietesClip::envoyerFondu(bool ouverture)
 {
     if (m_maj || !m_clip)
@@ -246,6 +337,31 @@ void ProprietesClip::majClip()
                              .arg(c.nom.toHtmlEscaped(), m_moteur->piste(c.piste).nom,
                                   temps::code(c.duree(), ips)));
     m_blocTitre->setVisible(c.estTitre);
+    m_blocVolume->setVisible(c.estSon);
+    m_blocVitesse->setVisible(!c.estTitre && !c.estImage && c.figee < 0);
+    if (m_blocVitesse->isVisible()) {
+        m_vitesse->setValue(c.vitesse * 100);
+        m_inverse->setChecked(c.inverse);
+        QStringList notes;
+        notes << tr("Ralenti : le clip dure plus longtemps (jusqu'au clip suivant de la piste, rogner celui-ci pour "
+                    "faire de la place).");
+        if (std::abs(c.vitesse - 1) > 1e-6)
+            notes << tr("Le son ralenti devient plus grave, accéléré plus aigu.");
+        if (m_moteur->lies(c.id).size() > 1)
+            notes << tr("L'image et le son liés changent ensemble.");
+        m_noteVitesse->setText(notes.join(QLatin1Char(' ')));
+    }
+    if (c.estSon) {
+        const double db = c.pointsVolume.isEmpty() ? c.volumeDb : c.pointsVolume.first();
+        m_volume->setValue(db);
+        m_curseurVolume->setValue(int(std::lround(db * 10)));
+        m_noteVolume->setText(c.pointsVolume.isEmpty()
+                                  ? tr("Sur la ligne de temps : glisser la ligne jaune du clip ; Ctrl + clic dessus "
+                                       "pour ajouter un point (volume qui change dans le temps).")
+                                  : tr("Le volume suit %n point(s) posé(s) sur la ligne de temps : ce réglage les "
+                                       "monte ou les baisse tous ensemble (valeur du premier point).",
+                                       nullptr, int(c.pointsVolume.size())));
+    }
     if (c.estTitre && !m_attente->isActive() && !(m_editeur->titre() == c.titre))
         m_editeur->montrer(c.titre); // Annuler / Rétablir
     for (bool ouverture : {true, false}) {
