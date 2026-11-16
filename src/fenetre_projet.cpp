@@ -1,8 +1,10 @@
 // Fenêtre principale : projets (Nouveau, Ouvrir, Enregistrer, récents) et sauvegarde automatique.
 // Un projet est un fichier « .pixvid » en JSON : le montage (moteur), la liste des médias, la tête de lecture.
 #include "fenetre.h"
+#include "dossiers.h"
 
 #include "ligne_temps.h"
+#include "preferences.h"
 #include "medias.h"
 #include "moteur.h"
 
@@ -53,28 +55,28 @@ void Fenetre::creerProjet()
     m_aEnregistrerSous->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S));
     connect(m_aEnregistrerSous, &QAction::triggered, this, [this] { enregistrerProjet(true); });
     m_menuRecents = new QMenu(tr("Projets &récents"), this);
+    m_aPreferences = new QAction(tr("&Préférences…"), this);
+    m_aPreferences->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Comma));
+    m_aPreferences->setMenuRole(QAction::PreferencesRole);
+    connect(m_aPreferences, &QAction::triggered, this, &Fenetre::preferences);
     connect(m_menuRecents, &QMenu::aboutToShow, this, &Fenetre::majRecents);
 
     connect(m_moteur, &Moteur::montageChange, this, &Fenetre::majTitre);
     // sauvegarde automatique : chaque minute si le montage a changé
     m_autoSauvegarde = new QTimer(this);
     connect(m_autoSauvegarde, &QTimer::timeout, this, &Fenetre::sauvegardeAuto);
-    m_autoSauvegarde->start(60 * 1000);
+    reglerSauvegardeAuto();
     majTitre();
 }
 
 QString Fenetre::dossierProjets() const
 {
-    const QString defaut = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + "/Pixane Video";
-    return QSettings().value("dossiers/projets", defaut).toString();
+    return dossiers::projets();
 }
 
 QString Fenetre::fichierAuto() const
 {
-    const QString defaut = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
-                           + "/Pixane/Pixane Video/sauvegardes";
-    const QString dossier = QSettings().value("dossiers/sauvegardes", defaut).toString();
-    return dossier + "/sauvegarde-auto" + EXTENSION;
+    return dossiers::sauvegardes() + "/sauvegarde-auto" + EXTENSION;
 }
 
 void Fenetre::majTitre()
@@ -259,6 +261,30 @@ void Fenetre::majRecents()
         m_menuRecents->addSeparator();
         m_menuRecents->addAction(tr("Vider la liste"), this, [] { QSettings().remove("projets/recents"); });
     }
+}
+
+void Fenetre::preferences()
+{
+    DialoguePreferences d(this);
+    connect(&d, &DialoguePreferences::travailVide, m_moteur, &Moteur::oublierTitres);
+    if (d.exec() != QDialog::Accepted)
+        return;
+    const bool travail = d.travailChange();
+    d.appliquer();
+    if (travail)
+        m_moteur->oublierTitres(); // les titres sont refaits dans le nouveau dossier
+    reglerSauvegardeAuto();
+    statusBar()->showMessage(tr("Préférences enregistrées."), 3000);
+}
+
+void Fenetre::reglerSauvegardeAuto()
+{
+    // Préférences : toutes les 1, 2, 5 ou 10 minutes, ou jamais (0)
+    const int minutes = QSettings().value("projets/sauvegarde_minutes", 1).toInt();
+    if (minutes > 0)
+        m_autoSauvegarde->start(minutes * 60 * 1000);
+    else
+        m_autoSauvegarde->stop();
 }
 
 void Fenetre::sauvegardeAuto()

@@ -1,6 +1,6 @@
 # Guide de Pixane Video
 
-*Version 0.7.0 — premier squelette, en cours de développement.*
+*Version 0.8.0 — premier squelette, en cours de développement.*
 
 ## La fenêtre
 
@@ -29,9 +29,21 @@ Chaque panneau peut être caché ou remis par le menu **Affichage**.
 - Si les médias ont été déplacés **avec** le projet (dans le même dossier ou un sous-dossier), ils sont retrouvés.
   Un fichier introuvable est signalé : ses clips sont retirés (rouvrir sans enregistrer après avoir remis le fichier
   en place les fait revenir).
-- **Sauvegarde automatique** : chaque minute si le montage a changé, dans
+- **Sauvegarde automatique** : chaque minute (réglable dans les Préférences) si le montage a changé, dans
   `%LOCALAPPDATA%\Pixane\Pixane Video\sauvegardes`. Si Pixane Video s'est fermé anormalement (panne, plantage),
   il propose au démarrage suivant de **récupérer** le montage.
+
+## Préférences
+
+**Édition > Préférences…** (**Ctrl+,**) :
+
+- **Dossiers** : projets (`Documents\Pixane Video`), exportations (`Vidéos`, ou le dernier dossier choisi en
+  exportant), sauvegardes automatiques et **dossier de travail** (`%LOCALAPPDATA%\Pixane\Pixane Video	ravail`).
+  **Parcourir…** pour en choisir un autre, la flèche pour revenir au dossier de base.
+- Le dossier de travail contient des fichiers refaits automatiquement (images des titres, motifs des transitions,
+  montages envoyés à l'exportation ; plus tard les copies allégées pour un aperçu fluide). Sa taille est affichée ;
+  **Vider le dossier de travail** libère la place sans toucher aux projets, aux médias ni aux exportations.
+- **Sauvegarde automatique** : toutes les 1, 2, 5 ou 10 minutes, ou jamais.
 
 ## Importer des médias
 

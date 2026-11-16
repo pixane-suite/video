@@ -1678,6 +1678,12 @@ bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringLis
     return true;
 }
 
+void Moteur::oublierTitres()
+{
+    m_titresPrets.clear();
+    reconstruire();
+}
+
 void Moteur::marquerEnregistre()
 {
     m_etatEnregistre = m_etat;

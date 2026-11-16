@@ -1,4 +1,5 @@
 #include "transitions.h"
+#include "dossiers.h"
 
 #include <Mlt.h>
 
@@ -66,13 +67,7 @@ std::function<double(double, double)> fonctionMotif(const QString &cle)
 
 QString dossier()
 {
-    static QString d;
-    if (d.isEmpty()) {
-        d = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
-            + QStringLiteral("/Pixane/Pixane Video/travail/motifs");
-        QDir().mkpath(d);
-    }
-    return d;
+    return dossiers::travail(QStringLiteral("motifs")); // réglable dans les Préférences
 }
 
 } // namespace

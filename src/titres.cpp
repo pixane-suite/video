@@ -1,4 +1,5 @@
 #include "titres.h"
+#include "dossiers.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -346,13 +347,7 @@ int dureeConseillee(const Titre &t, QSize taille, double ips)
 
 QString dossierCache()
 {
-    static QString d;
-    if (d.isEmpty()) {
-        d = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
-            + QStringLiteral("/Pixane/Pixane Video/travail/titres");
-        QDir().mkpath(d);
-    }
-    return d;
+    return dossiers::travail(QStringLiteral("titres")); // réglable dans les Préférences
 }
 
 QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree)

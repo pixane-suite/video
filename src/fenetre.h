@@ -70,6 +70,8 @@ private:
     void majRecents();
     void majTitre();
     void sauvegardeAuto();
+    void reglerSauvegardeAuto();
+    void preferences();
     QString dossierProjets() const;
     QString fichierAuto() const;
 
@@ -88,7 +90,7 @@ private:
     QString m_signatureWindows;
 
     QAction *m_aImporter, *m_aExporter, *m_aQuitter;
-    QAction *m_aNouveau, *m_aOuvrir, *m_aEnregistrer, *m_aEnregistrerSous;
+    QAction *m_aNouveau, *m_aOuvrir, *m_aEnregistrer, *m_aEnregistrerSous, *m_aPreferences;
     class QMenu *m_menuRecents = nullptr;
     class QTimer *m_autoSauvegarde = nullptr;
     QString m_projet;            // chemin du projet ouvert (vide : pas encore enregistré)

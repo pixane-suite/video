@@ -1,4 +1,5 @@
 #include "dialogue_export.h"
+#include "dossiers.h"
 
 #include "exportation.h"
 
@@ -41,9 +42,9 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, QWidget *par
     m_nom = new QLineEdit(this);
     m_nom->setText(tr("Montage"));
     m_dossier = new QLineEdit(this);
-    QString dossier = reglages.value("export/dossier").toString();
-    if (dossier.isEmpty() || !QDir(dossier).exists())
-        dossier = QStandardPaths::writableLocation(QStandardPaths::MoviesLocation);
+    QString dossier = dossiers::exportations(); // Préférences, ou le dernier dossier choisi
+    if (!QDir(dossier).exists())
+        dossier = dossiers::defaut(dossiers::Genre::Exportations);
     m_dossier->setText(QDir::toNativeSeparators(dossier));
     auto *parcourir = new QPushButton(tr("Parcourir…"), this);
     connect(parcourir, &QPushButton::clicked, this, [this] {
@@ -183,6 +184,6 @@ void DialogueExport::accept()
     QSettings reglages;
     reglages.setValue("export/prereglage", cle());
     reglages.setValue("export/taille", m_taille->currentData());
-    reglages.setValue("export/dossier", dossier);
+    dossiers::regler(dossiers::Genre::Exportations, dossier);
     QDialog::accept();
 }

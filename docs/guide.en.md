@@ -1,6 +1,6 @@
 # Pixane Video guide
 
-*Version 0.7.0 — first skeleton, under development.*
+*Version 0.8.0 — first skeleton, under development.*
 
 ## The window
 
@@ -29,8 +29,20 @@ Each panel can be hidden or shown again from the **View** menu.
 - If the media were moved **together with** the project (same folder or a sub-folder), they are found again. A
   missing file is reported: its clips are removed (reopening without saving after putting the file back brings
   them back).
-- **Automatic backup**: every minute if the edit changed, in `%LOCALAPPDATA%\Pixane\Pixane Video\sauvegardes`. If
+- **Automatic backup**: every minute (see Preferences) if the edit changed, in `%LOCALAPPDATA%\Pixane\Pixane Video\sauvegardes`. If
   Pixane Video closed abnormally (power cut, crash), it offers to **recover** the edit at the next start.
+
+## Preferences
+
+**Edit > Preferences…** (**Ctrl+,**):
+
+- **Folders**: projects (`Documents\Pixane Video`), exports (`Videos`, or the last folder chosen when exporting),
+  automatic backups and **work folder** (`%LOCALAPPDATA%\Pixane\Pixane Video	ravail`). **Browse…** to choose
+  another one, the arrow to go back to the default folder.
+- The work folder holds files that are remade automatically (title pictures, transition patterns, edits sent to
+  export; later the lighter copies for a smooth preview). Its size is shown; **Empty the work folder** frees the
+  space without touching projects, media or exports.
+- **Automatic backup**: every 1, 2, 5 or 10 minutes, or never.
 
 ## Importing media
 

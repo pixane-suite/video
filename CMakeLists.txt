@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(PixaneVideo VERSION 0.7.0 LANGUAGES CXX)
+project(PixaneVideo VERSION 0.8.0 LANGUAGES CXX)
 
 # Pixane Video â€” logiciel de montage vidÃ©o de la Suite Pixane (Licence Pixane 1.3)
 
@@ -23,7 +23,8 @@ set(PIXANE_MOTEUR
     src/moteur.cpp src/moteur.h
     src/titres.cpp src/titres.h
     src/transitions.cpp src/transitions.h
-    src/filtres_pixane.cpp src/filtres_pixane.h)
+    src/filtres_pixane.cpp src/filtres_pixane.h
+    src/dossiers.cpp src/dossiers.h)
 
 add_executable(PixaneVideo WIN32
     src/main.cpp
@@ -36,6 +37,7 @@ add_executable(PixaneVideo WIN32
     src/medias.cpp src/medias.h
     src/ligne_temps.cpp src/ligne_temps.h
     src/fenetre.cpp src/fenetre_projet.cpp src/fenetre.h
+    src/preferences.cpp src/preferences.h
     src/exportation.cpp src/exportation.h
     src/dialogue_export.cpp src/dialogue_export.h
     src/panneau_exports.cpp src/panneau_exports.h

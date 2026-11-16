@@ -182,6 +182,7 @@ public:
     void vider();                                       // montage vide (nouveau projet)
     bool modifie() const { return m_etat != m_etatEnregistre; }
     void marquerEnregistre();
+    void oublierTitres(); // images des titres à refaire (dossier de travail vidé ou changé)
     void marquerNonEnregistre()
     {
         m_etatEnregistre = -1;

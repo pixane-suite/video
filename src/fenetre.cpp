@@ -1,4 +1,5 @@
 #include "fenetre.h"
+#include "dossiers.h"
 
 #include "dialogue_export.h"
 #include "exportation.h"
@@ -243,6 +244,8 @@ void Fenetre::creerMenus()
     m->addActions({m_aCouper, m_aSupprimer, m_aSupprimerRefermer});
     m->addSeparator();
     m->addAction(m_aMagnetisme);
+    m->addSeparator();
+    m->addAction(m_aPreferences);
 
     m = menuBar()->addMenu(tr("&Montage"));
     auto *mt = m->addMenu(tr("Ajouter un titre"));
@@ -611,8 +614,7 @@ void Fenetre::exporter()
         return;
 
     // le montage est enregistré tel qu'il est maintenant : on peut continuer à monter pendant l'export
-    const QString dossier = QStandardPaths::writableLocation(QStandardPaths::TempLocation) + "/Pixane Video";
-    QDir().mkpath(dossier);
+    const QString dossier = dossiers::travail(QStringLiteral("exports"));
     const QString montage =
         dossier + QStringLiteral("/export-%1-%2.mlt").arg(QCoreApplication::applicationPid()).arg(++m_numeroExport);
     if (!m_moteur->enregistrerMontage(montage)
