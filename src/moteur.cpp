@@ -114,7 +114,7 @@ Moteur::Moteur(QObject *parent)
     }
     nommerPistes();
     construireTracteur();
-    m_historique << Etat{m_pistes, {}, {}, QString(), QString()}; // état de départ : montage vide
+    m_historique << Etat{m_pistes, {}, {}, {}, QString(), QString()}; // état de départ : montage vide
 }
 
 Moteur::~Moteur()
@@ -481,6 +481,192 @@ int Moteur::ajouterSousTitres(const QVector<SousTitre> &st, const Titre &style)
     nettoyerTransitions();
     memoriser(tr("Ajouter des sous-titres"));
     return p.id;
+}
+
+QColor Moteur::couleurMarqueur(int couleur)
+{
+    static const QColor couleurs[COULEURS_MARQUEUR] = {QColor(0xF5, 0xC5, 0x42), QColor(0xEF, 0x5B, 0x5B),
+                                                       QColor(0x4F, 0x7C, 0xFF), QColor(0x3D, 0xC4, 0x7E),
+                                                       QColor(0xA7, 0x8B, 0xFA), QColor(0xF2, 0x8C, 0x38)};
+    return couleurs[std::clamp(couleur, 0, COULEURS_MARQUEUR - 1)];
+}
+
+namespace {
+void trierMarqueurs(QVector<Marqueur> &l)
+{
+    std::sort(l.begin(), l.end(), [](const Marqueur &a, const Marqueur &b) { return a.position < b.position; });
+}
+int indexMarqueur(const QVector<Marqueur> &l, int position)
+{
+    for (int i = 0; i < l.size(); ++i)
+        if (l[i].position == position)
+            return i;
+    return -1;
+}
+} // namespace
+
+bool Moteur::ajouterMarqueur(int position, const QString &nom, int couleur)
+{
+    position = std::max(0, position);
+    if (indexMarqueur(m_marqueurs, position) >= 0)
+        return false;
+    m_marqueurs << Marqueur{position, nom, std::clamp(couleur, 0, COULEURS_MARQUEUR - 1)};
+    trierMarqueurs(m_marqueurs);
+    memoriser(tr("Ajouter un marqueur"));
+    return true;
+}
+
+int Moteur::ajouterMarqueurs(const QVector<Marqueur> &l, const QString &action)
+{
+    int n = 0;
+    for (Marqueur m : l) {
+        m.position = std::max(0, m.position);
+        if (indexMarqueur(m_marqueurs, m.position) >= 0)
+            continue;
+        m_marqueurs << m;
+        ++n;
+    }
+    if (n) {
+        trierMarqueurs(m_marqueurs);
+        memoriser(action);
+    }
+    return n;
+}
+
+bool Moteur::modifierMarqueur(int position, const Marqueur &nouveau)
+{
+    const int i = indexMarqueur(m_marqueurs, position);
+    if (i < 0 || m_marqueurs[i] == nouveau)
+        return false;
+    const int autre = indexMarqueur(m_marqueurs, nouveau.position);
+    if (autre >= 0 && autre != i)
+        return false; // un autre marqueur est déjà à cette image
+    m_marqueurs[i] = nouveau;
+    m_marqueurs[i].position = std::max(0, nouveau.position);
+    m_marqueurs[i].couleur = std::clamp(nouveau.couleur, 0, COULEURS_MARQUEUR - 1);
+    trierMarqueurs(m_marqueurs);
+    memoriser(tr("Modifier un marqueur"));
+    return true;
+}
+
+bool Moteur::supprimerMarqueur(int position)
+{
+    const int i = indexMarqueur(m_marqueurs, position);
+    if (i < 0)
+        return false;
+    m_marqueurs.removeAt(i);
+    memoriser(tr("Supprimer un marqueur"));
+    return true;
+}
+
+bool Moteur::supprimerMarqueurs()
+{
+    if (m_marqueurs.isEmpty())
+        return false;
+    m_marqueurs.clear();
+    memoriser(tr("Supprimer les marqueurs"));
+    return true;
+}
+
+int Moteur::marqueurSuivant(int position) const
+{
+    for (const Marqueur &m : m_marqueurs)
+        if (m.position > position)
+            return m.position;
+    return -1;
+}
+
+int Moteur::marqueurPrecedent(int position) const
+{
+    for (auto it = m_marqueurs.crbegin(); it != m_marqueurs.crend(); ++it)
+        if (it->position < position)
+            return it->position;
+    return -1;
+}
+
+QString Moteur::chapitres() const
+{
+    const double ips = std::max(1.0, m_profil->fps());
+    const bool heures = duree() / ips >= 3600;
+    auto temps = [&](int image) {
+        const int s = int(image / ips);
+        return heures ? QStringLiteral("%1:%2:%3").arg(s / 3600).arg(s / 60 % 60, 2, 10, QLatin1Char('0')).arg(s % 60, 2, 10, QLatin1Char('0'))
+                      : QStringLiteral("%1:%2").arg(s / 60).arg(s % 60, 2, 10, QLatin1Char('0'));
+    };
+    QStringList l;
+    if (m_marqueurs.isEmpty() || m_marqueurs.first().position >= ips) // YouTube : le premier chapitre à 0:00
+        l << temps(0) + QLatin1Char(' ') + tr("Début");
+    int n = 0;
+    for (const Marqueur &m : m_marqueurs)
+        l << temps(m.position) + QLatin1Char(' ')
+                 + (m.nom.isEmpty() ? tr("Chapitre %1").arg(++n) : m.nom.simplified());
+    return l.join(QLatin1Char('\n'));
+}
+
+bool Moteur::copier(int id)
+{
+    const QVector<int> ms = membres(id);
+    if (ms.isEmpty())
+        return false;
+    m_pressePapier.clear();
+    m_pressePapier << m_clips[indexDe(id)];
+    for (int m : ms)
+        if (m != id)
+            m_pressePapier << m_clips[indexDe(m)];
+    return true;
+}
+
+QVector<int> Moteur::coller(int position)
+{
+    QVector<int> poses;
+    if (m_pressePapier.isEmpty())
+        return poses;
+    int debut = INT_MAX;
+    for (const Clip &c : std::as_const(m_pressePapier))
+        debut = std::min(debut, c.debut);
+    QHash<int, int> liens; // ancien lien -> nouveau
+    for (Clip c : std::as_const(m_pressePapier)) {
+        if (indexPiste(c.piste) < 0) // piste supprimée depuis : la première piste du même genre
+            c.piste = c.estSon ? pisteAudio(0) : pisteVideo(0);
+        c.id = m_prochainId++;
+        if (c.lien) {
+            if (!liens.contains(c.lien))
+                liens.insert(c.lien, m_prochainId++);
+            c.lien = liens.value(c.lien);
+        }
+        c.debut = std::max(0, position + c.debut - debut);
+        liberer(c.piste, c.debut, c.fin(), {});
+        m_clips << c;
+        poses << c.id;
+    }
+    trier();
+    nettoyerTransitions();
+    memoriser(tr("Coller"));
+    return poses;
+}
+
+bool Moteur::collerEffets(int id)
+{
+    const int i = indexDe(id);
+    if (i < 0 || m_pressePapier.isEmpty())
+        return false;
+    Clip &cible = m_clips[i];
+    // le clip copié du même genre (image ou son)
+    for (const Clip &source : std::as_const(m_pressePapier)) {
+        if (source.estTitre || cible.estTitre || source.estSon != cible.estSon)
+            continue;
+        if (cible.estSon) {
+            cible.volumeDb = source.volumeDb;
+            cible.pointsVolume.clear(); // les points tiennent à la durée du clip copié : pas repris
+        } else {
+            cible.effets = source.effets;
+        }
+        cible.ouverture = source.ouverture;
+        cible.fermeture = source.fermeture;
+        memoriser(tr("Coller les effets"));
+        return true;
+    }
+    return false;
 }
 
 QStringList Moteur::fichiersDetoures() const
@@ -1292,10 +1478,10 @@ void Moteur::memoriser(const QString &action, const QString &fusion)
     const qint64 maintenant = QDateTime::currentMSecsSinceEpoch();
     if (!fusion.isEmpty() && m_etat == m_historique.size() - 1 && m_etat > 0
         && m_historique[m_etat].fusion == fusion && maintenant - m_derniereFusion < 2000) {
-        m_historique[m_etat] = Etat{m_pistes, m_clips, m_transitions, action, fusion}; // même retouche
+        m_historique[m_etat] = Etat{m_pistes, m_clips, m_transitions, m_marqueurs, action, fusion}; // même retouche
     } else {
         m_historique.resize(m_etat + 1); // ce qui avait été annulé est oublié
-        m_historique << Etat{m_pistes, m_clips, m_transitions, action, fusion};
+        m_historique << Etat{m_pistes, m_clips, m_transitions, m_marqueurs, action, fusion};
         m_etat = int(m_historique.size()) - 1;
         if (m_historique.size() > 200) { // garder les 200 dernières modifications
             m_historique.removeFirst();
@@ -1315,6 +1501,7 @@ bool Moteur::annuler()
     m_pistes = m_historique[m_etat].pistes;
     m_clips = m_historique[m_etat].clips;
     m_transitions = m_historique[m_etat].transitions;
+    m_marqueurs = m_historique[m_etat].marqueurs;
     m_derniereFusion = 0;
     reconstruire();
     return true;
@@ -1328,6 +1515,7 @@ bool Moteur::retablir()
     m_pistes = m_historique[m_etat].pistes;
     m_clips = m_historique[m_etat].clips;
     m_transitions = m_historique[m_etat].transitions;
+    m_marqueurs = m_historique[m_etat].marqueurs;
     m_derniereFusion = 0;
     reconstruire();
     return true;
@@ -2073,6 +2261,15 @@ QJsonObject Moteur::versJson(const QString &dossier) const
         }
         clips.append(o);
     }
+    QJsonArray marqueurs;
+    for (const Marqueur &m : m_marqueurs) {
+        QJsonObject o{{"position", m.position}};
+        if (!m.nom.isEmpty())
+            o.insert("nom", m.nom);
+        if (m.couleur)
+            o.insert("couleur", m.couleur);
+        marqueurs.append(o);
+    }
     QJsonArray trans;
     for (const Trans &t : m_transitions)
         trans.append(QJsonObject{{"id", t.id},
@@ -2085,6 +2282,7 @@ QJsonObject Moteur::versJson(const QString &dossier) const
                        {"pistes", pistes},
                        {"clips", clips},
                        {"transitions", trans},
+                       {"marqueurs", marqueurs},
                        {"position", m_position}};
 }
 
@@ -2098,6 +2296,7 @@ void Moteur::vider()
     }
     m_clips.clear();
     m_transitions.clear();
+    m_marqueurs.clear();
     m_pistes.clear();
     for (bool video : {true, true, false, false}) {
         PisteInfo p;
@@ -2111,7 +2310,7 @@ void Moteur::vider()
     m_titresPrets.clear();
     m_figees.clear();
     m_historique.clear();
-    m_historique << Etat{m_pistes, {}, {}, QString(), QString()};
+    m_historique << Etat{m_pistes, {}, {}, {}, QString(), QString()};
     m_etat = m_etatEnregistre = 0;
     reconstruire();
 }
@@ -2276,6 +2475,16 @@ bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringLis
         m_transitions << t;
     }
     nettoyerTransitions();
+    for (const QJsonValue &v : o.value("marqueurs").toArray()) {
+        const QJsonObject j = v.toObject();
+        Marqueur mq{std::max(0, j.value("position").toInt()), j.value("nom").toString(),
+                    std::clamp(j.value("couleur").toInt(), 0, COULEURS_MARQUEUR - 1)};
+        if (std::none_of(m_marqueurs.cbegin(), m_marqueurs.cend(),
+                         [&](const Marqueur &x) { return x.position == mq.position; }))
+            m_marqueurs << mq;
+    }
+    std::sort(m_marqueurs.begin(), m_marqueurs.end(),
+              [](const Marqueur &a, const Marqueur &b) { return a.position < b.position; });
     m_prochainId = std::max(m_prochainId, maxId + 1);
     if (!m_clips.isEmpty())
         m_profilFixe = true;
@@ -2284,7 +2493,7 @@ bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringLis
 
     // état de départ de l'historique : le projet ouvert
     m_historique.clear();
-    m_historique << Etat{m_pistes, m_clips, m_transitions, QString(), QString()};
+    m_historique << Etat{m_pistes, m_clips, m_transitions, m_marqueurs, QString(), QString()};
     m_etat = m_etatEnregistre = 0;
     m_position = std::max(0, o.value("position").toInt());
     reconstruire();
@@ -2322,6 +2531,28 @@ void Moteur::lire()
     if (m_position >= duree() - 1)
         allerA(0); // relire depuis le début
     m_tracteur->set_speed(1);
+    m_sortie->purge();
+    m_sortie->set("refresh", 1);
+    emit lectureChangee(true);
+}
+
+double Moteur::vitesseLecture() const
+{
+    return m_sortie ? m_tracteur->get_speed() : 0.0;
+}
+
+void Moteur::lireVitesse(double vitesse)
+{
+    if (!m_sortie || duree() <= 0)
+        return;
+    vitesse = std::clamp(vitesse, -8.0, 8.0);
+    if (vitesse == 0) {
+        pause();
+        return;
+    }
+    if (vitesse > 0 && m_position >= duree() - 1)
+        allerA(0);
+    m_tracteur->set_speed(vitesse);
     m_sortie->purge();
     m_sortie->set("refresh", 1);
     emit lectureChangee(true);

@@ -6,10 +6,12 @@
 
 #include <QJsonObject>
 #include <QMainWindow>
+#include <QPointer>
 
 class FileExport;
 class FileProxys;
 class FileDetourage;
+class PleinEcran;
 namespace modelesia {
 struct Modele;
 }
@@ -66,6 +68,8 @@ private:
     void creerProjet();
     void nouveauProjet();
     void ouvrirProjet(const QString &chemin = QString());
+    void rassemblerProjet();
+    void marqueursRythme(int id);
     bool chargerProjet(const QString &chemin, bool recuperation);
     bool enregistrerProjet(bool sous);
     bool ecrireProjet(const QString &chemin, const QJsonObject &projet);
@@ -115,9 +119,15 @@ private:
     class QMenu *m_menuRecents = nullptr;
     class QTimer *m_autoSauvegarde = nullptr;
     QString m_projet;            // chemin du projet ouvert (vide : pas encore enregistré)
+    QAction *m_aCopier, *m_aColler, *m_aCollerEffets;
+    void coller();
     QAction *m_aAnnuler, *m_aRetablir, *m_aCouper, *m_aSupprimer, *m_aSupprimerRefermer, *m_aMagnetisme;
     QAction *m_aTitre, *m_aTransition, *m_aDelier, *m_aFiger, *m_aPisteVideo, *m_aPisteAudio;
     QAction *m_aLecture, *m_aPrec, *m_aSuiv, *m_aDebut, *m_aFin;
+    QAction *m_aArriere, *m_aStop, *m_aAvant, *m_aPleinEcran;
+    QPointer<PleinEcran> *m_pleinEcran = nullptr;
+    void basculerPleinEcran();
+    void toucheLecture(int touche);
     QAction *m_aZoomPlus, *m_aZoomMoins, *m_aAjuster;
     QAction *m_aThemeAuto, *m_aThemeClair, *m_aThemeSombre, *m_aBasculerTheme;
     QAction *m_aAPropos;

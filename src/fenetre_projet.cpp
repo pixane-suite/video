@@ -1,6 +1,10 @@
 // Fenêtre principale : projets (Nouveau, Ouvrir, Enregistrer, récents) et sauvegarde automatique.
 // Un projet est un fichier « .pixvid » en JSON : le montage (moteur), la liste des médias, la tête de lecture.
 #include "fenetre.h"
+#include "rassembler.h"
+
+#include <QProgressDialog>
+#include <QStorageInfo>
 #include "detourage.h"
 #include "dossiers.h"
 
@@ -8,6 +12,7 @@
 #include "preferences.h"
 #include "proxys.h"
 #include "ondes.h"
+#include "vignettes.h"
 #include "medias.h"
 #include "moteur.h"
 
@@ -238,6 +243,60 @@ void Fenetre::ouvrirProjet(const QString &cheminDonne)
         QFile::remove(fichierAuto());
 }
 
+void Fenetre::rassemblerProjet()
+{
+    m_moteur->pause();
+    const QJsonObject projet = projetVersJson(QString());
+    qint64 taille = 0;
+    const QStringList l = rassembler::fichiers(projet, &taille);
+    if (l.isEmpty()) {
+        QMessageBox::information(this, tr("Rassembler le projet"), tr("Le projet n'utilise encore aucun fichier."));
+        return;
+    }
+    const QString nom = m_projet.isEmpty() ? tr("Mon film") : QFileInfo(m_projet).completeBaseName();
+    const QString dossier = QFileDialog::getExistingDirectory(
+        this, tr("Rassembler le projet : dossier où tout copier"), dossierProjets());
+    if (dossier.isEmpty())
+        return;
+    const QString cible = QDir(dossier).filePath(nom);
+    if (QMessageBox::question(this, tr("Rassembler le projet"),
+                              tr("Copier le projet et ses %n fichier(s) (%1) dans :\n%2\n\n"
+                                 "Les fichiers d'origine ne sont pas touchés.", nullptr, int(l.size()))
+                                  .arg(QLocale().formattedDataSize(taille), QDir::toNativeSeparators(cible)))
+        != QMessageBox::Yes)
+        return;
+    if (QStorageInfo(dossier).bytesAvailable() < taille) {
+        QMessageBox::warning(this, tr("Rassembler le projet"),
+                             tr("Pas assez de place sur ce disque (%1 nécessaires).")
+                                 .arg(QLocale().formattedDataSize(taille)));
+        return;
+    }
+    QProgressDialog progression(tr("Copie des fichiers…"), tr("Annuler"), 0, 1000, this);
+    progression.setWindowTitle(tr("Rassembler le projet"));
+    progression.setWindowModality(Qt::WindowModal);
+    progression.setMinimumDuration(0);
+    const rassembler::Bilan b = rassembler::rassembler(projet, cible, nom + EXTENSION, [&](qint64 fait, qint64 total) {
+        progression.setValue(total > 0 ? int(fait * 1000 / total) : 0);
+        QCoreApplication::processEvents();
+        return !progression.wasCanceled();
+    });
+    progression.close();
+    if (b.annule)
+        return;
+    if (!b.fini) {
+        QMessageBox::warning(this, tr("Rassembler le projet"), b.erreur);
+        return;
+    }
+    QString texte = tr("%n fichier(s) copié(s) (%1) avec le projet :\n%2", nullptr, b.fichiers)
+                        .arg(QLocale().formattedDataSize(b.octets), QDir::toNativeSeparators(b.projet));
+    if (!b.manquants.isEmpty())
+        texte += QStringLiteral("\n\n") + tr("Introuvables (laissés de côté) :") + QLatin1Char('\n')
+                 + b.manquants.mid(0, 10).join(QLatin1Char('\n'));
+    texte += QStringLiteral("\n\n") + tr("Ouvrir le projet rassemblé ?");
+    if (QMessageBox::question(this, tr("Rassembler le projet"), texte) == QMessageBox::Yes && demanderEnregistrer())
+        chargerProjet(b.projet, false);
+}
+
 void Fenetre::ajouterRecent(const QString &chemin)
 {
     QSettings r;
@@ -301,6 +360,7 @@ void Fenetre::reglerProxys()
     m_proxys->toutArreter();
     m_moteur->oublierProxys();
     Ondes::instance().oublier(); // formes d'onde : relues ou refaites
+    Vignettes::instance().oublier();
     m_medias->reemettre(); // copies redemandées selon le réglage (celles déjà faites resservent)
 }
 

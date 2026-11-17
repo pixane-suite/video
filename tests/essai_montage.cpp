@@ -10,6 +10,9 @@
 #include "../src/detourage.h"
 #include "../src/modeles_ia.h"
 #include "../src/ondes.h"
+#include "../src/rassembler.h"
+#include "../src/rythme.h"
+#include "../src/vignettes.h"
 #include "../src/transitions.h"
 
 #include <Mlt.h>
@@ -21,6 +24,7 @@
 #include <QEventLoop>
 #include <QUrl>
 #include <QFile>
+#include <QDataStream>
 #include <QElapsedTimer>
 #include <QGuiApplication>
 
@@ -504,6 +508,201 @@ int main(int argc, char *argv[])
         verifier(m.clips().isEmpty() && m.pistes().size() == 4, "tout annuler : montage vide, 4 pistes");
         m.pause();
     }
+    // --- vignettes des clips (bande d'images du fichier)
+    {
+        QElapsedTimer chrono;
+        chrono.start();
+        const std::atomic_bool arret{false};
+        const Vignettes::Bande b = Vignettes::calculer(video, false, arret);
+        std::printf("        vignettes : %d de %dx%d en %lld ms, pas %.0f s\n", b.nombre(), b.largeur, b.image.height(),
+                    chrono.elapsed(), b.pas);
+        verifier(b.valide() && b.nombre() == 6 && b.largeur == 96 && b.image.height() == Vignettes::HAUTEUR,
+                 "vignettes : une par seconde, aux proportions de la vidéo");
+        // essai_son.mp4 : bleu #2850d0
+        const QColor c = b.a(2).pixelColor(b.largeur / 2, 40);
+        verifier(std::abs(c.red() - 40) < 20 && std::abs(c.green() - 80) < 20 && std::abs(c.blue() - 208) < 20,
+                 "vignettes : l'image du fichier");
+    }
+    // --- marqueurs : poser, déplacer, annuler, projet, chapitres
+    {
+        Moteur m;
+        m.ajouterALaFin(video);
+        m.ajouterALaFin(video);
+        verifier(m.ajouterMarqueur(50, QStringLiteral("Refrain"), 2) && m.ajouterMarqueur(10) && !m.ajouterMarqueur(10),
+                 "marqueurs : poser (un seul par image)");
+        verifier(m.marqueurs().size() == 2 && m.marqueurs()[0].position == 10, "marqueurs : triés");
+        verifier(m.marqueurSuivant(10) == 50 && m.marqueurPrecedent(50) == 10 && m.marqueurSuivant(50) == -1,
+                 "marqueurs : suivant / précédent");
+        Marqueur n = m.marqueurs()[1];
+        n.position = 125;
+        verifier(m.modifierMarqueur(50, n) && m.marqueurs()[1].position == 125 && m.marqueurs()[1].nom == "Refrain",
+                 "marqueurs : déplacer");
+        m.annuler();
+        verifier(m.marqueurs()[1].position == 50, "marqueurs : annuler");
+        const QJsonObject j = m.versJson(QString());
+        Moteur m2;
+        m2.depuisJson(j, QString());
+        verifier(m2.marqueurs() == m.marqueurs(), "marqueurs gardés dans le projet");
+        const QString ch = m.chapitres();
+        std::printf("        chapitres : %s\n", qPrintable(QString(ch).replace(QLatin1Char('\n'), QStringLiteral(" | "))));
+        verifier(ch.startsWith(QStringLiteral("0:00 ")) && ch.contains(QStringLiteral("0:02 Refrain")),
+                 "chapitres pour YouTube");
+        verifier(m.supprimerMarqueurs() && m.marqueurs().isEmpty(), "supprimer tous les marqueurs");
+        m.pause();
+        m2.pause();
+    }
+    // --- rassembler le projet : fichiers copiés dans un dossier, projet relu depuis là
+    {
+        const QString dossier = QDir::tempPath() + QStringLiteral("/pixane-essai-rassembler");
+        QDir(dossier).removeRecursively();
+        Moteur m;
+        m.ajouterALaFin(video);
+        m.ajouterALaFin(video);
+        Titre t;
+        t.texte = QStringLiteral("Bonjour");
+        m.ajouterTitre(t, 0);
+        const QJsonObject projet{{"format", "Pixane Video"},
+                                 {"montage", m.versJson(QString())},
+                                 {"medias", QJsonArray{video, QStringLiteral("C:/introuvable/absent.mp4")}}};
+        qint64 taille = 0;
+        const QStringList l = rassembler::fichiers(projet, &taille);
+        verifier(l.size() == 2 && taille == QFileInfo(video).size(), "rassembler : fichiers du projet, sans doublon");
+        int appels = 0;
+        const rassembler::Bilan b = rassembler::rassembler(projet, dossier, QStringLiteral("Essai.pixvid"),
+                                                           [&](qint64, qint64) { return ++appels > 0; });
+        std::printf("        rassemblé : %d fichier(s), %lld octets, %d manquant(s) %s\n", b.fichiers, b.octets,
+                    int(b.manquants.size()), qPrintable(b.erreur));
+        const QString copie = dossier + QStringLiteral("/Médias/") + QFileInfo(video).fileName();
+        verifier(b.fini && b.fichiers == 1 && b.manquants.size() == 1 && QFileInfo(copie).size() == QFileInfo(video).size(),
+                 "rassembler : vidéo copiée dans Médias, fichier absent signalé");
+        QFile f(b.projet);
+        f.open(QIODevice::ReadOnly);
+        const QJsonObject relu = QJsonDocument::fromJson(f.readAll()).object();
+        f.close();
+        {
+        Moteur m2;
+        verifier(m2.depuisJson(relu.value("montage").toObject(), dossier) && m2.clips().size() == m.clips().size(),
+                 "rassembler : projet relu, mêmes clips");
+        bool tousCopies = true;
+        for (const ClipPose &c : m2.clips())
+            if (!c.estTitre)
+                tousCopies &= QDir::cleanPath(c.chemin) == QDir::cleanPath(copie);
+        verifier(tousCopies, "rassembler : les clips utilisent la copie");
+        m2.pause();
+        } // copie refermée : le dossier peut être déplacé
+        // le dossier déplacé : le projet retrouve ses fichiers (chemins relatifs)
+        const QString deplace = dossier + QStringLiteral("-deplace");
+        QDir(deplace).removeRecursively();
+        verifier(QDir().rename(dossier, deplace), "rassembler : dossier déplacé");
+        QJsonObject montage = relu.value("montage").toObject();
+        QJsonArray clips;
+        for (const QJsonValue &v : montage.value("clips").toArray()) {
+            QJsonObject c = v.toObject();
+            if (c.contains("chemin"))
+                c.insert("chemin", QStringLiteral("C:/ailleurs/") + QFileInfo(c.value("chemin").toString()).fileName());
+            clips.append(c);
+        }
+        montage.insert("clips", clips);
+        Moteur m3;
+        QStringList manquants;
+        verifier(m3.depuisJson(montage, deplace, &manquants) && manquants.isEmpty() && m3.clips().size() == m.clips().size(),
+                 "rassembler : dossier déplacé, fichiers retrouvés");
+        m.pause();
+        m3.pause();
+        QDir(deplace).removeRecursively();
+    }
+    // --- rythme : piste de clics à 120 bpm (un temps fort sur 4), fabriquée ici
+    {
+        const QString wav = QDir::tempPath() + QStringLiteral("/pixane-essai-rythme.wav");
+        constexpr int F = 48000, SECONDES = 12;
+        QByteArray pcm;
+        pcm.resize(F * SECONDES * 4);
+        auto *e = reinterpret_cast<qint16 *>(pcm.data());
+        quint32 graine = 12345;
+        for (int i = 0; i < F * SECONDES; ++i) {
+            const double t = double(i) / F;
+            const double depuis = std::fmod(t - 0.25 + 10, 0.5); // clics à 0,25 s puis toutes les 0,5 s
+            const int numero = int(std::floor((t - 0.25) / 0.5 + 1e-9));
+            double v = 0.02 * std::sin(2 * 3.14159265 * 110 * t); // fond grave continu
+            if (t >= 0.25 && depuis < 0.03) {
+                graine = graine * 1664525u + 1013904223u;
+                const double bruit = (int((graine >> 8) & 0xFFFF) - 32768) / 32768.0;
+                v += (numero % 4 == 0 ? 0.9 : 0.5) * bruit * std::exp(-depuis * 120);
+            }
+            e[2 * i] = e[2 * i + 1] = qint16(std::clamp(v, -1.0, 1.0) * 32000);
+        }
+        QFile f(wav);
+        f.open(QIODevice::WriteOnly);
+        QDataStream d(&f);
+        d.setByteOrder(QDataStream::LittleEndian);
+        f.write("RIFF");
+        d << quint32(36 + pcm.size());
+        f.write("WAVEfmt ");
+        d << quint32(16) << quint16(1) << quint16(2) << quint32(F) << quint32(F * 4) << quint16(4) << quint16(16);
+        f.write("data");
+        d << quint32(pcm.size());
+        f.write(pcm);
+        f.close();
+        QElapsedTimer chrono;
+        chrono.start();
+        const rythme::Resultat r = rythme::analyser(wav);
+        int justes = 0;
+        for (double t : r.temps) {
+            const double k = std::round((t - 0.25) / 0.5);
+            if (std::abs(t - (0.25 + k * 0.5)) < 0.04)
+                ++justes;
+        }
+        std::printf("        rythme : %.1f bpm, %d temps dont %d sur les clics, premier temps fort n° %d, %lld ms\n",
+                    r.bpm, int(r.temps.size()), justes, r.premierDuTemps, chrono.elapsed());
+        for (double t : r.temps)
+            std::printf(" %.2f", t);
+        std::printf("\n");
+        verifier(r.valide && std::abs(r.bpm - 120) < 2, "rythme : tempo 120 bpm");
+        verifier(r.temps.size() >= 20 && justes >= r.temps.size() - 2, "rythme : les temps tombent sur les clics");
+        if (!r.temps.isEmpty()) {
+            const double fort = r.temps.value(r.premierDuTemps);
+            const double k = std::round((fort - 0.25) / 0.5);
+            verifier(int(k) % 4 == 0, "rythme : temps forts trouvés (1 sur 4)");
+        }
+        // une partie du fichier seulement (de 3 à 9 s)
+        const rythme::Resultat p = rythme::analyser(wav, 3, 9);
+        verifier(p.valide && !p.temps.isEmpty() && p.temps.first() >= 3 && p.temps.last() < 9.05
+                     && std::abs(p.temps.first() - 3.25) < 0.04,
+                 "rythme : une partie du fichier, temps comptés depuis le début du fichier");
+        QFile::remove(wav);
+    }
+    // --- copier / coller, coller les effets
+    {
+        Moteur m;
+        const int a = m.ajouterALaFin(video);
+        const int b = m.ajouterALaFin(video);
+        Effets e;
+        e.luminosite = 30;
+        e.rotation = 10;
+        m.reglerEffets(a, e);
+        const int avant = int(m.clips().size());
+        verifier(m.copier(a) && m.peutColler(), "copier un clip (avec son son lié)");
+        const QVector<int> poses = m.coller(400);
+        verifier(poses.size() == int(m.lies(a).size()) && int(m.clips().size()) == avant + poses.size(),
+                 "coller : le clip et son son lié");
+        const ClipPose c = m.clip(poses.first());
+        verifier(c.debut == 400 && c.effets.luminosite == 30 && c.lien != 0 && c.lien != m.clip(a).lien,
+                 "coller : à la tête de lecture, avec ses effets, lié à part");
+        verifier(m.lies(poses.first()).size() == poses.size(), "coller : image et son collés restent liés");
+        verifier(m.collerEffets(b) && m.clip(b).effets.rotation == 10, "coller les effets sur un autre clip");
+        m.annuler();
+        verifier(m.clip(b).effets.rotation == 0, "annuler « coller les effets »");
+        m.annuler();
+        verifier(int(m.clips().size()) == avant, "annuler « coller »");
+        // coller par-dessus un clip : la place est libérée (pas de chevauchement)
+        m.coller(100);
+        QVector<ClipPose> v1 = m.clipsV1();
+        bool chevauche = false;
+        for (int i = 1; i < v1.size(); ++i)
+            chevauche |= v1[i - 1].fin() > v1[i].debut;
+        verifier(!chevauche, "coller par-dessus : pas de chevauchement");
+        m.pause();
+    }
     // --- effets de base : couleurs, recadrage, zoom / position (Ken Burns), rotation
     {
         Moteur m;
@@ -712,7 +911,8 @@ int main(int argc, char *argv[])
                          && images[2].debut == 250 && images[2].duree() == 50 && m.piste(images[2].piste).nom == QLatin1String("V2"),
                      "XML : positions, passages et pistes justes");
         }
-        verifier(m.annuler() && m.clips().isEmpty(), "Annuler une fois retire tout l'import");
+        const bool annule = m.annuler();
+        verifier(annule && m.clips().isEmpty(), "Annuler une fois retire tout l'import");
         m.pause();
 
         const QString edl = QDir::temp().filePath(QStringLiteral("pixane-essai-import.edl"));
@@ -779,6 +979,27 @@ int main(int argc, char *argv[])
         }
     }
 
+    // --- rythme d'une vraie chanson (3e argument), 60 s à partir de 30 s
+    if (argc > 3) {
+        QElapsedTimer chrono;
+        chrono.start();
+        const rythme::Resultat r = rythme::analyser(QString::fromLocal8Bit(argv[3]), 30, 90);
+        double ecart = 0;
+        for (int i = 1; i < r.temps.size(); ++i)
+            ecart = std::max(ecart, std::abs((r.temps[i] - r.temps[i - 1]) - 60.0 / std::max(1.0, r.bpm)));
+        std::printf("        chanson : %.1f bpm, %d temps, écart le plus grand %.3f s, %lld ms\n", r.bpm,
+                    int(r.temps.size()), ecart, chrono.elapsed());
+        verifier(r.valide && r.bpm > 60 && r.bpm < 200 && ecart < 0.15, "rythme d'une chanson");
+    }
+    // --- vignettes d'une longue vidéo (3e argument) : temps de calcul
+    if (argc > 3) {
+        QElapsedTimer chrono;
+        chrono.start();
+        const std::atomic_bool arret{false};
+        const Vignettes::Bande b = Vignettes::calculer(QString::fromLocal8Bit(argv[3]), false, arret);
+        std::printf("        vignettes longue vidéo : %d en %lld ms (pas %.0f s)\n", b.nombre(), chrono.elapsed(), b.pas);
+        verifier(b.valide() && b.nombre() > 100, "vignettes d'une longue vidéo");
+    }
     // --- détourage des personnes (vidéo avec des personnes en 3e argument, modèle MODNet installé)
     if (argc > 3 && modelesia::installe(modelesia::modnet())) {
         const QString mouvement = QString::fromLocal8Bit(argv[3]);
@@ -847,8 +1068,6 @@ int main(int argc, char *argv[])
                 }
             return double(n) / std::max(1, total);
         };
-        sansFond.save(QDir::temp().filePath(QStringLiteral("pixane-essai-sans-detourage.png")));
-        avec.save(QDir::temp().filePath(QStringLiteral("pixane-essai-detourage.png")));
         const double b0 = partBleue(sansFond), b1 = partBleue(avec);
         std::printf("        fond bleu visible : %.1f %% sans détourage, %.1f %% avec\n", b0 * 100, b1 * 100);
         verifier(b0 < 0.05 && b1 > 0.25 && b1 < 0.97, "le fond apparaît autour des personnes");

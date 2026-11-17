@@ -2,6 +2,7 @@
 
 #include "icones.h"
 #include "ondes.h"
+#include "vignettes.h"
 #include "panneau_transitions.h"
 #include "temps.h"
 #include "theme.h"
@@ -10,7 +11,14 @@
 #include <QContextMenuEvent>
 #include <QDragEnterEvent>
 #include <QLocale>
+#include <QButtonGroup>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QFormLayout>
+#include <QLineEdit>
 #include <QMenu>
+#include <QPushButton>
+#include <QToolButton>
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QPainter>
@@ -51,10 +59,12 @@ LigneTemps::LigneTemps(Moteur *moteur, QWidget *parent)
     });
 
     connect(&Ondes::instance(), &Ondes::pretes, this, qOverload<>(&QWidget::update));
+    connect(&Vignettes::instance(), &Vignettes::pretes, this, qOverload<>(&QWidget::update));
     connect(m_moteur, &Moteur::montageChange, this, [this] {
         const bool premier = m_clips.isEmpty();
         m_clips = m_moteur->clips();
         m_transitions = m_moteur->transitions();
+        m_marqueurs = m_moteur->marqueurs();
         majDefilement();
         if (!clip(m_selection))
             choisir(0); // le clip choisi n'existe plus
@@ -298,8 +308,10 @@ LigneTemps::Touche LigneTemps::toucheA(const QPointF &p) const
                 return {r.piste.id, Geste::BoutonPiste};
         return {};
     }
-    if (p.y() < REGLE)
-        return {0, Geste::Tete};
+    if (p.y() < REGLE) {
+        const int m = marqueurA(p.x());
+        return m >= 0 ? Touche{m, Geste::Marqueur} : Touche{0, Geste::Tete};
+    }
     // transitions d'abord (posées par-dessus les clips) : bords pour la durée, milieu pour choisir
     for (const auto &t : m_transitions) {
         const QRectF r = rectTransition(t);
@@ -350,6 +362,61 @@ LigneTemps::Touche LigneTemps::toucheA(const QPointF &p) const
     return {0, Geste::Tete};
 }
 
+int LigneTemps::marqueurA(double x) const
+{
+    int meilleur = -1;
+    double distance = 7;
+    for (const Marqueur &m : m_marqueurs) {
+        const double d = std::abs(xDe(m.position) - x);
+        if (d < distance) {
+            distance = d;
+            meilleur = m.position;
+        }
+    }
+    return meilleur;
+}
+
+void LigneTemps::editerMarqueur(int position)
+{
+    const auto l = m_moteur->marqueurs();
+    const auto it = std::find_if(l.cbegin(), l.cend(), [position](const Marqueur &m) { return m.position == position; });
+    if (it == l.cend())
+        return;
+    QDialog d(this);
+    d.setWindowTitle(tr("Marqueur"));
+    auto *f = new QFormLayout(&d);
+    auto *nom = new QLineEdit(it->nom, &d);
+    nom->setPlaceholderText(tr("Nom (sert de titre de chapitre)"));
+    f->addRow(tr("Nom :"), nom);
+    auto *couleurs = new QHBoxLayout;
+    auto *groupe = new QButtonGroup(&d);
+    for (int i = 0; i < Moteur::COULEURS_MARQUEUR; ++i) {
+        auto *b = new QToolButton(&d);
+        b->setCheckable(true);
+        b->setChecked(i == it->couleur);
+        const int cote = fontMetrics().height();
+        b->setFixedSize(cote + 8, cote + 8);
+        b->setStyleSheet(QStringLiteral("QToolButton{background:%1;border-radius:4px;border:2px solid transparent}"
+                                        "QToolButton:checked{border:2px solid palette(text)}")
+                             .arg(Moteur::couleurMarqueur(i).name()));
+        groupe->addButton(b, i);
+        couleurs->addWidget(b);
+    }
+    couleurs->addStretch();
+    f->addRow(tr("Couleur :"), couleurs);
+    auto *boutons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
+    auto *supprimer = boutons->addButton(tr("Supprimer le marqueur"), QDialogButtonBox::DestructiveRole);
+    connect(boutons, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+    connect(boutons, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    connect(supprimer, &QPushButton::clicked, &d, [&d] { d.done(2); });
+    f->addRow(boutons);
+    const int r = d.exec();
+    if (r == 2)
+        m_moteur->supprimerMarqueur(position);
+    else if (r == QDialog::Accepted)
+        m_moteur->modifierMarqueur(position, Marqueur{position, nom->text().simplified(), std::max(0, groupe->checkedId())});
+}
+
 int LigneTemps::aimanter(int image, const QVector<int> &sauf, int *repere) const
 {
     if (repere)
@@ -357,6 +424,9 @@ int LigneTemps::aimanter(int image, const QVector<int> &sauf, int *repere) const
     if (!m_magnetisme)
         return image;
     QVector<int> reperes = {0, m_tete};
+    for (const Marqueur &m : m_marqueurs)
+        if (m_geste != Geste::Marqueur || m.position != m_idGeste)
+            reperes << m.position;
     for (const ClipPose &c : m_clips)
         if (!sauf.contains(c.id))
             reperes << c.debut << c.fin();
@@ -536,6 +606,30 @@ void LigneTemps::paintEvent(QPaintEvent *)
         remplissage.setAlphaF(choisi ? (c.sombre ? 0.55f : 0.38f)
                                      : lie ? (c.sombre ? 0.42f : 0.28f) : (c.sombre ? 0.30f : 0.18f));
         p.fillPath(forme, remplissage);
+        // vignettes du fichier sous la ligne du nom (vidéos et photos), si la piste est assez haute
+        if (!clip.estSon && !clip.estTitre && !clip.chemin.isEmpty()) {
+            const double haut = r.top() + p.fontMetrics().lineSpacing() + 5, bas = r.bottom() - 3;
+            if (bas - haut >= 14) {
+                const Vignettes::Bande b = Vignettes::instance().bande(clip.chemin, clip.estImage);
+                if (b.valide()) {
+                    p.save();
+                    p.setClipPath(forme);
+                    p.setOpacity(0.9);
+                    const double h = bas - haut;
+                    const double l = h * b.largeur / std::max(1, b.image.height());
+                    const double x0 = std::max<double>(r.left() + 1, ENTETE);
+                    const double x1 = std::min<double>(r.right() - 1, width() - BARRE);
+                    // une vignette par case, alignées sur le début du clip
+                    double x = r.left() + 1 + std::floor((x0 - r.left() - 1) / l) * l;
+                    for (; x < x1; x += l) {
+                        const double s = clip.entree + (x + l / 2 - r.left()) / m_pixelsParImage;
+                        const QImage v = b.a(clip.imageFichier(std::min<double>(s, clip.sortie)) / ips);
+                        p.drawImage(QRectF(x, haut, l, h), v);
+                    }
+                    p.restore();
+                }
+            }
+        }
         // fondus : rampe en diagonale dans le coin
         p.save();
         p.setClipPath(forme);
@@ -760,6 +854,15 @@ void LigneTemps::paintEvent(QPaintEvent *)
             p.setPen(QPen(QColor(c.accent), 3));
             p.drawLine(QPointF(x, rv->haut), QPointF(x, rv->haut + rv->hauteur));
         }
+    // marqueurs : trait léger à travers les pistes
+    for (const Marqueur &m : std::as_const(m_marqueurs)) {
+        const int pos = m_geste == Geste::Marqueur && m.position == m_idGeste && m_apercu >= 0 ? m_apercu : m.position;
+        QColor couleur = Moteur::couleurMarqueur(m.couleur);
+        couleur.setAlphaF(0.45f);
+        p.setPen(QPen(couleur, 1, Qt::DashLine));
+        const double x = xDe(pos);
+        p.drawLine(QPointF(x, REGLE), QPointF(x, height() - BARRE - 2));
+    }
     // repère magnétique atteint
     if (m_repere >= 0 && (m_bouge || m_depot.debut >= 0)) {
         p.setPen(QPen(QColor(c.texte), 1, Qt::DashLine));
@@ -798,6 +901,37 @@ void LigneTemps::paintEvent(QPaintEvent *)
         }
         p.setPen(QColor(c.discret));
         p.drawText(QPointF(x + 4, REGLE - 10), temps::code(image, ips));
+    }
+    // marqueurs : drapeau de couleur et nom
+    for (int i = 0; i < m_marqueurs.size(); ++i) {
+        const Marqueur &m = m_marqueurs[i];
+        const int pos = m_geste == Geste::Marqueur && m.position == m_idGeste && m_apercu >= 0 ? m_apercu : m.position;
+        const double x = xDe(pos);
+        if (x < ENTETE - 8 || x > width() - BARRE + 8)
+            continue;
+        QPainterPath drapeau;
+        drapeau.moveTo(x - 5, 3);
+        drapeau.lineTo(x + 5, 3);
+        drapeau.lineTo(x + 5, REGLE - 9);
+        drapeau.lineTo(x, REGLE - 3);
+        drapeau.lineTo(x - 5, REGLE - 9);
+        drapeau.closeSubpath();
+        p.fillPath(drapeau, Moteur::couleurMarqueur(m.couleur));
+        p.setPen(QPen(QColor(c.fond), 1));
+        p.drawPath(drapeau);
+        if (!m.nom.isEmpty()) {
+            // le nom, jusqu'au marqueur suivant
+            const double fin = i + 1 < m_marqueurs.size() ? xDe(m_marqueurs[i + 1].position) - 8 : width() - BARRE;
+            const QRectF zone(x + 8, 0, std::max(0.0, fin - x - 8), REGLE - 12);
+            if (zone.width() > 20) {
+                QRectF fondNom = p.fontMetrics().boundingRect(zone.toRect(), Qt::AlignLeft | Qt::AlignVCenter,
+                    p.fontMetrics().elidedText(m.nom, Qt::ElideRight, int(zone.width())));
+                p.fillRect(fondNom.adjusted(-2, 0, 2, 0), QColor(c.fond));
+                p.setPen(QColor(c.texte));
+                p.drawText(zone, Qt::AlignLeft | Qt::AlignVCenter,
+                           p.fontMetrics().elidedText(m.nom, Qt::ElideRight, int(zone.width())));
+            }
+        }
     }
     p.restore();
 
@@ -841,6 +975,9 @@ void LigneTemps::mousePressEvent(QMouseEvent *e)
         m_geste = Geste::Aucun;
         return;
     }
+    case Geste::Marqueur:
+        m_moteur->avancer(0); // met en pause si besoin
+        return;
     case Geste::Tete:
         choisir(0);
         choisirTransition(0);
@@ -931,6 +1068,13 @@ void LigneTemps::mouseMoveEvent(QMouseEvent *e)
         m_tete = image;
         m_moteur->allerA(m_tete); // on « frotte » la tête de lecture
         update();
+        break;
+    case Geste::Marqueur:
+        if (m_bouge) {
+            m_apercu = aimanter(std::max(0, image), {}, &m_repere);
+            setCursor(Qt::SizeHorCursor);
+            update();
+        }
         break;
     case Geste::Deplacer:
         if (m_bouge && c) {
@@ -1045,6 +1189,19 @@ void LigneTemps::mouseReleaseEvent(QMouseEvent *e)
     m_pisteApercu = 0;
     m_bouge = false;
     setCursor(Qt::ArrowCursor);
+    if (geste == Geste::Marqueur) {
+        const auto l = m_moteur->marqueurs();
+        const auto it = std::find_if(l.cbegin(), l.cend(), [id](const Marqueur &m) { return m.position == id; });
+        if (bouge && apercu >= 0 && it != l.cend()) {
+            Marqueur n = *it;
+            n.position = apercu;
+            if (!m_moteur->modifierMarqueur(id, n))
+                update();
+        } else {
+            m_moteur->allerA(id); // clic : la tête de lecture va au marqueur
+        }
+        return;
+    }
     if (bouge && apercu >= 0) {
         if (geste == Geste::Deplacer)
             m_moteur->deplacer(id, apercu, piste);
@@ -1065,11 +1222,37 @@ void LigneTemps::mouseReleaseEvent(QMouseEvent *e)
     update();
 }
 
+void LigneTemps::mouseDoubleClickEvent(QMouseEvent *e)
+{
+    const Touche t = toucheA(e->position());
+    if (e->button() == Qt::LeftButton && t.geste == Geste::Marqueur) {
+        m_geste = Geste::Aucun;
+        editerMarqueur(t.id);
+        return;
+    }
+    QWidget::mouseDoubleClickEvent(e);
+}
+
 void LigneTemps::contextMenuEvent(QContextMenuEvent *e)
 {
     const int piste = pisteA(e->pos().y());
     const Touche t = toucheA(e->pos());
     QMenu menu(this);
+    if (t.geste == Geste::Marqueur) {
+        menu.addAction(tr("Modifier le marqueur…"), this, [this, pos = t.id] { editerMarqueur(pos); });
+        menu.addAction(icones::icone("supprimer"), tr("Supprimer le marqueur"), this,
+                       [this, pos = t.id] { m_moteur->supprimerMarqueur(pos); });
+        menu.exec(e->globalPos());
+        return;
+    }
+    if (t.geste == Geste::Tete) {
+        menu.addAction(tr("Ajouter un marqueur ici"), this,
+                       [this, pos = imageA(e->pos().x())] { m_moteur->ajouterMarqueur(pos); });
+        if (!m_marqueurs.isEmpty())
+            menu.addAction(tr("Supprimer tous les marqueurs"), this, [this] { m_moteur->supprimerMarqueurs(); });
+        menu.exec(e->globalPos());
+        return;
+    }
     if (t.geste == Geste::VolumePoint) {
         menu.addAction(icones::icone("supprimer"), tr("Retirer ce point de volume"), this, [this, t] {
             const ClipPose c = m_moteur->clip(t.id);
@@ -1098,6 +1281,12 @@ void LigneTemps::contextMenuEvent(QContextMenuEvent *e)
         if (const ClipPose *v = clip(t.id); v && !v->estSon && !v->estTitre && !v->estImage && v->figee < 0)
             menu.addAction(tr("Figer l'image ici"), this,
                            [this, id = t.id, x = e->pos().x()] { m_moteur->figerImage(imageA(x), id); });
+        if (const ClipPose *v = clip(t.id); v && !v->estTitre && !v->estImage)
+            menu.addAction(tr("Marqueurs sur le rythme de la musique…"), this,
+                           [this, id = t.id] { emit rythmeDemande(id); });
+        menu.addAction(tr("Copier"), this, [this, id = t.id] { m_moteur->copier(id); });
+        if (m_moteur->peutColler())
+            menu.addAction(tr("Coller les effets"), this, [this, id = t.id] { m_moteur->collerEffets(id); });
         menu.addAction(icones::icone("supprimer"), tr("Supprimer le clip"), this,
                        [this, id = t.id] { m_moteur->supprimer(id, false); });
         menu.addSeparator();

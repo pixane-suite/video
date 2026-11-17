@@ -6,6 +6,8 @@
 #include "theme.h"
 
 #include <QHBoxLayout>
+#include <QKeyEvent>
+#include <QMouseEvent>
 #include <QLabel>
 #include <QPainter>
 #include <QToolButton>
@@ -16,6 +18,29 @@ EcranVideo::EcranVideo(QWidget *parent)
 {
     setMinimumSize(320, 180);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+}
+
+PleinEcran::PleinEcran(Moteur *moteur, QWidget *parent)
+    : EcranVideo(parent)
+{
+    setWindowFlag(Qt::Window);
+    setWindowFlag(Qt::FramelessWindowHint);
+    setAttribute(Qt::WA_DeleteOnClose);
+    setFondNoir(true);
+    setCursor(Qt::BlankCursor);
+    setFocusPolicy(Qt::StrongFocus);
+    connect(moteur, &Moteur::imagePrete, this,
+            [this, moteur](const QImage &image, int) { montrer(image, moteur->rapportAffichage()); });
+    connect(this, &EcranVideo::doubleClic, this, &PleinEcran::fermer);
+}
+
+void PleinEcran::keyPressEvent(QKeyEvent *e)
+{
+    if (e->key() == Qt::Key_Escape || e->key() == Qt::Key_F11) {
+        emit fermer();
+        return;
+    }
+    emit touche(e->key());
 }
 
 void EcranVideo::montrer(const QImage &image, double rapport)
@@ -31,13 +56,18 @@ void EcranVideo::paintEvent(QPaintEvent *)
     p.setRenderHint(QPainter::Antialiasing);
     const auto &c = theme::courantes();
     p.setPen(Qt::NoPen);
-    p.setBrush(QColor(c.canevas));
-    p.drawRoundedRect(rect(), 8, 8);
+    const int marge = m_noir ? 0 : 16; // plein écran : toute la place, fond noir
+    if (m_noir) {
+        p.fillRect(rect(), Qt::black);
+    } else {
+        p.setBrush(QColor(c.canevas));
+        p.drawRoundedRect(rect(), 8, 8);
+    }
 
     // cadre de l'image, aux proportions du montage
-    QSizeF taille(width() - 16, (width() - 16) / m_rapport);
-    if (taille.height() > height() - 16)
-        taille = QSizeF((height() - 16) * m_rapport, height() - 16);
+    QSizeF taille(width() - marge, (width() - marge) / m_rapport);
+    if (taille.height() > height() - marge)
+        taille = QSizeF((height() - marge) * m_rapport, height() - marge);
     const QRectF cadre((width() - taille.width()) / 2, (height() - taille.height()) / 2, taille.width(),
                        taille.height());
     p.setBrush(Qt::black);
@@ -100,6 +130,7 @@ Moniteur::Moniteur(Moteur *moteur, QWidget *parent)
     connect(m_prec, &QToolButton::clicked, m_moteur, [this] { m_moteur->avancer(-1); });
     connect(m_suiv, &QToolButton::clicked, m_moteur, [this] { m_moteur->avancer(1); });
     connect(m_lecture, &QToolButton::clicked, m_moteur, &Moteur::lireOuPause);
+    connect(m_ecran, &EcranVideo::doubleClic, this, &Moniteur::pleinEcranDemande);
     connect(m_moteur, &Moteur::imagePrete, this, [this](const QImage &image, int position) {
         m_ecran->montrer(image, m_moteur->rapportAffichage());
         majTemps(position);

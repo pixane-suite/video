@@ -1,6 +1,6 @@
 # Guide de Pixane Video
 
-*Version 0.15.0 — premier squelette, en cours de développement.*
+*Version 0.16.0 — premier squelette, en cours de développement.*
 
 ## La fenêtre
 
@@ -32,6 +32,10 @@ Chaque panneau peut être caché ou remis par le menu **Affichage**.
 - **Sauvegarde automatique** : chaque minute (réglable dans les Préférences) si le montage a changé, dans
   `%LOCALAPPDATA%\Pixane\Pixane Video\sauvegardes`. Si Pixane Video s'est fermé anormalement (panne, plantage),
   il propose au démarrage suivant de **récupérer** le montage.
+- **Fichier > Rassembler le projet…** : copie le projet et tous les fichiers qu'il utilise (clips et panneau
+  MÉDIAS) dans un seul dossier (`<nom>.pixvid` + sous-dossier `Médias`). Pratique pour passer le montage sur un
+  autre ordinateur, un disque externe ou l'archiver. Les fichiers d'origine ne sont pas touchés ; le dossier
+  rassemblé peut ensuite être déplacé n'importe où.
 
 ## Préférences
 
@@ -69,11 +73,13 @@ Chaque panneau peut être caché ou remis par le menu **Affichage**.
 | Action | Touche |
 |---|---|
 | Lecture / pause | Espace |
+| Lire en arrière / arrêter / lire en avant (plus vite à chaque appui : 2×, 4×, 8×) | J / K / L |
 | Image précédente / suivante | ← / → |
 | Début / fin du montage | Début / Fin |
 | Zoom avant / arrière sur la ligne de temps (autour de la souris) | Molette, Ctrl++ / Ctrl+- |
 | Faire défiler la ligne de temps | Maj + molette |
 | Voir tout le montage | Ctrl+0 |
+| Aperçu en plein écran (sur le 2e écran s'il y en a un) ; Échap pour revenir | F11, double-clic sur l'aperçu |
 
 Cliquer ou glisser sur la ligne de temps déplace la tête de lecture.
 
@@ -90,7 +96,29 @@ Cliquer ou glisser sur la ligne de temps déplace la tête de lecture.
   de lecture et aux bords des autres clips (un trait pointillé montre le repère atteint).
 - **Supprimer** le clip choisi : **Suppr** (laisse un espace vide) ; **Maj+Suppr** : supprimer et refermer
   l'espace (les clips suivants reculent).
+- **Copier / coller** : **Ctrl+C** copie le clip choisi (avec son image ou son son lié) ; **Ctrl+V** le colle à la
+  tête de lecture, sur les mêmes pistes (il écrase ce qui s'y trouve).
+- **Coller les effets** (**Ctrl+Alt+V**, ou clic droit sur un clip) : le clip choisi reçoit les effets (couleurs,
+  recadrage, zoom, détourage…), le volume et les fondus du clip copié.
 - **Annuler / Rétablir** : **Ctrl+Z** / **Ctrl+Y** (ou Ctrl+Maj+Z). Le menu Édition indique ce qui sera annulé.
+
+## Marqueurs et chapitres
+
+- **M** pose un marqueur (petit drapeau dans la règle) à la tête de lecture. **Double-clic** sur le drapeau : lui
+  donner un nom et une couleur, ou le supprimer. Glisser le drapeau le déplace (il s'aimante comme les clips) ; un
+  clic y amène la tête de lecture.
+- **Maj+M** / **Ctrl+Maj+M** : aller au marqueur suivant / précédent. Clic droit dans la règle : ajouter un marqueur
+  ici, supprimer tous les marqueurs.
+- **Montage > Marqueurs > Copier les chapitres pour YouTube** : copie la liste « 0:00 Nom » des marqueurs, à coller
+  dans la description de la vidéo (YouTube en fait des chapitres).
+- Les bords des clips s'aimantent aux marqueurs : pratique pour caler les coupes sur la musique.
+- **Rythme de la musique** : clic droit sur un clip de son ou de vidéo > **Marqueurs sur le rythme de la
+  musique…** (ou Montage > Marqueurs). Pixane Video écoute la musique du clip, trouve son tempo (affiché en bas)
+  et pose un marqueur sur chaque temps, un temps sur deux ou un par mesure (les premiers temps des mesures en
+  rouge). Il suffit ensuite de glisser les clips : leurs bords s'aimantent aux temps. Marche le mieux avec une
+  musique au rythme bien marqué ; un marqueur mal placé se glisse ou se supprime.
+- Vignettes : les clips vidéo et les photos montrent de petites images du fichier quand la piste est assez haute
+  (calculées en arrière-plan la première fois).
 
 ## Pistes, image et son
 

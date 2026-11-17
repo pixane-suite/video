@@ -1,6 +1,6 @@
 # Pixane Video guide
 
-*Version 0.15.0 — first skeleton, under development.*
+*Version 0.16.0 — first skeleton, under development.*
 
 ## The window
 
@@ -31,6 +31,9 @@ Each panel can be hidden or shown again from the **View** menu.
   them back).
 - **Automatic backup**: every minute (see Preferences) if the edit changed, in `%LOCALAPPDATA%\Pixane\Pixane Video\sauvegardes`. If
   Pixane Video closed abnormally (power cut, crash), it offers to **recover** the edit at the next start.
+- **File > Collect project…** copies the project and every file it uses (clips and MEDIA panel) into a single
+  folder (`<name>.pixvid` + a `Médias` subfolder). Handy to move the edit to another computer or an external
+  drive, or to archive it. The original files are not touched; the collected folder can then be moved anywhere.
 
 ## Preferences
 
@@ -67,11 +70,13 @@ Each panel can be hidden or shown again from the **View** menu.
 | Action | Key |
 |---|---|
 | Play / pause | Space |
+| Play backwards / stop / play forwards (faster with each press: 2×, 4×, 8×) | J / K / L |
 | Previous / next frame | ← / → |
 | Start / end of the edit | Home / End |
 | Zoom the timeline in / out (around the mouse) | Wheel, Ctrl++ / Ctrl+- |
 | Scroll the timeline | Shift + wheel |
 | Show the whole edit | Ctrl+0 |
+| Full-screen preview (on the second screen if there is one); Esc to go back | F11, double-click on the preview |
 
 Clicking or dragging on the timeline moves the playhead.
 
@@ -88,7 +93,27 @@ Clicking or dragging on the timeline moves the playhead.
   edges of other clips (a dotted line shows the mark reached).
 - **Delete** the chosen clip: **Del** (leaves a gap); **Shift+Del**: delete and close the gap (the following clips
   move back).
+- **Copy / paste**: **Ctrl+C** copies the chosen clip (with its linked picture or sound); **Ctrl+V** pastes it at the
+  playhead, on the same tracks (it overwrites what is there).
+- **Paste effects** (**Ctrl+Alt+V**, or right-click a clip): the chosen clip gets the effects (colours, crop, zoom,
+  cutout…), volume and fades of the copied clip.
 - **Undo / Redo**: **Ctrl+Z** / **Ctrl+Y** (or Ctrl+Shift+Z). The Edit menu says what will be undone.
+
+## Markers and chapters
+
+- **M** adds a marker (small flag in the ruler) at the playhead. **Double-click** the flag to give it a name and a
+  colour, or to delete it. Dragging the flag moves it (it snaps like clips); a click takes the playhead there.
+- **Shift+M** / **Ctrl+Shift+M**: go to the next / previous marker. Right-click in the ruler: add a marker here,
+  delete all markers.
+- **Sequence > Markers > Copy chapters for YouTube** copies the "0:00 Name" list of the markers, to paste into the video
+  description (YouTube turns it into chapters).
+- Clip edges snap to markers: handy to line cuts up with the music.
+- **Music rhythm**: right-click a sound or video clip > **Markers on the music's beat…** (or Sequence > Markers).
+  Pixane Video listens to the clip's music, finds its tempo (shown at the bottom) and adds a marker on every beat,
+  every other beat or once per bar (first beats of bars in red). Then just drag the clips: their edges snap to the
+  beats. Works best with music that has a clear beat; a misplaced marker can be dragged or deleted.
+- Thumbnails: video clips and photos show small pictures of the file when the track is tall enough (computed in the
+  background the first time).
 
 ## Tracks, picture and sound
 

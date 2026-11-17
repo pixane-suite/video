@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(PixaneVideo VERSION 0.15.0 LANGUAGES CXX)
+project(PixaneVideo VERSION 0.16.0 LANGUAGES CXX)
 
 # Pixane Video — logiciel de montage vidéo de la Suite Pixane (Licence Pixane 1.3)
 
@@ -31,6 +31,8 @@ set(PIXANE_MOTEUR
     src/filtres_pixane.cpp src/filtres_pixane.h
     src/dossiers.cpp src/dossiers.h
     src/import_montage.cpp src/import_montage.h
+    src/rassembler.cpp src/rassembler.h
+    src/rythme.cpp src/rythme.h
     src/sous_titres.cpp src/sous_titres.h
     src/modeles_ia.cpp src/modeles_ia.h
     src/detourage.cpp src/detourage.h)
@@ -48,7 +50,7 @@ add_executable(PixaneVideo WIN32
     src/fenetre.cpp src/fenetre_projet.cpp src/fenetre.h
     src/preferences.cpp src/preferences.h
     src/proxys.cpp src/proxys.h
-    src/ondes.cpp src/ondes.h
+    src/ondes.cpp src/ondes.h src/vignettes.cpp src/vignettes.h
     src/vumetre.cpp src/vumetre.h
     src/exportation.cpp src/exportation.h
     src/dialogue_export.cpp src/dialogue_export.h
@@ -84,7 +86,7 @@ add_custom_command(TARGET PixaneVideo POST_BUILD
     VERBATIM)
 
 # Essai automatique du moteur de montage (sans fenêtre) : build\essai_montage.exe <vidéo de test>
-add_executable(essai_montage tests/essai_montage.cpp ${PIXANE_MOTEUR} src/ondes.cpp src/ondes.h)
+add_executable(essai_montage tests/essai_montage.cpp ${PIXANE_MOTEUR} src/ondes.cpp src/ondes.h src/vignettes.cpp src/vignettes.h)
 target_compile_definitions(essai_montage PRIVATE NOMINMAX UNICODE _UNICODE)
 if(MSVC)
     target_compile_options(essai_montage PRIVATE /utf-8)

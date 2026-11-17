@@ -2,9 +2,16 @@
 #include "dossiers.h"
 #include "proxys.h"
 #include "ondes.h"
+#include "vignettes.h"
 #include "vumetre.h"
 #include "import_montage.h"
 #include "dialogue_sous_titres.h"
+#include <QClipboard>
+#include <QInputDialog>
+#include <QProgressDialog>
+#include "rythme.h"
+#include <QPointer>
+#include <QScreen>
 #include "detourage.h"
 #include "modeles_ia.h"
 #include <QEventLoop>
@@ -65,6 +72,7 @@ Fenetre::Fenetre(QWidget *parent)
 
     m_moteur = new Moteur(this);
     m_moniteur = new Moniteur(m_moteur, this);
+    connect(m_moniteur, &Moniteur::pleinEcranDemande, this, [this] { basculerPleinEcran(); });
     auto *centre = new QWidget(this);
     auto *v = new QHBoxLayout(centre);
     v->setContentsMargins(4, 4, 4, 4);
@@ -156,7 +164,14 @@ Fenetre::Fenetre(QWidget *parent)
     majEdition();
 }
 
-Fenetre::~Fenetre() = default;
+Fenetre::~Fenetre()
+{
+    // les files en arrière-plan s'arrêtent en étant détruites et préviennent encore : plus personne ici pour écouter
+    if (m_proxys)
+        m_proxys->disconnect(this);
+    if (m_detourage)
+        m_detourage->disconnect(this);
+}
 
 void Fenetre::majEdition()
 {
@@ -170,6 +185,9 @@ void Fenetre::majEdition()
     const bool choisi = m_ligneTemps->selection() != 0;
     m_aSupprimer->setEnabled(choisi || m_ligneTemps->transitionChoisie() != 0);
     m_aSupprimerRefermer->setEnabled(choisi);
+    m_aCopier->setEnabled(choisi);
+    m_aColler->setEnabled(m_moteur->peutColler());
+    m_aCollerEffets->setEnabled(choisi && m_moteur->peutColler());
     m_aTransition->setEnabled(m_moteur->duree() > 0);
     m_aCouper->setEnabled(m_moteur->duree() > 0);
     m_aDelier->setEnabled(choisi && m_moteur->lies(m_ligneTemps->selection()).size() > 1);
@@ -279,6 +297,129 @@ void Fenetre::verifierDetourages()
     m_verifDetourage = false;
 }
 
+void Fenetre::toucheLecture(int touche)
+{
+    const double v = m_moteur->vitesseLecture();
+    switch (touche) {
+    case Qt::Key_J:
+        m_moteur->lireVitesse(v >= 0 ? -1 : std::max(-8.0, v * 2));
+        break;
+    case Qt::Key_K:
+        m_moteur->pause();
+        break;
+    case Qt::Key_L:
+        m_moteur->lireVitesse(v <= 0 ? 1 : std::min(8.0, v * 2));
+        break;
+    case Qt::Key_Space:
+        m_moteur->lireOuPause();
+        break;
+    case Qt::Key_Left:
+        m_moteur->avancer(-1);
+        break;
+    case Qt::Key_Right:
+        m_moteur->avancer(1);
+        break;
+    case Qt::Key_Home:
+        m_moteur->allerA(0);
+        break;
+    default:
+        break;
+    }
+}
+
+void Fenetre::basculerPleinEcran()
+{
+    if (!m_pleinEcran)
+        m_pleinEcran = new QPointer<PleinEcran>;
+    if (*m_pleinEcran) {
+        (*m_pleinEcran)->close();
+        return;
+    }
+    auto *ecran = new PleinEcran(m_moteur);
+    *m_pleinEcran = ecran;
+    // un autre écran que celui de la fenêtre, s'il y en a un
+    QScreen *cible = screen();
+    for (QScreen *s : QGuiApplication::screens())
+        if (s != screen()) {
+            cible = s;
+            break;
+        }
+    ecran->setScreen(cible);
+    ecran->setGeometry(cible->geometry());
+    connect(ecran, &PleinEcran::fermer, ecran, &QWidget::close);
+    connect(ecran, &PleinEcran::touche, this, &Fenetre::toucheLecture);
+    ecran->showFullScreen();
+    ecran->activateWindow();
+    m_moteur->allerA(m_moteur->position()); // image tout de suite
+}
+
+void Fenetre::marqueursRythme(int id)
+{
+    const ClipPose c = m_moteur->clip(id);
+    if (!id || c.estTitre || c.estImage || c.chemin.isEmpty()) {
+        QMessageBox::information(this, tr("Rythme de la musique"),
+                                 tr("Choisissez d'abord un clip de son ou de vidéo avec de la musique."));
+        return;
+    }
+    const QStringList choix = {tr("Tous les temps (premiers temps des mesures en rouge)"), tr("Un temps sur deux"),
+                               tr("Un marqueur par mesure (4 temps)")};
+    bool ok = false;
+    const QString pris = QInputDialog::getItem(this, tr("Rythme de la musique"), tr("Marqueurs à poser :"), choix, 0,
+                                               false, &ok);
+    if (!ok)
+        return;
+    const int mode = int(choix.indexOf(pris));
+    m_moteur->pause();
+    // partie du fichier utilisée par le clip (en secondes du fichier)
+    const double ips = m_moteur->ips() > 0 ? m_moteur->ips() : 25;
+    const double a = c.imageFichier(c.entree) / ips, b = c.imageFichier(c.sortie + 1) / ips;
+    QProgressDialog progression(tr("Écoute de la musique…"), tr("Annuler"), 0, 100, this);
+    progression.setWindowTitle(tr("Rythme de la musique"));
+    progression.setWindowModality(Qt::WindowModal);
+    progression.setMinimumDuration(0);
+    const rythme::Resultat r = rythme::analyser(c.chemin, std::min(a, b), std::max(a, b), [&](int pc) {
+        progression.setValue(pc);
+        QCoreApplication::processEvents();
+        return !progression.wasCanceled();
+    });
+    progression.close();
+    if (progression.wasCanceled())
+        return;
+    if (!r.valide) {
+        QMessageBox::warning(this, tr("Rythme de la musique"),
+                             tr("Aucun rythme trouvé dans ce clip (pas de son, ou musique sans temps marqués)."));
+        return;
+    }
+    // temps du fichier -> images du montage (le clip peut être ralenti, accéléré ou à l'envers)
+    QVector<Marqueur> l;
+    int k = 0;
+    for (int s = c.entree; s <= c.sortie && k < r.temps.size(); ++s) {
+        const double t0 = c.imageFichier(s) / ips, t1 = c.imageFichier(s + 1) / ips;
+        for (int i = 0; i < r.temps.size(); ++i) {
+            const double t = r.temps[i];
+            if (t < std::min(t0, t1) || t >= std::max(t0, t1))
+                continue;
+            const bool fort = (i - r.premierDuTemps) % 4 == 0 && i >= r.premierDuTemps;
+            const bool garder = mode == 0 || (mode == 1 && (i - r.premierDuTemps) % 2 == 0) || (mode == 2 && fort);
+            if (garder && i >= (mode == 0 ? 0 : r.premierDuTemps % (mode == 1 ? 2 : 4)))
+                l << Marqueur{c.debut + s - c.entree, QString(), fort && mode == 0 ? 1 : 0};
+            ++k;
+        }
+    }
+    const int n = m_moteur->ajouterMarqueurs(l, tr("Marqueurs sur le rythme"));
+    statusBar()->showMessage(tr("Tempo : %1 battements par minute ; %n marqueur(s) posé(s).", nullptr, n)
+                                 .arg(QLocale().toString(r.bpm, 'f', 1)),
+                             8000);
+}
+
+void Fenetre::coller()
+{
+    m_moteur->pause();
+    const QVector<int> poses = m_moteur->coller(m_moteur->position());
+    if (!poses.isEmpty())
+        m_ligneTemps->choisir(poses.first());
+}
+
 void Fenetre::sousTitresAuto()
 {
     if (m_moteur->duree() <= 0) {
@@ -374,6 +515,27 @@ void Fenetre::creerActions()
         if (!m_moteur->couperA(m_moteur->position()))
             statusBar()->showMessage(tr("Place la tête de lecture sur un clip pour le couper."), 4000);
     });
+    m_aCopier = new QAction(tr("Copier"), this);
+    m_aCopier->setShortcut(QKeySequence::Copy);
+    m_aCopier->setToolTip(tr("Copier le clip choisi (et son image ou son son lié) (Ctrl+C)"));
+    connect(m_aCopier, &QAction::triggered, this, [this] {
+        if (m_moteur->copier(m_ligneTemps->selection())) {
+            statusBar()->showMessage(tr("Clip copié : Ctrl+V le colle à la tête de lecture."), 3000);
+            majEdition();
+        }
+    });
+    m_aColler = new QAction(tr("Coller"), this);
+    m_aColler->setShortcut(QKeySequence::Paste);
+    m_aColler->setToolTip(tr("Coller le clip copié à la tête de lecture, sur les mêmes pistes (Ctrl+V)"));
+    connect(m_aColler, &QAction::triggered, this, &Fenetre::coller);
+    m_aCollerEffets = new QAction(tr("Coller les effets"), this);
+    m_aCollerEffets->setShortcut(QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_V));
+    m_aCollerEffets->setToolTip(tr("Donner au clip choisi les effets, le volume et les fondus du clip copié "
+                                   "(Ctrl+Alt+V)"));
+    connect(m_aCollerEffets, &QAction::triggered, this, [this] {
+        if (!m_moteur->collerEffets(m_ligneTemps->selection()))
+            statusBar()->showMessage(tr("Rien à coller : le clip copié n'est pas du même genre (image ou son)."), 4000);
+    });
     m_aSupprimer = new QAction(tr("Supprimer le clip"), this);
     m_aSupprimer->setShortcut(QKeySequence::Delete);
     m_aSupprimer->setToolTip(tr("Retirer le clip choisi en laissant un espace vide (Suppr)"));
@@ -423,6 +585,21 @@ void Fenetre::creerActions()
     m_aMagnetisme->setShortcut(QKeySequence(Qt::Key_N));
     m_aMagnetisme->setToolTip(tr("Les clips s'aimantent aux autres clips et à la tête de lecture (N)"));
 
+    // J / K / L : arrière, arrêt, avant ; plusieurs appuis = plus vite (2×, 4×, 8×)
+    m_aArriere = new QAction(tr("Lire en arrière (J)"), this);
+    m_aArriere->setShortcut(Qt::Key_J);
+    connect(m_aArriere, &QAction::triggered, this, [this] { toucheLecture(Qt::Key_J); });
+    m_aStop = new QAction(tr("Arrêter (K)"), this);
+    m_aStop->setShortcut(Qt::Key_K);
+    connect(m_aStop, &QAction::triggered, this, [this] { toucheLecture(Qt::Key_K); });
+    m_aAvant = new QAction(tr("Lire en avant, plus vite à chaque appui (L)"), this);
+    m_aAvant->setShortcut(Qt::Key_L);
+    connect(m_aAvant, &QAction::triggered, this, [this] { toucheLecture(Qt::Key_L); });
+    m_aPleinEcran = new QAction(tr("Aperçu en plein écran"), this);
+    m_aPleinEcran->setShortcut(Qt::Key_F11);
+    m_aPleinEcran->setToolTip(tr("L'aperçu sur tout l'écran (sur le 2e écran s'il y en a un) ; Échap pour revenir "
+                                 "(F11, double-clic sur l'aperçu)"));
+    connect(m_aPleinEcran, &QAction::triggered, this, &Fenetre::basculerPleinEcran);
     m_aLecture = new QAction(tr("Lecture / pause"), this);
     m_aLecture->setShortcut(Qt::Key_Space);
     connect(m_aLecture, &QAction::triggered, m_moteur, &Moteur::lireOuPause);
@@ -473,6 +650,12 @@ void Fenetre::creerMenus()
     m->addMenu(m_menuRecents);
     m->addSeparator();
     m->addActions({m_aEnregistrer, m_aEnregistrerSous});
+    {
+        auto *a = m->addAction(tr("Rassembler le projet…"));
+        a->setToolTip(tr("Copier le projet et tous ses fichiers dans un seul dossier (pour le déplacer ou "
+                         "l'archiver)"));
+        connect(a, &QAction::triggered, this, &Fenetre::rassemblerProjet);
+    }
     m->addSeparator();
     m->addAction(m_aImporter);
     m->addAction(m_aImporterMontage);
@@ -482,6 +665,8 @@ void Fenetre::creerMenus()
 
     m = menuBar()->addMenu(tr("&Édition"));
     m->addActions({m_aAnnuler, m_aRetablir});
+    m->addSeparator();
+    m->addActions({m_aCopier, m_aColler, m_aCollerEffets});
     m->addSeparator();
     m->addActions({m_aCouper, m_aSupprimer, m_aSupprimerRefermer});
     m->addSeparator();
@@ -503,6 +688,54 @@ void Fenetre::creerMenus()
     m->addAction(m_aDelier);
     m->addAction(m_aFiger);
     m->addSeparator();
+    {
+        // marqueurs : M pose, Maj+M / Ctrl+Maj+M vont au suivant / précédent
+        auto *mm = m->addMenu(tr("Marqueurs"));
+        auto *a = mm->addAction(tr("Ajouter un marqueur"));
+        a->setShortcut(Qt::Key_M);
+        a->setToolTip(tr("Poser un marqueur à la tête de lecture (M) ; double-clic sur le marqueur pour le nommer"));
+        connect(a, &QAction::triggered, this, [this] {
+            const int pos = m_moteur->position();
+            if (!m_moteur->ajouterMarqueur(pos))
+                m_ligneTemps->editerMarqueur(pos); // déjà un marqueur ici : le modifier
+        });
+        a = mm->addAction(tr("Marqueur suivant"));
+        a->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_M));
+        connect(a, &QAction::triggered, this, [this] {
+            const int pos = m_moteur->marqueurSuivant(m_moteur->position());
+            if (pos >= 0) {
+                m_moteur->pause();
+                m_moteur->allerA(pos);
+            }
+        });
+        a = mm->addAction(tr("Marqueur précédent"));
+        a->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_M));
+        connect(a, &QAction::triggered, this, [this] {
+            const int pos = m_moteur->marqueurPrecedent(m_moteur->position());
+            if (pos >= 0) {
+                m_moteur->pause();
+                m_moteur->allerA(pos);
+            }
+        });
+        a = mm->addAction(tr("Marqueurs sur le rythme de la musique…"));
+        a->setToolTip(tr("Trouver les temps de la musique du clip choisi et y poser des marqueurs (pour couper en "
+                         "rythme)"));
+        connect(a, &QAction::triggered, this, [this] { marqueursRythme(m_ligneTemps->selection()); });
+        mm->addSeparator();
+        a = mm->addAction(tr("Copier les chapitres pour YouTube"));
+        a->setToolTip(tr("Liste « 0:00 Nom » des marqueurs, à coller dans la description de la vidéo"));
+        connect(a, &QAction::triggered, this, [this] {
+            if (m_moteur->marqueurs().isEmpty()) {
+                statusBar()->showMessage(tr("Pas de marqueur : posez-en avec la touche M."), 4000);
+                return;
+            }
+            QGuiApplication::clipboard()->setText(m_moteur->chapitres());
+            statusBar()->showMessage(tr("Chapitres copiés : collez-les dans la description de la vidéo."), 4000);
+        });
+        a = mm->addAction(tr("Supprimer tous les marqueurs"));
+        connect(a, &QAction::triggered, this, [this] { m_moteur->supprimerMarqueurs(); });
+    }
+    m->addSeparator();
     m->addActions({m_aPisteVideo, m_aPisteAudio});
 
     m = menuBar()->addMenu(tr("&Sous-titres"));
@@ -512,6 +745,10 @@ void Fenetre::creerMenus()
 
     m = menuBar()->addMenu(tr("&Lecture"));
     m->addActions({m_aLecture, m_aPrec, m_aSuiv});
+    m->addSeparator();
+    m->addActions({m_aArriere, m_aStop, m_aAvant});
+    m->addSeparator();
+    m->addAction(m_aPleinEcran);
     m->addSeparator();
     m->addActions({m_aDebut, m_aFin});
 
@@ -668,6 +905,7 @@ void Fenetre::creerPanneaux()
     affichage->addAction(dock->toggleViewAction());
 
     m_ligneTemps = new LigneTemps(m_moteur, this);
+    connect(m_ligneTemps, &LigneTemps::rythmeDemande, this, &Fenetre::marqueursRythme);
     dock = new QDockWidget(tr("LIGNE DE TEMPS"), this);
     dock->setObjectName("dock_ligne_temps");
     dock->setWidget(m_ligneTemps);
@@ -900,6 +1138,7 @@ void Fenetre::closeEvent(QCloseEvent *e)
         return;
     }
     Ondes::instance().arreter();
+    Vignettes::instance().arreter();
     QFile::remove(fichierAuto()); // fermeture normale : rien à récupérer au prochain lancement
     QSettings reglages;
     reglages.setValue("fenetre/geometrie", saveGeometry());

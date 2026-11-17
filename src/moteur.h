@@ -11,6 +11,7 @@
 #include "sous_titres.h"
 #include "titres.h"
 
+#include <QColor>
 #include <QHash>
 #include <QJsonObject>
 #include <QMap>
@@ -91,6 +92,14 @@ struct Effets {
 };
 
 // Un clip posé sur la ligne de temps (ce que la ligne de temps affiche).
+// Marqueur posé sur la ligne de temps (touche M) : un repère nommé, de couleur, à une image du montage.
+struct Marqueur {
+    int position = 0;
+    QString nom;
+    int couleur = 0; // 0 à 5 (voir couleurMarqueur)
+    bool operator==(const Marqueur &o) const = default;
+};
+
 struct ClipPose {
     int id = 0;           // identifiant stable (survit aux modifications)
     QString nom;
@@ -194,6 +203,29 @@ public:
     int ajouterSousTitres(const QVector<SousTitre> &st, const Titre &style);
     // Les sous-titres du montage (titres « legende »), dans l'ordre (pour les fichiers .srt).
     QVector<SousTitre> sousTitres() const;
+    // --- marqueurs (triés par position ; un seul par image)
+    static constexpr int COULEURS_MARQUEUR = 6;
+    static QColor couleurMarqueur(int couleur);
+    QVector<Marqueur> marqueurs() const { return m_marqueurs; }
+    bool ajouterMarqueur(int position, const QString &nom = QString(), int couleur = 0);
+    bool modifierMarqueur(int position, const Marqueur &nouveau); // nom, couleur, place
+    bool supprimerMarqueur(int position);
+    bool supprimerMarqueurs();
+    // Pose plusieurs marqueurs d'un coup (un seul pas d'annulation) ; ceux qui existent déjà sont gardés.
+    int ajouterMarqueurs(const QVector<Marqueur> &l, const QString &action);
+    int marqueurSuivant(int position) const;   // -1 s'il n'y en a pas
+    int marqueurPrecedent(int position) const; // -1 s'il n'y en a pas
+    // Chapitres pour YouTube (« 0:00 Intro »…) : le premier doit être à 0:00.
+    QString chapitres() const;
+
+    // --- copier / coller (presse-papiers interne au montage)
+    bool copier(int id);                 // le clip et ses clips liés
+    bool peutColler() const { return !m_pressePapier.isEmpty(); }
+    // Colle à « position », sur les mêmes pistes (écrase ce qui s'y trouve). Renvoie les ids des clips posés
+    // (le premier : celui qui avait été choisi).
+    QVector<int> coller(int position);
+    // Donne au clip les effets (image) ou le volume (son) du clip copié. false si rien ne s'applique.
+    bool collerEffets(int id);
     // Fichiers dont un clip est détouré (pour lancer le calcul de leurs masques).
     QStringList fichiersDetoures() const;
     // Refait les pistes MLT (un masque de détourage vient d'être calculé).
@@ -261,8 +293,12 @@ public:
         emit montageChange();
     }
 
+    double vitesseLecture() const; // 0 = pause, 1 = normale, 2, 4… ; négative = vers l'arrière
+
 public slots:
     void lire();
+    // Lecture à une vitesse (J / L) : -8 à 8 ; 0 = pause.
+    void lireVitesse(double vitesse);
     void pause();
     void lireOuPause();
     void allerA(int image);
@@ -310,6 +346,7 @@ private:
         QVector<PisteInfo> pistes;
         QVector<Clip> clips;
         QVector<Trans> transitions;
+        QVector<Marqueur> marqueurs;
         QString action;  // ce qui a été fait pour arriver à cet état (« Couper », « Déplacer »…)
         QString fusion;  // retouches successives du même objet : une seule étape
     };
@@ -367,6 +404,8 @@ private:
     QHash<QString, std::shared_ptr<Mlt::Producer>> m_proxys;      // copies allégées, par fichier source
     QHash<QString, QString> m_cheminsProxys;                       // fichier source -> fichier de la copie
     QHash<QString, std::shared_ptr<Mlt::Producer>> m_proxysVitesse;
+    QVector<Marqueur> m_marqueurs;
+    QVector<Clip> m_pressePapier; // clips copiés (le premier : celui qui était choisi)
     int m_lot = 0; // > 0 : modifications groupées, mémorisées à la fin (finirLot) // copies ralenties / accélérées (« vitesse|source »)
     bool m_proxysActifs = true;
     std::vector<std::shared_ptr<Mlt::Producer>> m_vivants, m_anciens; // pistes actuelles / précédentes

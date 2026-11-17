@@ -15,13 +15,35 @@ class EcranVideo : public QWidget
 public:
     explicit EcranVideo(QWidget *parent = nullptr);
     void montrer(const QImage &image, double rapport);
+    void setFondNoir(bool noir) { m_noir = noir; }
+
+signals:
+    void doubleClic();
 
 protected:
     void paintEvent(QPaintEvent *) override;
+    void mouseDoubleClickEvent(QMouseEvent *) override { emit doubleClic(); }
 
 private:
     QImage m_image;
     double m_rapport = 16.0 / 9.0;
+    bool m_noir = false;
+};
+
+// Aperçu en plein écran (sur le 2e écran s'il y en a un) : Échap, F11 ou double-clic pour revenir ; Espace, J, K,
+// L et les flèches marchent comme dans la fenêtre.
+class PleinEcran : public EcranVideo
+{
+    Q_OBJECT
+public:
+    explicit PleinEcran(Moteur *moteur, QWidget *parent = nullptr);
+
+signals:
+    void fermer();
+    void touche(int touche);
+
+protected:
+    void keyPressEvent(QKeyEvent *e) override;
 };
 
 class Moniteur : public QWidget
@@ -30,6 +52,10 @@ class Moniteur : public QWidget
 public:
     explicit Moniteur(Moteur *moteur, QWidget *parent = nullptr);
     void majIcones();
+    EcranVideo *ecran() const { return m_ecran; }
+
+signals:
+    void pleinEcranDemande();
 
 private:
     void majTemps(int position);

@@ -6,6 +6,7 @@
 #include "moteur.h"
 #include "theme.h"
 
+#include <QTimer>
 #include <QApplication>
 #include <QMessageBox>
 #include <QSettings>
@@ -126,6 +127,12 @@ int main(int argc, char *argv[])
         auto fenetre = std::make_unique<Fenetre>();
         fenetre->show();
         fenetre->demarrerAvec(QApplication::arguments().mid(1));
+        // essais : PIXANE_CAPTURE=<fichier.png> enregistre l'image de la fenêtre après 8 s, puis ferme le logiciel
+        if (const QString capture = qEnvironmentVariable("PIXANE_CAPTURE"); !capture.isEmpty())
+            QTimer::singleShot(8000, fenetre.get(), [f = fenetre.get(), capture] {
+                f->grab().save(capture);
+                QApplication::exit(0);
+            });
         code = app.exec();
     } // la fenêtre (et la lecture) s'arrête avant MLT
     Moteur::arreter();

@@ -32,18 +32,21 @@ public:
     void setMagnetisme(bool actif) { m_magnetisme = actif; }
     int hauteurPistes() const { return m_hauteur; }  // en % (40 à 200)
     void setHauteurPistes(int pourcent);
+    void editerMarqueur(int position); // nom et couleur (fenêtre)
 
 signals:
     void selectionChangee(int id);
     void transitionChangee(int id);
     void transitionDeposee(int gauche, int droite, const QString &genre);
     void message(const QString &texte);
+    void rythmeDemande(int id); // marqueurs sur le rythme de la musique du clip
 
 protected:
     void paintEvent(QPaintEvent *) override;
     void mousePressEvent(QMouseEvent *e) override;
     void mouseMoveEvent(QMouseEvent *e) override;
     void mouseReleaseEvent(QMouseEvent *e) override;
+    void mouseDoubleClickEvent(QMouseEvent *e) override;
     void contextMenuEvent(QContextMenuEvent *e) override;
     void wheelEvent(QWheelEvent *e) override;
     void resizeEvent(QResizeEvent *) override;
@@ -56,7 +59,7 @@ protected:
 private:
     enum class Geste {
         Aucun, Tete, Deplacer, RognerGauche, RognerDroite, FonduOuverture, FonduFermeture, Transition,
-        TransitionBord, BoutonPiste, VolumeLigne, VolumePoint
+        TransitionBord, BoutonPiste, VolumeLigne, VolumePoint, Marqueur
     };
     struct Touche {
         int id = 0;
@@ -107,6 +110,8 @@ private:
     QScrollBar *m_defilementV;
     QVector<ClipPose> m_clips;
     QVector<TransitionPose> m_transitions;
+    QVector<Marqueur> m_marqueurs;
+    int marqueurA(double x) const; // position du marqueur sous x dans la règle, -1 sinon
     QVector<Rangee> m_rangees;       // de haut en bas : V… (la plus haute d'abord), puis A1, A2…
     int m_tete = 0;
     double m_pixelsParImage = 2.0;

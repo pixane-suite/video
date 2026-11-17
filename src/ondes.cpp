@@ -6,7 +6,7 @@
 #include <QFileInfo>
 #include <QMetaObject>
 
-#include <Mlt.h>
+#include "audio_mlt.h"
 
 #include <algorithm>
 #include <cmath>
@@ -123,20 +123,20 @@ QByteArray Ondes::calculer(const QString &chemin, const std::atomic_bool &arret)
     if (n <= 0 || p.get_int("audio_index") < 0)
         return {};
     QByteArray d(n, '\0');
+    std::vector<float> s;
     for (int i = 0; i < n && !arret; ++i) {
         p.seek(i);
         std::unique_ptr<Mlt::Frame> f(p.get_frame());
         if (!f)
             break;
-        mlt_audio_format format = mlt_audio_f32le;
+        // format et fréquence d'origine du fichier (un WAV : entiers 16 bits)
         int frequence = 48000, canaux = 2;
         int echantillons = mlt_audio_calculate_frame_samples(PAR_SECONDE, frequence, i);
-        const auto *s = static_cast<const float *>(f->get_audio(format, frequence, canaux, echantillons));
-        if (!s || format != mlt_audio_f32le)
+        if (!sonEnFlottants(*f, frequence, canaux, echantillons, s))
             continue;
         float crete = 0;
-        for (int k = 0; k < echantillons * canaux; ++k)
-            crete = std::max(crete, std::abs(s[k]));
+        for (float v : s)
+            crete = std::max(crete, std::abs(v));
         d[i] = char(std::clamp(int(std::lround(std::sqrt(std::min(1.0f, crete)) * 255)), 0, 255)); // racine : petits sons visibles
     }
     return arret ? QByteArray() : d;
