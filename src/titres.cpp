@@ -1,5 +1,6 @@
 #include "titres.h"
 #include "dossiers.h"
+#include "visu_dessin.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -272,7 +273,7 @@ QString fichierImage(const Titre &t, QSize taille, const QByteArray &etat, const
 
 QJsonObject Titre::versJson() const
 {
-    return QJsonObject{{"modele", modele},
+    QJsonObject o{{"modele", modele},
                        {"texte", texte},
                        {"sous_texte", sousTexte},
                        {"police", police},
@@ -290,6 +291,15 @@ QJsonObject Titre::versJson() const
                        {"entree", entree},
                        {"sortie", sortie},
                        {"vitesse", vitesse}};
+    if (estVisualiseur()) // le visualiseur audio garde ses réglages à part
+        o.insert("visualiseur", QJsonObject{{"style", style},
+                                            {"couleur2", couleur2.name(QColor::HexRgb)},
+                                            {"barres", barres},
+                                            {"largeur", largeurZone},
+                                            {"hauteur", hauteurZone},
+                                            {"gain", gain},
+                                            {"piste_son", pisteSon}});
+    return o;
 }
 
 Titre Titre::depuisJson(const QJsonObject &o)
@@ -313,6 +323,14 @@ Titre Titre::depuisJson(const QJsonObject &o)
     t.entree = o.value("entree").toString(t.entree);
     t.sortie = o.value("sortie").toString(t.sortie);
     t.vitesse = o.value("vitesse").toInt(t.vitesse);
+    const QJsonObject v = o.value("visualiseur").toObject();
+    t.style = v.value("style").toString(t.style);
+    t.couleur2 = QColor(v.value("couleur2").toString(t.couleur2.name(QColor::HexRgb)));
+    t.barres = std::clamp(v.value("barres").toInt(t.barres), 8, 160);
+    t.largeurZone = std::clamp(v.value("largeur").toInt(t.largeurZone), 10, 100);
+    t.hauteurZone = std::clamp(v.value("hauteur").toInt(t.hauteurZone), 10, 100);
+    t.gain = std::clamp(v.value("gain").toInt(t.gain), 25, 400);
+    t.pisteSon = v.value("piste_son").toInt(t.pisteSon);
     return t;
 }
 
@@ -328,6 +346,8 @@ QVector<Modele> modeles()
 
 QString nomModele(const QString &cle)
 {
+    if (cle == QLatin1String("visualiseur"))
+        return tr("Visualiseur audio");
     for (const auto &m : modeles())
         if (m.cle == cle)
             return m.nom;
@@ -343,10 +363,22 @@ QVector<Modele> animations()
             {"bas", tr("Par le bas")}};
 }
 
+QVector<Modele> stylesVisualiseur()
+{
+    return {{"barres", tr("Barres")}, {"miroir", tr("Barres en miroir")}, {"cercle", tr("Cercle")},
+            {"onde", tr("Onde")}};
+}
+
 Titre parDefaut(const QString &modele)
 {
     Titre t;
     t.modele = modele;
+    if (modele == QLatin1String("visualiseur")) {
+        t.couleur = QColor(0xA7, 0x8B, 0xFA); // violet -> bleu, comme le logo de Pixane Video
+        t.position = 7;                       // en bas, au centre
+        t.entree = t.sortie = QStringLiteral("aucune");
+        return t;
+    }
     if (modele == QLatin1String("sous_titre")) {
         t.texte = tr("Mon titre");
         t.sousTexte = tr("Un sous-titre");
@@ -497,8 +529,37 @@ QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree)
     return m;
 }
 
+void reglagesVisualiseur(const Titre &t, visu::Reglages &r)
+{
+    const QVector<Modele> styles = stylesVisualiseur();
+    r.style = visu::Barres;
+    for (int i = 0; i < styles.size(); ++i)
+        if (styles[i].cle == t.style)
+            r.style = i;
+    const QColor c1 = t.couleur.toRgb(), c2 = t.couleur2.toRgb();
+    r.c1[0] = uint8_t(c1.red());
+    r.c1[1] = uint8_t(c1.green());
+    r.c1[2] = uint8_t(c1.blue());
+    r.c2[0] = uint8_t(c2.red());
+    r.c2[1] = uint8_t(c2.green());
+    r.c2[2] = uint8_t(c2.blue());
+    r.barres = t.barres;
+    r.gain = float(t.gain / 100.0);
+    visu::zone(t.position, t.largeurZone, t.hauteurZone, r);
+}
+
 QImage apercu(const Titre &t, QSize taille, double ips, int duree, int image)
 {
+    if (t.estVisualiseur()) { // musique d'exemple
+        QImage im(taille, QImage::Format_RGBA8888);
+        im.fill(Qt::transparent);
+        visu::Reglages r;
+        reglagesVisualiseur(t, r);
+        float bandes[visu::BANDES];
+        visu::exemple(image / std::max(1.0, ips), bandes);
+        visu::dessiner(im.bits(), im.width(), im.height(), r, bandes);
+        return im;
+    }
     if (t.modele == QLatin1String("generique") || defilant(t)) {
         Etat e;
         const double avance = image * std::max(1, t.vitesse) * (taille.height() / 1080.0) / ips;

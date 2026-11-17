@@ -14,6 +14,10 @@
 #include <QStringList>
 #include <QVector>
 
+namespace visu {
+struct Reglages;
+}
+
 struct Titre {
     QString modele = QStringLiteral("centre");
     QString texte;
@@ -33,6 +37,16 @@ struct Titre {
     QString entree = QStringLiteral("fondu");  // aucune, fondu, glisser, zoom
     QString sortie = QStringLiteral("fondu");
     int vitesse = 100;             // générique : pixels par seconde (1080 lignes) ; machine : lettres par seconde ×10
+    // visualiseur audio (modèle « visualiseur ») : barres dessinées d'après le son ; « couleur » = couleur de
+    // gauche, « position » = place dans l'image
+    QString style = QStringLiteral("barres"); // barres, miroir, cercle, onde
+    QColor couleur2 = QColor(0x4F, 0x7C, 0xFF);
+    int barres = 48;
+    int largeurZone = 90;          // % de la largeur de l'image
+    int hauteurZone = 30;          // % de la hauteur
+    int gain = 100;                // %
+    int pisteSon = 0;              // id de la piste audio écoutée ; 0 = tout le son du montage
+    bool estVisualiseur() const { return modele == QLatin1String("visualiseur"); }
 
     QJsonObject versJson() const;
     static Titre depuisJson(const QJsonObject &o);
@@ -48,6 +62,9 @@ struct Modele {
 QVector<Modele> modeles();
 Titre parDefaut(const QString &modele);
 QString nomModele(const QString &cle);
+
+// Styles du visualiseur audio (clé, nom montré).
+QVector<Modele> stylesVisualiseur();
 
 // Animations proposées (clé, nom montré).
 QVector<Modele> animations();
@@ -66,7 +83,10 @@ struct Morceau {
 // Les images manquantes sont dessinées et enregistrées dans le dossier de travail (les autres sont réutilisées).
 QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree);
 
-// Image du titre telle qu'elle apparaît à une image donnée (pour les vignettes et les essais).
+// Réglages de dessin du visualiseur audio d'après le titre.
+void reglagesVisualiseur(const Titre &t, visu::Reglages &r);
+
+// Image du titre telle qu'elle apparaît à une image donnée (pour les vignettes et les essais). Visualiseur : avec une musique d'exemple.
 QImage apercu(const Titre &t, QSize taille, double ips, int duree, int image);
 
 // Dossier des images de titres (dans le dossier de travail de Pixane Video).

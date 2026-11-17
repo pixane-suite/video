@@ -7,6 +7,7 @@
 //   pixane_niveau : mesure le son sans le changer ; crête de chaque canal écrite dans la trame
 //                   (« pixane.niveau.0 », « pixane.niveau.1 », 1 = maximum), pour l'indicateur de niveau.
 //   pixane_detourage : rend transparent ce qui n'est pas la personne (masques calculés par pixane-ia).
+//   pixane_visualiseur : barres (cercle, onde…) dessinées d'après le spectre des sons (visualiseur audio).
 #pragma once
 
 namespace Mlt {

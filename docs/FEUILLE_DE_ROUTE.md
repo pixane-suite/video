@@ -18,7 +18,7 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 
 ## À faire (ordre prévu : 7, 8, 10, 15, 9, puis 11 à 22, sauf décision contraire)
 
-7. [ ] Visualiseur audio (pochettes animées pour la musique).
+7. [x] Visualiseur audio (pochettes animées pour la musique) : 17/11/2026, à essayer par Christophe.
 8. [ ] Karaoké (paroles synchronisées).
 9. [ ] Projets 9:16 et 1:1 avec recadrage automatique.
 10. [ ] Volume normalisé (EBU R128, libebur128).

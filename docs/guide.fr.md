@@ -221,6 +221,27 @@ décor, une couleur, une autre vidéo) : on voit ce décor autour des personnes.
 - Les titres sont dessinés par Pixane Video et gardés dans le dossier de travail
   (`%LOCALAPPDATA%\Pixane\Pixane Video\travail`).
 
+## Visualiseur audio
+
+Des barres qui bougent avec la musique, par-dessus la vidéo ou une image (pochette animée, clip musical) :
+
+- **Montage > Ajouter un visualiseur audio**, ou clic droit sur un clip de son ou de vidéo > **Ajouter un
+  visualiseur audio**. Il est posé sur une **nouvelle piste vidéo, au-dessus des autres** : sur la durée du clip
+  choisi (en écoutant sa piste audio), ou sur tout le son du montage.
+- Pixane Video écoute d'abord le son une fois (quelques secondes par chanson, en arrière-plan) ; les barres
+  apparaissent dans le moniteur quand c'est fait. Le résultat est gardé dans le dossier de travail.
+- Réglages dans le panneau **PROPRIÉTÉS** (un petit aperçu bouge avec une musique d'exemple) :
+  - **Style** : barres, barres en miroir (de part et d'autre d'une ligne), cercle (barres autour d'un rond),
+    onde (courbe remplie) ;
+  - **Son écouté** : tout le son du montage, ou une seule piste audio (par exemple la musique, sans la voix) ;
+  - **Couleurs** : un dégradé de la couleur de gauche à celle de droite (violet → bleu au départ) ;
+  - **Barres** (8 à 160), **Largeur** et **Hauteur** (en % de l'image), **Sensibilité** (les barres montent plus
+    ou moins), **Place** dans l'image (grille de 9 cases).
+- C'est un clip comme un titre : il se déplace, se rogne, se coupe, et peut avoir un fondu d'ouverture ou de
+  fermeture. Il suit toujours le son qui joue au même moment : si la musique est déplacée ou coupée, le
+  visualiseur suit.
+- Les graves sont à gauche, les aigus à droite (en haut du cercle les graves, en bas les aigus).
+
 ## Sous-titres
 
 **Sous-titres automatiques** (menu **Sous-titres > Sous-titres automatiques…**) : Pixane Video écoute la parole du

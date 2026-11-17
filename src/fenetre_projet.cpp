@@ -14,6 +14,7 @@
 #include "preferences.h"
 #include "proxys.h"
 #include "ondes.h"
+#include "spectres.h"
 #include "vignettes.h"
 #include "medias.h"
 #include "moteur.h"
@@ -383,6 +384,7 @@ void Fenetre::reglerProxys()
     m_proxys->toutArreter();
     m_moteur->oublierProxys();
     Ondes::instance().oublier(); // formes d'onde : relues ou refaites
+    Spectres::instance().oublier(); // spectres du visualiseur audio : pareil
     Vignettes::instance().oublier();
     m_medias->reemettre(); // copies redemandées selon le réglage (celles déjà faites resservent)
 }

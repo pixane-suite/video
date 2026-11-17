@@ -211,6 +211,26 @@ video): that background shows around the people. With nothing below, the backgro
   dragging it.
 - Titles are drawn by Pixane Video and kept in the work folder (`%LOCALAPPDATA%\Pixane\Pixane Video\travail`).
 
+## Audio visualizer
+
+Bars that move with the music, over the video or a picture (animated cover, music video):
+
+- **Sequence > Add an audio visualizer**, or right-click a sound or video clip > **Add an audio visualizer**. It is
+  placed on a **new video track, above the others**: for the length of the selected clip (following its audio
+  track), or over all the sound of the edit.
+- Pixane Video first listens to the sound once (a few seconds per song, in the background); the bars appear in
+  the monitor when it is done. The result is kept in the work folder.
+- Settings in the **PROPERTIES** panel (a small preview moves with sample music):
+  - **Style**: bars, mirrored bars (on both sides of a line), circle (bars around a ring), wave (filled curve);
+  - **Sound followed**: all the sound of the edit, or a single audio track (for example the music, without the
+    voice);
+  - **Colours**: a gradient from the left colour to the right one (violet → blue at first);
+  - **Bars** (8 to 160), **Width** and **Height** (in % of the picture), **Sensitivity** (the bars rise more or
+    less), **Position** in the picture (grid of 9 squares).
+- It is a clip like a title: it can be moved, trimmed, split, and can have a fade in or out. It always follows the
+  sound playing at the same time: if the music is moved or split, the visualizer follows.
+- Bass is on the left, treble on the right (bass at the top of the circle, treble at the bottom).
+
 ## Subtitles
 
 **Automatic subtitles** (menu **Subtitles > Automatic subtitles…**): Pixane Video listens to the speech in the edit

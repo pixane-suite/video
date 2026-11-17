@@ -12,6 +12,8 @@
 #include "../src/ondes.h"
 #include "../src/rassembler.h"
 #include "../src/rythme.h"
+#include "../src/spectres.h"
+#include "../src/visu_dessin.h"
 #include "../src/vignettes.h"
 #include "../src/transitions.h"
 
@@ -1200,6 +1202,85 @@ int main(int argc, char *argv[])
                 mp.pause();
             }
         }
+    }
+
+    // --- visualiseur audio : spectre du son (440 Hz dans la vidéo d'essai), puis barres dessinées sur l'image
+    {
+        const QString fichierSpectre = Spectres::fichierCache(video);
+        QFile::remove(fichierSpectre); // calcul refait à chaque essai
+        Spectres::instance().oublier();
+        QElapsedTimer chrono;
+        chrono.start();
+        Moteur m;
+        const int a = m.ajouterALaFin(video);
+        verifier(a != 0, "visualiseur : vidéo posée");
+        verifier(Spectres::instance().fichier(video).isEmpty(), "visualiseur : calcul du spectre lancé");
+        while (Spectres::instance().fichier(video).isEmpty() && !Spectres::instance().impossible(video)
+               && chrono.elapsed() < 120000) {
+            QCoreApplication::processEvents();
+            QThread::msleep(50);
+        }
+        std::printf("        spectre calculé en %lld ms\n", chrono.elapsed());
+        visu::Spectre s;
+        verifier(s.lire(fichierSpectre.toStdString()) && s.bandes == visu::BANDES
+                     && std::abs(s.pas - 6 * visu::PAR_SECONDE) <= 3,
+                 "spectre : 64 bandes, 60 valeurs par seconde pendant 6 s");
+        float b[visu::BANDES] = {};
+        s.valeurs(3.0, b);
+        const int fort = int(std::max_element(b, b + visu::BANDES) - b);
+        // fréquence au centre de cette bande (bandes de 40 Hz à 95 % de la moitié de la fréquence mono)
+        bool proche = false;
+        for (double fmax : {48000.0 / 4 * 0.95, 44100.0 / 4 * 0.95}) {
+            const double fc = 40 * std::pow(fmax / 40, (fort + 0.5) / visu::BANDES);
+            proche = proche || (fc > 380 && fc < 520);
+        }
+        std::printf("        bande la plus forte : n° %d (%.2f), bande 5 : %.2f\n", fort, b[fort], b[5]);
+        verifier(proche && b[fort] > 0.6 && b[fort] - b[5] > 0.5, "spectre : la bande la plus forte est celle du 440 Hz");
+
+        int debut = 0, fin = 0;
+        verifier(m.etendueSon(debut, fin) && debut == 0 && fin == 150, "étendue du son : 0 à 150");
+        Titre t = titres::parDefaut(QStringLiteral("visualiseur"));
+        t.couleur = QColor(255, 0, 0);
+        t.couleur2 = QColor(255, 255, 0);
+        t.barres = visu::BANDES; // une barre par bande
+        t.largeurZone = 100;
+        t.hauteurZone = 50;
+        t.position = 7;
+        const int v = m.ajouterVisualiseur(t, debut, fin);
+        verifier(v != 0, "visualiseur ajouté");
+        verifier(m.clip(v).piste != m.pisteVideo(0) && m.clip(v).titre.estVisualiseur() && m.clip(v).duree() == 150,
+                 "visualiseur sur sa propre piste, toute la durée du son");
+        const QImage im = rendre(m, 75);
+        verifier(!im.isNull(), "visualiseur : image rendue");
+        // barre la plus haute : colonne avec le plus de pixels rouges / jaunes (la vidéo est bleue)
+        int meilleure = -1, hauteurMax = 0, colonnes = 0;
+        const int n = visu::BANDES;
+        for (int i = 0; i < n && !im.isNull(); ++i) {
+            const int x = int((i + 0.5) * im.width() / n);
+            int h = 0;
+            for (int y = 0; y < im.height(); ++y) {
+                const QColor c = im.pixelColor(x, y);
+                if (c.red() > 200 && c.blue() < 90)
+                    ++h;
+            }
+            if (h > 2)
+                ++colonnes;
+            if (h > hauteurMax) {
+                hauteurMax = h;
+                meilleure = i;
+            }
+        }
+        std::printf("        barre la plus haute : n° %d (%d pixels), %d barres visibles\n", meilleure, hauteurMax,
+                    colonnes);
+        verifier(std::abs(meilleure - fort) <= 1 && hauteurMax > im.height() / 5,
+                 "la barre la plus haute est celle du 440 Hz");
+        verifier(m.annuler() && m.clips().size() == 2, "annuler retire le visualiseur");
+        verifier(m.retablir(), "rétablir le visualiseur");
+        // relu depuis le projet
+        const QJsonObject proj = m.versJson(QDir::tempPath());
+        Moteur m2;
+        verifier(m2.depuisJson(proj, QDir::tempPath()) && m2.clip(v).titre == m.clip(v).titre, "visualiseur relu depuis le projet");
+        Spectres::instance().arreter();
     }
 
     // --- forme d'onde : calculée dans un fil à part, puis gardée dans le dossier de travail

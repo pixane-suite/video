@@ -201,6 +201,11 @@ public:
     // Sous-titres : titres « legende » posés sur une nouvelle piste vidéo, au-dessus des autres (une seule étape
     // d'annulation). « style » : apparence (le texte de chaque sous-titre le remplace). Renvoie l'id de la piste.
     int ajouterSousTitres(const QVector<SousTitre> &st, const Titre &style);
+    // Visualiseur audio : clip posé sur une nouvelle piste vidéo, au-dessus des autres, de « debut » à « fin »
+    // (images du montage). Il dessine le son qui joue (toutes les pistes audio, ou celle choisie). Renvoie son id.
+    int ajouterVisualiseur(const Titre &visu, int debut, int fin);
+    // Étendue du son du montage (du début du premier clip de son à la fin du dernier) ; false s'il n'y en a pas.
+    bool etendueSon(int &debut, int &fin) const;
     // Les sous-titres du montage (titres « legende »), dans l'ordre (pour les fichiers .srt).
     QVector<SousTitre> sousTitres() const;
     // --- marqueurs (triés par position ; un seul par image)
@@ -369,6 +374,7 @@ private:
     int rognageSeul(const Clip &c, bool gauche, int position) const;
     QVector<int> membres(int id) const;          // le clip et ses liés (ids)
     std::shared_ptr<Mlt::Producer> producteurTitre(const Clip &c, int avant, int apres);
+    std::shared_ptr<Mlt::Producer> producteurVisualiseur(const Clip &c, int avant, int apres);
     std::shared_ptr<Mlt::Producer> imageFigee(const Clip &c, int image); // une image du fichier, répétée
     std::shared_ptr<Mlt::Producer> creerSource(const Clip &c);
     void appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int duree); // filtres des effets  // lecteur selon la vitesse / l'image figée

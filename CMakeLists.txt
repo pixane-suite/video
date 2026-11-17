@@ -35,7 +35,9 @@ set(PIXANE_MOTEUR
     src/rythme.cpp src/rythme.h
     src/sous_titres.cpp src/sous_titres.h
     src/modeles_ia.cpp src/modeles_ia.h
-    src/detourage.cpp src/detourage.h)
+    src/detourage.cpp src/detourage.h
+    src/visu_dessin.cpp src/visu_dessin.h
+    src/spectres.cpp src/spectres.h)
 
 add_executable(PixaneVideo WIN32
     src/main.cpp
@@ -59,6 +61,7 @@ add_executable(PixaneVideo WIN32
     src/editeur_titre.cpp src/editeur_titre.h
     src/panneau_transitions.cpp src/panneau_transitions.h
     src/proprietes_clip.cpp src/proprietes_clip.h
+    src/editeur_visualiseur.cpp src/editeur_visualiseur.h
     src/dialogue_sous_titres.cpp src/dialogue_sous_titres.h
     ressources/ressources.qrc
     ressources/pixane-video.rc
@@ -97,7 +100,8 @@ target_link_libraries(essai_montage PRIVATE Qt6::Gui Qt6::Network Mlt7::mlt++ "$
 add_dependencies(essai_montage pixane_export)
 
 # Programme d'exportation, lancé par la file d'exportation dans un processus séparé (n'utilise que MLT, LGPL)
-add_executable(pixane_export src/pixane_export.cpp src/filtres_pixane.cpp src/filtres_pixane.h)
+add_executable(pixane_export src/pixane_export.cpp src/filtres_pixane.cpp src/filtres_pixane.h
+    src/visu_dessin.cpp src/visu_dessin.h)
 set_target_properties(pixane_export PROPERTIES OUTPUT_NAME "pixane-export")
 target_compile_definitions(pixane_export PRIVATE NOMINMAX UNICODE _UNICODE)
 if(MSVC)

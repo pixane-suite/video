@@ -40,6 +40,7 @@ signals:
     void transitionDeposee(int gauche, int droite, const QString &genre);
     void message(const QString &texte);
     void rythmeDemande(int id); // marqueurs sur le rythme de la musique du clip
+    void visualiseurDemande(int id); // visualiseur audio pour le son de ce clip
 
 protected:
     void paintEvent(QPaintEvent *) override;

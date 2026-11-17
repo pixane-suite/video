@@ -22,6 +22,8 @@ public:
     explicit EditeurTitre(QWidget *parent = nullptr);
     void montrer(const Titre &titre); // sans émettre titreModifie
     Titre titre() const { return m_titre; }
+    // pastille de couleur sur un bouton (aussi pour l'éditeur du visualiseur audio)
+    static void peindreBouton(QPushButton *bouton, const QColor &couleur);
 
 signals:
     void titreModifie(const Titre &titre);
@@ -30,7 +32,6 @@ private:
     void lire();         // champs -> m_titre, puis signal
     void majChamps();    // m_titre -> champs
     void choisirCouleur(QPushButton *bouton, QColor &couleur, bool transparence);
-    static void peindreBouton(QPushButton *bouton, const QColor &couleur);
 
     Titre m_titre;
     bool m_maj = false;

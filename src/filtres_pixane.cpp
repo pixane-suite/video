@@ -1,5 +1,7 @@
 #include "filtres_pixane.h"
 
+#include "visu_dessin.h"
+
 #include <Mlt.h>
 
 #include <algorithm>
@@ -457,6 +459,127 @@ mlt_filter detourageInit(mlt_profile, mlt_service_type, const char *, const void
     return f;
 }
 
+// ---------- pixane_visualiseur --------------------------------------------------------------------------------
+// Visualiseur audio : dessine les barres d'après le spectre des sons qui jouent au même moment (voir visu_dessin.h).
+// « segments » : une ligne par son, « debut;fin;seconde;vitesse;fichier » : de la position « debut » à « fin » (en
+// images du filtre), le son du spectre « fichier » est à « seconde » + (position - debut) / ips × vitesse.
+// Réglages : style, couleur, couleur2 (#rrggbb), x, y, l, h (zone), barres, gain, ips.
+
+struct Segment {
+    int debut = 0, fin = 0;
+    double seconde = 0, vitesse = 1;
+    std::shared_ptr<const visu::Spectre> spectre;
+};
+struct Segments {
+    std::vector<Segment> liste;
+};
+void detruireSegments(void *s)
+{
+    delete static_cast<Segments *>(s);
+}
+
+void lireCouleur(const char *c, uint8_t sortie[3])
+{
+    if (c && c[0] == '#' && std::strlen(c) >= 7) {
+        const long v = std::strtol(c + 1, nullptr, 16);
+        sortie[0] = uint8_t((v >> 16) & 255);
+        sortie[1] = uint8_t((v >> 8) & 255);
+        sortie[2] = uint8_t(v & 255);
+    }
+}
+
+int visualiseurImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *largeur, int *hauteur,
+                     int ecriture)
+{
+    auto filtre = static_cast<mlt_filter>(mlt_frame_pop_service(trame));
+    mlt_properties p = MLT_FILTER_PROPERTIES(filtre);
+    const mlt_position pos = mlt_filter_get_position(filtre, trame);
+
+    mlt_service_lock(MLT_FILTER_SERVICE(filtre));
+    auto *segs = static_cast<Segments *>(mlt_properties_get_data(p, "_segments", nullptr));
+    if (!segs) {
+        segs = new Segments;
+        const char *texte = mlt_properties_get(p, "segments");
+        std::string tout = texte ? texte : "";
+        size_t debut = 0;
+        while (debut < tout.size()) {
+            size_t fin = tout.find('\n', debut);
+            if (fin == std::string::npos)
+                fin = tout.size();
+            const std::string ligne = tout.substr(debut, fin - debut);
+            debut = fin + 1;
+            // quatre nombres, puis le chemin (qui peut contenir des « ; »)
+            Segment s;
+            size_t a = 0;
+            double nombres[4] = {0, 0, 0, 1};
+            bool ok = true;
+            for (double &n : nombres) {
+                const size_t b = ligne.find(';', a);
+                if (b == std::string::npos) {
+                    ok = false;
+                    break;
+                }
+                n = std::strtod(ligne.substr(a, b - a).c_str(), nullptr);
+                a = b + 1;
+            }
+            if (!ok)
+                continue;
+            s.debut = int(nombres[0]);
+            s.fin = int(nombres[1]);
+            s.seconde = nombres[2];
+            s.vitesse = nombres[3];
+            s.spectre = visu::charger(ligne.substr(a));
+            if (s.spectre)
+                segs->liste.push_back(s);
+        }
+        mlt_properties_set_data(p, "_segments", segs, 0, detruireSegments, nullptr);
+    }
+    mlt_service_unlock(MLT_FILTER_SERVICE(filtre));
+
+    *format = mlt_image_rgba;
+    const int erreur = mlt_frame_get_image(trame, image, format, largeur, hauteur, 1);
+    if (erreur || !*image || *format != mlt_image_rgba)
+        return erreur;
+
+    const double ips = mlt_properties_get_double(p, "ips") > 0 ? mlt_properties_get_double(p, "ips") : 25.0;
+    float bandes[visu::BANDES] = {};
+    for (const Segment &s : segs->liste)
+        if (pos >= s.debut && pos < s.fin)
+            s.spectre->valeurs(s.seconde + (pos - s.debut) / ips * s.vitesse, bandes);
+
+    visu::Reglages r;
+    r.style = mlt_properties_get_int(p, "style");
+    lireCouleur(mlt_properties_get(p, "couleur"), r.c1);
+    lireCouleur(mlt_properties_get(p, "couleur2"), r.c2);
+    if (mlt_properties_get(p, "l")) {
+        r.x = float(mlt_properties_get_double(p, "x"));
+        r.y = float(mlt_properties_get_double(p, "y"));
+        r.l = float(mlt_properties_get_double(p, "l"));
+        r.h = float(mlt_properties_get_double(p, "h"));
+    }
+    if (mlt_properties_get(p, "barres"))
+        r.barres = mlt_properties_get_int(p, "barres");
+    if (mlt_properties_get(p, "gain"))
+        r.gain = float(mlt_properties_get_double(p, "gain"));
+    visu::dessiner(*image, *largeur, *hauteur, r, bandes);
+    return 0;
+}
+
+mlt_frame visualiseurProcess(mlt_filter filtre, mlt_frame trame)
+{
+    mlt_frame_push_service(trame, filtre);
+    mlt_frame_push_get_image(trame, visualiseurImage);
+    return trame;
+}
+
+mlt_filter visualiseurInit(mlt_profile, mlt_service_type, const char *, const void *)
+{
+    mlt_filter f = mlt_filter_new();
+    if (f)
+        f->process = visualiseurProcess;
+    return f;
+}
+
 } // namespace
 
 void enregistrerFiltresPixane(Mlt::Repository *depot)
@@ -474,4 +597,6 @@ void enregistrerFiltresPixane(Mlt::Repository *depot)
                             reinterpret_cast<mlt_register_callback>(recadrageInit));
     depot->register_service(mlt_service_filter_type, "pixane_detourage",
                             reinterpret_cast<mlt_register_callback>(detourageInit));
+    depot->register_service(mlt_service_filter_type, "pixane_visualiseur",
+                            reinterpret_cast<mlt_register_callback>(visualiseurInit));
 }

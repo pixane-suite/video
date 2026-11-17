@@ -57,6 +57,7 @@ private:
     void supprimerChoix();
     void ajouterALaLigneDeTemps(const QString &chemin);
     void aPropos();
+    void ajouterVisualiseur(int id); // pour ce clip (et son son lié), ou tout le son du montage
     void guide(const QString &chapitre = QString()); // Aide > Guide ; F1 : sur les raccourcis
     QPointer<aide::FenetreGuide> m_guide;
     aide::MisesAJour *m_misesAJour = nullptr;

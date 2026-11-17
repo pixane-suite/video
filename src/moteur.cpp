@@ -1,5 +1,8 @@
 #include "moteur.h"
 
+#include "spectres.h"
+#include "visu_dessin.h"
+
 #include "detourage.h"
 #include "filtres_pixane.h"
 #include "transitions.h"
@@ -115,6 +118,14 @@ Moteur::Moteur(QObject *parent)
     nommerPistes();
     construireTracteur();
     m_historique << Etat{m_pistes, {}, {}, {}, QString(), QString()}; // état de départ : montage vide
+    // spectre d'un son prêt : les visualiseurs audio sont refaits
+    connect(&Spectres::instance(), &Spectres::pret, this, [this] {
+        for (const Clip &c : std::as_const(m_clips))
+            if (c.estTitre && c.titre.estVisualiseur()) {
+                reconstruire();
+                return;
+            }
+    });
 }
 
 Moteur::~Moteur()
@@ -481,6 +492,48 @@ int Moteur::ajouterSousTitres(const QVector<SousTitre> &st, const Titre &style)
     nettoyerTransitions();
     memoriser(tr("Ajouter des sous-titres"));
     return p.id;
+}
+
+bool Moteur::etendueSon(int &debut, int &fin) const
+{
+    debut = INT_MAX;
+    fin = 0;
+    for (const Clip &c : m_clips)
+        if (c.estSon) {
+            debut = std::min(debut, c.debut);
+            fin = std::max(fin, c.fin());
+        }
+    return fin > debut;
+}
+
+int Moteur::ajouterVisualiseur(const Titre &visu, int debut, int fin)
+{
+    if (fin <= debut)
+        return 0;
+    m_profilFixe = true;
+    PisteInfo p;
+    p.id = m_prochainId++;
+    int i = 0;
+    while (i < m_pistes.size() && m_pistes[i].video)
+        ++i;
+    m_pistes.insert(i, p); // au-dessus de toutes les pistes vidéo
+    nommerPistes();
+    Clip c;
+    c.id = m_prochainId++;
+    c.estTitre = true;
+    c.titre = visu;
+    c.titre.modele = QStringLiteral("visualiseur");
+    c.nom = titres::nomModele(c.titre.modele);
+    c.piste = p.id;
+    c.debut = std::max(0, debut);
+    const int ips = std::max(1, int(std::lround(m_profil->fps())));
+    c.dureeSource = 24 * 3600 * ips;
+    c.entree = c.dureeSource / 2;
+    c.sortie = c.entree + (fin - c.debut) - 1;
+    m_clips << c;
+    trier();
+    memoriser(tr("Ajouter un visualiseur audio"));
+    return c.id;
 }
 
 QColor Moteur::couleurMarqueur(int couleur)
@@ -1653,6 +1706,64 @@ std::shared_ptr<Mlt::Producer> Moteur::producteurTitre(const Clip &c, int avant,
     return p;
 }
 
+std::shared_ptr<Mlt::Producer> Moteur::producteurVisualiseur(const Clip &c, int avant, int apres)
+{
+    // image transparente sur laquelle le filtre dessine les barres
+    const int longueur = avant + c.duree() + apres;
+    auto p = std::make_shared<Mlt::Producer>(*m_profil, "color", "#00000000");
+    p->set("length", longueur);
+    p->set("out", longueur - 1);
+    m_vivants.push_back(p);
+    Mlt::Filter f(*m_profil, "pixane_visualiseur");
+    if (!f.is_valid())
+        return p;
+    const Titre &t = c.titre;
+    visu::Reglages r;
+    titres::reglagesVisualiseur(t, r);
+    f.set("style", r.style);
+    f.set("couleur", t.couleur.name(QColor::HexRgb).toUtf8().constData());
+    f.set("couleur2", t.couleur2.name(QColor::HexRgb).toUtf8().constData());
+    f.set("x", r.x);
+    f.set("y", r.y);
+    f.set("l", r.l);
+    f.set("h", r.h);
+    f.set("barres", r.barres);
+    f.set("gain", r.gain);
+    const double ips = m_profil->fps();
+    f.set("ips", ips);
+
+    // les sons qui jouent pendant le visualiseur (position 0 du filtre = image c.debut - avant du montage)
+    const int zero = c.debut - avant;
+    QSet<int> pistesMuettes;
+    for (const PisteInfo &pi : std::as_const(m_pistes))
+        if (!pi.video && pi.muette)
+            pistesMuettes.insert(pi.id);
+    QStringList segments;
+    for (const Clip &s : std::as_const(m_clips)) {
+        if (!s.estSon || pistesMuettes.contains(s.piste) || (t.pisteSon && s.piste != t.pisteSon))
+            continue;
+        const int deb = std::max(s.debut, zero), fin = std::min(s.fin(), zero + longueur);
+        if (fin <= deb)
+            continue;
+        const QString spectre = Spectres::instance().fichier(s.chemin);
+        if (spectre.isEmpty())
+            continue; // calcul lancé : le visualiseur sera refait quand il sera prêt
+        // image du fichier (vitesse normale) à « deb », et sens / vitesse de lecture
+        const ClipPose pose = versPose(s);
+        const double image0 = pose.imageFichier(s.entree + (deb - s.debut));
+        const double image1 = pose.imageFichier(s.entree + (deb - s.debut) + 1);
+        segments << QStringLiteral("%1;%2;%3;%4;%5")
+                        .arg(deb - zero)
+                        .arg(fin - zero)
+                        .arg(image0 / ips, 0, 'f', 6)
+                        .arg(image1 - image0, 0, 'f', 6)
+                        .arg(QDir::toNativeSeparators(spectre));
+    }
+    f.set("segments", segments.join(QLatin1Char('\n')).toUtf8().constData());
+    p->attach(f);
+    return p;
+}
+
 std::shared_ptr<Mlt::Producer> Moteur::imageFigee(const Clip &c, int image)
 {
     const QString cle = c.chemin + QStringLiteral("|%1").arg(image);
@@ -1720,7 +1831,8 @@ void Moteur::reconstruire()
             }
             Mlt::Playlist *cible = enveloppe ? enveloppe.get() : &liste;
             if (c.estTitre) {
-                auto p = producteurTitre(c, avant, apres);
+                auto p = c.titre.estVisualiseur() ? producteurVisualiseur(c, avant, apres)
+                                                  : producteurTitre(c, avant, apres);
                 liste.append(*p, 0, avant + c.duree() + apres - 1);
             } else if (c.estImage || c.figee >= 0) {
                 // image fixe : toujours depuis le début du fichier (le filtre « freeze » la répète)

@@ -2,6 +2,7 @@
 #include "dossiers.h"
 #include "proxys.h"
 #include "ondes.h"
+#include "spectres.h"
 #include "vignettes.h"
 #include "vumetre.h"
 #include "import_montage.h"
@@ -372,6 +373,36 @@ void Fenetre::basculerPleinEcran()
     m_moteur->allerA(m_moteur->position()); // image tout de suite
 }
 
+void Fenetre::ajouterVisualiseur(int id)
+{
+    m_moteur->pause();
+    Titre t = titres::parDefaut(QStringLiteral("visualiseur"));
+    int debut = 0, fin = 0;
+    // le clip choisi (son, ou vidéo avec son lié) : sa durée et sa piste audio ; sinon tout le son du montage
+    int son = 0;
+    for (int l : m_moteur->lies(id))
+        if (m_moteur->clip(l).estSon)
+            son = l;
+    if (son) {
+        const ClipPose c = m_moteur->clip(son);
+        debut = c.debut;
+        fin = c.fin();
+        t.pisteSon = c.piste;
+    } else if (!m_moteur->etendueSon(debut, fin)) {
+        QMessageBox::information(this, tr("Visualiseur audio"),
+                                 tr("Il n'y a pas encore de son dans le montage : posez d'abord une musique (ou une "
+                                    "vidéo avec du son) sur la ligne de temps."));
+        return;
+    }
+    const int v = m_moteur->ajouterVisualiseur(t, debut, fin);
+    if (!v)
+        return;
+    m_ligneTemps->choisir(v);
+    statusBar()->showMessage(tr("Visualiseur audio ajouté : réglez son style et ses couleurs dans le panneau "
+                                "PROPRIÉTÉS."),
+                             8000);
+}
+
 void Fenetre::marqueursRythme(int id)
 {
     const ClipPose c = m_moteur->clip(id);
@@ -710,6 +741,12 @@ void Fenetre::creerMenus()
     for (const auto &modele : titres::modeles())
         connect(mt->addAction(modele.nom), &QAction::triggered, this,
                 [this, cle = modele.cle] { ajouterTitre(cle); });
+    {
+        auto *a = m->addAction(tr("Ajouter un visualiseur audio"));
+        a->setToolTip(tr("Barres qui bougent avec la musique, sur une nouvelle piste au-dessus de la vidéo (pour le "
+                         "clip choisi, ou tout le son du montage)"));
+        connect(a, &QAction::triggered, this, [this] { ajouterVisualiseur(m_ligneTemps->selection()); });
+    }
     m->addSeparator();
     m->addAction(m_aTransition);
     auto *mtr = m->addMenu(tr("Transition sur la coupe la plus proche"));
@@ -949,6 +986,7 @@ void Fenetre::creerPanneaux()
 
     m_ligneTemps = new LigneTemps(m_moteur, this);
     connect(m_ligneTemps, &LigneTemps::rythmeDemande, this, &Fenetre::marqueursRythme);
+    connect(m_ligneTemps, &LigneTemps::visualiseurDemande, this, &Fenetre::ajouterVisualiseur);
     dock = new QDockWidget(tr("LIGNE DE TEMPS"), this);
     dock->setObjectName("dock_ligne_temps");
     dock->setWidget(m_ligneTemps);
@@ -1185,6 +1223,7 @@ void Fenetre::closeEvent(QCloseEvent *e)
         return;
     }
     Ondes::instance().arreter();
+    Spectres::instance().arreter();
     Vignettes::instance().arreter();
     QFile::remove(fichierAuto()); // fermeture normale : rien à récupérer au prochain lancement
     QSettings reglages;

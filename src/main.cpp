@@ -2,6 +2,8 @@
 // Licence Pixane 1.3 (voir LICENSE).
 
 #include "aide.h"
+#include "editeur_visualiseur.h"
+#include <QPainter>
 #include <QFile>
 #include "preferences.h"
 #include <QTabWidget>
@@ -139,9 +141,13 @@ int main(int argc, char *argv[])
         auto fenetre = std::make_unique<Fenetre>();
         fenetre->show();
         fenetre->demarrerAvec(QApplication::arguments().mid(1));
-        // essais : PIXANE_CAPTURE=<fichier.png> enregistre l'image de la fenêtre après 8 s, puis ferme le logiciel
+        // essais : PIXANE_CAPTURE=<fichier.png> enregistre l'image de la fenêtre après 8 s (ou PIXANE_CAPTURE_DELAI ms),
+        // puis ferme le logiciel
         if (const QString capture = qEnvironmentVariable("PIXANE_CAPTURE"); !capture.isEmpty())
-            QTimer::singleShot(8000, fenetre.get(), [f = fenetre.get(), capture] {
+            QTimer::singleShot(qEnvironmentVariableIntValue("PIXANE_CAPTURE_DELAI") > 0
+                                   ? qEnvironmentVariableIntValue("PIXANE_CAPTURE_DELAI")
+                                   : 8000,
+                               fenetre.get(), [f = fenetre.get(), capture] {
                 f->grab().save(capture);
                 // et chaque onglet des Préférences : <fichier>-preferences-<n>.png
                 DialoguePreferences d(f);
@@ -174,6 +180,25 @@ int main(int argc, char *argv[])
                 image(&tiers, 2);
                 aide::FenetreLicence licence(f);
                 image(&licence, 3);
+                // éditeur du visualiseur audio, et chaque style dessiné (musique d'exemple) : -visu-<n>.png
+                EditeurVisualiseur visu;
+                visu.resize(360, 600);
+                visu.montrer(titres::parDefaut(QStringLiteral("visualiseur")));
+                image(&visu, 4);
+                for (int s = 0; s < titres::stylesVisualiseur().size(); ++s) {
+                    Titre tv = titres::parDefaut(QStringLiteral("visualiseur"));
+                    tv.style = titres::stylesVisualiseur()[s].cle;
+                    if (tv.style == QLatin1String("cercle")) {
+                        tv.position = 4;
+                        tv.hauteurZone = 70;
+                    }
+                    QImage fond(960, 540, QImage::Format_RGBA8888);
+                    fond.fill(QColor(0x14, 0x16, 0x1c));
+                    QPainter peintre(&fond);
+                    peintre.drawImage(0, 0, titres::apercu(tv, fond.size(), 25, 100, 37));
+                    peintre.end();
+                    fond.save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-visu-%1.png").arg(s)));
+                }
                 // et l'aperçu agrandi (F11), tel que réglé dans les Préférences : <fichier>-apercu.png
                 for (QAction *a : f->findChildren<QAction *>())
                     if (a->shortcut() == QKeySequence(Qt::Key_F11)) {

@@ -24,6 +24,8 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
 - Exportation en arrière-plan avec file d'attente et préréglages (YouTube, Instagram, TikTok, famille…), NVENC.
 - Préférences en onglets (affichage, aperçu, dossiers, sauvegarde, IA) ; taille de l'interface et des icônes ;
   thème clair / sombre ; français / anglais.
+- Visualiseur audio : barres, barres en miroir, cercle ou onde qui bougent avec la musique (tout le son ou une
+  piste), couleurs en dégradé, place, taille, sensibilité ; clip comme un titre, suit le son même déplacé.
 - Aide comme Pixane Photo : fenêtre Guide (chapitres, recherche), F1 Raccourcis, recherche de mise à jour (sur
   demande ou au démarrage), À propos avec Licence et Éléments tiers.
 

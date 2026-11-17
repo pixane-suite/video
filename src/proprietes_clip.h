@@ -2,6 +2,8 @@
 // d'ouverture et de fermeture), l'éditeur d'un titre, ou les réglages d'une transition.
 #pragma once
 
+#include "titres.h"
+
 #include <QWidget>
 
 #include <vector>
@@ -9,6 +11,7 @@
 struct Effets;
 
 class EditeurTitre;
+class EditeurVisualiseur;
 class Moteur;
 class QCheckBox;
 class QComboBox;
@@ -53,6 +56,9 @@ private:
     QLabel *m_titreClip;
     EditeurTitre *m_editeur;
     QWidget *m_blocTitre;
+    EditeurVisualiseur *m_editeurVisu;
+    QWidget *m_blocVisu;
+    Titre titreEnCours() const; // titre ou visualiseur en cours de retouche
     // volume (clips de son)
     QWidget *m_blocVolume;
     QDoubleSpinBox *m_volume;

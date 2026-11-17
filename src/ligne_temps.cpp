@@ -1282,8 +1282,11 @@ void LigneTemps::contextMenuEvent(QContextMenuEvent *e)
             menu.addAction(tr("Figer l'image ici"), this,
                            [this, id = t.id, x = e->pos().x()] { m_moteur->figerImage(imageA(x), id); });
         if (const ClipPose *v = clip(t.id); v && !v->estTitre && !v->estImage)
+        {
             menu.addAction(tr("Marqueurs sur le rythme de la musique…"), this,
                            [this, id = t.id] { emit rythmeDemande(id); });
+            menu.addAction(tr("Ajouter un visualiseur audio"), this, [this, id = t.id] { emit visualiseurDemande(id); });
+        }
         menu.addAction(tr("Copier"), this, [this, id = t.id] { m_moteur->copier(id); });
         if (m_moteur->peutColler())
             menu.addAction(tr("Coller les effets"), this, [this, id = t.id] { m_moteur->collerEffets(id); });
