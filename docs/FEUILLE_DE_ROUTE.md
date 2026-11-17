@@ -1,0 +1,43 @@
+# Feuille de route de Pixane Video
+
+Liste des étapes décidées avec Christophe (même méthode que Pixane Photo). Cocher quand c'est fait (et mettre à jour
+les guides docs/guide.fr.md et docs/guide.en.md).
+
+**Dernière version publiée : aucune.** Version de travail : 0.17.0.
+
+## Fait
+
+- [x] Étape 1 (décidée le 15/11/2026) : montage de base, titres, transitions, exportation MP4 (0.1.0 à 0.8.0) :
+  import, ligne de temps, couper / déplacer / rogner, export en arrière-plan avec préréglages, titres, fondus,
+  transitions, projets .pixvid, Préférences.
+- [x] Copies allégées (0.9.0), son et vitesse (0.10.0), effets de base (0.11.0), titres animés (0.12.0).
+- [x] Import d'un montage Premiere (Final Cut Pro XML, EDL) (0.13.0).
+- [x] IA : sous-titres automatiques (0.14.0), détourage des personnes (0.15.0).
+- [x] Idées 1 à 6 (0.16.0) : copier / coller, J/K/L et plein écran, vignettes, marqueurs, rassembler, rythme.
+- [x] Préférences en onglets, aperçu dans une fenêtre à part ; Aide comme Pixane Photo (0.17.0).
+
+## À faire (ordre prévu : 7, 8, 10, 15, 9, puis 11 à 22, sauf décision contraire)
+
+7. [ ] Visualiseur audio (pochettes animées pour la musique).
+8. [ ] Karaoké (paroles synchronisées).
+9. [ ] Projets 9:16 et 1:1 avec recadrage automatique.
+10. [ ] Volume normalisé (EBU R128, libebur128).
+11. [ ] Capture d'écran (tutoriels).
+12. [ ] Zoom sur la souris et flèches (tutoriels).
+13. [ ] Voix off.
+14. [ ] Réduction du bruit de la voix (RNNoise).
+15. [ ] Ducking (musique baissée sous la voix).
+16. [ ] Incrustation (fond vert) et masques.
+17. [ ] LUT et balance des blancs automatique.
+18. [ ] Images clés.
+19. [ ] « Ouvrir dans Pixane Photo ».
+20. [ ] Traduction des sous-titres (traducteur de la Suite).
+21. [ ] Recherche dans ce qui est dit.
+22. [ ] Ralenti et upscale par ComfyUI.
+- [ ] Publication (première version sur GitHub, sur accord de Christophe) : voir docs/A_PUBLIER.md.
+
+## Idées notées en passant
+
+- Option « ffmpeg.exe externe » fourni par l'utilisateur pour x264 / x265 (hors du logiciel, licence GPL).
+- Lecture Lottie (Bodymovin) avec ThorVG ou rlottie (MIT).
+- Bouton « Page GitHub » dans À propos, le jour de la publication.

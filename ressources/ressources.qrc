@@ -4,5 +4,7 @@
         <file>pixane-video.svg</file>
         <file>pixane-video-256.png</file>
         <file>langues/en.json</file>
+        <file>licence-pixane.png</file>
+        <file>licence-pixane-en.png</file>
     </qresource>
 </RCC>

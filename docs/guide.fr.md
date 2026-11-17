@@ -338,3 +338,51 @@ d'accent est celle de Windows.
 
 **Affichage > Langue** : comme Windows (français si Windows est en français, sinon anglais), Français ou English.
 La nouvelle langue est utilisée au prochain démarrage.
+
+## Aide et mises à jour
+
+Menu **Aide** (comme dans Pixane Photo) :
+
+- **Guide de Pixane Video** : ce guide, dans sa propre fenêtre. Les chapitres sont à gauche ; la case **Rechercher
+  dans le guide** (Ctrl+F) garde les chapitres qui contiennent le mot (sans tenir compte des accents) et le surligne.
+- **Raccourcis** (**F1**) : le guide, ouvert sur la liste des raccourcis.
+- **Rechercher une mise à jour…** : demande à GitHub s'il existe une version plus récente et montre ce qui change
+  (nouveautés, corrections), avec un bouton **Télécharger**. Rien d'autre n'est envoyé.
+- **Vérifier les mises à jour au démarrage** : la même recherche, quelques secondes après le démarrage ; rien n'est
+  montré si Pixane Video est à jour (décoché au départ).
+- **À propos de Pixane Video** : version, auteur et licence, avec les boutons **Licence** (texte complet de la
+  Licence Pixane), **Éléments tiers** (programmes et modèles d'autres auteurs, leur rôle et leur licence) et
+  **Guide**.
+
+## Raccourcis
+
+| Action | Touche |
+|---|---|
+| Nouveau projet / ouvrir / enregistrer | Ctrl+N / Ctrl+O / Ctrl+S |
+| Enregistrer sous | Ctrl+Maj+S |
+| Importer des médias | Ctrl+I |
+| Exporter | Ctrl+M |
+| Préférences | Ctrl+, |
+| Quitter | Ctrl+Q |
+| Annuler / rétablir | Ctrl+Z / Ctrl+Y (ou Ctrl+Maj+Z) |
+| Copier / coller le clip | Ctrl+C / Ctrl+V |
+| Coller les effets | Ctrl+Alt+V |
+| Supprimer le clip / supprimer et refermer l'espace | Suppr / Maj+Suppr |
+| Couper à la tête de lecture | Ctrl+K ou S |
+| Ajouter un titre | Ctrl+T |
+| Ajouter une transition | Ctrl+D |
+| Délier l'image et le son | Ctrl+L |
+| Figer l'image | Maj+F |
+| Magnétisme | N |
+| Lecture / pause | Espace |
+| Lire en arrière / arrêter / lire en avant (plus vite à chaque appui) | J / K / L |
+| Image précédente / suivante | ← / → |
+| Début / fin du montage | Début / Fin |
+| Zoom avant / arrière sur la ligne de temps | Ctrl++ / Ctrl+-, molette |
+| Faire défiler la ligne de temps | Maj + molette |
+| Voir tout le montage | Ctrl+0 |
+| Poser un marqueur | M |
+| Marqueur suivant / précédent | Maj+M / Ctrl+Maj+M |
+| Aperçu agrandi ; Échap pour revenir | F11, double-clic sur l'aperçu |
+| Guide, sur les raccourcis | F1 |
+| Rechercher dans le guide | Ctrl+F |

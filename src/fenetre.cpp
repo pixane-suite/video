@@ -660,6 +660,18 @@ void Fenetre::creerActions()
 
     m_aAPropos = new QAction(tr("À &propos de Pixane Video"), this);
     connect(m_aAPropos, &QAction::triggered, this, &Fenetre::aPropos);
+    m_aGuide = new QAction(tr("Guide de Pixane Video"), this);
+    connect(m_aGuide, &QAction::triggered, this, [this] { guide(); });
+    m_aRaccourcis = new QAction(tr("Raccourcis"), this);
+    m_aRaccourcis->setShortcut(Qt::Key_F1);
+    connect(m_aRaccourcis, &QAction::triggered, this, [this] { guide(tr("Raccourcis")); });
+    m_misesAJour = new aide::MisesAJour(this);
+    m_aChercherMaj = new QAction(tr("Rechercher une mise à jour…"), this);
+    connect(m_aChercherMaj, &QAction::triggered, this, [this] { m_misesAJour->chercher(false); });
+    m_aMajAuto = new QAction(tr("Vérifier les mises à jour au démarrage"), this);
+    m_aMajAuto->setCheckable(true);
+    m_aMajAuto->setChecked(QSettings().value("maj_auto", false).toBool());
+    connect(m_aMajAuto, &QAction::toggled, this, [](bool v) { QSettings().setValue("maj_auto", v); });
 }
 
 void Fenetre::creerMenus()
@@ -838,6 +850,12 @@ void Fenetre::creerMenus()
     m->setObjectName("menu_affichage"); // les panneaux s'ajoutent dans creerPanneaux()
 
     m = menuBar()->addMenu(tr("&Aide"));
+    m->addAction(m_aGuide);
+    m->addAction(m_aRaccourcis);
+    m->addSeparator();
+    m->addAction(m_aChercherMaj);
+    m->addAction(m_aMajAuto);
+    m->addSeparator();
     m->addAction(m_aAPropos);
 }
 
@@ -1055,17 +1073,21 @@ void Fenetre::ajouterALaLigneDeTemps(const QString &chemin)
 
 void Fenetre::aPropos()
 {
-    QMessageBox boite(this);
-    boite.setWindowTitle(tr("À propos de Pixane Video"));
-    boite.setIconPixmap(QIcon(QStringLiteral(":/pixane-video.svg")).pixmap(96, 96));
-    boite.setText(QStringLiteral("<b style='font-size:14pt'>Pixane Video %1</b>").arg(PIXANE_VERSION));
-    boite.setInformativeText(
-        tr("Logiciel de montage vidéo de la Suite Pixane.<br>"
-           "Gratuit, sous Licence Pixane 1.3 (usage non commercial).<br><br>"
-           "Construit avec : Qt (LGPL), MLT (LGPL), FFmpeg (LGPL), SDL2, RtAudio, libxml2, "
-           "OpenH264, dav1d, libvpx, Opus, LAME, SVT-AV1, libass, FreeType, HarfBuzz, FriBidi, soxr, libwebp, "
-           "libebur128 et d'autres bibliothèques libres."));
-    boite.exec();
+    aide::APropos d(this);
+    connect(&d, &aide::APropos::guideDemande, this, [this] { guide(); });
+    d.exec();
+}
+
+void Fenetre::guide(const QString &chapitre)
+{
+    // refaite si le thème a changé depuis (couleurs de la page)
+    if (m_guide && m_guide->sombre() != theme::courantes().sombre)
+        m_guide->deleteLater();
+    if (!m_guide || m_guide->sombre() != theme::courantes().sombre) {
+        m_guide = new aide::FenetreGuide(this);
+        m_guide->setAttribute(Qt::WA_DeleteOnClose);
+    }
+    m_guide->ouvrir(chapitre);
 }
 
 int Fenetre::echelleReglee() const

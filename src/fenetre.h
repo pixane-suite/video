@@ -2,6 +2,7 @@
 // PROPRIÉTÉS à droite, LIGNE DE TEMPS en bas (disposition dans l'esprit de Pixane Photo).
 #pragma once
 
+#include "aide.h"
 #include "theme.h"
 
 #include <QJsonObject>
@@ -56,6 +57,9 @@ private:
     void supprimerChoix();
     void ajouterALaLigneDeTemps(const QString &chemin);
     void aPropos();
+    void guide(const QString &chapitre = QString()); // Aide > Guide ; F1 : sur les raccourcis
+    QPointer<aide::FenetreGuide> m_guide;
+    aide::MisesAJour *m_misesAJour = nullptr;
     void majEdition();
     void exporter();
     int echelleReglee() const;   // Affichage > Taille de l'interface (en %)
@@ -130,5 +134,5 @@ private:
     void toucheLecture(int touche);
     QAction *m_aZoomPlus, *m_aZoomMoins, *m_aAjuster;
     QAction *m_aThemeAuto, *m_aThemeClair, *m_aThemeSombre, *m_aBasculerTheme;
-    QAction *m_aAPropos;
+    QAction *m_aAPropos, *m_aGuide, *m_aRaccourcis, *m_aChercherMaj, *m_aMajAuto;
 };

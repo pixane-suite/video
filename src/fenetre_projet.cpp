@@ -410,6 +410,8 @@ void Fenetre::sauvegardeAuto()
 
 void Fenetre::demarrerAvec(const QStringList &arguments)
 {
+    if (QSettings().value("maj_auto", false).toBool() && qEnvironmentVariableIsEmpty("PIXANE_CAPTURE"))
+        QTimer::singleShot(8000, this, [this] { m_misesAJour->chercher(true); });
     // un projet donné au lancement (double-clic sur un .pixvid) est ouvert ; les autres fichiers vont dans MÉDIAS
     QStringList medias;
     QString projet;

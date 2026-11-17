@@ -1,0 +1,46 @@
+# À publier — changements depuis la dernière publication
+
+Carnet tenu à chaque modification (même méthode que Pixane Photo) : on ne publie que quand Christophe le dit, après
+plusieurs modifications. Ce jour-là, tout ce qui est listé ici sert à écrire le README, les notes de version, etc. ;
+puis le carnet est vidé (en gardant la « Dernière publication » à jour).
+
+**Dernière publication : aucune** (le dépôt pixane-suite/video n'existe pas encore).
+Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** (non publiés) jusqu'à la publication.
+
+## Nouveautés (tout, pour la première publication)
+
+- Projets **.pixvid** : nouveau, ouvrir, enregistrer, récents, sauvegarde automatique et récupération, rassembler
+  un projet (médias copiés à côté).
+- Import de vidéos, images et sons (MÉDIAS en vignettes ou en liste) ; copies allégées (proxys) pour un aperçu fluide.
+- Ligne de temps à pistes libres : couper, déplacer, rogner, magnétisme, annuler / rétablir, copier / coller,
+  coller les effets, son lié ou séparé, vignettes et formes d'onde, marqueurs, chapitres YouTube, marqueurs sur le
+  rythme de la musique.
+- Lecture J / K / L, aperçu agrandi en plein écran ou dans une fenêtre à part (F11).
+- Son : volume, points de volume, niveau ; vitesse : ralenti, accéléré, marche arrière, image figée.
+- Effets de base : couleurs, recadrage, zoom / position / rotation, Ken Burns.
+- Titres (animés, texte défilant), fondus, 17 transitions.
+- IA sur le PC : sous-titres automatiques (Whisper, .srt), détourage des personnes (MODNet).
+- Import d'un montage Premiere Pro (Final Cut Pro XML, EDL).
+- Exportation en arrière-plan avec file d'attente et préréglages (YouTube, Instagram, TikTok, famille…), NVENC.
+- Préférences en onglets (affichage, aperçu, dossiers, sauvegarde, IA) ; taille de l'interface et des icônes ;
+  thème clair / sombre ; français / anglais.
+- Aide comme Pixane Photo : fenêtre Guide (chapitres, recherche), F1 Raccourcis, recherche de mise à jour (sur
+  demande ou au démarrage), À propos avec Licence et Éléments tiers.
+
+## Corrections
+
+- (rien pour l'instant)
+
+## À mettre à jour le jour de la publication
+
+- [ ] Numéro de version (`CMakeLists.txt`, ligne `project(PixaneVideo VERSION …)`, et la ligne en tête des guides)
+      selon la règle A.B.C.
+- [ ] Créer le dépôt **pixane-suite/video** (même présentation que pixane-suite/photo : README français / anglais,
+      image de la licence, « Ce que Pixane Video sait faire », guide recopié dans le README, captures d'écran).
+- [ ] Ajouter le bouton **Page GitHub** dans À propos (`src/aide.cpp`, comme Pixane Photo).
+- [ ] FEUILLE_DE_ROUTE : ligne « Dernière version publiée ».
+- [ ] Issue « Feuille de route » sur GitHub (Ajouté récemment, En cours, Prévu).
+- [ ] Notes de version (« ## Nouveautés », « ## Corrections ») à partir des listes ci-dessus, sans pied
+      « Generated with Claude Code ».
+- [ ] Page de l'organisation (`pixane-suite/.github`, `profile/README.md`).
+- [ ] Installateur, push, release GitHub, ligne au JOURNAL ; puis vider ce carnet.

@@ -1,0 +1,712 @@
+#include "aide.h"
+
+#include "langue.h"
+
+#include <QApplication>
+#include <QDesktopServices>
+#include <QDir>
+#include <QDialogButtonBox>
+#include <QFile>
+#include <QFileInfo>
+#include <QHBoxLayout>
+#include <QIcon>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QMessageBox>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QRegularExpression>
+#include <QScreen>
+#include <QShortcut>
+#include <QSplitter>
+#include <QTextBrowser>
+#include <QUrl>
+#include <QVBoxLayout>
+
+#include <algorithm>
+
+namespace aide {
+
+namespace {
+
+QString tr(const char *texte)
+{
+    return QCoreApplication::translate("aide", texte);
+}
+
+const char *const DEPOT = "pixane-suite/video";
+
+bool anglais()
+{
+    return langue::actuelle() == QLatin1String("en");
+}
+
+// Un fichier livré à côté du programme (installation) ; sinon celui des sources (version de travail).
+QString fichierLivre(const QString &relatif)
+{
+    const QString aCote = QCoreApplication::applicationDirPath() + QLatin1Char('/') + relatif;
+    if (QFileInfo::exists(aCote))
+        return aCote;
+#ifdef PIXANE_RACINE
+    const QString source = QStringLiteral(PIXANE_RACINE) + QLatin1Char('/') + relatif;
+    if (QFileInfo::exists(source))
+        return source;
+#endif
+    return aCote;
+}
+
+QString lireTexte(const QString &chemin)
+{
+    QFile f(chemin);
+    if (!f.open(QIODevice::ReadOnly))
+        return QString();
+    QString t = QString::fromUtf8(f.readAll());
+    if (t.startsWith(QChar(0xFEFF)))
+        t.remove(0, 1);
+    return t;
+}
+
+QString sansAccents(const QString &t)
+{
+    const QString d = t.toLower().normalized(QString::NormalizationForm_D);
+    QString r;
+    r.reserve(d.size());
+    for (QChar ch : d)
+        if (ch.category() != QChar::Mark_NonSpacing)
+            r += ch;
+    return r;
+}
+
+QTextBrowser *pageDeTexte(const theme::Couleurs &c, QWidget *parent, int marge)
+{
+    auto *page = new QTextBrowser(parent);
+    page->setOpenExternalLinks(true);
+    page->document()->setDocumentMargin(marge);
+    page->setStyleSheet(QStringLiteral("QTextBrowser { background: %1; border: 1px solid %2; border-radius: 8px; }")
+                            .arg(c.panneau, c.bordure));
+    return page;
+}
+
+void boutonFermer(QDialog *d, QVBoxLayout *lay)
+{
+    auto *b = new QDialogButtonBox(QDialogButtonBox::Close, d);
+    b->button(QDialogButtonBox::Close)->setText(tr("Fermer"));
+    QObject::connect(b, &QDialogButtonBox::rejected, d, &QDialog::reject);
+    lay->addWidget(b);
+}
+
+// Gras, italique, `code` et liens dans une ligne de texte.
+QString enLigne(const QString &brut, const theme::Couleurs &c)
+{
+    QString t = brut.toHtmlEscaped();
+    static const QRegularExpression code(QStringLiteral("`([^`]+)`"));
+    t.replace(code, QStringLiteral("<code style='background:%1;font-family:Consolas'>&nbsp;\\1&nbsp;</code>")
+                        .arg(c.pastille));
+    static const QRegularExpression gras(QStringLiteral("\\*\\*(.+?)\\*\\*"));
+    t.replace(gras, QStringLiteral("<b>\\1</b>"));
+    static const QRegularExpression italique(QStringLiteral("(?<![\\w*])\\*(?!\\s)(.+?)(?<!\\s)\\*(?![\\w*])"));
+    t.replace(italique, QStringLiteral("<i>\\1</i>"));
+    static const QRegularExpression lien(QStringLiteral("\\[([^\\]]+)\\]\\((https?://[^)]+)\\)"));
+    t.replace(lien, QStringLiteral("<a href='\\2' style='color:%1'>\\1</a>").arg(c.accent));
+    return t;
+}
+
+QStringList cellules(const QString &ligne)
+{
+    QString l = ligne.trimmed();
+    while (l.startsWith(QLatin1Char('|')))
+        l.remove(0, 1);
+    while (l.endsWith(QLatin1Char('|')))
+        l.chop(1);
+    QStringList r = l.split(QLatin1Char('|'));
+    for (QString &x : r)
+        x = x.trimmed();
+    return r;
+}
+
+} // namespace
+
+// ====================================================================== Markdown -> HTML (le strict nécessaire)
+QString markdownHtml(const QString &md, const theme::Couleurs &c)
+{
+    QStringList sortie;
+    QStringList para;
+    struct Element {
+        int niveau;
+        QString genre; // ul / ol
+        QStringList lignes;
+    };
+    QList<Element> liste;
+    QList<QStringList> tableau;
+
+    auto viderPara = [&] {
+        if (!para.isEmpty()) {
+            sortie << QStringLiteral("<p>%1</p>").arg(enLigne(para.join(QLatin1Char(' ')), c));
+            para.clear();
+        }
+    };
+    auto viderListe = [&] {
+        if (liste.isEmpty())
+            return;
+        QStringList pile;
+        for (const Element &e : liste) {
+            while (pile.size() > e.niveau + 1)
+                sortie << QStringLiteral("</%1>").arg(pile.takeLast());
+            while (pile.size() < e.niveau + 1) {
+                pile << e.genre;
+                sortie << QStringLiteral("<%1 style='margin-top:2px;margin-bottom:2px'>").arg(e.genre);
+            }
+            sortie << QStringLiteral("<li style='margin-bottom:3px'>%1</li>").arg(enLigne(e.lignes.join(' '), c));
+        }
+        while (!pile.isEmpty())
+            sortie << QStringLiteral("</%1>").arg(pile.takeLast());
+        liste.clear();
+    };
+    auto viderTableau = [&] {
+        if (tableau.isEmpty())
+            return;
+        sortie << QStringLiteral("<table cellspacing='0' cellpadding='6' width='100%' "
+                                 "style='border-collapse:collapse;border:1px solid %1;margin:6px 0'>")
+                      .arg(c.bordure);
+        for (int i = 0; i < tableau.size(); ++i) {
+            const QString fond = i == 0 ? c.pastille : (i % 2 == 0 ? c.survol : c.panneau);
+            const QString balise = i == 0 ? QStringLiteral("th") : QStringLiteral("td");
+            QString cases;
+            for (const QString &x : tableau[i])
+                cases += QStringLiteral("<%1 align='left' style='border:1px solid %2'>%3</%1>")
+                             .arg(balise, c.bordure, enLigne(x, c));
+            sortie << QStringLiteral("<tr style='background:%1'>%2</tr>").arg(fond, cases);
+        }
+        sortie << QStringLiteral("</table>");
+        tableau.clear();
+    };
+    auto vider = [&] {
+        viderPara();
+        viderListe();
+        viderTableau();
+    };
+
+    static const QRegularExpression separation(QStringLiteral("^\\|[\\s:|-]+\\|?$"));
+    static const QRegularExpression puce(QStringLiteral("^([-*]|\\d+\\.)\\s+(.*)$"));
+    for (const QString &brut : md.split(QLatin1Char('\n'))) {
+        QString ligne = brut;
+        while (!ligne.isEmpty() && ligne.back().isSpace())
+            ligne.chop(1);
+        int retrait = 0;
+        while (retrait < ligne.size() && ligne[retrait].isSpace())
+            ++retrait;
+        const QString net = ligne.trimmed();
+        if (net.isEmpty() || net == QLatin1String("---") || net.startsWith(QLatin1String("<!--"))) {
+            vider();
+            continue;
+        }
+        if (net.startsWith(QLatin1Char('|'))) {
+            viderPara();
+            viderListe();
+            if (!separation.match(net).hasMatch())
+                tableau << cellules(net);
+            continue;
+        }
+        viderTableau();
+        if (net.startsWith(QLatin1Char('#'))) {
+            vider();
+            int n = 0;
+            while (n < net.size() && net[n] == QLatin1Char('#'))
+                ++n;
+            const int taille = n == 1 ? 20 : n == 2 ? 18 : n == 3 ? 14 : 13;
+            sortie << QStringLiteral("<p style='font-size:%1pt;font-weight:600;margin-top:14px;margin-bottom:4px'>"
+                                     "%2</p>")
+                          .arg(taille)
+                          .arg(enLigne(net.mid(n).trimmed(), c));
+            continue;
+        }
+        const auto m = puce.match(net);
+        if (m.hasMatch()) {
+            viderPara();
+            const int niveau = std::min(retrait / 2, 3);
+            liste << Element{niveau, m.captured(1).at(0).isDigit() ? QStringLiteral("ol") : QStringLiteral("ul"),
+                             {m.captured(2)}};
+            continue;
+        }
+        if (net.startsWith(QLatin1Char('>'))) {
+            vider();
+            QString t = net;
+            while (!t.isEmpty() && (t[0] == QLatin1Char('>') || t[0] == QLatin1Char(' ')))
+                t.remove(0, 1);
+            sortie << QStringLiteral("<table cellpadding='8' width='100%' style='background:%1;margin:6px 0'>"
+                                     "<tr><td>%2</td></tr></table>")
+                          .arg(c.accentDoux, enLigne(t, c));
+            continue;
+        }
+        if (!liste.isEmpty() && retrait > 0) { // suite de l'élément de liste
+            liste.last().lignes << net;
+        } else {
+            viderListe();
+            para << net;
+        }
+    }
+    vider();
+    return sortie.join(QLatin1Char('\n'));
+}
+
+// ====================================================================== guide
+QString fichierGuide()
+{
+    return fichierLivre(anglais() ? QStringLiteral("docs/guide.en.md") : QStringLiteral("docs/guide.fr.md"));
+}
+
+QString fichierLicence()
+{
+    return fichierLivre(anglais() ? QStringLiteral("LICENSE.en.txt") : QStringLiteral("LICENSE"));
+}
+
+// Découpe le guide en chapitres (titres « ## ») ; ce qui précède le premier sert d'introduction.
+QList<Chapitre> chapitres(const QString &md)
+{
+    QList<Chapitre> resultat;
+    QString titre;
+    bool dansChapitre = false;
+    QStringList lignes, intro;
+    for (const QString &ligne : md.split(QLatin1Char('\n'))) {
+        if (ligne.startsWith(QLatin1String("## "))) {
+            if (dansChapitre)
+                resultat << Chapitre{titre, lignes.join(QLatin1Char('\n'))};
+            titre = ligne.mid(3).trimmed();
+            lignes.clear();
+            dansChapitre = true;
+        } else if (!dansChapitre) {
+            if (!ligne.startsWith(QLatin1String("# ")))
+                intro << ligne;
+        } else {
+            lignes << ligne;
+        }
+    }
+    if (dansChapitre)
+        resultat << Chapitre{titre, lignes.join(QLatin1Char('\n'))};
+    const QString debut = intro.join(QLatin1Char('\n')).trimmed();
+    if (!resultat.isEmpty() && !debut.isEmpty())
+        resultat[0].texte = debut + QStringLiteral("\n\n---\n\n") + resultat[0].texte;
+    return resultat;
+}
+
+FenetreGuide::FenetreGuide(QWidget *parent)
+    : QDialog(parent)
+    , m_c(theme::courantes())
+{
+    setWindowTitle(tr("Guide de Pixane Video"));
+    setWindowFlag(Qt::WindowMaximizeButtonHint, true);
+    const int m = fontMetrics().horizontalAdvance(QLatin1Char('M'));
+    resize(m * 90, m * 63);
+    const QString md = lireTexte(fichierGuide());
+    m_tous = chapitres(md);
+    if (m_tous.isEmpty())
+        m_tous << Chapitre{tr("Guide"),
+                           tr("Le guide est introuvable : %1").arg(QDir::toNativeSeparators(fichierGuide()))};
+
+    auto *lay = new QVBoxLayout(this);
+    auto *sep = new QSplitter(Qt::Horizontal, this);
+    auto *gauche = new QWidget(sep);
+    auto *lg = new QVBoxLayout(gauche);
+    lg->setContentsMargins(0, 0, 0, 0);
+    m_recherche = new QLineEdit(gauche);
+    m_recherche->setPlaceholderText(tr("Rechercher dans le guide"));
+    m_recherche->setClearButtonEnabled(true);
+    connect(m_recherche, &QLineEdit::textChanged, this, &FenetreGuide::filtrer);
+    lg->addWidget(m_recherche);
+    m_liste = new QListWidget(gauche);
+    m_liste->setWordWrap(true);
+    connect(m_liste, &QListWidget::currentItemChanged, this, [this](QListWidgetItem *it) { montrer(it); });
+    lg->addWidget(m_liste, 1);
+    sep->addWidget(gauche);
+    m_page = pageDeTexte(m_c, sep, 18);
+    sep->addWidget(m_page);
+    sep->setSizes({m * 27, m * 63});
+    sep->setStretchFactor(1, 1);
+    lay->addWidget(sep, 1);
+    boutonFermer(this, lay);
+    auto *chercher = new QShortcut(QKeySequence::Find, this);
+    connect(chercher, &QShortcut::activated, m_recherche, qOverload<>(&QWidget::setFocus));
+    filtrer(QString());
+}
+
+void FenetreGuide::ouvrir(const QString &chapitre)
+{
+    m_recherche->clear();
+    if (!chapitre.isEmpty())
+        for (int i = 0; i < m_liste->count(); ++i)
+            if (m_liste->item(i)->text().contains(chapitre, Qt::CaseInsensitive)) {
+                m_liste->setCurrentRow(i);
+                break;
+            }
+    show();
+    raise();
+    activateWindow();
+}
+
+void FenetreGuide::filtrer(const QString &texte)
+{
+    const QString cle = sansAccents(texte.trimmed());
+    m_liste->clear();
+    for (int i = 0; i < m_tous.size(); ++i) {
+        const Chapitre &ch = m_tous[i];
+        if (cle.isEmpty() || sansAccents(ch.titre + QLatin1Char('\n') + ch.texte).contains(cle)) {
+            auto *it = new QListWidgetItem(ch.titre, m_liste);
+            it->setData(Qt::UserRole, i);
+        }
+    }
+    if (m_liste->count())
+        m_liste->setCurrentRow(0);
+    else
+        m_page->setHtml(QStringLiteral("<p style='color:%1'>%2</p>")
+                            .arg(m_c.discret, tr("Rien trouvé dans le guide.").toHtmlEscaped()));
+}
+
+void FenetreGuide::montrer(QListWidgetItem *item)
+{
+    if (!item)
+        return;
+    const Chapitre &ch = m_tous[item->data(Qt::UserRole).toInt()];
+    QString corps = markdownHtml(ch.texte, m_c);
+    const QString cle = m_recherche->text().trimmed();
+    if (!cle.isEmpty()) { // surligner le mot cherché (hors balises)
+        const QRegularExpression motif(QLatin1Char('(') + QRegularExpression::escape(cle.toHtmlEscaped()) +
+                                           QLatin1Char(')'),
+                                       QRegularExpression::CaseInsensitiveOption);
+        static const QRegularExpression texteHorsBalises(QStringLiteral(">[^<]+"));
+        QString r;
+        qsizetype dernier = 0;
+        auto it = texteHorsBalises.globalMatch(corps);
+        while (it.hasNext()) {
+            const auto m = it.next();
+            r += corps.mid(dernier, m.capturedStart() - dernier);
+            QString morceau = m.captured();
+            morceau.replace(motif, QStringLiteral("<span style='background:%1'>\\1</span>").arg(m_c.accentDoux));
+            r += morceau;
+            dernier = m.capturedEnd();
+        }
+        r += corps.mid(dernier);
+        corps = r;
+    }
+    m_page->setHtml(QStringLiteral("<div style='color:%1'><p style='font-size:20pt;font-weight:600;"
+                                   "margin-bottom:6px'>%2</p>%3</div>")
+                        .arg(m_c.texte, ch.titre.toHtmlEscaped(), corps));
+}
+
+// ====================================================================== éléments tiers
+FenetreTiers::FenetreTiers(QWidget *parent)
+    : QDialog(parent)
+{
+    setWindowTitle(tr("Éléments tiers"));
+    const int m = fontMetrics().horizontalAdvance(QLatin1Char('M'));
+    resize(m * 78, m * 56);
+    const theme::Couleurs &c = theme::courantes();
+    struct Composant {
+        QString nom, url, role, licence;
+    };
+    const QList<Composant> livres = {
+        {"Qt 6.10", "https://www.qt.io", tr("Fenêtres, boutons, dessin, réseau"), "LGPL-3.0"},
+        {"MLT 7.42", "https://www.mltframework.org", tr("Moteur de montage : lecture, effets, exportation"),
+         "LGPL-2.1"},
+        {"FFmpeg 9.0", "https://ffmpeg.org", tr("Lecture et écriture des vidéos et des sons (version LGPL)"),
+         "LGPL-2.1+"},
+        {"dav1d", "https://code.videolan.org/videolan/dav1d", tr("Lecture des vidéos AV1"), "BSD-2-Clause"},
+        {"libvpx", "https://chromium.googlesource.com/webm/libvpx", tr("Vidéos VP8 / VP9 (WebM)"), "BSD-3-Clause"},
+        {"SVT-AV1", "https://gitlab.com/AOMediaCodec/SVT-AV1", tr("Exportation en AV1"), "BSD-3-Clause-Clear"},
+        {"OpenH264", "https://www.openh264.org", tr("Exportation en H.264 sans carte NVIDIA"), "BSD-2-Clause"},
+        {"Opus", "https://opus-codec.org", tr("Son Opus"), "BSD-3-Clause"},
+        {"LAME", "https://lame.sourceforge.io", tr("Son MP3"), "LGPL-2.0"},
+        {"libogg / libvorbis", "https://xiph.org", tr("Son Ogg Vorbis"), "BSD-3-Clause"},
+        {"libass, FriBidi, HarfBuzz, FreeType", "https://github.com/libass/libass", tr("Sous-titres et textes"),
+         "ISC, LGPL-2.1, MIT, FTL"},
+        {"soxr", "https://sourceforge.net/projects/soxr/", tr("Changement de fréquence du son"), "LGPL-2.1"},
+        {"libwebp", "https://chromium.googlesource.com/webm/libwebp", tr("Images WebP"), "BSD-3-Clause"},
+        {"SDL2", "https://www.libsdl.org", tr("Sortie du son"), "zlib"},
+        {"RtAudio", "https://github.com/thestk/rtaudio", tr("Sortie du son"), "MIT"},
+        {"libebur128", "https://github.com/jiixyj/libebur128", tr("Mesure du volume"), "MIT"},
+        {"libxml2", "https://gitlab.gnome.org/GNOME/libxml2", tr("Lecture des montages (XML)"), "MIT"},
+        {"whisper.cpp / ggml", "https://github.com/ggml-org/whisper.cpp", tr("Sous-titres automatiques (IA)"),
+         "MIT"},
+        {"ONNX Runtime", "https://github.com/microsoft/onnxruntime", tr("Détourage des personnes (IA)"), "MIT"},
+        {"DirectML", "https://github.com/microsoft/DirectML", tr("Calcul de l'IA par la carte graphique"),
+         "Microsoft (redistribuable)"},
+    };
+    const QList<Composant> telecharges = {
+        {"Whisper large-v3-turbo", "https://github.com/openai/whisper", tr("Sous-titres automatiques"), "MIT"},
+        {"MODNet", "https://github.com/ZHKKKe/MODNet", tr("Détourage des personnes"), "Apache-2.0"},
+    };
+    auto tableau = [&](const QList<Composant> &items) {
+        QString lignes = QStringLiteral("<tr style='background:%1'>").arg(c.pastille);
+        for (const QString &t : {tr("Élément"), tr("Rôle"), tr("Licence")})
+            lignes += QStringLiteral("<th align='left' style='border:1px solid %1'>%2</th>")
+                          .arg(c.bordure, t.toHtmlEscaped());
+        lignes += QStringLiteral("</tr>");
+        for (int i = 0; i < items.size(); ++i) {
+            const Composant &x = items[i];
+            lignes += QStringLiteral("<tr style='background:%1'><td style='border:1px solid %2'><a href='%3' "
+                                     "style='color:%4'>%5</a></td><td style='border:1px solid %2'>%6</td>"
+                                     "<td style='border:1px solid %2'>%7</td></tr>")
+                          .arg(i % 2 ? c.survol : c.panneau, c.bordure, x.url, c.accent, x.nom.toHtmlEscaped(),
+                               x.role.toHtmlEscaped(), x.licence.toHtmlEscaped());
+        }
+        return QStringLiteral("<table cellspacing='0' cellpadding='6' width='100%' style='border-collapse:collapse;"
+                              "margin:6px 0'>%1</table>")
+            .arg(lignes);
+    };
+    const QString titre = QStringLiteral("<p style='font-size:13pt;font-weight:600;margin-top:12px'>%1</p>");
+    const QString texte =
+        QStringLiteral("<div style='color:%1'><p>%2</p>").arg(c.texte,
+            tr("Programmes et modèles d'autres auteurs utilisés par Pixane Video. Ils restent sous leur propre "
+               "licence : la licence de Pixane Video ne s'applique pas à eux. Clic sur un nom : site du projet et "
+               "texte complet de sa licence.").toHtmlEscaped())
+        + titre.arg(tr("Livrés avec Pixane Video").toHtmlEscaped()) + tableau(livres)
+        + titre.arg(tr("Téléchargés seulement si vous le demandez (Préférences > Intelligence artificielle)")
+                        .toHtmlEscaped())
+        + tableau(telecharges)
+        + QStringLiteral("<p style='color:%1'>%2</p></div>")
+              .arg(c.discret,
+                   tr("Aucun composant sous GPL n'est livré : l'exportation H.264 / H.265 passe par la carte "
+                      "graphique (NVENC) ou par OpenH264. MLT est livré avec une petite correction (fichier "
+                      "licences\\mlt-pixane.patch). Textes des licences : dossier « licences » de Pixane Video.")
+                       .toHtmlEscaped());
+    auto *lay = new QVBoxLayout(this);
+    auto *page = pageDeTexte(c, this, 14);
+    page->setHtml(texte);
+    lay->addWidget(page, 1);
+    boutonFermer(this, lay);
+}
+
+// ====================================================================== licence
+QLabel *imageLicence(int largeur, QWidget *parent)
+{
+    QPixmap pm(anglais() ? QStringLiteral(":/licence-pixane-en.png") : QStringLiteral(":/licence-pixane.png"));
+    if (pm.isNull())
+        return nullptr;
+    const qreal ratio = parent ? parent->devicePixelRatioF() : qApp->devicePixelRatio();
+    pm = pm.scaledToWidth(qRound(largeur * ratio), Qt::SmoothTransformation);
+    pm.setDevicePixelRatio(ratio);
+    auto *l = new QLabel(parent);
+    l->setObjectName("image_licence");
+    l->setPixmap(pm);
+    l->setAlignment(Qt::AlignCenter);
+    l->setToolTip(tr("Licence Pixane : gratuit, non commercial, modifiable"));
+    return l;
+}
+
+FenetreLicence::FenetreLicence(QWidget *parent)
+    : QDialog(parent)
+{
+    setWindowTitle(tr("Licence Pixane 1.3"));
+    const int m = fontMetrics().horizontalAdvance(QLatin1Char('M'));
+    resize(m * 66, m * 56);
+    QString texte = lireTexte(fichierLicence());
+    if (texte.isEmpty())
+        texte = tr("Le texte de la licence est introuvable : %1").arg(QDir::toNativeSeparators(fichierLicence()));
+    auto *lay = new QVBoxLayout(this);
+    if (QLabel *image = imageLicence(m * 48, this))
+        lay->addWidget(image);
+    if (anglais()) {
+        auto *note = new QLabel(tr("Traduction de courtoisie : seul le texte français (fichier LICENSE) fait foi."),
+                                this);
+        note->setWordWrap(true);
+        lay->addWidget(note);
+    }
+    auto *boite = new QPlainTextEdit(texte, this);
+    boite->setReadOnly(true);
+    boite->setFont(QFont(QStringLiteral("Consolas"), 10));
+    lay->addWidget(boite, 1);
+    boutonFermer(this, lay);
+}
+
+// ====================================================================== à propos
+APropos::APropos(QWidget *parent)
+    : QDialog(parent)
+{
+    setWindowTitle(tr("À propos de Pixane Video"));
+    const int m = fontMetrics().horizontalAdvance(QLatin1Char('M'));
+    auto *lay = new QVBoxLayout(this);
+    auto *haut = new QHBoxLayout;
+    auto *logo = new QLabel(this);
+    logo->setPixmap(QIcon(QStringLiteral(":/pixane-video.svg")).pixmap(96, 96));
+    haut->addWidget(logo, 0, Qt::AlignTop);
+    auto *texte = new QLabel(
+        QStringLiteral("<h2 style='margin:0'>Pixane Video %1</h2><p style='margin-top:2px'><i>%2</i></p>")
+                .arg(QStringLiteral(PIXANE_VERSION), tr("Fait partie de la Suite Pixane."))
+            + tr("<p>Logiciel de montage vidéo, avec IA sur votre PC.</p>"
+                 "<p>Pixane Video est pensé pour celles et ceux qui débutent en montage vidéo, ou qui en ont peu "
+                 "l'expérience : les outils vont à l'essentiel, l'IA se charge du travail difficile et le guide "
+                 "explique chaque fonction pas à pas. Pixane Video n'a pas la prétention de remplacer des "
+                 "programmes comme Premiere Pro, DaVinci Resolve ou Kdenlive, qui restent la référence pour un "
+                 "travail poussé : il veut rendre le montage vidéo accessible à tous.</p>"
+                 "<p>© 2026 Georges Christophe (chrypox)<br>Licence Pixane 1.3 : gratuit, code source disponible, "
+                 "non commercial. Modifications permises en gardant le nom de l'auteur et la même licence.</p>"
+                 "<p>Construit avec Qt, MLT et FFmpeg (LGPL). IA : whisper.cpp et ONNX Runtime (MIT), modèles "
+                 "Whisper (MIT) et MODNet (Apache-2.0), téléchargés seulement à la demande.</p>"),
+        this);
+    texte->setWordWrap(true);
+    texte->setTextFormat(Qt::RichText);
+    texte->setMinimumWidth(m * 36);
+    haut->addWidget(texte, 1);
+    lay->addLayout(haut);
+    if (QLabel *image = imageLicence(m * 40, this))
+        lay->addWidget(image);
+    auto *liens = new QHBoxLayout;
+    auto bouton = [&](const QString &nom, auto action) {
+        auto *b = new QPushButton(nom, this);
+        connect(b, &QPushButton::clicked, this, action);
+        liens->addWidget(b);
+    };
+    bouton(tr("Licence"), [this] { FenetreLicence(this).exec(); });
+    bouton(tr("Éléments tiers"), [this] { FenetreTiers(this).exec(); });
+    bouton(tr("Guide"), [this] {
+        accept();
+        emit guideDemande();
+    });
+    // bouton « Page GitHub » : à ajouter le jour où le dépôt pixane-suite/video sera publié
+    lay->addLayout(liens);
+    boutonFermer(this, lay);
+}
+
+// ====================================================================== mises à jour
+namespace {
+
+QList<int> numeros(const QString &v)
+{
+    QList<int> r;
+    static const QRegularExpression chiffres(QStringLiteral("\\d+"));
+    auto it = chiffres.globalMatch(v);
+    while (it.hasNext() && r.size() < 3)
+        r << it.next().captured().toInt();
+    if (r.isEmpty())
+        r << 0;
+    return r;
+}
+
+// Notes de plusieurs versions en un seul texte Markdown (titres des notes descendus d'un cran).
+QString texteNouveautes(const QList<MisesAJour::Version> &versions)
+{
+    QStringList morceaux;
+    static const QRegularExpression titres(QStringLiteral("^(#+)"), QRegularExpression::MultilineOption);
+    for (const auto &v : versions) {
+        QString notes = v.notes;
+        if (notes.isEmpty())
+            notes = tr("(pas de notes pour cette version)");
+        else
+            notes.replace(titres, QStringLiteral("#\\1"));
+        morceaux << QStringLiteral("## Pixane Video %1\n\n%2").arg(v.numero, notes);
+    }
+    return morceaux.join(QStringLiteral("\n\n"));
+}
+
+} // namespace
+
+bool MisesAJour::plusRecente(const QString &distante, const QString &locale)
+{
+    const QList<int> a = numeros(distante), b = numeros(locale);
+    return std::lexicographical_compare(b.begin(), b.end(), a.begin(), a.end());
+}
+
+QList<MisesAJour::Version> MisesAJour::plusRecentes(const QByteArray &json, const QString &locale)
+{
+    QList<Version> r;
+    const QString pageDefaut = QStringLiteral("https://github.com/%1/releases/latest").arg(DEPOT);
+    for (const QJsonValue &x : QJsonDocument::fromJson(json).array()) {
+        const QJsonObject d = x.toObject();
+        if (d.value("draft").toBool())
+            continue;
+        QString v = d.value("tag_name").toString();
+        while (v.startsWith(QLatin1Char('v')) || v.startsWith(QLatin1Char('V')))
+            v.remove(0, 1);
+        if (!v.isEmpty() && plusRecente(v, locale)) {
+            const QString page = d.value("html_url").toString();
+            r << Version{v, d.value("body").toString().trimmed(), page.isEmpty() ? pageDefaut : page};
+        }
+    }
+    std::sort(r.begin(), r.end(), [](const Version &a, const Version &b) {
+        const QList<int> x = numeros(a.numero), y = numeros(b.numero);
+        return std::lexicographical_compare(y.begin(), y.end(), x.begin(), x.end());
+    });
+    return r;
+}
+
+MisesAJour::MisesAJour(QWidget *fenetre)
+    : QObject(fenetre)
+    , m_fenetre(fenetre)
+    , m_reseau(new QNetworkAccessManager(this))
+{
+}
+
+void MisesAJour::chercher(bool silencieux)
+{
+    if (m_enCours)
+        return;
+    m_enCours = true;
+    QNetworkRequest demande(QUrl(QStringLiteral("https://api.github.com/repos/%1/releases?per_page=50").arg(DEPOT)));
+    demande.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("PixaneVideo/" PIXANE_VERSION));
+    demande.setRawHeader("Accept", "application/vnd.github+json");
+    demande.setTransferTimeout(10000);
+    QNetworkReply *reponse = m_reseau->get(demande);
+    connect(reponse, &QNetworkReply::finished, this, [this, reponse, silencieux] {
+        reponse->deleteLater();
+        m_enCours = false;
+        QWidget *f = m_fenetre;
+        if (!f)
+            return;
+        const int code = reponse->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        if (reponse->error() != QNetworkReply::NoError) {
+            if (silencieux)
+                return;
+            QString message;
+            if (code == 404)
+                message = tr("Aucune version publiée trouvée sur GitHub (la page n'est peut-être pas encore "
+                             "publique).");
+            else if (code > 0)
+                message = tr("GitHub ne répond pas correctement (erreur %1).").arg(code);
+            else
+                message = tr("Pas de connexion à Internet, ou GitHub est injoignable.");
+            QMessageBox::information(f, tr("Mise à jour"), message);
+            return;
+        }
+        const QList<Version> versions = plusRecentes(reponse->readAll(), QStringLiteral(PIXANE_VERSION));
+        if (versions.isEmpty()) {
+            if (!silencieux)
+                QMessageBox::information(f, tr("Mise à jour"), tr("Pixane Video est à jour."));
+            return;
+        }
+        // nouvelle version : ce qui change dans toutes les versions pas encore installées
+        QDialog d(f);
+        d.setWindowTitle(tr("Mise à jour"));
+        const int m = d.fontMetrics().horizontalAdvance(QLatin1Char('M'));
+        d.resize(m * 54, m * 44);
+        auto *lay = new QVBoxLayout(&d);
+        QString titre = tr("<b>Pixane Video %1 est disponible</b> (vous avez la %2).")
+                            .arg(versions.first().numero, QStringLiteral(PIXANE_VERSION));
+        if (versions.size() > 1)
+            titre += QLatin1Char(' ') + tr("%1 versions depuis la vôtre.").arg(versions.size());
+        auto *t = new QLabel(titre, &d);
+        t->setWordWrap(true);
+        lay->addWidget(t);
+        lay->addWidget(new QLabel(tr("Ce qui change :"), &d));
+        auto *notes = new QTextBrowser(&d);
+        notes->setOpenExternalLinks(true);
+        notes->setMarkdown(texteNouveautes(versions));
+        lay->addWidget(notes, 1);
+        auto *boutons = new QDialogButtonBox(&d);
+        QPushButton *telecharger = boutons->addButton(tr("Télécharger"), QDialogButtonBox::AcceptRole);
+        telecharger->setDefault(true);
+        boutons->addButton(tr("Plus tard"), QDialogButtonBox::RejectRole);
+        connect(boutons, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+        connect(boutons, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+        lay->addWidget(boutons);
+        if (d.exec() == QDialog::Accepted)
+            QDesktopServices::openUrl(QUrl(versions.first().page));
+    });
+}
+
+} // namespace aide

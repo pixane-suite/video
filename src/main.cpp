@@ -1,6 +1,8 @@
 // Pixane Video — logiciel de montage vidéo de la Suite Pixane.
 // Licence Pixane 1.3 (voir LICENSE).
 
+#include "aide.h"
+#include <QFile>
 #include "preferences.h"
 #include <QTabWidget>
 #include "fenetre.h"
@@ -28,6 +30,14 @@ namespace {
 // l'application (QT_SCALE_FACTOR), en plus de la mise à l'échelle de Windows. Même façon de faire que Pixane Photo :
 // un QT_SCALE_FACTOR hérité d'un Pixane qui se relance (marqué par PIXANE_ECHELLE) est remplacé par le réglage ;
 // un autre (mis à la main) est respecté.
+// Clé des réglages : HKCU\Software\Pixane\Pixane Video ; pour les essais, PIXANE_REGLAGES=<autre nom> (comme
+// Pixane Photo) : les essais ne touchent jamais aux réglages de la vraie installation.
+QString nomReglages()
+{
+    const QString essai = qEnvironmentVariable("PIXANE_REGLAGES");
+    return essai.isEmpty() ? QStringLiteral("Pixane Video") : essai;
+}
+
 void echelleInterface()
 {
     const QByteArray heritee = qgetenv("QT_SCALE_FACTOR");
@@ -38,7 +48,7 @@ void echelleInterface()
         return;
     bool ok = false;
     const int pc = QSettings(QSettings::NativeFormat, QSettings::UserScope, QStringLiteral("Pixane"),
-                             QStringLiteral("Pixane Video"))
+                             nomReglages())
                        .value("echelle_interface", 100)
                        .toInt(&ok);
     if (ok && pc != 100 && pc >= 50 && pc <= 300) {
@@ -109,7 +119,7 @@ int main(int argc, char *argv[])
     QApplication app(argc, argv);
     // réglages dans le registre : HKCU\Software\Pixane\Pixane Video
     QApplication::setOrganizationName(QStringLiteral("Pixane"));
-    QApplication::setApplicationName(QStringLiteral("Pixane Video"));
+    QApplication::setApplicationName(nomReglages());
     QApplication::setApplicationVersion(QStringLiteral(PIXANE_VERSION));
     QSettings::setDefaultFormat(QSettings::NativeFormat);
     std::setlocale(LC_NUMERIC, "C"); // MLT lit les nombres avec un point décimal
@@ -147,6 +157,44 @@ int main(int argc, char *argv[])
                     onglets->setCurrentIndex(0);
                 }
                 d.close();
+                // et les fenêtres d'aide : <fichier>-aide-<n>.png
+                auto image = [&](QWidget *w, int n) {
+                    w->show();
+                    QApplication::processEvents();
+                    w->grab().save(QString(capture).replace(QStringLiteral(".png"),
+                                                           QStringLiteral("-aide-%1.png").arg(n)));
+                    w->close();
+                };
+                aide::APropos propos(f);
+                image(&propos, 0);
+                aide::FenetreGuide guide(f);
+                guide.ouvrir(QStringLiteral("Raccourcis"));
+                image(&guide, 1);
+                aide::FenetreTiers tiers(f);
+                image(&tiers, 2);
+                aide::FenetreLicence licence(f);
+                image(&licence, 3);
+                // et l'aperçu agrandi (F11), tel que réglé dans les Préférences : <fichier>-apercu.png
+                for (QAction *a : f->findChildren<QAction *>())
+                    if (a->shortcut() == QKeySequence(Qt::Key_F11)) {
+                        a->trigger();
+                        QApplication::processEvents();
+                        for (QWidget *w : QApplication::topLevelWidgets())
+                            if (w->inherits("PleinEcran") && w->isVisible()) {
+                                w->grab().save(QString(capture).replace(QStringLiteral(".png"),
+                                                                        QStringLiteral("-apercu.png")));
+                                QFile g(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-apercu.txt")));
+                                if (g.open(QIODevice::WriteOnly))
+                                    g.write(QStringLiteral("%1 %2x%3 cadre=%4 plein=%5")
+                                                .arg(w->windowTitle())
+                                                .arg(w->width())
+                                                .arg(w->height())
+                                                .arg(!(w->windowFlags() & Qt::FramelessWindowHint))
+                                                .arg(w->isFullScreen())
+                                                .toUtf8());
+                                w->close();
+                            }
+                    }
                 QApplication::exit(0);
             });
         code = app.exec();

@@ -49,6 +49,7 @@ add_executable(PixaneVideo WIN32
     src/ligne_temps.cpp src/ligne_temps.h
     src/fenetre.cpp src/fenetre_projet.cpp src/fenetre.h
     src/preferences.cpp src/preferences.h
+    src/aide.cpp src/aide.h
     src/proxys.cpp src/proxys.h
     src/ondes.cpp src/ondes.h src/vignettes.cpp src/vignettes.h
     src/vumetre.cpp src/vumetre.h
@@ -64,7 +65,7 @@ add_executable(PixaneVideo WIN32
 )
 set_target_properties(PixaneVideo PROPERTIES OUTPUT_NAME "Pixane Video")
 target_compile_definitions(PixaneVideo PRIVATE
-    PIXANE_VERSION="${PROJECT_VERSION}" NOMINMAX UNICODE _UNICODE)
+    PIXANE_VERSION="${PROJECT_VERSION}" PIXANE_RACINE="${CMAKE_SOURCE_DIR}" NOMINMAX UNICODE _UNICODE)
 if(MSVC)
     target_compile_options(PixaneVideo PRIVATE /utf-8 /W3)
 endif()

@@ -327,3 +327,51 @@ the Windows one.
 
 **View > Language**: like Windows (French if Windows is in French, English otherwise), Français or English. The new
 language is used the next time Pixane Video starts.
+
+## Help and updates
+
+**Help** menu (as in Pixane Photo):
+
+- **Pixane Video guide**: this guide, in its own window. Chapters are on the left; the **Search the guide** box
+  (Ctrl+F) keeps the chapters that contain the word (ignoring accents) and highlights it.
+- **Shortcuts** (**F1**): the guide, opened on the list of shortcuts.
+- **Check for updates…**: asks GitHub whether a newer version exists and shows what changes (new features, fixes),
+  with a **Download** button. Nothing else is sent.
+- **Check for updates at startup**: the same check, a few seconds after startup; nothing is shown if Pixane Video
+  is up to date (unchecked at first).
+- **About Pixane Video**: version, author and licence, with the buttons **Licence** (full text of the Pixane
+  Licence), **Third-party components** (programs and models by other authors, their role and licence) and
+  **Guide**.
+
+## Shortcuts
+
+| Action | Key |
+|---|---|
+| New project / open / save | Ctrl+N / Ctrl+O / Ctrl+S |
+| Save as | Ctrl+Shift+S |
+| Import media | Ctrl+I |
+| Export | Ctrl+M |
+| Preferences | Ctrl+, |
+| Quit | Ctrl+Q |
+| Undo / redo | Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) |
+| Copy / paste the clip | Ctrl+C / Ctrl+V |
+| Paste effects | Ctrl+Alt+V |
+| Delete the clip / delete and close the gap | Del / Shift+Del |
+| Split at the playhead | Ctrl+K or S |
+| Add a title | Ctrl+T |
+| Add a transition | Ctrl+D |
+| Unlink picture and sound | Ctrl+L |
+| Freeze frame | Shift+F |
+| Snapping | N |
+| Play / pause | Space |
+| Play backwards / stop / play forwards (faster at each press) | J / K / L |
+| Previous / next frame | ← / → |
+| Start / end of the edit | Home / End |
+| Zoom in / out on the timeline | Ctrl++ / Ctrl+-, mouse wheel |
+| Scroll the timeline | Shift + wheel |
+| Show the whole edit | Ctrl+0 |
+| Add a marker | M |
+| Next / previous marker | Shift+M / Ctrl+Shift+M |
+| Enlarged preview; Esc to go back | F11, double-click on the preview |
+| Guide, on the shortcuts | F1 |
+| Search the guide | Ctrl+F |
