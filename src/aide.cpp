@@ -440,6 +440,7 @@ FenetreTiers::FenetreTiers(QWidget *parent)
     const QList<Composant> telecharges = {
         {"Whisper large-v3-turbo", "https://github.com/openai/whisper", tr("Sous-titres automatiques"), "MIT"},
         {"MODNet", "https://github.com/ZHKKKe/MODNet", tr("Détourage des personnes"), "Apache-2.0"},
+        {"HT-Demucs", "https://github.com/facebookresearch/demucs", tr("Voix et musique"), "MIT"},
     };
     auto tableau = [&](const QList<Composant> &items) {
         QString lignes = QStringLiteral("<tr style='background:%1'>").arg(c.pastille);
@@ -547,7 +548,7 @@ APropos::APropos(QWidget *parent)
                  "<p>© 2026 Georges Christophe (chrypox)<br>Licence Pixane 1.3 : gratuit, code source disponible, "
                  "non commercial. Modifications permises en gardant le nom de l'auteur et la même licence.</p>"
                  "<p>Construit avec Qt, MLT et FFmpeg (LGPL). IA : whisper.cpp et ONNX Runtime (MIT), modèles "
-                 "Whisper (MIT) et MODNet (Apache-2.0), téléchargés seulement à la demande.</p>"),
+                 "Whisper (MIT), MODNet (Apache-2.0) et HT-Demucs (MIT), téléchargés seulement à la demande.</p>"),
         this);
     texte->setWordWrap(true);
     texte->setTextFormat(Qt::RichText);

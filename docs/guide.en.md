@@ -52,7 +52,8 @@ Each panel can be hidden or shown again from the **View** menu.
   Its size is shown; **Empty the work folder** frees the space without touching projects, media or exports.
 - **Backup**: automatic backup every 1, 2, 5 or 10 minutes, or never.
 - **Artificial intelligence**: language spoken in videos (default choice for automatic subtitles); download or
-  delete the models for automatic subtitles (548 MB) and person cutout (25 MB).
+  delete the models for automatic subtitles (548 MB), person cutout (25 MB) and voice / music separation
+  (166 MB).
 
 ## Importing media
 
@@ -192,6 +193,24 @@ video): that background shows around the people. With nothing below, the backgro
 - The first time, the **MODNet** model (Apache 2.0 licence, 25 MB) is downloaded from Hugging Face (you are asked,
   or use the Preferences button, or the installer checkbox).
 - Made for people (portraits, dancers, presenters). Objects and animals are not cut out.
+
+## Removing or keeping the voice (AI)
+
+For a song: remove the voice (keep the music, for karaoke or background music) or keep only the voice.
+
+- Right-click a sound clip, or a video with linked sound > **Voice and music (AI)**:
+  - **Remove the voice (keep the music)**;
+  - **Keep only the voice**;
+  - **Original sound** (to go back; **Undo** works too).
+- Pixane Video separates the voice and the music **once per file**, in the background (about a minute and a half for
+  a 3 min 30 song). Progress is shown at the bottom of the window; meanwhile, the original sound plays. The result is
+  kept in the work folder ("voix" subfolder): other clips of the same file are then immediate.
+- The choice applies to this clip: for example, keep the voice at the start and remove it in the chorus by splitting
+  the clip in two. The waveform shows the sound actually played, and the export uses the separated sound.
+- The separation is very good but not perfect: a faint echo of the voice or instruments may remain.
+- The first time, the **HT-Demucs** model (Meta, MIT licence, 166 MB) is downloaded from Hugging Face (asked on
+  first use, or **Edit > Preferences > Artificial intelligence**, or installer box). After that, **everything is done
+  on the computer**, by the processor (this model needs more memory than common graphics cards have).
 
 ## Titles
 

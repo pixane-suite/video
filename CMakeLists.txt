@@ -37,7 +37,7 @@ set(PIXANE_MOTEUR
     src/modeles_ia.cpp src/modeles_ia.h
     src/detourage.cpp src/detourage.h
     src/visu_dessin.cpp src/visu_dessin.h
-    src/spectres.cpp src/spectres.h)
+    src/spectres.cpp src/spectres.h src/separation.cpp src/separation.h)
 
 add_executable(PixaneVideo WIN32
     src/main.cpp
@@ -134,7 +134,8 @@ add_dependencies(essai_proxys PixaneVideo)
 
 # Programme d'intelligence artificielle (sous-titres automatiques), lancé dans un processus séparé.
 # whisper.cpp et ggml (MIT) ; moteurs de calcul (Vulkan, processeur) chargés à la demande, à côté du programme.
-add_executable(pixane_ia src/pixane_ia.cpp src/ia_detourage.cpp src/ia_detourage.h)
+add_executable(pixane_ia src/pixane_ia.cpp src/ia_detourage.cpp src/ia_detourage.h src/ia_separation.cpp
+    src/ia_separation.h)
 set_target_properties(pixane_ia PROPERTIES OUTPUT_NAME "pixane-ia")
 target_compile_definitions(pixane_ia PRIVATE NOMINMAX UNICODE _UNICODE)
 if(MSVC)

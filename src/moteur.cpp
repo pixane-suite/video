@@ -1,5 +1,6 @@
 #include "moteur.h"
 
+#include "separation.h"
 #include "spectres.h"
 #include "visu_dessin.h"
 
@@ -119,6 +120,14 @@ Moteur::Moteur(QObject *parent)
     construireTracteur();
     m_historique << Etat{m_pistes, {}, {}, {}, QString(), QString()}; // état de départ : montage vide
     // spectre d'un son prêt : les visualiseurs audio sont refaits
+    connect(&Separations::instance(), &Separations::pret, this, [this](const QString &source) {
+        for (const Clip &c : std::as_const(m_clips))
+            if (c.estSon && !c.separation.isEmpty() && c.chemin == source) {
+                reconstruire();
+                rafraichir();
+                return;
+            }
+    });
     connect(&Spectres::instance(), &Spectres::pret, this, [this] {
         for (const Clip &c : std::as_const(m_clips))
             if (c.estTitre && c.titre.estVisualiseur()) {
@@ -723,6 +732,33 @@ bool Moteur::collerEffets(int id)
         return true;
     }
     return false;
+}
+
+bool Moteur::separerSon(int id, const QString &mode)
+{
+    bool change = false;
+    for (int m : lies(id))
+        if (const int i = indexDe(m); i >= 0 && m_clips[i].estSon && m_clips[i].separation != mode) {
+            m_clips[i].separation = mode;
+            change = true;
+        }
+    if (!change)
+        return false;
+    memoriser(mode == QLatin1String("sans_voix") ? tr("Enlever la voix")
+              : mode == QLatin1String("voix")    ? tr("Garder seulement la voix")
+                                                 : tr("Remettre le son d'origine"));
+    reconstruire();
+    rafraichir();
+    return true;
+}
+
+QStringList Moteur::sonsASeparer() const
+{
+    QStringList f;
+    for (const Clip &c : m_clips)
+        if (c.estSon && !c.separation.isEmpty() && !Separations::prete(c.chemin) && !f.contains(c.chemin))
+            f << c.chemin;
+    return f;
 }
 
 QStringList Moteur::fichiersDetoures() const
@@ -2021,6 +2057,7 @@ ClipPose Moteur::versPose(const Clip &c)
     p.inverse = c.inverse;
     p.dureeFichier = c.dureeFichier;
     p.figee = c.figee;
+    p.separation = c.separation;
     p.effets = c.effets;
     return p;
 }
@@ -2233,6 +2270,21 @@ bool Moteur::enregistrerMontage(const QString &chemin)
 
 Mlt::Producer &Moteur::apercu(const Clip &c)
 {
+    if (c.estSon && !c.separation.isEmpty()) { // voix ou musique seule, quand la séparation est prête
+        const QString f = Separations::fichier(c.chemin, c.separation);
+        if (!f.isEmpty()) {
+            const QString cle = QString::number(c.inverse ? -c.vitesse : c.vitesse, 'g', 6) + QLatin1Char('|') + f;
+            if (auto p = m_separes.value(cle))
+                return *p;
+            Clip copie = c;
+            copie.chemin = f;
+            copie.figee = -1;
+            if (auto p = creerSource(copie); p && p->is_valid()) {
+                m_separes.insert(cle, p);
+                return *p;
+            }
+        }
+    }
     if (m_proxysActifs && !c.estSon && !c.estImage && !c.estTitre && c.figee < 0) {
         auto it = m_proxys.constFind(c.chemin);
         if (it != m_proxys.cend()) {
@@ -2356,6 +2408,8 @@ QJsonObject Moteur::versJson(const QString &dossier) const
             o.insert("inverse", true);
         if (c.figee >= 0)
             o.insert("figee", c.figee);
+        if (!c.separation.isEmpty())
+            o.insert("separation", c.separation);
         if (c.dureeFichier != c.dureeSource)
             o.insert("duree_fichier", c.dureeFichier);
         if (!c.effets.neutres())
@@ -2502,6 +2556,7 @@ bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringLis
         c.vitesse = std::clamp(j.value("vitesse").toDouble(1), VITESSE_MIN, VITESSE_MAX);
         c.inverse = j.value("inverse").toBool();
         c.figee = j.value("figee").toInt(-1);
+        c.separation = j.value("separation").toString();
         c.dureeFichier = std::max(1, j.value("duree_fichier").toInt(c.dureeSource));
         c.effets = Effets::depuisJson(j.value("effets").toObject());
         for (const auto &v : j.value("points_volume").toArray()) {

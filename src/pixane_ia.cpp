@@ -9,11 +9,13 @@
 //     son.wav : PCM 16 bits (le logiciel le prépare en 16 000 Hz mono) ; langue : code ISO (fr, en, de…) ou auto ;
 //     traduire : le texte est donné en anglais (pas avec le modèle « turbo », qui ne sait pas traduire) ; lettres : longueur maximale d'une ligne de sous-titre.
 //   pixane-ia detourer <vidéo> <modèle.onnx> <sortie.masque> [processeur] : masque de la personne (ia_detourage.cpp)
+//   pixane-ia separer <son.wav> <modèle.onnx> <voix.wav> <musique.wav> : voix / musique (ia_separation.cpp)
 //   pixane-ia materiel   : liste des moyens de calcul trouvés (carte graphique, processeur)
 // Sortie standard : « materiel <nom> », « langue <code> », « progression <0-100> », puis « fini » ou « erreur … ».
 // Code de retour : 0 = fini, 1 = mauvais appel, 2 = son illisible, 3 = modèle illisible, 4 = calcul impossible.
 
 #include "ia_detourage.h"
+#include "ia_separation.h"
 
 #include <ggml-backend.h>
 #include <whisper.h>
@@ -214,6 +216,8 @@ int wmain(int argc, wchar_t **argv)
     const std::string commande = argc > 1 ? utf8(argv[1]) : std::string();
     if (commande == "detourer")
         return detourer(argc, argv);
+    if (commande == "separer")
+        return separer(argc, argv);
     whisper_log_set(taire, nullptr);
     chargerMoteurs();
 

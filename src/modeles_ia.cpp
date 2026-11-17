@@ -52,6 +52,12 @@ Modele modnet()
             25888640, QStringLiteral("07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9")};
 }
 
+Modele demucs()
+{
+    return {QStringLiteral("htdemucs.onnx"), QStringLiteral("https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/main/htdemucs_fp16weights.onnx"), 165612636,
+            QStringLiteral("d05c269d0178d2a72ad484b10b11dd370193fc923201c3b27a99f848745db70a")};
+}
+
 } // namespace modelesia
 
 // ---------------------------------------------------------------------------------------------------------------

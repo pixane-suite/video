@@ -2,6 +2,7 @@
 
 #include "icones.h"
 #include "ondes.h"
+#include "separation.h"
 #include "vignettes.h"
 #include "panneau_transitions.h"
 #include "temps.h"
@@ -59,6 +60,7 @@ LigneTemps::LigneTemps(Moteur *moteur, QWidget *parent)
     });
 
     connect(&Ondes::instance(), &Ondes::pretes, this, qOverload<>(&QWidget::update));
+    connect(&Separations::instance(), &Separations::pret, this, qOverload<>(&QWidget::update));
     connect(&Vignettes::instance(), &Vignettes::pretes, this, qOverload<>(&QWidget::update));
     connect(m_moteur, &Moteur::montageChange, this, [this] {
         const bool premier = m_clips.isEmpty();
@@ -669,7 +671,9 @@ void LigneTemps::paintEvent(QPaintEvent *)
             p.save();
             p.setClipPath(forme);
             const double x0 = std::max<double>(r.left(), ENTETE), x1 = std::min<double>(r.right(), width() - BARRE);
-            const QByteArray pics = Ondes::instance().pics(clip.chemin);
+            // voix / musique séparées : la forme d'onde du son vraiment joué
+            const QString separe = clip.separation.isEmpty() ? QString() : Separations::fichier(clip.chemin, clip.separation);
+            const QByteArray pics = Ondes::instance().pics(separe.isEmpty() ? clip.chemin : separe);
             if (!pics.isEmpty()) {
                 // forme d'onde (crêtes), réduite ou grossie selon le volume du clip
                 QColor onde(teinte);
@@ -1286,6 +1290,25 @@ void LigneTemps::contextMenuEvent(QContextMenuEvent *e)
             menu.addAction(tr("Marqueurs sur le rythme de la musique…"), this,
                            [this, id = t.id] { emit rythmeDemande(id); });
             menu.addAction(tr("Ajouter un visualiseur audio"), this, [this, id = t.id] { emit visualiseurDemande(id); });
+            // voix et musique (IA) : sur le son du clip (ou le son lié à la vidéo)
+            QString actuel;
+            bool son = false;
+            for (int l : m_moteur->lies(t.id))
+                if (const ClipPose *s = clip(l); s && s->estSon) {
+                    son = true;
+                    actuel = s->separation;
+                }
+            if (son) {
+                auto *sm = menu.addMenu(tr("Voix et musique (IA)"));
+                const QPair<QString, QString> choix[] = {{QStringLiteral("sans_voix"), tr("Enlever la voix (garder la musique)")},
+                                                         {QStringLiteral("voix"), tr("Garder seulement la voix")},
+                                                         {QString(), tr("Son d'origine")}};
+                for (const auto &c : choix) {
+                    QAction *a = sm->addAction(c.second, this, [this, id = t.id, m = c.first] { emit separationDemandee(id, m); });
+                    a->setCheckable(true);
+                    a->setChecked(actuel == c.first);
+                }
+            }
         }
         menu.addAction(tr("Copier"), this, [this, id = t.id] { m_moteur->copier(id); });
         if (m_moteur->peutColler())

@@ -12,6 +12,7 @@
 #include "../src/ondes.h"
 #include "../src/rassembler.h"
 #include "../src/rythme.h"
+#include "../src/separation.h"
 #include "../src/spectres.h"
 #include "../src/titres.h"
 #include "../src/visu_dessin.h"
@@ -1299,6 +1300,82 @@ int main(int argc, char *argv[])
         Titre sans = k; // sans temps (texte retouché) : mots répartis sur la durée
         sans.mots.clear();
         verifier(rouges(titres::apercu(sans, s, 25, 40, 39)) > r1, "karaoké : sans temps, réparti sur le sous-titre");
+    }
+
+    // --- voix et musique (IA HT-Demucs, si le modèle est installé) : une voix seule va dans « voix », un son
+    // sans voix (440 Hz) dans « musique » ; puis un clip joue sans la voix
+    if (!modelesia::installe(modelesia::demucs())) {
+        std::printf("        (modèle HT-Demucs absent : séparation non essayée)\n");
+    } else {
+        const QString dossierParole = QDir::temp().filePath(QStringLiteral("pixane-essai-parole"));
+        QDir().mkpath(dossierParole);
+        const QString parole = QDir(dossierParole).filePath(QStringLiteral("parole_fr.wav"));
+        if (!QFileInfo::exists(parole))
+            QProcess::execute(QStringLiteral("powershell"),
+                              {QStringLiteral("-NoProfile"), QStringLiteral("-ExecutionPolicy"), QStringLiteral("Bypass"),
+                               QStringLiteral("-File"),
+                               QCoreApplication::applicationDirPath() + QStringLiteral("/../tests/parole.ps1"),
+                               dossierParole});
+        auto niveau = [](const QString &f) { // niveau moyen (RMS) d'un WAV 16 bits écrit par pixane-ia
+            QFile w(f);
+            if (!w.open(QIODevice::ReadOnly) || w.size() <= 44)
+                return -1.0;
+            w.seek(44);
+            const QByteArray d = w.readAll();
+            const auto *s = reinterpret_cast<const int16_t *>(d.constData());
+            const qsizetype n = d.size() / 2;
+            double e = 0;
+            for (qsizetype i = 0; i < n; ++i)
+                e += double(s[i]) * s[i];
+            return std::sqrt(e / std::max<qsizetype>(1, n)) / 32768.0;
+        };
+        for (const QString &f : {parole, video}) {
+            QDir(dossiers::travail(QStringLiteral("voix"))).remove(dossiers::empreinte(f) + QStringLiteral("-voix.wav"));
+            QDir(dossiers::travail(QStringLiteral("voix"))).remove(dossiers::empreinte(f) + QStringLiteral("-musique.wav"));
+            QEventLoop boucle;
+            QString erreur;
+            QObject::connect(&Separations::instance(), &Separations::pret, &boucle, [&](const QString &s) {
+                if (s == f)
+                    boucle.quit();
+            });
+            QObject::connect(&Separations::instance(), &Separations::echec, &boucle, [&](const QString &s, const QString &e) {
+                if (s == f) {
+                    erreur = e;
+                    boucle.quit();
+                }
+            });
+            QTimer::singleShot(300000, &boucle, &QEventLoop::quit);
+            QElapsedTimer chrono;
+            chrono.start();
+            Separations::instance().demander(f);
+            boucle.exec();
+            QObject::disconnect(&Separations::instance(), nullptr, &boucle, nullptr);
+            const double v = niveau(Separations::fichier(f, QStringLiteral("voix")));
+            const double mu = niveau(Separations::fichier(f, QStringLiteral("sans_voix")));
+            std::printf("        %s : %lld ms, voix %.4f, musique %.4f %s\n", qPrintable(QFileInfo(f).fileName()),
+                        chrono.elapsed(), v, mu, qPrintable(erreur));
+            if (f == parole)
+                verifier(v > 0.01 && v > 5 * mu, "séparation : la parole va dans « voix »");
+            else
+                verifier(mu > 0.01 && mu > 5 * v, "séparation : un son sans voix va dans « musique »");
+        }
+        Moteur ms;
+        const int idV = ms.ajouterALaFin(video);
+        int idS = 0;
+        for (int l : ms.lies(idV))
+            if (ms.clip(l).estSon)
+                idS = l;
+        verifier(idS && ms.separerSon(idV, QStringLiteral("sans_voix")) && ms.clip(idS).separation == QLatin1String("sans_voix"),
+                 "séparation : le son lié à la vidéo joue sans la voix");
+        const QString xmlSep = QDir::temp().filePath(QStringLiteral("pixane-essai-separation.mlt"));
+        QFile fx(xmlSep);
+        verifier(ms.enregistrerMontage(xmlSep) && fx.open(QIODevice::ReadOnly)
+                     && QString::fromUtf8(fx.readAll()).contains(QStringLiteral("-musique.wav")),
+                 "séparation : le montage (et l'export) utilise la musique seule");
+        fx.close();
+        verifier(ms.annuler() && ms.clip(idS).separation.isEmpty(), "séparation : Annuler remet le son d'origine");
+        verifier(ms.retablir() && ms.clip(idS).separation == QLatin1String("sans_voix"), "séparation : Rétablir");
+        ms.pause();
     }
 
     // --- visualiseur audio : spectre du son (440 Hz dans la vidéo d'essai), puis barres dessinées sur l'image

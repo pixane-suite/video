@@ -228,6 +228,7 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
         f->addRow(tr("Sous-titres automatiques"),
                    ligneModele(modelesia::whisper(), QStringLiteral("Whisper large-v3-turbo (OpenAI, MIT)")));
         f->addRow(tr("Détourage des personnes"), ligneModele(modelesia::modnet(), QStringLiteral("MODNet (Apache-2.0)")));
+        f->addRow(tr("Voix et musique"), ligneModele(modelesia::demucs(), QStringLiteral("HT-Demucs (Meta, MIT)")));
         auto *note4 = new QLabel(tr("Modèles rangés dans %1 et partagés par les logiciels de la Suite Pixane. Le calcul se "
                                     "fait sur cet ordinateur, par la carte graphique si possible : rien n'est envoyé sur "
                                     "Internet.")

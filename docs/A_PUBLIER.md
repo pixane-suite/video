@@ -28,6 +28,8 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
   piste), couleurs en dégradé, place, taille, sensibilité ; clip comme un titre, suit le son même déplacé.
 - Karaoké : les mots des sous-titres se colorent au moment où ils sont chantés (temps de chaque mot donné par les
   sous-titres automatiques ; sinon répartis sur le sous-titre), couleur au choix.
+- Voix et musique (IA, HT-Demucs) : enlever la voix d'une chanson (garder la musique) ou garder seulement la voix,
+  au clic droit sur un clip ; calcul en arrière-plan, sur l'ordinateur ; case dans l'installateur.
 - Aide comme Pixane Photo : fenêtre Guide (chapitres, recherche), F1 Raccourcis, recherche de mise à jour (sur
   demande ou au démarrage), À propos avec Licence et Éléments tiers.
 

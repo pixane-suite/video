@@ -41,4 +41,5 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 - Option « ffmpeg.exe externe » fourni par l'utilisateur pour x264 / x265 (hors du logiciel, licence GPL).
 - Lecture Lottie (Bodymovin) avec ThorVG ou rlottie (MIT).
 - Bouton « Page GitHub » dans À propos, le jour de la publication.
-- Enlever la voix d'une chanson / garder seulement la voix (séparation par IA, Demucs MIT via ONNX Runtime ; licence des poids à vérifier) — demandé par Christophe le 17/11/2026.
+- [x] Enlever la voix d'une chanson / garder seulement la voix (HT-Demucs, MIT) — demandé par Christophe, fait le 17/11/2026.
+- Séparation sur la carte graphique : il faudrait un modèle plus léger (le fp16 actuel manque de mémoire en DirectML sur 8 Go).

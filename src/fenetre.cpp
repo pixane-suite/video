@@ -2,6 +2,7 @@
 #include "dossiers.h"
 #include "proxys.h"
 #include "ondes.h"
+#include "separation.h"
 #include "spectres.h"
 #include "vignettes.h"
 #include "vumetre.h"
@@ -401,6 +402,36 @@ void Fenetre::ajouterVisualiseur(int id)
     statusBar()->showMessage(tr("Visualiseur audio ajouté : réglez son style et ses couleurs dans le panneau "
                                 "PROPRIÉTÉS."),
                              8000);
+}
+
+void Fenetre::separerVoix(int id, const QString &mode)
+{
+    if (!mode.isEmpty() && !modelesia::installe(modelesia::demucs())
+        && !telechargerModele(modelesia::demucs(),
+                              tr("Séparer la voix et la musique demande le modèle HT-Demucs (%1, licence MIT), "
+                                 "téléchargé une seule fois depuis Hugging Face. Ensuite, le calcul se fait sur cet "
+                                 "ordinateur. Télécharger maintenant ?")
+                                  .arg(QLocale().formattedDataSize(modelesia::demucs().taille, 0))))
+        return;
+    for (int l : m_moteur->lies(id))
+        if (const ClipPose c = m_moteur->clip(l); c.estSon)
+            m_echecsSeparation.remove(c.chemin); // on réessaie
+    if (!m_moteur->separerSon(id, mode))
+        return;
+    if (!mode.isEmpty())
+        statusBar()->showMessage(tr("Séparation de la voix et de la musique en arrière-plan (environ une minute par "
+                                    "3 minutes de son) ; le son d'origine est joué en attendant."),
+                                 8000);
+    verifierSeparations();
+}
+
+void Fenetre::verifierSeparations()
+{
+    if (!modelesia::installe(modelesia::demucs()))
+        return;
+    for (const QString &f : m_moteur->sonsASeparer())
+        if (!Separations::instance().attendu(f) && !m_echecsSeparation.contains(f))
+            Separations::instance().demander(f);
 }
 
 void Fenetre::marqueursRythme(int id)
@@ -987,6 +1018,23 @@ void Fenetre::creerPanneaux()
     m_ligneTemps = new LigneTemps(m_moteur, this);
     connect(m_ligneTemps, &LigneTemps::rythmeDemande, this, &Fenetre::marqueursRythme);
     connect(m_ligneTemps, &LigneTemps::visualiseurDemande, this, &Fenetre::ajouterVisualiseur);
+    connect(m_ligneTemps, &LigneTemps::separationDemandee, this, &Fenetre::separerVoix);
+    connect(m_moteur, &Moteur::montageChange, this, &Fenetre::verifierSeparations);
+    connect(&Separations::instance(), &Separations::avancement, this, [this](const QString &f, int pc) {
+        statusBar()->showMessage(tr("Séparation de la voix et de la musique (%1) : %2 %")
+                                     .arg(QFileInfo(f).fileName())
+                                     .arg(pc),
+                                 5000);
+    });
+    connect(&Separations::instance(), &Separations::pret, this, [this](const QString &f) {
+        statusBar()->showMessage(tr("Voix et musique séparées : %1").arg(QFileInfo(f).fileName()), 8000);
+    });
+    connect(&Separations::instance(), &Separations::echec, this, [this](const QString &f, const QString &e) {
+        m_echecsSeparation.insert(f);
+        QMessageBox::warning(this, tr("Voix et musique"),
+                             tr("La séparation de la voix et de la musique de « %1 » n'a pas pu se faire.\n\n%2")
+                                 .arg(QFileInfo(f).fileName(), e));
+    });
     dock = new QDockWidget(tr("LIGNE DE TEMPS"), this);
     dock->setObjectName("dock_ligne_temps");
     dock->setWidget(m_ligneTemps);
@@ -1224,6 +1272,7 @@ void Fenetre::closeEvent(QCloseEvent *e)
     }
     Ondes::instance().arreter();
     Spectres::instance().arreter();
+    Separations::instance().arreter();
     Vignettes::instance().arreter();
     QFile::remove(fichierAuto()); // fermeture normale : rien à récupérer au prochain lancement
     QSettings reglages;

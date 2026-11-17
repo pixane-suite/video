@@ -55,7 +55,8 @@ Chaque panneau peut être caché ou remis par le menu **Affichage**.
   toucher aux projets, aux médias ni aux exportations.
 - **Sauvegarde** : sauvegarde automatique toutes les 1, 2, 5 ou 10 minutes, ou jamais.
 - **Intelligence artificielle** : langue parlée des vidéos (choix de départ des sous-titres automatiques) ;
-  télécharger ou supprimer les modèles des sous-titres automatiques (548 Mo) et du détourage des personnes (25 Mo).
+  télécharger ou supprimer les modèles des sous-titres automatiques (548 Mo), du détourage des personnes (25 Mo) et
+  de la séparation voix / musique (166 Mo).
 
 ## Importer des médias
 
@@ -201,6 +202,27 @@ décor, une couleur, une autre vidéo) : on voit ce décor autour des personnes.
 - La première fois, le modèle **MODNet** (licence Apache 2.0, 25 Mo) est téléchargé depuis Hugging Face (question
   posée, ou bouton des Préférences, ou case de l'installateur).
 - Fait pour les personnes (portraits, danseurs, présentateurs). Les objets et les animaux ne sont pas détourés.
+
+## Enlever ou garder la voix (IA)
+
+Pour une chanson : enlever la voix (garder la musique, pour un karaoké ou un fond musical) ou garder seulement la
+voix.
+
+- Clic droit sur un clip de son, ou sur une vidéo avec son lié > **Voix et musique (IA)** :
+  - **Enlever la voix (garder la musique)** ;
+  - **Garder seulement la voix** ;
+  - **Son d'origine** (pour revenir en arrière ; **Annuler** marche aussi).
+- Pixane Video sépare la voix et la musique **une fois par fichier**, en arrière-plan (environ une minute et demie
+  pour une chanson de 3 min 30). L'avancement s'affiche en bas de la fenêtre ; en attendant, le son d'origine est
+  joué. Le résultat est gardé dans le dossier de travail (sous-dossier « voix ») : les autres clips du même fichier
+  sont ensuite immédiats.
+- Le choix vaut pour ce clip : on peut, par exemple, garder la voix au début et l'enlever au refrain en coupant le
+  clip en deux. La forme d'onde montre le son vraiment joué, et l'exportation utilise le son séparé.
+- La séparation est très bonne mais pas parfaite : il peut rester un léger écho de la voix ou des instruments.
+- La première fois, le modèle **HT-Demucs** (Meta, licence MIT, 166 Mo) est téléchargé depuis Hugging Face
+  (question au premier usage, ou **Édition > Préférences > Intelligence artificielle**, ou case de l'installateur).
+  Ensuite, **tout se fait sur l'ordinateur**, par le processeur (ce modèle demande plus de mémoire que n'en ont les
+  cartes graphiques courantes).
 
 ## Titres
 

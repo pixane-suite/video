@@ -99,7 +99,8 @@ french.TypeProjet=Projet Pixane Video
 french.GroupeIA=Intelligence artificielle (modifiable ensuite dans Édition > Préférences) :
 french.ModeleIA=Télécharger le modèle des sous-titres automatiques (Whisper, 548 Mo, licence MIT, depuis Hugging Face)
 french.ModeleDetourage=Télécharger le modèle du détourage des personnes (MODNet, 25 Mo, licence Apache 2.0, depuis Hugging Face)
-french.EchecModele=Le modèle des sous-titres automatiques n'a pas pu être téléchargé :%n%1%n%nL'installation continue ; il pourra être téléchargé plus tard dans Édition > Préférences.
+french.ModeleVoix=Télécharger le modèle qui sépare la voix et la musique (HT-Demucs, 166 Mo, licence MIT, depuis Hugging Face)
+french.EchecModele=Un modèle d'intelligence artificielle n'a pas pu être téléchargé :%n%1%n%nL'installation continue ; il pourra être téléchargé plus tard dans Édition > Préférences.
 french.DesinstReglages=Supprimer aussi les réglages de Pixane Video (langue, dossiers choisis, projets récents…), son dossier de travail et ses sauvegardes automatiques ?%n%nTes projets et tes vidéos exportées ne sont pas touchés.%n%nNon : les réglages resserviront si tu réinstalles Pixane Video.
 english.DossierProtege=Windows does not allow Pixane Video to write to "%1": it is a protected folder (like Program Files), and the installation is "for me only", without administrator rights.%n%nChoose another folder, for example:%n%2%n%nor run the installer again and choose "Install for all users".
 english.CreerIcone=Create a desktop icon
@@ -113,7 +114,8 @@ english.TypeProjet=Pixane Video project
 english.GroupeIA=Artificial intelligence (can be changed later in Edit > Preferences):
 english.ModeleIA=Download the automatic subtitles model (Whisper, 548 MB, MIT licence, from Hugging Face)
 english.ModeleDetourage=Download the person cutout model (MODNet, 25 MB, Apache 2.0 licence, from Hugging Face)
-english.EchecModele=The automatic subtitles model could not be downloaded:%n%1%n%nInstallation continues; it can be downloaded later in Edit > Preferences.
+english.ModeleVoix=Download the model that separates voice and music (HT-Demucs, 166 MB, MIT licence, from Hugging Face)
+english.EchecModele=An artificial intelligence model could not be downloaded:%n%1%n%nInstallation continues; it can be downloaded later in Edit > Preferences.
 english.DesinstReglages=Also delete Pixane Video's settings (language, chosen folders, recent projects…), its work folder and its automatic backups?%n%nYour projects and exported videos are not touched.%n%nNo: the settings will be reused if you reinstall Pixane Video.
 
 [Tasks]
@@ -127,6 +129,7 @@ Name: "taille125"; Description: "{cm:Taille125}"; GroupDescription: "{cm:TailleI
 Name: "taille150"; Description: "{cm:Taille150}"; GroupDescription: "{cm:TailleInterface}"; Flags: exclusive unchecked
 Name: "modeleia"; Description: "{cm:ModeleIA}"; GroupDescription: "{cm:GroupeIA}"; Flags: unchecked
 Name: "modeledetourage"; Description: "{cm:ModeleDetourage}"; GroupDescription: "{cm:GroupeIA}"; Flags: unchecked
+Name: "modelevoix"; Description: "{cm:ModeleVoix}"; GroupDescription: "{cm:GroupeIA}"; Flags: unchecked
 
 [InstallDelete]
 ; Mise à jour : les bibliothèques de l'ancienne version sont retirées avant de copier la nouvelle (les noms des DLL
@@ -184,13 +187,14 @@ const
   BannerTextColor = $EBD7C8;  { bleu très clair, RGB 200, 215, 235 }
 
 const
-  { modèles d'IA (rangés dans le dossier commun de la Suite Pixane) : 0 = Whisper (sous-titres), 1 = MODNet (détourage) }
-  NombreModeles = 2;
+  { modèles d'IA (rangés dans le dossier commun de la Suite Pixane) : 0 = Whisper (sous-titres), 1 = MODNet (détourage),
+    2 = HT-Demucs (voix / musique) }
+  NombreModeles = 3;
 
 var
   SupprimerReglages: Boolean;
   PageTelechargement: TDownloadWizardPage;
-  ModeleTelecharge: array[0..1] of Boolean;
+  ModeleTelecharge: array[0..2] of Boolean;
 
 { ---------------------------------------------------------------- présentation (comme Pixane Photo) }
 procedure StyleBanner(Panel: TPanel; Bevel: TBevel; Logo: TBitmapImage; Title, Description: TNewStaticText);
@@ -291,12 +295,19 @@ begin
     Nom := 'ggml-large-v3-turbo-q5_0.bin';
     Empreinte := '394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2';
     Taille := 574041195;
-  end else begin
+  end else if I = 1 then
+  begin
     Tache := 'modeledetourage';
     Url := 'https://huggingface.co/Xenova/modnet/resolve/main/onnx/model.onnx';
     Nom := 'modnet.onnx';
     Empreinte := '07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9';
     Taille := 25888640;
+  end else begin
+    Tache := 'modelevoix';
+    Url := 'https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/main/htdemucs_fp16weights.onnx';
+    Nom := 'htdemucs.onnx';
+    Empreinte := 'd05c269d0178d2a72ad484b10b11dd370193fc923201c3b27a99f848745db70a';
+    Taille := 165612636;
   end;
 end;
 

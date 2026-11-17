@@ -124,6 +124,7 @@ struct ClipPose {
     bool inverse = false;
     int dureeFichier = 0; // nombre d'images du fichier à vitesse normale
     int figee = -1;       // image figée : numéro de l'image du fichier montrée tout le long (-1 = non)
+    QString separation;   // clips de son : « » = son d'origine, « sans_voix » = musique seule, « voix » = voix seule
     Effets effets;        // clips d'image
     int duree() const { return sortie - entree + 1; }
     int fin() const { return debut + duree(); } // première image après le clip
@@ -233,6 +234,10 @@ public:
     bool collerEffets(int id);
     // Fichiers dont un clip est détouré (pour lancer le calcul de leurs masques).
     QStringList fichiersDetoures() const;
+    // Voix et musique (IA) : le son du clip (ou de ses clips de son liés) joue sans la voix (« sans_voix »), la voix
+    // seule (« voix ») ou d'origine (« »). Tant que la séparation n'est pas prête, le son d'origine est joué.
+    bool separerSon(int id, const QString &mode);
+    QStringList sonsASeparer() const; // fichiers dont un clip attend sa séparation
     // Refait les pistes MLT (un masque de détourage vient d'être calculé).
     void actualiser();
     // Montage encore vide : sa taille et sa cadence viennent de cette vidéo (avant de calculer des positions).
@@ -337,6 +342,7 @@ private:
         bool inverse = false;
         int dureeFichier = 0;
         int figee = -1;
+        QString separation;
         Effets effets;
         int duree() const { return sortie - entree + 1; }
         int fin() const { return debut + duree(); }
@@ -410,6 +416,7 @@ private:
     QHash<QString, std::shared_ptr<Mlt::Producer>> m_proxys;      // copies allégées, par fichier source
     QHash<QString, QString> m_cheminsProxys;                       // fichier source -> fichier de la copie
     QHash<QString, std::shared_ptr<Mlt::Producer>> m_proxysVitesse;
+    QHash<QString, std::shared_ptr<Mlt::Producer>> m_separes; // sons séparés (voix / musique), par fichier et vitesse
     QVector<Marqueur> m_marqueurs;
     QVector<Clip> m_pressePapier; // clips copiés (le premier : celui qui était choisi)
     int m_lot = 0; // > 0 : modifications groupées, mémorisées à la fin (finirLot) // copies ralenties / accélérées (« vitesse|source »)

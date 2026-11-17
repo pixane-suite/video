@@ -7,6 +7,7 @@
 
 #include <QJsonObject>
 #include <QMainWindow>
+#include <QSet>
 #include <QPointer>
 
 class FileExport;
@@ -58,8 +59,11 @@ private:
     void ajouterALaLigneDeTemps(const QString &chemin);
     void aPropos();
     void ajouterVisualiseur(int id); // pour ce clip (et son son lié), ou tout le son du montage
+    void separerVoix(int id, const QString &mode); // voix / musique (IA) pour le son de ce clip
+    void verifierSeparations();                   // lance les séparations attendues par des clips
     void guide(const QString &chapitre = QString()); // Aide > Guide ; F1 : sur les raccourcis
     QPointer<aide::FenetreGuide> m_guide;
+    QSet<QString> m_echecsSeparation; // fichiers dont la séparation a échoué (pas relancée toute seule)
     aide::MisesAJour *m_misesAJour = nullptr;
     void majEdition();
     void exporter();

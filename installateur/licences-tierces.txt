@@ -31,6 +31,8 @@ Pixane Video uses the following libraries, unmodified except MLT (see below). Th
 - DirectML 1.15.4 (Microsoft) — licence Microsoft, redistribution permise avec les applications / Microsoft licence,
   redistribution allowed with applications (DirectML.dll) — directml.txt. Le modèle MODNet (ZHKKKe, Apache-2.0) n'est
   pas livré : téléchargé à la demande depuis https://huggingface.co/Xenova/modnet / not shipped: downloaded on request.
+  Le modèle HT-Demucs (Meta, MIT ; version ONNX StemSplitio, MIT) n'est pas livré non plus : téléchargé à la demande
+  depuis https://huggingface.co/StemSplitio/htdemucs-onnx / not shipped either: downloaded on request.
 - Bibliothèque d'exécution C++ de Microsoft (msvcp140*.dll, vcruntime140*.dll, concrt140.dll) : fichiers
   redistribuables de Visual Studio 2022 / Visual Studio 2022 redistributable files.
 

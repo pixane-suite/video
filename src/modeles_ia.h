@@ -1,7 +1,8 @@
 // Modèles d'intelligence artificielle : téléchargés à la demande (une seule fois) dans le dossier commun de la Suite
 // Pixane, %LOCALAPPDATA%\Pixane\modeles, avec leur empreinte SHA-256 vérifiée.
 //   - Whisper large-v3-turbo (OpenAI, MIT) : sous-titres automatiques ;
-//   - MODNet (ZHKKKe, Apache-2.0) : détourage des personnes.
+//   - MODNet (ZHKKKe, Apache-2.0) : détourage des personnes ;
+//   - HT-Demucs (Meta, MIT ; version ONNX de StemSplitio, MIT) : séparation de la voix et de la musique.
 #pragma once
 
 #include <QObject>
@@ -27,6 +28,7 @@ bool installe(const Modele &m);
 
 Modele whisper();
 Modele modnet();
+Modele demucs();
 
 } // namespace modelesia
 
