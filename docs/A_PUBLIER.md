@@ -32,6 +32,8 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
   au clic droit sur un clip ; calcul en arrière-plan, sur l'ordinateur ; case dans l'installateur.
 - Égaliser le volume (EBU R128, libebur128) : même volume perçu pour tous les sons ou un clip, -14 / -16 / -23 LUFS,
   sans saturer.
+- Baisser la musique sous la voix (ducking) : moments de voix trouvés tout seuls, points de volume posés sur la
+  musique (retouchables), baisse et remontée réglables.
 - Aide comme Pixane Photo : fenêtre Guide (chapitres, recherche), F1 Raccourcis, recherche de mise à jour (sur
   demande ou au démarrage), À propos avec Licence et Éléments tiers.
 

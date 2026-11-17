@@ -61,6 +61,7 @@ private:
     void ajouterVisualiseur(int id); // pour ce clip (et son son lié), ou tout le son du montage
     void separerVoix(int id, const QString &mode); // voix / musique (IA) pour le son de ce clip
     void egaliserVolume(int id); // même volume perçu (EBU R128) : ce clip et ses liés, sinon tous les sons
+    void baisserSousLaVoix();    // ducking : la musique baisse quand on entend la voix
     void verifierSeparations();                   // lance les séparations attendues par des clips
     void guide(const QString &chapitre = QString()); // Aide > Guide ; F1 : sur les raccourcis
     QPointer<aide::FenetreGuide> m_guide;

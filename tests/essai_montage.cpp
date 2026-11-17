@@ -14,6 +14,7 @@
 #include "../src/rythme.h"
 #include "../src/separation.h"
 #include "../src/volume_r128.h"
+#include "../src/ducking.h"
 #include "../src/spectres.h"
 #include "../src/titres.h"
 #include "../src/visu_dessin.h"
@@ -1354,6 +1355,60 @@ int main(int argc, char *argv[])
         verifier(mv.annuler() && std::abs(mv.clip(s1).volumeDb) < 0.01 && std::abs(mv.clip(a2).volumeDb) < 0.01,
                  "volume : Annuler remet les deux volumes d'un coup");
         mv.pause();
+    }
+
+    // --- ducking : la « musique » (note de 440 Hz, A1) baisse pendant la voix (parole posée à 2 s sur A2)
+    {
+        const QString parole = QDir(QDir::temp().filePath(QStringLiteral("pixane-essai-parole")))
+                                   .filePath(QStringLiteral("parole_fr.wav"));
+        Moteur md;
+        md.ajouterALaFin(video);
+        md.ajouterALaFin(video);
+        const int pisteMusique = md.pisteAudio(0);
+        const int pisteVoix = md.ajouterPiste(false);
+        const int v = md.poser(parole, 50, pisteVoix);
+        verifier(v != 0, "ducking : voix posée à 2 s");
+        QVector<ClipPose> voix, musique;
+        for (const ClipPose &c : md.clips()) {
+            if (c.estSon && c.piste == pisteVoix)
+                voix << c;
+            if (c.estSon && c.piste == pisteMusique)
+                musique << c;
+        }
+        std::atomic_bool non = false;
+        const QVector<QPoint> zones = ducking::zonesVoix(voix, md.ips(), non);
+        QString z;
+        for (const QPoint &p : zones)
+            z += QStringLiteral("[%1-%2] ").arg(p.x()).arg(p.y());
+        std::printf("        zones de voix : %s\n", qPrintable(z));
+        verifier(!zones.isEmpty() && zones.first().x() >= 48 && zones.first().x() <= 75, "ducking : la voix est trouvée vers 2 s");
+        QMap<int, QMap<int, double>> points;
+        for (const ClipPose &c : std::as_const(musique))
+            points.insert(c.id, ducking::pointsBaisses(c, zones, 12, 6, 20));
+        verifier(md.reglerPointsVolumes(points, QStringLiteral("ducking")), "ducking : points posés sur la musique");
+        const ClipPose m0 = md.clip(musique.first().id);
+        const int dedans = (zones.first().x() + zones.first().y()) / 2;
+        std::printf("        volume de la musique : %.1f dB avant la voix, %.1f dB pendant\n", m0.volumeA(10),
+                    m0.volumeA(m0.entree + dedans - m0.debut));
+        verifier(std::abs(m0.volumeA(10)) < 0.01 && std::abs(m0.volumeA(m0.entree + dedans - m0.debut) + 12) < 0.01,
+                 "ducking : musique normale avant la voix, -12 dB pendant");
+        // dans l'export, la musique seule (voix coupée) est bien plus faible pendant la voix
+        md.reglerPiste(pisteVoix, false, true);
+        const QString xml = QDir::temp().filePath(QStringLiteral("pixane-essai-ducking.mlt"));
+        const QString wav = QDir::temp().filePath(QStringLiteral("pixane-essai-ducking.wav"));
+        QFile::remove(wav);
+        md.enregistrerMontage(xml);
+        QProcess::execute(QCoreApplication::applicationDirPath() + QStringLiteral("/pixane-export.exe"),
+                          {xml, wav, QStringLiteral("f=wav"), QStringLiteral("acodec=pcm_s16le"), QStringLiteral("vn=1")});
+        const int ipsNum = int(std::lround(md.ips() * 1000));
+        const sonie::Mesure avant = sonie::mesurer(wav, 0, 40, ipsNum, 1000, non);
+        const sonie::Mesure pendant = sonie::mesurer(wav, dedans - 10, dedans + 10, ipsNum, 1000, non);
+        std::printf("        export : %.1f LUFS avant la voix, %.1f LUFS pendant\n", avant.lufs, pendant.lufs);
+        verifier(avant.ok && pendant.ok && std::abs(avant.lufs - pendant.lufs - 12) < 1.5,
+                 "ducking : dans l'export, la musique est 12 dB plus bas pendant la voix");
+        md.annuler(); // la piste voix coupée pour la mesure
+        verifier(md.annuler() && md.clip(m0.id).pointsVolume.isEmpty(), "ducking : Annuler retire tous les points");
+        md.pause();
     }
 
     // --- voix et musique (IA HT-Demucs, si le modèle est installé) : une voix seule va dans « voix », un son

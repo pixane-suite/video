@@ -26,7 +26,7 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 12. [ ] Zoom sur la souris et flèches (tutoriels).
 13. [ ] Voix off.
 14. [ ] Réduction du bruit de la voix (RNNoise).
-15. [ ] Ducking (musique baissée sous la voix).
+15. [x] Ducking (musique baissée sous la voix) : 17/11/2026, à essayer par Christophe.
 16. [ ] Incrustation (fond vert) et masques.
 17. [ ] LUT et balance des blancs automatique.
 18. [ ] Images clés.

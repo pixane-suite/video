@@ -6,6 +6,13 @@
 #include <atomic>
 #include <thread>
 #include "volume_r128.h"
+#include "ducking.h"
+#include <QDialog>
+#include <QDoubleSpinBox>
+#include <QSpinBox>
+#include <QComboBox>
+#include <QFormLayout>
+#include <QDialogButtonBox>
 #include "spectres.h"
 #include "vignettes.h"
 #include "vumetre.h"
@@ -405,6 +412,116 @@ void Fenetre::ajouterVisualiseur(int id)
     statusBar()->showMessage(tr("Visualiseur audio ajouté : réglez son style et ses couleurs dans le panneau "
                                 "PROPRIÉTÉS."),
                              8000);
+}
+
+void Fenetre::baisserSousLaVoix()
+{
+    m_moteur->pause();
+    QVector<PisteInfo> audio;
+    for (const PisteInfo &p : m_moteur->pistes())
+        if (!p.video)
+            audio << p;
+    if (audio.size() < 2) {
+        QMessageBox::information(this, tr("Baisser la musique sous la voix"),
+                                 tr("Il faut deux pistes audio : une pour la voix (par exemple le son de la vidéo), une "
+                                    "pour la musique."));
+        return;
+    }
+    QSettings reglages;
+    QDialog d(this);
+    d.setWindowTitle(tr("Baisser la musique sous la voix"));
+    auto *f = new QFormLayout(&d);
+    auto *voix = new QComboBox(&d);
+    auto *musique = new QComboBox(&d);
+    for (const PisteInfo &p : std::as_const(audio)) {
+        voix->addItem(tr("Piste %1").arg(p.nom), p.id);
+        musique->addItem(tr("Piste %1").arg(p.nom), p.id);
+    }
+    voix->setCurrentIndex(0);
+    musique->setCurrentIndex(int(audio.size()) - 1);
+    auto *baisse = new QSpinBox(&d);
+    baisse->setRange(3, 40);
+    baisse->setSuffix(tr(" dB"));
+    baisse->setValue(reglages.value("ducking/baisse", 12).toInt());
+    baisse->setToolTip(tr("12 dB : la musique reste audible sous la voix ; 20 dB et plus : presque coupée"));
+    auto *remontee = new QDoubleSpinBox(&d);
+    remontee->setRange(0.1, 3);
+    remontee->setSingleStep(0.1);
+    remontee->setDecimals(1);
+    remontee->setSuffix(tr(" s"));
+    remontee->setValue(reglages.value("ducking/remontee", 0.8).toDouble());
+    remontee->setToolTip(tr("Temps pour que la musique revienne après la voix"));
+    f->addRow(tr("La voix est sur"), voix);
+    f->addRow(tr("La musique est sur"), musique);
+    f->addRow(tr("Baisser la musique de"), baisse);
+    f->addRow(tr("Remontée"), remontee);
+    auto *note = new QLabel(tr("Des points de volume sont posés sur la musique : on peut ensuite les retoucher sur la "
+                               "ligne de temps, ou tout annuler."),
+                            &d);
+    note->setWordWrap(true);
+    note->setObjectName("discret");
+    f->addRow(note);
+    auto *boutons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
+    f->addRow(boutons);
+    connect(boutons, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+    connect(boutons, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    if (d.exec() != QDialog::Accepted)
+        return;
+    if (voix->currentData() == musique->currentData()) {
+        QMessageBox::information(this, d.windowTitle(), tr("Choisissez deux pistes différentes."));
+        return;
+    }
+    reglages.setValue("ducking/baisse", baisse->value());
+    reglages.setValue("ducking/remontee", remontee->value());
+    QVector<ClipPose> clipsVoix, clipsMusique;
+    for (const ClipPose &c : m_moteur->clips()) {
+        if (c.estSon && c.piste == voix->currentData().toInt())
+            clipsVoix << c;
+        if (c.estSon && c.piste == musique->currentData().toInt())
+            clipsMusique << c;
+    }
+    if (clipsVoix.isEmpty() || clipsMusique.isEmpty()) {
+        QMessageBox::information(this, d.windowTitle(), tr("Une des deux pistes est vide."));
+        return;
+    }
+
+    // moments de parole, cherchés en arrière-plan
+    const double ips = m_moteur->ips();
+    QVector<QPoint> zones;
+    std::atomic_bool arret = false, fini = false;
+    std::atomic<int> avancement = 0;
+    std::thread fil([&] {
+        zones = ducking::zonesVoix(clipsVoix, ips, arret, [&](double a) { avancement = int(a * 1000); });
+        fini = true;
+    });
+    QProgressDialog attente(tr("Recherche des moments où l'on entend la voix…"), tr("Annuler"), 0, 1000, this);
+    attente.setWindowTitle(d.windowTitle());
+    attente.setWindowModality(Qt::WindowModal);
+    attente.setMinimumDuration(300);
+    while (!fini) {
+        attente.setValue(avancement);
+        if (attente.wasCanceled())
+            arret = true;
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+    fil.join();
+    attente.close();
+    if (arret)
+        return;
+    if (zones.isEmpty()) {
+        QMessageBox::information(this, d.windowTitle(), tr("Aucune voix n'a été entendue sur cette piste."));
+        return;
+    }
+    QMap<int, QMap<int, double>> points;
+    const int descente = std::max(1, int(std::lround(0.25 * ips)));
+    const int rem = std::max(1, int(std::lround(remontee->value() * ips)));
+    for (const ClipPose &c : std::as_const(clipsMusique))
+        points.insert(c.id, ducking::pointsBaisses(c, zones, baisse->value(), descente, rem));
+    if (m_moteur->reglerPointsVolumes(points, tr("Baisser la musique sous la voix")))
+        statusBar()->showMessage(tr("Musique baissée pendant %n passage(s) de voix.", nullptr, int(zones.size())), 8000);
+    else
+        statusBar()->showMessage(tr("La voix ne passe jamais pendant la musique : rien à baisser."), 8000);
 }
 
 void Fenetre::egaliserVolume(int id)
@@ -880,6 +997,12 @@ void Fenetre::creerMenus()
     for (const auto &modele : titres::modeles())
         connect(mt->addAction(modele.nom), &QAction::triggered, this,
                 [this, cle = modele.cle] { ajouterTitre(cle); });
+    {
+        auto *a = m->addAction(tr("Baisser la musique sous la voix…"));
+        a->setToolTip(tr("La musique baisse toute seule quand quelqu'un parle (points de volume posés sur la "
+                         "musique, retouchables)"));
+        connect(a, &QAction::triggered, this, &Fenetre::baisserSousLaVoix);
+    }
     {
         auto *a = m->addAction(tr("Égaliser le volume…"));
         a->setToolTip(tr("Donner à tous les sons (ou au clip choisi) le même volume perçu, mesuré selon la norme EBU "

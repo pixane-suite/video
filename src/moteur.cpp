@@ -1379,6 +1379,26 @@ bool Moteur::reglerVolumes(const QMap<int, double> &volumes)
     return change;
 }
 
+bool Moteur::reglerPointsVolumes(const QMap<int, QMap<int, double>> &points, const QString &action)
+{
+    bool change = false;
+    for (auto it = points.cbegin(); it != points.cend(); ++it) {
+        const int i = indexDe(it.key());
+        if (i < 0 || !m_clips[i].estSon)
+            continue;
+        QMap<int, double> propres;
+        for (auto p = it.value().cbegin(); p != it.value().cend(); ++p)
+            propres.insert(p.key(), std::clamp(p.value(), VOLUME_MIN, VOLUME_MAX));
+        if (m_clips[i].pointsVolume == propres)
+            continue;
+        m_clips[i].pointsVolume = propres;
+        change = true;
+    }
+    if (change)
+        memoriser(action);
+    return change;
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Transitions
 

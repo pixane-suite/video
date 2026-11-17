@@ -172,6 +172,18 @@ Cliquer ou glisser sur la ligne de temps déplace la tête de lecture.
 - Le réglage se voit dans **PROPRIÉTÉS > Volume** (les points de volume suivent) ; **Annuler** remet tout d'un coup.
 - Pour une voix et une musique ensemble, égalisez d'abord, puis baissez la musique de quelques dB.
 
+**Baisser la musique sous la voix** (ducking) :
+
+- **Montage > Baisser la musique sous la voix…** : choisir la piste de la **voix** (par exemple A1, le son de la
+  vidéo) et celle de la **musique**, de combien baisser (12 dB conseillé : la musique reste audible) et la
+  **remontée** (temps pour que la musique revienne après la voix).
+- Pixane Video trouve les moments où l'on entend la voix (les courts silences entre deux phrases sont comblés), puis
+  pose des **points de volume** sur la musique : elle descend juste avant la voix et remonte doucement après.
+- Les points se voient et se retouchent sur la ligne de temps ; **Annuler** les retire tous d'un coup. Le volume
+  déjà réglé de la musique (et ses points) est gardé : la baisse s'y ajoute.
+- Pour une voix enregistrée avec de la musique (chanson, vidéo avec fond sonore), séparez d'abord la voix (**Voix
+  et musique (IA)**).
+
 ## Vitesse : ralenti, accéléré, marche arrière, image figée
 
 - Choisir un clip vidéo (ou de son), puis dans PROPRIÉTÉS > VITESSE : la case en % (de 10 % à 1000 %) ou les

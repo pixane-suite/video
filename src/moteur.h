@@ -191,6 +191,8 @@ public:
     // Égaliser le volume : nouveau volume (dB) de plusieurs clips de son d'un coup (les points de volume suivent) ;
     // une seule étape d'annulation.
     bool reglerVolumes(const QMap<int, double> &volumes);
+    // Points de volume de plusieurs clips de son d'un coup (ducking) ; une seule étape d'annulation.
+    bool reglerPointsVolumes(const QMap<int, QMap<int, double>> &points, const QString &action);
     // Vitesse d'un clip (et de ses liés) : de 0,1 (10 %) à 10 (1000 %), marche arrière ou non. Le clip garde le même
     // passage du fichier ; plus long, il s'arrête au clip suivant de sa piste.
     bool reglerVitesse(int id, double vitesse, bool inverse);

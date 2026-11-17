@@ -38,7 +38,7 @@ set(PIXANE_MOTEUR
     src/detourage.cpp src/detourage.h
     src/visu_dessin.cpp src/visu_dessin.h
     src/spectres.cpp src/spectres.h src/separation.cpp src/separation.h
-    src/volume_r128.cpp src/volume_r128.h)
+    src/volume_r128.cpp src/volume_r128.h src/ducking.cpp src/ducking.h)
 
 add_executable(PixaneVideo WIN32
     src/main.cpp

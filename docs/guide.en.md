@@ -164,6 +164,18 @@ Clicking or dragging on the timeline moves the playhead.
 - The setting shows in **PROPERTIES > Volume** (volume points follow); **Undo** restores everything at once.
 - For a voice and music together, even out first, then lower the music by a few dB.
 
+**Lower the music under the voice** (ducking):
+
+- **Sequence > Lower the music under the voice…**: choose the **voice** track (for example A1, the sound of the
+  video) and the **music** track, by how much to lower (12 dB recommended: the music stays audible) and the
+  **recovery** (time for the music to come back after the voice).
+- Pixane Video finds the moments when the voice is heard (short silences between sentences are filled), then places
+  **volume points** on the music: it goes down just before the voice and comes back gently after.
+- The points are shown and can be adjusted on the timeline; **Undo** removes them all at once. The music's volume
+  already set (and its points) is kept: the lowering is added to it.
+- For a voice recorded with music (song, video with background sound), separate the voice first (**Voice and music
+  (AI)**).
+
 ## Speed: slow motion, fast motion, reverse, freeze frame
 
 - Select a video (or sound) clip, then in PROPERTIES > SPEED: the % box (from 10 % to 1000 %) or the buttons
