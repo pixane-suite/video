@@ -96,6 +96,9 @@ french.Taille85=Compacte (85 %, pour les petits écrans)
 french.Taille125=Grande (125 %)
 french.Taille150=Très grande (150 %, pour les écrans 4K)
 french.TypeProjet=Projet Pixane Video
+french.GroupeIA=Intelligence artificielle (modifiable ensuite dans Édition > Préférences) :
+french.ModeleIA=Télécharger le modèle des sous-titres automatiques (Whisper, 548 Mo, licence MIT, depuis Hugging Face)
+french.EchecModele=Le modèle des sous-titres automatiques n'a pas pu être téléchargé :%n%1%n%nL'installation continue ; il pourra être téléchargé plus tard dans Édition > Préférences.
 french.DesinstReglages=Supprimer aussi les réglages de Pixane Video (langue, dossiers choisis, projets récents…), son dossier de travail et ses sauvegardes automatiques ?%n%nTes projets et tes vidéos exportées ne sont pas touchés.%n%nNon : les réglages resserviront si tu réinstalles Pixane Video.
 english.DossierProtege=Windows does not allow Pixane Video to write to "%1": it is a protected folder (like Program Files), and the installation is "for me only", without administrator rights.%n%nChoose another folder, for example:%n%2%n%nor run the installer again and choose "Install for all users".
 english.CreerIcone=Create a desktop icon
@@ -106,6 +109,9 @@ english.Taille85=Compact (85 %, for small screens)
 english.Taille125=Large (125 %)
 english.Taille150=Very large (150 %, for 4K screens)
 english.TypeProjet=Pixane Video project
+english.GroupeIA=Artificial intelligence (can be changed later in Edit > Preferences):
+english.ModeleIA=Download the automatic subtitles model (Whisper, 548 MB, MIT licence, from Hugging Face)
+english.EchecModele=The automatic subtitles model could not be downloaded:%n%1%n%nInstallation continues; it can be downloaded later in Edit > Preferences.
 english.DesinstReglages=Also delete Pixane Video's settings (language, chosen folders, recent projects…), its work folder and its automatic backups?%n%nYour projects and exported videos are not touched.%n%nNo: the settings will be reused if you reinstall Pixane Video.
 
 [Tasks]
@@ -117,6 +123,7 @@ Name: "taille100"; Description: "{cm:Taille100}"; GroupDescription: "{cm:TailleI
 Name: "taille85"; Description: "{cm:Taille85}"; GroupDescription: "{cm:TailleInterface}"; Flags: exclusive unchecked
 Name: "taille125"; Description: "{cm:Taille125}"; GroupDescription: "{cm:TailleInterface}"; Flags: exclusive unchecked
 Name: "taille150"; Description: "{cm:Taille150}"; GroupDescription: "{cm:TailleInterface}"; Flags: exclusive unchecked
+Name: "modeleia"; Description: "{cm:ModeleIA}"; GroupDescription: "{cm:GroupeIA}"; Flags: unchecked
 
 [InstallDelete]
 ; Mise à jour : les bibliothèques de l'ancienne version sont retirées avant de copier la nouvelle (les noms des DLL
@@ -173,8 +180,17 @@ const
   BannerLineColor = $FF7C4F;  { bleu du logo de Pixane Video, RGB 79, 124, 255 }
   BannerTextColor = $EBD7C8;  { bleu très clair, RGB 200, 215, 235 }
 
+const
+  { modèle Whisper des sous-titres automatiques (rangé dans le dossier commun de la Suite Pixane) }
+  UrlModele = 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin';
+  NomModele = 'ggml-large-v3-turbo-q5_0.bin';
+  EmpreinteModele = '394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2';
+  TailleModele = 574041195;
+
 var
   SupprimerReglages: Boolean;
+  PageTelechargement: TDownloadWizardPage;
+  ModeleTelecharge: Boolean;
 
 { ---------------------------------------------------------------- présentation (comme Pixane Photo) }
 procedure StyleBanner(Panel: TPanel; Bevel: TBevel; Logo: TBitmapImage; Title, Description: TNewStaticText);
@@ -266,9 +282,40 @@ begin
   if Result then DeleteFile(Essai);
 end;
 
+function CheminModele: String;
+begin
+  Result := ExpandConstant('{localappdata}\Pixane\modeles\') + NomModele;
+end;
+
+function ModeleDejaLa: Boolean;
+var
+  Taille: Int64;
+begin
+  Result := FileSize64(CheminModele, Taille) and (Taille = TailleModele);
+end;
+
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
   Result := True;
+  { case « modèle des sous-titres » cochée : téléchargement juste avant l'installation (empreinte vérifiée) ; un
+    échec n'arrête pas l'installation (bouton dans les Préférences) }
+  if (CurPageID = wpReady) and WizardIsTaskSelected('modeleia') and not ModeleDejaLa then
+  begin
+    PageTelechargement.Clear;
+    PageTelechargement.Add(UrlModele, NomModele, EmpreinteModele);
+    PageTelechargement.Show;
+    try
+      try
+        PageTelechargement.Download;
+        ModeleTelecharge := True;
+      except
+        if not PageTelechargement.AbortedByUser then
+          MsgBox(FmtMessage(CustomMessage('EchecModele'), [GetExceptionMessage]), mbError, MB_OK);
+      end;
+    finally
+      PageTelechargement.Hide;
+    end;
+  end;
   if (CurPageID = wpSelectDir) and not IsAdminInstallMode and not DossierInscriptible(WizardDirValue) then
   begin
     MsgBox(FmtMessage(CustomMessage('DossierProtege'), [WizardDirValue,
@@ -278,8 +325,19 @@ begin
 end;
 
 { ---------------------------------------------------------------- étapes }
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if (CurStep = ssPostInstall) and ModeleTelecharge then
+  begin
+    ForceDirectories(ExtractFilePath(CheminModele));
+    if not CopyFile(ExpandConstant('{tmp}\') + NomModele, CheminModele, False) then
+      MsgBox(FmtMessage(CustomMessage('EchecModele'), [CheminModele]), mbError, MB_OK);
+  end;
+end;
+
 procedure InitializeWizard;
 begin
+  PageTelechargement := CreateDownloadPage(SetupMessage(msgWizardPreparing), SetupMessage(msgPreparingDesc), nil);
   StyleBanner(WizardForm.MainPanel, WizardForm.Bevel1, WizardForm.WizardSmallBitmapImage,
     WizardForm.PageNameLabel, WizardForm.PageDescriptionLabel);
   if ActiveLanguage = 'english' then
@@ -305,6 +363,7 @@ begin
       DelTree(AddBackslash(Travail) + 'titres', True, True, True);
       DelTree(AddBackslash(Travail) + 'motifs', True, True, True);
       DelTree(AddBackslash(Travail) + 'exports', True, True, True);
+      DelTree(AddBackslash(Travail) + 'sous-titres', True, True, True);
       RemoveDir(Travail);                   { seulement s'il est vide }
     end;
     RegDeleteKeyIncludingSubkeys(HKCU, '{#CleReglages}');

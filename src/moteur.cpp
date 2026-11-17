@@ -442,6 +442,61 @@ int Moteur::ajouterTitre(const Titre &titre, int position)
     return c.id;
 }
 
+int Moteur::ajouterSousTitres(const QVector<SousTitre> &st, const Titre &style)
+{
+    if (st.isEmpty())
+        return 0;
+    m_profilFixe = true;
+    PisteInfo p;
+    p.id = m_prochainId++;
+    int i = 0;
+    while (i < m_pistes.size() && m_pistes[i].video)
+        ++i;
+    m_pistes.insert(i, p); // au-dessus de toutes les pistes vidéo
+    nommerPistes();
+    const int ips = std::max(1, int(std::lround(m_profil->fps())));
+    for (const SousTitre &s : st) {
+        if (s.fin <= s.debut || s.texte.trimmed().isEmpty())
+            continue;
+        Clip c;
+        c.id = m_prochainId++;
+        c.estTitre = true;
+        c.titre = style;
+        c.titre.modele = QStringLiteral("legende");
+        c.titre.texte = s.texte.trimmed();
+        c.titre.sousTexte.clear();
+        c.nom = titres::nomModele(c.titre.modele);
+        c.piste = p.id;
+        c.debut = std::max(0, s.debut);
+        c.dureeSource = 24 * 3600 * ips;
+        c.entree = c.dureeSource / 2;
+        c.sortie = c.entree + (s.fin - c.debut) - 1;
+        if (c.sortie < c.entree)
+            continue;
+        liberer(c.piste, c.debut, c.fin(), {c.id});
+        m_clips << c;
+    }
+    trier();
+    nettoyerTransitions();
+    memoriser(tr("Ajouter des sous-titres"));
+    return p.id;
+}
+
+QVector<SousTitre> Moteur::sousTitres() const
+{
+    QVector<SousTitre> st;
+    for (const Clip &c : m_clips) {
+        if (!c.estTitre || c.titre.modele != QLatin1String("legende"))
+            continue;
+        const PisteInfo p = piste(c.piste);
+        if (p.masquee)
+            continue;
+        st << SousTitre{c.debut, c.fin(), c.titre.texte};
+    }
+    std::sort(st.begin(), st.end(), [](const SousTitre &a, const SousTitre &b) { return a.debut < b.debut; });
+    return st;
+}
+
 bool Moteur::modifierTitre(int id, const Titre &titre)
 {
     const int i = indexDe(id);

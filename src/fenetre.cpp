@@ -4,6 +4,8 @@
 #include "ondes.h"
 #include "vumetre.h"
 #include "import_montage.h"
+#include "dialogue_sous_titres.h"
+#include "sous_titres.h"
 
 #include "dialogue_export.h"
 #include "exportation.h"
@@ -193,6 +195,60 @@ void Fenetre::importerMontage()
     QMessageBox::information(this, tr("Importer un montage"), texte);
 }
 
+void Fenetre::sousTitresAuto()
+{
+    if (m_moteur->duree() <= 0) {
+        QMessageBox::information(this, tr("Sous-titres automatiques"),
+                                 tr("Le montage est vide : posez d'abord une vidéo qui parle."));
+        return;
+    }
+    DialogueSousTitres d(m_moteur, this);
+    if (d.exec() == QDialog::Accepted && d.nombrePoses() > 0)
+        statusBar()->showMessage(tr("%n sous-titre(s) ajouté(s) sur une nouvelle piste. Double-clic sur un "
+                                    "sous-titre pour le corriger.", nullptr, d.nombrePoses()),
+                                 8000);
+}
+
+void Fenetre::importerSrt()
+{
+    const QString fichier = QFileDialog::getOpenFileName(this, tr("Importer des sous-titres"), dossiers::projets(),
+                                                         tr("Sous-titres SubRip (*.srt)"));
+    if (fichier.isEmpty())
+        return;
+    QString erreur;
+    const QVector<SousTitre> st = soustitres::lireSrt(fichier, m_moteur->ips(), &erreur);
+    if (st.isEmpty()) {
+        QMessageBox::warning(this, tr("Importer des sous-titres"), erreur);
+        return;
+    }
+    m_moteur->pause();
+    m_moteur->ajouterSousTitres(st, titres::parDefaut(QStringLiteral("legende")));
+    statusBar()->showMessage(tr("%n sous-titre(s) ajouté(s) sur une nouvelle piste.", nullptr, int(st.size())), 6000);
+}
+
+void Fenetre::exporterSrt()
+{
+    const QVector<SousTitre> st = m_moteur->sousTitres();
+    if (st.isEmpty()) {
+        QMessageBox::information(this, tr("Exporter les sous-titres"),
+                                 tr("Le montage n'a pas de sous-titres (titres « Sous-titre (paroles) » sur une piste "
+                                    "visible)."));
+        return;
+    }
+    const QString nom = m_projet.isEmpty() ? tr("Sous-titres") : QFileInfo(m_projet).completeBaseName();
+    const QString fichier = QFileDialog::getSaveFileName(this, tr("Exporter les sous-titres"),
+                                                         QDir(dossiers::exportations()).filePath(nom + QStringLiteral(".srt")),
+                                                         tr("Sous-titres SubRip (*.srt)"));
+    if (fichier.isEmpty())
+        return;
+    if (!soustitres::ecrireSrt(fichier, st, m_moteur->ips()))
+        QMessageBox::warning(this, tr("Exporter les sous-titres"), tr("Impossible d'écrire le fichier."));
+    else
+        statusBar()->showMessage(tr("%n sous-titre(s) enregistré(s) dans %1", nullptr, int(st.size()))
+                                     .arg(QDir::toNativeSeparators(fichier)),
+                                 6000);
+}
+
 void Fenetre::creerActions()
 {
     m_aImporter = new QAction(tr("&Importer des médias…"), this);
@@ -202,6 +258,15 @@ void Fenetre::creerActions()
     m_aImporterMontage->setToolTip(tr("Reprendre un montage exporté par Adobe Premiere Pro ou un autre logiciel "
                                       "(Final Cut Pro XML ou EDL)"));
     connect(m_aImporterMontage, &QAction::triggered, this, &Fenetre::importerMontage);
+    m_aSousTitresAuto = new QAction(tr("Sous-titres &automatiques…"), this);
+    m_aSousTitresAuto->setToolTip(tr("Écrire la parole du montage en sous-titres (intelligence artificielle, sur cet "
+                                     "ordinateur)"));
+    connect(m_aSousTitresAuto, &QAction::triggered, this, &Fenetre::sousTitresAuto);
+    m_aImporterSrt = new QAction(tr("&Importer des sous-titres (.srt)…"), this);
+    connect(m_aImporterSrt, &QAction::triggered, this, &Fenetre::importerSrt);
+    m_aExporterSrt = new QAction(tr("&Exporter les sous-titres (.srt)…"), this);
+    m_aExporterSrt->setToolTip(tr("Fichier de sous-titres à envoyer avec la vidéo (YouTube…), sans les incruster"));
+    connect(m_aExporterSrt, &QAction::triggered, this, &Fenetre::exporterSrt);
     m_aExporter = new QAction(tr("&Exporter…"), this);
     m_aExporter->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_M));
     m_aExporter->setToolTip(tr("Exporter le montage en fichier vidéo : MP4, MKV, WebM (Ctrl+M)"));
@@ -355,6 +420,11 @@ void Fenetre::creerMenus()
     m->addAction(m_aFiger);
     m->addSeparator();
     m->addActions({m_aPisteVideo, m_aPisteAudio});
+
+    m = menuBar()->addMenu(tr("&Sous-titres"));
+    m->addAction(m_aSousTitresAuto);
+    m->addSeparator();
+    m->addActions({m_aImporterSrt, m_aExporterSrt});
 
     m = menuBar()->addMenu(tr("&Lecture"));
     m->addActions({m_aLecture, m_aPrec, m_aSuiv});

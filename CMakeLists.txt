@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(PixaneVideo VERSION 0.13.0 LANGUAGES CXX)
+project(PixaneVideo VERSION 0.14.0 LANGUAGES CXX)
 
 # Pixane Video — logiciel de montage vidéo de la Suite Pixane (Licence Pixane 1.3)
 
@@ -13,9 +13,10 @@ set(PIXANE_DEV "D:/dev-pixane" CACHE PATH "Dossier des outils de développement"
 set(PIXANE_QT "${PIXANE_DEV}/Qt/6.10.3/msvc2022_64")
 set(PIXANE_MLT "${PIXANE_DEV}/mlt")
 set(PIXANE_VCPKG "${PIXANE_DEV}/deps/vcpkg_installed/x64-windows")
+set(PIXANE_WHISPER "${PIXANE_DEV}/whisper")  # whisper.cpp (MIT), compilé par scriptsuild-whisper.cmd
 list(APPEND CMAKE_PREFIX_PATH "${PIXANE_QT}" "${PIXANE_MLT}")
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets Svg)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Svg Network)
 find_package(Mlt7 REQUIRED)
 
 # moteur de montage (partagé par le logiciel et les essais automatiques)
@@ -25,7 +26,8 @@ set(PIXANE_MOTEUR
     src/transitions.cpp src/transitions.h
     src/filtres_pixane.cpp src/filtres_pixane.h
     src/dossiers.cpp src/dossiers.h
-    src/import_montage.cpp src/import_montage.h)
+    src/import_montage.cpp src/import_montage.h
+    src/sous_titres.cpp src/sous_titres.h)
 
 add_executable(PixaneVideo WIN32
     src/main.cpp
@@ -48,6 +50,7 @@ add_executable(PixaneVideo WIN32
     src/editeur_titre.cpp src/editeur_titre.h
     src/panneau_transitions.cpp src/panneau_transitions.h
     src/proprietes_clip.cpp src/proprietes_clip.h
+    src/dialogue_sous_titres.cpp src/dialogue_sous_titres.h
     ressources/ressources.qrc
     ressources/pixane-video.rc
 )
@@ -59,7 +62,7 @@ if(MSVC)
 endif()
 # les en-têtes de MLT demandent pthread.h (PThreads4W, fourni par vcpkg)
 target_include_directories(PixaneVideo PRIVATE "${PIXANE_VCPKG}/include")
-target_link_libraries(PixaneVideo PRIVATE Qt6::Widgets Qt6::Svg Mlt7::mlt++ advapi32 dbghelp)
+target_link_libraries(PixaneVideo PRIVATE Qt6::Widgets Qt6::Svg Qt6::Network Mlt7::mlt++ advapi32 dbghelp)
 
 # Après compilation : mettre à côté du programme tout ce qu'il faut pour le lancer
 # (MLT et ses modules, bibliothèques vcpkg, Qt).
@@ -81,7 +84,7 @@ if(MSVC)
     target_compile_options(essai_montage PRIVATE /utf-8)
 endif()
 target_include_directories(essai_montage PRIVATE "${PIXANE_VCPKG}/include")
-target_link_libraries(essai_montage PRIVATE Qt6::Gui Mlt7::mlt++)
+target_link_libraries(essai_montage PRIVATE Qt6::Gui Qt6::Network Mlt7::mlt++)
 add_dependencies(essai_montage pixane_export)
 
 # Programme d'exportation, lancé par la file d'exportation dans un processus séparé (n'utilise que MLT, LGPL)
@@ -102,7 +105,7 @@ if(MSVC)
     target_compile_options(essai_export PRIVATE /utf-8)
 endif()
 target_include_directories(essai_export PRIVATE "${PIXANE_VCPKG}/include")
-target_link_libraries(essai_export PRIVATE Qt6::Gui Mlt7::mlt++)
+target_link_libraries(essai_export PRIVATE Qt6::Gui Qt6::Network Mlt7::mlt++)
 add_dependencies(essai_export PixaneVideo)
 
 # Essai des copies allégées (proxys) : build\essai_proxys.exe <vidéo plus haute que 1080 lignes>
@@ -113,5 +116,22 @@ if(MSVC)
     target_compile_options(essai_proxys PRIVATE /utf-8)
 endif()
 target_include_directories(essai_proxys PRIVATE "${PIXANE_VCPKG}/include")
-target_link_libraries(essai_proxys PRIVATE Qt6::Gui Mlt7::mlt++)
+target_link_libraries(essai_proxys PRIVATE Qt6::Gui Qt6::Network Mlt7::mlt++)
 add_dependencies(essai_proxys PixaneVideo)
+
+# Programme d'intelligence artificielle (sous-titres automatiques), lancé dans un processus séparé.
+# whisper.cpp et ggml (MIT) ; moteurs de calcul (Vulkan, processeur) chargés à la demande, à côté du programme.
+add_executable(pixane_ia src/pixane_ia.cpp)
+set_target_properties(pixane_ia PROPERTIES OUTPUT_NAME "pixane-ia")
+target_compile_definitions(pixane_ia PRIVATE NOMINMAX UNICODE _UNICODE)
+if(MSVC)
+    target_compile_options(pixane_ia PRIVATE /utf-8 /W3)
+endif()
+target_include_directories(pixane_ia PRIVATE "${PIXANE_WHISPER}/include")
+target_link_libraries(pixane_ia PRIVATE "${PIXANE_WHISPER}/lib/whisper.lib" "${PIXANE_WHISPER}/lib/ggml.lib"
+    "${PIXANE_WHISPER}/lib/ggml-base.lib")
+add_custom_command(TARGET pixane_ia POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${PIXANE_WHISPER}/bin" "$<TARGET_FILE_DIR:pixane_ia>"
+    COMMENT "Copie de whisper.cpp et de ses moteurs de calcul à côté du programme"
+    VERBATIM)
+add_dependencies(PixaneVideo pixane_ia)

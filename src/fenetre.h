@@ -95,6 +95,10 @@ private:
     QString m_signatureWindows;
 
     QAction *m_aImporter, *m_aImporterMontage, *m_aExporter, *m_aQuitter;
+    QAction *m_aSousTitresAuto, *m_aImporterSrt, *m_aExporterSrt;
+    void sousTitresAuto();
+    void importerSrt();
+    void exporterSrt();
     void importerMontage();
     QAction *m_aNouveau, *m_aOuvrir, *m_aEnregistrer, *m_aEnregistrerSous, *m_aPreferences;
     class QMenu *m_menuRecents = nullptr;

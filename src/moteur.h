@@ -8,6 +8,7 @@
 // superposées au fond par la transition « affine » (gère la transparence), le son des pistes audio est additionné.
 #pragma once
 
+#include "sous_titres.h"
 #include "titres.h"
 
 #include <QHash>
@@ -187,6 +188,11 @@ public:
     bool reglerEffets(int id, const Effets &effets);
     // Pose le passage [entree, sortie] (images du fichier) d'un média à une position (import d'un montage).
     int poserMorceau(const QString &chemin, int debut, int piste, int entree, int sortie);
+    // Sous-titres : titres « legende » posés sur une nouvelle piste vidéo, au-dessus des autres (une seule étape
+    // d'annulation). « style » : apparence (le texte de chaque sous-titre le remplace). Renvoie l'id de la piste.
+    int ajouterSousTitres(const QVector<SousTitre> &st, const Titre &style);
+    // Les sous-titres du montage (titres « legende »), dans l'ordre (pour les fichiers .srt).
+    QVector<SousTitre> sousTitres() const;
     // Montage encore vide : sa taille et sa cadence viennent de cette vidéo (avant de calculer des positions).
     void fixerProfil(const QString &chemin);
     // Lot : les modifications faites entre les deux ne font qu'une étape d'annulation (import d'un montage).

@@ -6,12 +6,16 @@
 #include "../src/moteur.h"
 #include "../src/dossiers.h"
 #include "../src/import_montage.h"
+#include "../src/sous_titres.h"
 #include "../src/ondes.h"
 #include "../src/transitions.h"
 
 #include <Mlt.h>
 
 #include <QDir>
+#include <QTimer>
+#include <QProcess>
+#include <QEventLoop>
 #include <QUrl>
 #include <QFile>
 #include <QElapsedTimer>
@@ -769,6 +773,121 @@ int main(int argc, char *argv[])
                 f.write(QJsonDocument(QJsonObject{{"format", "Pixane Video"}, {"version", 1},
                                                   {"montage", projetVolume}, {"medias", QJsonArray{video}}})
                             .toJson());
+        }
+    }
+
+    // --- sous-titres : fichiers .srt, piste de sous-titres, reconnaissance de la parole
+    {
+        const double ips = 25;
+        const QVector<SousTitre> st{{0, 50, QStringLiteral("Première ligne")},
+                                    {60, 120, QStringLiteral("Deuxième, avec « accents »\net deux lignes")},
+                                    {3600 * 25 + 13, 3600 * 25 + 40, QStringLiteral("Après une heure")}};
+        const QString srt = QDir::temp().filePath(QStringLiteral("pixane-essai.srt"));
+        verifier(soustitres::ecrireSrt(srt, st, ips), "écrire un fichier .srt");
+        QFile f(srt);
+        f.open(QIODevice::ReadOnly);
+        const QString contenu = QString::fromUtf8(f.readAll());
+        f.close();
+        verifier(contenu.contains(QStringLiteral("00:00:02,400 --> 00:00:04,800"))
+                     && contenu.contains(QStringLiteral("01:00:00,520 --> 01:00:01,600")),
+                 ".srt : temps au format 00:00:00,000");
+        verifier(soustitres::lireSrt(srt, ips) == st, ".srt relu à l'identique");
+        {
+            QFile g(srt);
+            g.open(QIODevice::WriteOnly);
+            g.write("\xEF\xBB\xBF" "1\r\n00:00:01,000 --> 00:00:02,500\r\n<i>Bonjour</i> {\\an8}\r\n\r\n"
+                    "2\r\n00:00:03.5 --> 00:00:04,000\r\nLigne A\r\nLigne B\r\n");
+        }
+        const auto lus = soustitres::lireSrt(srt, ips);
+        verifier(lus.size() == 2 && lus[0].debut == 25 && lus[0].fin == 63 && lus[0].texte == QStringLiteral("Bonjour")
+                     && lus[1].debut == 88 && lus[1].texte == QStringLiteral("Ligne A\nLigne B"),
+                 ".srt d'un autre logiciel (balises, retours Windows, BOM)");
+
+        Moteur m;
+        m.ajouterALaFin(video);
+        const int pistesAvant = int(m.pistes().size());
+        const int piste = m.ajouterSousTitres(st.mid(0, 2), titres::parDefaut(QStringLiteral("legende")));
+        const QVector<PisteInfo> pistes = m.pistes();
+        const int nVideo = int(std::count_if(pistes.begin(), pistes.end(), [](const PisteInfo &p) { return p.video; }));
+        verifier(piste && pistes.size() == pistesAvant + 1 && m.piste(piste).video
+                     && pistes.indexOf(m.piste(piste)) == nVideo - 1,
+                 "sous-titres sur une nouvelle piste vidéo, au-dessus des autres");
+        verifier(m.clipsDe(piste).size() == 2 && m.sousTitres() == st.mid(0, 2), "deux sous-titres, relus à l'identique");
+        const QImage dessin = titres::apercu(m.clip(m.clipsDe(piste)[1].id).titre, QSize(1280, 720), ips, 60, 30);
+        verifier(lumiere(dessin, QRectF(0.1, 0.70, 0.8, 0.25)) > 0.02 && lumiere(dessin, QRectF(0, 0, 1, 0.6)) < 0.001,
+                 "le sous-titre est dessiné en bas de l'image");
+        // texte long : coupé en lignes qui tiennent dans l'image
+        Titre long_ = titres::parDefaut(QStringLiteral("legende"));
+        long_.texte = QStringLiteral("Une phrase très longue qui ne tient pas sur une seule ligne dans une image "
+                                     "en hauteur pour les réseaux sociaux");
+        const QImage vertical = titres::apercu(long_, QSize(540, 960), ips, 60, 30);
+        verifier(lumiere(vertical, QRectF(0, 0.5, 0.03, 0.5)) < 0.001 && lumiere(vertical, QRectF(0.97, 0.5, 0.03, 0.5)) < 0.001
+                     && lumiere(vertical, QRectF(0.1, 0.6, 0.8, 0.35)) > 0.02,
+                 "un long sous-titre passe à la ligne sans sortir de l'image");
+        verifier(m.annuler() && m.pistes().size() == pistesAvant && m.sousTitres().isEmpty(),
+                 "Annuler retire la piste et tous les sous-titres d'un coup");
+        m.pause();
+
+        // reconnaissance de la parole (si le modèle est installé), voix de synthèse de Windows
+        if (!soustitres::modeleInstalle()) {
+            std::printf("        (modèle Whisper absent : reconnaissance non essayée)\n");
+        } else {
+            const QString dossier = QDir::temp().filePath(QStringLiteral("pixane-essai-parole"));
+            QDir().mkpath(dossier);
+            QProcess::execute(QStringLiteral("powershell"),
+                              {QStringLiteral("-NoProfile"), QStringLiteral("-ExecutionPolicy"), QStringLiteral("Bypass"),
+                               QStringLiteral("-File"),
+                               QCoreApplication::applicationDirPath() + QStringLiteral("/../tests/parole.ps1"), dossier});
+            struct Cas {
+                const char *fichier, *langue, *attendu1, *attendu2;
+            };
+            for (const Cas &c : {Cas{"parole_fr.wav", "auto", "vacances", "plage"},
+                                 Cas{"parole_en.wav", "en", "holiday", "beach"}}) {
+                Moteur mp;
+                const QString wav = QDir(dossier).filePath(QString::fromLatin1(c.fichier));
+                mp.ajouterALaFin(video); // image de 6 s, puis la parole à 2 s : les temps doivent suivre
+                const int idSon = mp.poser(wav, 50, mp.pisteAudio(1) ? mp.pisteAudio(1) : mp.ajouterPiste(false));
+                verifier(idSon, "poser la parole à 2 s sur A2");
+                // la piste A1 (son de la vidéo) coupée : seule la parole est écoutée
+                mp.reglerPiste(mp.pisteAudio(0), false, true);
+                Transcription tr;
+                QVector<SousTitre> trouves;
+                QString langue, erreur, carte;
+                QEventLoop boucle;
+                QObject::connect(&tr, &Transcription::fini, &boucle, [&](const QVector<SousTitre> &s, const QString &l) {
+                    trouves = s;
+                    langue = l;
+                    boucle.quit();
+                });
+                QObject::connect(&tr, &Transcription::echec, &boucle, [&](const QString &e) {
+                    erreur = e;
+                    boucle.quit();
+                });
+                QObject::connect(&tr, &Transcription::materiel, &boucle, [&](const QString &n) {
+                    if (carte.isEmpty())
+                        carte = n;
+                });
+                QElapsedTimer chrono;
+                chrono.start();
+                QTimer::singleShot(300000, &boucle, &QEventLoop::quit);
+                if (tr.demarrer(mp, QString::fromLatin1(c.langue), 84))
+                    boucle.exec();
+                QString texte;
+                for (const SousTitre &s : std::as_const(trouves))
+                    texte += QStringLiteral("[%1-%2] %3 ").arg(s.debut).arg(s.fin).arg(s.texte);
+                std::printf("        %s (%s) : %lld ms, carte « %s », langue %s, %s\n        %s\n", c.fichier, c.langue,
+                            chrono.elapsed(), qPrintable(carte), qPrintable(langue), qPrintable(erreur),
+                            qPrintable(texte));
+                verifier(erreur.isEmpty() && !trouves.isEmpty()
+                             && texte.contains(QLatin1String(c.attendu1), Qt::CaseInsensitive)
+                             && texte.contains(QLatin1String(c.attendu2), Qt::CaseInsensitive),
+                         "la parole est reconnue");
+                verifier(!trouves.isEmpty() && trouves.first().debut >= 40 && trouves.first().debut <= 75,
+                         "le premier sous-titre commence avec la parole (vers 2 s)");
+                if (QLatin1String(c.langue) == QLatin1String("auto"))
+                    verifier(langue == QLatin1String("fr"), "langue française reconnue toute seule");
+                mp.pause();
+            }
         }
     }
 

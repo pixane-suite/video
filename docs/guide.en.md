@@ -1,6 +1,6 @@
 # Pixane Video guide
 
-*Version 0.13.0 — first skeleton, under development.*
+*Version 0.14.0 — first skeleton, under development.*
 
 ## The window
 
@@ -37,12 +37,13 @@ Each panel can be hidden or shown again from the **View** menu.
 **Edit > Preferences…** (**Ctrl+,**):
 
 - **Folders**: projects (`Documents\Pixane Video`), exports (`Videos`, or the last folder chosen when exporting),
-  automatic backups and **work folder** (`%LOCALAPPDATA%\Pixane\Pixane Video	ravail`). **Browse…** to choose
+  automatic backups and **work folder** (`%LOCALAPPDATA%\Pixane\Pixane Video\travail`). **Browse…** to choose
   another one, the arrow to go back to the default folder.
 - The work folder holds files that are remade automatically (title pictures, transition patterns, edits sent to
   export; later the lighter copies for a smooth preview). Its size is shown; **Empty the work folder** frees the
   space without touching projects, media or exports.
 - **Automatic backup**: every 1, 2, 5 or 10 minutes, or never.
+- **Artificial intelligence**: download or delete the automatic subtitles model (548 MB).
 
 ## Importing media
 
@@ -163,6 +164,33 @@ Select a video clip or a photo, then PROPERTIES > EFFECTS (a clip with effects s
 - A title is moved, trimmed, split and deleted like a clip. It can also go on track V1 (black background) by
   dragging it.
 - Titles are drawn by Pixane Video and kept in the work folder (`%LOCALAPPDATA%\Pixane\Pixane Video\travail`).
+
+## Subtitles
+
+**Automatic subtitles** (menu **Subtitles > Automatic subtitles…**): Pixane Video listens to the speech in the edit
+and writes it as subtitles.
+
+- Choose the **spoken language** (or "Detect automatically"): French, English, German, Spanish, Italian, Dutch…
+  (nearly 30 languages in the list; the model knows 99).
+- **Length**: two lines at most (recommended), one short line (handy for TikTok, Instagram), or whole sentences.
+- **Create subtitles**: the sound of every audio track that is **not muted** is listened to. To leave out a clip's
+  music, mute its track (speaker button) before starting.
+- Subtitles arrive on a **new video track**, above the others. Each one is a "Subtitle (speech)" title:
+  **double-click** to correct the text or change the font, colour, size; move, trim or delete them like other clips.
+  **Undo** removes all the subtitles at once.
+- They are **burned into** the exported video. To export without them, hide their track (eye button).
+- The first time, the **Whisper large-v3-turbo** model (OpenAI, MIT licence, 548 MB) is downloaded from Hugging Face
+  (button in the window, or in Preferences, or installer checkbox). After that, **everything happens on the
+  computer**, nothing is sent over the Internet. Computation uses the graphics card (NVIDIA, AMD or Intel, with
+  Vulkan) when possible: a few seconds per minute of speech; otherwise the processor (slower).
+
+**.srt files**:
+
+- **Subtitles > Export subtitles (.srt)…**: a file to upload with the video (YouTube, Vimeo…), so viewers can turn
+  them on or off. Only subtitles on visible tracks are written.
+- **Subtitles > Import subtitles (.srt)…**: bring in subtitles made elsewhere; they are placed on a new track, like
+  automatic subtitles.
+- A subtitle can also be placed by hand: **Sequence > Add a title > Subtitle (speech)**.
 
 ## Fades
 

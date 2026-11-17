@@ -19,12 +19,14 @@ FFMPEG_SRC = Path(r"D:\dev-pixane\vcpkg\buildtrees\ffmpeg\src")
 MLT_SRC = Path(r"D:\dev-pixane\mlt-src")
 CRT = Path(r"C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Redist\MSVC")
 
-PROGRAMMES = ["Pixane Video.exe", "pixane-export.exe"]
+PROGRAMMES = ["Pixane Video.exe", "pixane-export.exe", "pixane-ia.exe"]
+WHISPER_SRC = Path(r"D:\dev-pixane\whisper-src")
 DOSSIERS_QT = ["generic", "iconengines", "imageformats", "networkinformation", "platforms", "styles", "tls",
                "translations"]
 # DLL du dossier build à ne pas livrer : outil de compilation (pkgconf), compilateur de shaders Direct3D 12
 # (dxcompiler / dxil : inutiles à Pixane Video, licence Microsoft à part), copie d'icuuc.dll de Windows (déjà sur le PC)
-DLL_EXCLUES = {"pkgconf-8.dll", "dxcompiler.dll", "dxil.dll", "icuuc.dll"}
+# parakeet.dll : autre reconnaissance de la parole livrée avec whisper.cpp, pas utilisée
+DLL_EXCLUES = {"pkgconf-8.dll", "dxcompiler.dll", "dxil.dll", "icuuc.dll", "parakeet.dll"}
 INTERDITS = re.compile(r"x264|x265|libpostproc|mltqt|mltplusgpl|mltresample|mltrubberband|mltvidstab|mltnormalize|"
                        r"mltopenfx|mltxine|mltglaxnimate|mltfrei0r|mltmovit|mltjackrack", re.I)
 
@@ -85,6 +87,7 @@ def main():
     for nom in ("COPYING.LGPLv2.1", "COPYING.LGPLv3", "COPYING.GPLv3"):
         copier(ff[-1] / nom, lic / (nom + ".txt"))
     copier(MLT_SRC / "COPYING", lic / "mlt.txt")
+    copier(WHISPER_SRC / "LICENSE", lic / "whisper.cpp.txt")
     for d in VCPKG.iterdir():
         c = d / "copyright"
         if c.exists() and not d.name.startswith(("vcpkg", "pkgconf")):

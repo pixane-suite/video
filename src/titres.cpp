@@ -48,7 +48,7 @@ struct Ligne {
 };
 
 // Lignes du titre (texte puis sous-texte) avec leurs polices, à l'échelle de l'image.
-QVector<Ligne> lignes(const Titre &t, double k)
+QVector<Ligne> lignes(const Titre &t, double k, double largeurMax = 0)
 {
     QVector<Ligne> l;
     QFont f(t.police);
@@ -59,11 +59,26 @@ QVector<Ligne> lignes(const Titre &t, double k)
     QFont fs = f;
     fs.setPixelSize(std::max(4, int(std::lround(t.taille * k * 0.5))));
     fs.setBold(false);
-    auto ajouter = [&l](const QString &texte, const QFont &police) {
+    auto ajouter = [&l, largeurMax](const QString &texte, const QFont &police) {
         const QStringList morceaux = texte.split(QLatin1Char('\n'));
+        QFontMetricsF fm(police);
         for (const QString &m : morceaux) {
-            QFontMetricsF fm(police);
-            l << Ligne{m, police, fm.horizontalAdvance(m), fm.height() * 1.12, fm.ascent()};
+            if (largeurMax <= 0) {
+                l << Ligne{m, police, fm.horizontalAdvance(m), fm.height() * 1.12, fm.ascent()};
+                continue;
+            }
+            // sous-titres : retour à la ligne entre deux mots quand la ligne est trop large
+            QString ligne;
+            for (const QString &mot : m.split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
+                const QString essai = ligne.isEmpty() ? mot : ligne + QLatin1Char(' ') + mot;
+                if (!ligne.isEmpty() && fm.horizontalAdvance(essai) > largeurMax) {
+                    l << Ligne{ligne, police, fm.horizontalAdvance(ligne), fm.height() * 1.12, fm.ascent()};
+                    ligne = mot;
+                } else {
+                    ligne = essai;
+                }
+            }
+            l << Ligne{ligne, police, fm.horizontalAdvance(ligne), fm.height() * 1.12, fm.ascent()};
         }
     };
     if (defilant(t)) { // une seule ligne : les retours à la ligne deviennent des points
@@ -85,7 +100,7 @@ QImage dessiner(const Titre &t, QSize taille, const Etat &e)
     if (e.opacite <= 0.001)
         return image;
     const double k = taille.height() / 1080.0;
-    const QVector<Ligne> l = lignes(t, k);
+    const QVector<Ligne> l = lignes(t, k, t.modele == QLatin1String("legende") ? taille.width() * 0.86 : 0);
     if (l.isEmpty())
         return image;
     double largeurBloc = 0, hauteurBloc = 0;
@@ -308,7 +323,7 @@ QVector<Modele> modeles()
     return {{"centre", tr("Titre centré")},     {"sous_titre", tr("Titre et sous-titre")},
             {"bandeau", tr("Bandeau (nom, lieu)")}, {"encadre", tr("Texte encadré")},
             {"machine", tr("Machine à écrire")}, {"generique", tr("Générique qui défile")},
-            {"defilant", tr("Texte défilant (bandeau)")}};
+            {"defilant", tr("Texte défilant (bandeau)")}, {"legende", tr("Sous-titre (paroles)")}};
 }
 
 QString nomModele(const QString &cle)
@@ -367,6 +382,16 @@ Titre parDefaut(const QString &modele)
         t.position = 7; // en bas
         t.entree = t.sortie = QStringLiteral("aucune");
         t.vitesse = 200;
+    } else if (modele == QLatin1String("legende")) {
+        t.texte = tr("Texte du sous-titre");
+        t.taille = 50;
+        t.gras = false;
+        t.police = QStringLiteral("Segoe UI Semibold");
+        t.fond = true;
+        t.ombre = false;
+        t.couleurFond = QColor(0, 0, 0, 165);
+        t.position = 7; // en bas, au milieu
+        t.entree = t.sortie = QStringLiteral("aucune");
     } else if (modele == QLatin1String("generique")) {
         t.texte = tr("Merci d'avoir regardé\n\nRéalisation\nVotre nom\n\nMusique\nTitre du morceau\n\nAvec\n"
                      "Toute la famille");

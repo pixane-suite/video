@@ -1,6 +1,6 @@
 # Guide de Pixane Video
 
-*Version 0.13.0 — premier squelette, en cours de développement.*
+*Version 0.14.0 — premier squelette, en cours de développement.*
 
 ## La fenêtre
 
@@ -38,12 +38,13 @@ Chaque panneau peut être caché ou remis par le menu **Affichage**.
 **Édition > Préférences…** (**Ctrl+,**) :
 
 - **Dossiers** : projets (`Documents\Pixane Video`), exportations (`Vidéos`, ou le dernier dossier choisi en
-  exportant), sauvegardes automatiques et **dossier de travail** (`%LOCALAPPDATA%\Pixane\Pixane Video	ravail`).
+  exportant), sauvegardes automatiques et **dossier de travail** (`%LOCALAPPDATA%\Pixane\Pixane Video\travail`).
   **Parcourir…** pour en choisir un autre, la flèche pour revenir au dossier de base.
 - Le dossier de travail contient des fichiers refaits automatiquement (images des titres, motifs des transitions,
   montages envoyés à l'exportation ; plus tard les copies allégées pour un aperçu fluide). Sa taille est affichée ;
   **Vider le dossier de travail** libère la place sans toucher aux projets, aux médias ni aux exportations.
 - **Sauvegarde automatique** : toutes les 1, 2, 5 ou 10 minutes, ou jamais.
+- **Intelligence artificielle** : télécharger ou supprimer le modèle des sous-titres automatiques (548 Mo).
 
 ## Importer des médias
 
@@ -169,6 +170,34 @@ Choisir un clip vidéo ou une photo, puis PROPRIÉTÉS > EFFETS (un clip avec de
   noir) en le glissant.
 - Les titres sont dessinés par Pixane Video et gardés dans le dossier de travail
   (`%LOCALAPPDATA%\Pixane\Pixane Video\travail`).
+
+## Sous-titres
+
+**Sous-titres automatiques** (menu **Sous-titres > Sous-titres automatiques…**) : Pixane Video écoute la parole du
+montage et l'écrit en sous-titres.
+
+- Choisir la **langue parlée** (ou « Détecter automatiquement ») : français, anglais, allemand, espagnol, italien,
+  néerlandais… (près de 30 langues dans la liste ; le modèle en connaît 99).
+- **Longueur** : deux lignes au plus (conseillé), une ligne courte (pratique pour TikTok, Instagram), ou des phrases
+  entières.
+- **Créer les sous-titres** : le son de toutes les pistes audio **non coupées** est écouté. Pour ne pas écrire la
+  musique d'un clip, coupez sa piste (bouton du haut-parleur) avant de lancer.
+- Les sous-titres arrivent sur une **nouvelle piste vidéo**, au-dessus des autres. Chacun est un titre « Sous-titre
+  (paroles) » : **double-clic** pour corriger le texte ou changer la police, la couleur, la taille ; on les déplace,
+  rogne ou supprime comme les autres clips. **Annuler** retire tous les sous-titres d'un coup.
+- Ils sont **incrustés** dans la vidéo exportée. Pour exporter sans eux, cachez leur piste (bouton de l'œil).
+- La première fois, le modèle **Whisper large-v3-turbo** (OpenAI, licence MIT, 548 Mo) est téléchargé depuis
+  Hugging Face (bouton dans la fenêtre, ou dans les Préférences, ou case de l'installateur). Ensuite, **tout se fait
+  sur l'ordinateur**, rien n'est envoyé sur Internet. Le calcul passe par la carte graphique (NVIDIA, AMD ou Intel,
+  avec Vulkan) quand c'est possible : quelques secondes par minute de parole ; sinon par le processeur (plus lent).
+
+**Fichiers .srt** :
+
+- **Sous-titres > Exporter les sous-titres (.srt)…** : fichier à envoyer avec la vidéo (YouTube, Vimeo…), qui
+  permet de les afficher ou non. Seuls les sous-titres des pistes visibles sont écrits.
+- **Sous-titres > Importer des sous-titres (.srt)…** : reprendre des sous-titres faits ailleurs ; ils sont posés sur
+  une nouvelle piste, comme les sous-titres automatiques.
+- On peut aussi poser un sous-titre à la main : **Montage > Ajouter un titre > Sous-titre (paroles)**.
 
 ## Fondus
 
