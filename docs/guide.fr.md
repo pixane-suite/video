@@ -270,6 +270,16 @@ montage et l'écrit en sous-titres.
   une nouvelle piste, comme les sous-titres automatiques.
 - On peut aussi poser un sous-titre à la main : **Montage > Ajouter un titre > Sous-titre (paroles)**.
 
+**Karaoké** (paroles d'une chanson) : chaque mot se colore au moment où il est chanté.
+
+- Dans **Sous-titres automatiques**, cocher **Karaoké** avant de créer les sous-titres : Pixane Video note le temps de
+  chaque mot.
+- Pour un sous-titre déjà posé : **PROPRIÉTÉS > Karaoké**, et la **couleur des mots déjà dits** (jaune au départ).
+- Sans temps des mots (sous-titre écrit à la main, fichier .srt, ou texte corrigé avec un nombre de mots différent),
+  les mots sont répartis sur la durée du sous-titre, selon leur longueur.
+- Les temps suivent le clip : on peut le déplacer, le rogner ou le couper.
+- Conseil : pour une chanson, Whisper reconnaît mieux la voix quand la musique n'est pas trop forte.
+
 ## Fondus
 
 - Chaque clip a un **fondu d'ouverture** et un **fondu de fermeture**, réglables dans **PROPRIÉTÉS** : durée, depuis

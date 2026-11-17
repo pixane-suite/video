@@ -7,6 +7,7 @@
 #include <QDialog>
 
 class Moteur;
+class QCheckBox;
 class QComboBox;
 class QLabel;
 class QProgressBar;
@@ -35,6 +36,7 @@ private:
     QLabel *m_etatModele, *m_etape, *m_materiel;
     QPushButton *m_telecharger, *m_creer, *m_fermer;
     QComboBox *m_langue, *m_longueur;
+    QCheckBox *m_karaoke;
     QProgressBar *m_barre;
     int m_poses = 0;
     QString m_langueTrouvee;

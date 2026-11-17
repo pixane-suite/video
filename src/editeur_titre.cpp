@@ -113,6 +113,19 @@ EditeurTitre::EditeurTitre(QWidget *parent)
     m_vitesse = new QSpinBox(this);
     m_vitesse->setRange(10, 1000);
     m_etiquetteVitesse = new QLabel(tr("Vitesse"), this);
+    // karaoké (sous-titres) : mots colorés au moment où ils sont dits
+    m_ligneKaraoke = new QWidget(this);
+    auto *lk = new QHBoxLayout(m_ligneKaraoke);
+    lk->setContentsMargins(0, 0, 0, 0);
+    m_karaoke = new QCheckBox(tr("Karaoké"), m_ligneKaraoke);
+    m_karaoke->setToolTip(tr("Les mots se colorent l'un après l'autre au moment où ils sont dits (temps donnés par "
+                             "les sous-titres automatiques ; sinon, répartis sur la durée du sous-titre)"));
+    m_couleurChantee = new QPushButton(m_ligneKaraoke);
+    m_couleurChantee->setFixedSize(ligne * 2 + 12, ligne + 12);
+    m_couleurChantee->setToolTip(tr("Couleur des mots déjà dits"));
+    lk->addWidget(m_karaoke);
+    lk->addWidget(m_couleurChantee);
+    lk->addStretch();
 
     // listes déroulantes étroites : le panneau PROPRIÉTÉS peut être étroit
     for (QComboBox *c : {static_cast<QComboBox *>(m_modele), static_cast<QComboBox *>(m_police), m_entree, m_sortie}) {
@@ -134,6 +147,7 @@ EditeurTitre::EditeurTitre(QWidget *parent)
     f->addRow(tr("Entrée"), m_entree);
     f->addRow(tr("Sortie"), m_sortie);
     f->addRow(m_etiquetteVitesse, m_vitesse);
+    f->addRow(QString(), m_ligneKaraoke);
 
     connect(m_modele, &QComboBox::activated, this, [this] {
         // nouveau modèle : ses réglages, mais on garde le texte tapé
@@ -152,7 +166,7 @@ EditeurTitre::EditeurTitre(QWidget *parent)
     connect(m_taille, &QSpinBox::valueChanged, this, &EditeurTitre::lire);
     connect(m_epaisseur, &QSpinBox::valueChanged, this, &EditeurTitre::lire);
     connect(m_vitesse, &QSpinBox::valueChanged, this, &EditeurTitre::lire);
-    for (auto *c : {m_contour, m_ombre, m_fond})
+    for (auto *c : {m_contour, m_ombre, m_fond, m_karaoke})
         connect(c, &QCheckBox::toggled, this, &EditeurTitre::lire);
     for (auto *b : {m_gras, m_italique})
         connect(b, &QToolButton::toggled, this, &EditeurTitre::lire);
@@ -163,6 +177,8 @@ EditeurTitre::EditeurTitre(QWidget *parent)
             [this] { choisirCouleur(m_couleurContour, m_titre.couleurContour, false); });
     connect(m_couleurFond, &QPushButton::clicked, this,
             [this] { choisirCouleur(m_couleurFond, m_titre.couleurFond, true); });
+    connect(m_couleurChantee, &QPushButton::clicked, this,
+            [this] { choisirCouleur(m_couleurChantee, m_titre.couleurChantee, false); });
 }
 
 void EditeurTitre::peindreBouton(QPushButton *bouton, const QColor &couleur)
@@ -239,6 +255,9 @@ void EditeurTitre::majChamps()
     peindreBouton(m_couleur, m_titre.couleur);
     peindreBouton(m_couleurContour, m_titre.couleurContour);
     peindreBouton(m_couleurFond, m_titre.couleurFond);
+    m_ligneKaraoke->setVisible(m_titre.modele == QLatin1String("legende"));
+    m_karaoke->setChecked(m_titre.karaoke);
+    peindreBouton(m_couleurChantee, m_titre.couleurChantee);
     m_maj = false;
 }
 
@@ -262,5 +281,6 @@ void EditeurTitre::lire()
     m_titre.entree = m_entree->currentData().toString();
     m_titre.sortie = m_sortie->currentData().toString();
     m_titre.vitesse = m_vitesse->value();
+    m_titre.karaoke = m_karaoke->isChecked() && m_titre.modele == QLatin1String("legende");
     emit titreModifie(m_titre);
 }

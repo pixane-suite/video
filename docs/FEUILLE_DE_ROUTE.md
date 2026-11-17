@@ -19,7 +19,7 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 ## À faire (ordre prévu : 7, 8, 10, 15, 9, puis 11 à 22, sauf décision contraire)
 
 7. [x] Visualiseur audio (pochettes animées pour la musique) : 17/11/2026, à essayer par Christophe.
-8. [ ] Karaoké (paroles synchronisées).
+8. [x] Karaoké (paroles synchronisées) : 17/11/2026, à essayer par Christophe.
 9. [ ] Projets 9:16 et 1:1 avec recadrage automatique.
 10. [ ] Volume normalisé (EBU R128, libebur128).
 11. [ ] Capture d'écran (tutoriels).
@@ -41,3 +41,4 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 - Option « ffmpeg.exe externe » fourni par l'utilisateur pour x264 / x265 (hors du logiciel, licence GPL).
 - Lecture Lottie (Bodymovin) avec ThorVG ou rlottie (MIT).
 - Bouton « Page GitHub » dans À propos, le jour de la publication.
+- Enlever la voix d'une chanson / garder seulement la voix (séparation par IA, Demucs MIT via ONNX Runtime ; licence des poids à vérifier) — demandé par Christophe le 17/11/2026.

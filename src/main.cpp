@@ -2,6 +2,7 @@
 // Licence Pixane 1.3 (voir LICENSE).
 
 #include "aide.h"
+#include "editeur_titre.h"
 #include "editeur_visualiseur.h"
 #include <QPainter>
 #include <QFile>
@@ -185,6 +186,13 @@ int main(int argc, char *argv[])
                 visu.resize(360, 600);
                 visu.montrer(titres::parDefaut(QStringLiteral("visualiseur")));
                 image(&visu, 4);
+                // éditeur d'un sous-titre en karaoké : -aide-5.png
+                EditeurTitre et;
+                et.resize(360, 760);
+                Titre st = titres::parDefaut(QStringLiteral("legende"));
+                st.karaoke = true;
+                et.montrer(st);
+                image(&et, 5);
                 for (int s = 0; s < titres::stylesVisualiseur().size(); ++s) {
                     Titre tv = titres::parDefaut(QStringLiteral("visualiseur"));
                     tv.style = titres::stylesVisualiseur()[s].cle;

@@ -54,4 +54,7 @@ private:
     QComboBox *m_entree, *m_sortie;
     QSpinBox *m_vitesse;
     QLabel *m_etiquetteVitesse;
+    QWidget *m_ligneKaraoke;
+    QCheckBox *m_karaoke;
+    QPushButton *m_couleurChantee;
 };

@@ -91,6 +91,9 @@ int wmain(int argc, wchar_t **argv)
                 encodeur.set(arg.substr(0, egal).c_str(), arg.substr(egal + 1).c_str());
         }
 
+        // son seul (vn=1) : sans video_off, MLT calcule quand même chaque image (aussi lent que la lecture)
+        if (encodeur.get_int("vn"))
+            encodeur.set("video_off", 1);
         encodeur.connect(montageMlt);
         montageMlt.set_speed(1);
         montageMlt.seek(0);

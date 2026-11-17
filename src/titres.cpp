@@ -1,4 +1,8 @@
 #include "titres.h"
+
+#include <QRegularExpression>
+
+#include <QJsonArray>
 #include "dossiers.h"
 #include "visu_dessin.h"
 
@@ -35,6 +39,7 @@ struct Etat {
     int caracteres = -1;     // machine à écrire : nombre de lettres visibles (-1 = toutes)
     double haut = -1;        // générique : position du haut du texte (en pixels), -1 = selon la position
     double gauche = 0;       // texte défilant : position du bord gauche du texte (en pixels)
+    double chantes = -1;     // karaoké : mots déjà dits (3,5 = trois mots et la moitié du quatrième ; -1 = aucun)
 };
 
 bool defilant(const Titre &t)
@@ -182,8 +187,71 @@ QImage dessiner(const Titre &t, QSize taille, const Etat &e)
         p.strokePath(chemin, stylo);
     }
     p.fillPath(chemin, t.couleur);
+    if (t.karaoke && e.chantes > 0) {
+        // karaoké : la partie déjà dite, de gauche à droite, mot après mot
+        QPainterPath zone;
+        double reste = e.chantes, yy = y0;
+        static const QRegularExpression motRe(QStringLiteral("\\S+"));
+        for (const Ligne &x : l) {
+            const double dx = colonne == 0 ? 0 : colonne == 1 ? (largeurBloc - x.largeur) / 2 : largeurBloc - x.largeur;
+            QFontMetricsF fm(x.police);
+            double coupe = -1;
+            for (auto it = motRe.globalMatch(x.texte); it.hasNext() && reste > 0;) {
+                const auto m = it.next();
+                const double a = fm.horizontalAdvance(x.texte.left(m.capturedStart()));
+                const double b = fm.horizontalAdvance(x.texte.left(m.capturedEnd()));
+                coupe = a + (b - a) * std::min(1.0, reste);
+                reste -= 1;
+            }
+            if (coupe > 0)
+                zone.addRect(QRectF(x0 + dx - x.hauteur, yy, coupe + x.hauteur, x.hauteur));
+            yy += x.hauteur;
+            if (reste <= 0)
+                break;
+        }
+        p.setClipPath(zone);
+        p.fillPath(chemin, t.couleurChantee);
+    }
     p.end();
     return image;
+}
+
+// Karaoké : nombre de mots dits à l'image « i » du clip (par quarts de mot, pour réutiliser les images).
+double motsChantes(const Titre &t, int i, int duree)
+{
+    static const QRegularExpression motRe(QStringLiteral("\\S+"));
+    QVector<int> lettres;
+    for (auto it = motRe.globalMatch(t.texte); it.hasNext();)
+        lettres << int(it.next().capturedLength());
+    const int n = int(lettres.size());
+    if (n == 0)
+        return -1;
+    QVector<QPoint> mots = t.mots;
+    if (mots.size() != n) { // pas de temps (ou texte changé) : mots répartis sur le clip selon leur longueur
+        mots.clear();
+        int total = 0;
+        for (int l : lettres)
+            total += l + 1;
+        double debut = 0;
+        for (int l : lettres) {
+            const double d = double(duree) * (l + 1) / std::max(1, total);
+            mots << QPoint(int(std::lround(debut)), int(std::lround(debut + d)));
+            debut += d;
+        }
+    }
+    double chantes = 0;
+    for (int k = 0; k < n; ++k) {
+        const QPoint m = mots[k];
+        if (i >= m.y())
+            chantes = k + 1;
+        else if (i >= m.x()) {
+            const double a = double(i - m.x() + 1) / std::max(1, m.y() - m.x());
+            chantes = k + std::floor(std::min(1.0, a) * 4) / 4;
+            break;
+        } else
+            break;
+    }
+    return chantes;
 }
 
 // Largeur du texte (texte défilant).
@@ -291,6 +359,12 @@ QJsonObject Titre::versJson() const
                        {"entree", entree},
                        {"sortie", sortie},
                        {"vitesse", vitesse}};
+    if (karaoke || !mots.isEmpty()) {
+        QJsonArray m;
+        for (const QPoint &p : mots)
+            m.append(QJsonArray{p.x(), p.y()});
+        o.insert("karaoke", QJsonObject{{"actif", karaoke}, {"couleur", couleurChantee.name(QColor::HexRgb)}, {"mots", m}});
+    }
     if (estVisualiseur()) // le visualiseur audio garde ses réglages à part
         o.insert("visualiseur", QJsonObject{{"style", style},
                                             {"couleur2", couleur2.name(QColor::HexRgb)},
@@ -331,6 +405,11 @@ Titre Titre::depuisJson(const QJsonObject &o)
     t.hauteurZone = std::clamp(v.value("hauteur").toInt(t.hauteurZone), 10, 100);
     t.gain = std::clamp(v.value("gain").toInt(t.gain), 25, 400);
     t.pisteSon = v.value("piste_son").toInt(t.pisteSon);
+    const QJsonObject k = o.value("karaoke").toObject();
+    t.karaoke = k.value("actif").toBool(false);
+    t.couleurChantee = QColor(k.value("couleur").toString(t.couleurChantee.name(QColor::HexRgb)));
+    for (const QJsonValue &m : k.value("mots").toArray())
+        t.mots << QPoint(m.toArray().at(0).toInt(), m.toArray().at(1).toInt());
     return t;
 }
 
@@ -519,12 +598,31 @@ QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree)
         }
         milieu -= utilise;
     }
+    if (t.karaoke && milieu > 0) {
+        // karaoké : une image par étape (quart de mot), montrée tant que l'étape ne change pas
+        const int premier = duree - nSortie - milieu;
+        int i = premier;
+        while (i < premier + milieu) {
+            const double c = motsChantes(t, i, duree);
+            int j = i + 1;
+            while (j < premier + milieu && motsChantes(t, j, duree) == c)
+                ++j;
+            Etat e;
+            e.chantes = c;
+            m << Morceau{fichierImage(t, taille, "k" + QByteArray::number(c, 'f', 2), e), {}, j - i};
+            i = j;
+        }
+        milieu = 0;
+    }
     if (milieu > 0)
         m << Morceau{fichierImage(t, taille, "fixe", Etat{}), {}, milieu};
     for (int i = 0; i < nSortie; ++i) {
         const double a = 1.0 - double(i + 1) / (nSortie + 1);
-        const Etat e = etatAnimation(t.sortie, a, taille, bandeau);
-        m << Morceau{fichierImage(t, taille, "s" + t.sortie.toUtf8() + QByteArray::number(a, 'f', 5), e), {}, 1};
+        Etat e = etatAnimation(t.sortie, a, taille, bandeau);
+        if (t.karaoke)
+            e.chantes = 1e9; // tout est dit
+        m << Morceau{fichierImage(t, taille, "s" + t.sortie.toUtf8() + QByteArray::number(a, 'f', 5)
+                                                 + (t.karaoke ? "k" : ""), e), {}, 1};
     }
     return m;
 }
@@ -575,7 +673,19 @@ QImage apercu(const Titre &t, QSize taille, double ips, int duree, int image)
         e = etatAnimation(t.entree, double(image + 1) / (n + 1), taille, t.modele == QLatin1String("bandeau"));
     else if (image >= duree - n && t.sortie != QLatin1String("aucune"))
         e = etatAnimation(t.sortie, double(duree - image) / (n + 1), taille, t.modele == QLatin1String("bandeau"));
+    if (t.karaoke)
+        e.chantes = motsChantes(t, image, duree);
     return dessiner(t, taille, e);
+}
+
+Titre decale(const Titre &t, int decalage)
+{
+    if (decalage == 0 || t.mots.isEmpty())
+        return t;
+    Titre d = t;
+    for (QPoint &p : d.mots)
+        p -= QPoint(decalage, decalage);
+    return d;
 }
 
 // ---------------------------------------------------------------------------------------------------------------

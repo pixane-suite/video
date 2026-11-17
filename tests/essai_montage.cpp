@@ -13,6 +13,7 @@
 #include "../src/rassembler.h"
 #include "../src/rythme.h"
 #include "../src/spectres.h"
+#include "../src/titres.h"
 #include "../src/visu_dessin.h"
 #include "../src/vignettes.h"
 #include "../src/transitions.h"
@@ -22,6 +23,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QTimer>
+#include <QPainter>
 #include <QProcess>
 #include <QEventLoop>
 #include <QUrl>
@@ -189,6 +191,58 @@ int main(int argc, char *argv[])
         return 2;
     }
     verifier(Moteur::demarrer(), "démarrer MLT");
+    // essai à la demande sur une vraie chanson : PIXANE_ESSAI_CHANSON=<fichier> PIXANE_ESSAI_SORTIE=<dossier>
+    // (karaoké : sous-titres automatiques, puis images de quelques sous-titres pendant qu'ils sont chantés)
+    if (const QString chanson = qEnvironmentVariable("PIXANE_ESSAI_CHANSON"); !chanson.isEmpty()) {
+        const QString sortie = qEnvironmentVariable("PIXANE_ESSAI_SORTIE");
+        Moteur mp;
+        mp.ajouterALaFin(chanson);
+        Transcription tr;
+        QVector<SousTitre> st;
+        QEventLoop boucle;
+        QObject::connect(&tr, &Transcription::fini, &boucle, [&](const QVector<SousTitre> &s, const QString &) {
+            st = s;
+            boucle.quit();
+        });
+        QObject::connect(&tr, &Transcription::echec, &boucle, [&](const QString &e) {
+            std::printf("échec : %s\n", qPrintable(e));
+            boucle.quit();
+        });
+        QElapsedTimer chrono;
+        chrono.start();
+        if (tr.demarrer(mp, QStringLiteral("auto"), 84))
+            boucle.exec();
+        std::printf("%lld sous-titres en %lld ms\n", qlonglong(st.size()), chrono.elapsed());
+        const double ips = mp.ips();
+        int image = 0;
+        for (int i = 0; i < st.size(); ++i) {
+            const SousTitre &s = st[i];
+            QString mots;
+            for (const QPoint &m : s.mots)
+                mots += QStringLiteral("%1 ").arg(m.x() / ips, 0, 'f', 2);
+            std::printf("[%.2f-%.2f] %s\n      mots à : %s\n", s.debut / ips, s.fin / ips, qPrintable(s.texte),
+                        qPrintable(mots));
+            if (i % 8 == 4 && image < 4 && !sortie.isEmpty()) { // quelques sous-titres, au milieu de leur durée
+                Titre t = titres::parDefaut(QStringLiteral("legende"));
+                t.karaoke = true;
+                t.texte = s.texte;
+                for (const QPoint &m : s.mots)
+                    t.mots << m - QPoint(s.debut, s.debut);
+                QImage fond(960, 540, QImage::Format_ARGB32_Premultiplied);
+                fond.fill(QColor(30, 34, 44));
+                QPainter p(&fond);
+                const int milieu = (s.fin - s.debut) / 2;
+                p.drawImage(0, 0, titres::apercu(t, fond.size(), ips, s.fin - s.debut, milieu));
+                p.setPen(Qt::white);
+                p.drawText(10, 20, QStringLiteral("%1 s").arg((s.debut + milieu) / ips, 0, 'f', 2));
+                p.end();
+                fond.save(QDir(sortie).filePath(QStringLiteral("karaoke-%1.png").arg(image++)));
+            }
+        }
+        mp.pause();
+        Moteur::arreter();
+        return 0;
+    }
     const QString video = QString::fromLocal8Bit(argv[1]);
     QJsonObject projetVolume; // montage avec des points de volume (relu plus bas)
     QMap<int, double> pointsVolume;
@@ -1199,9 +1253,52 @@ int main(int argc, char *argv[])
                          "le premier sous-titre commence avec la parole (vers 2 s)");
                 if (QLatin1String(c.langue) == QLatin1String("auto"))
                     verifier(langue == QLatin1String("fr"), "langue française reconnue toute seule");
+                // karaoké : un temps par mot, dans l'ordre, à l'intérieur du sous-titre
+                bool motsOk = !trouves.isEmpty();
+                for (const SousTitre &s : std::as_const(trouves)) {
+                    const int n = int(s.texte.split(QLatin1Char(' '), Qt::SkipEmptyParts).size());
+                    motsOk = motsOk && s.mots.size() == n;
+                    for (int k = 0; motsOk && k < s.mots.size(); ++k)
+                        motsOk = s.mots[k].x() >= s.debut - 3 && s.mots[k].y() <= s.fin + 12
+                                 && (k == 0 || s.mots[k].x() >= s.mots[k - 1].x());
+                    if (!motsOk)
+                        std::printf("        mots : %lld pour « %s »\n", qlonglong(s.mots.size()), qPrintable(s.texte));
+                }
+                verifier(motsOk, "karaoké : chaque mot reconnu a son temps");
                 mp.pause();
             }
         }
+    }
+
+    // --- karaoké : les mots se colorent au moment où ils sont dits
+    {
+        Titre k = titres::parDefaut(QStringLiteral("legende"));
+        k.texte = QStringLiteral("un deux trois");
+        k.karaoke = true;
+        k.couleurChantee = QColor(255, 0, 0);
+        k.fond = false;
+        k.mots = {QPoint(0, 10), QPoint(10, 20), QPoint(20, 30)};
+        auto rouges = [](const QImage &im) {
+            int n = 0;
+            const QImage i = im.convertToFormat(QImage::Format_ARGB32);
+            for (int y = 0; y < i.height(); ++y)
+                for (int x = 0; x < i.width(); ++x) {
+                    const QRgb c = i.pixel(x, y);
+                    n += qAlpha(c) > 200 && qRed(c) > 200 && qGreen(c) < 60;
+                }
+            return n;
+        };
+        const QSize s(640, 360);
+        const int r0 = rouges(titres::apercu(k, s, 25, 40, 1)), r1 = rouges(titres::apercu(k, s, 25, 40, 12)),
+                  r2 = rouges(titres::apercu(k, s, 25, 40, 35));
+        std::printf("        karaoké : %d, %d, %d points colorés\n", r0, r1, r2);
+        verifier(r0 == 0 && r1 > 0 && r2 > r1, "karaoké : les mots se colorent l'un après l'autre");
+        // clip rogné de 10 images au début : le 1er mot est déjà dit
+        verifier(rouges(titres::apercu(titres::decale(k, 10), s, 25, 30, 1)) > 0, "karaoké : temps suivent le rognage");
+        verifier(Titre::depuisJson(k.versJson()) == k, "karaoké : relu du projet");
+        Titre sans = k; // sans temps (texte retouché) : mots répartis sur la durée
+        sans.mots.clear();
+        verifier(rouges(titres::apercu(sans, s, 25, 40, 39)) > r1, "karaoké : sans temps, réparti sur le sous-titre");
     }
 
     // --- visualiseur audio : spectre du son (440 Hz dans la vidéo d'essai), puis barres dessinées sur l'image

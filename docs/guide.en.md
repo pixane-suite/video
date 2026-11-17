@@ -258,6 +258,17 @@ and writes it as subtitles.
   automatic subtitles.
 - A subtitle can also be placed by hand: **Sequence > Add a title > Subtitle (speech)**.
 
+**Karaoke** (song lyrics): each word changes colour when it is sung.
+
+- In **Automatic subtitles**, tick **Karaoke** before creating the subtitles: Pixane Video records the time of each
+  word.
+- For a subtitle already placed: **PROPERTIES > Karaoke**, and the **colour of the words already sung** (yellow at
+  first).
+- Without word times (subtitle written by hand, .srt file, or text corrected with a different number of words), the
+  words are spread over the length of the subtitle, according to their length.
+- The times follow the clip: it can be moved, trimmed or split.
+- Tip: for a song, Whisper recognises the voice better when the music is not too loud.
+
 ## Fades
 
 - Each clip has a **fade in** and a **fade out**, set in **PROPERTIES**: length, from / to **black**, **white** or

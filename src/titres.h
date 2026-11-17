@@ -8,6 +8,7 @@
 
 #include <QColor>
 #include <QImage>
+#include <QPoint>
 #include <QJsonObject>
 #include <QSize>
 #include <QString>
@@ -47,6 +48,12 @@ struct Titre {
     int gain = 100;                // %
     int pisteSon = 0;              // id de la piste audio écoutée ; 0 = tout le son du montage
     bool estVisualiseur() const { return modele == QLatin1String("visualiseur"); }
+    // karaoké (sous-titres) : les mots se colorent dans « couleurChantee » au moment où ils sont dits. « mots » :
+    // début (x) et fin (y) de chaque mot, en images depuis le début du clip tel qu'il a été posé (la moitié de sa
+    // durée source) ; vide ou ne correspondant plus au texte : les mots sont répartis sur la durée du clip.
+    bool karaoke = false;
+    QColor couleurChantee = QColor(0xFF, 0xD2, 0x4A);
+    QVector<QPoint> mots;
 
     QJsonObject versJson() const;
     static Titre depuisJson(const QJsonObject &o);
@@ -85,6 +92,10 @@ QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree);
 
 // Réglages de dessin du visualiseur audio d'après le titre.
 void reglagesVisualiseur(const Titre &t, visu::Reglages &r);
+
+// Titre de clip prêt à dessiner : temps des mots du karaoké ramenés au début du clip (après un rognage ou une coupe,
+// « decalage » = images retirées au début depuis la pose).
+Titre decale(const Titre &t, int decalage);
 
 // Image du titre telle qu'elle apparaît à une image donnée (pour les vignettes et les essais). Visualiseur : avec une musique d'exemple.
 QImage apercu(const Titre &t, QSize taille, double ips, int duree, int image);

@@ -26,12 +26,15 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
   thème clair / sombre ; français / anglais.
 - Visualiseur audio : barres, barres en miroir, cercle ou onde qui bougent avec la musique (tout le son ou une
   piste), couleurs en dégradé, place, taille, sensibilité ; clip comme un titre, suit le son même déplacé.
+- Karaoké : les mots des sous-titres se colorent au moment où ils sont chantés (temps de chaque mot donné par les
+  sous-titres automatiques ; sinon répartis sur le sous-titre), couleur au choix.
 - Aide comme Pixane Photo : fenêtre Guide (chapitres, recherche), F1 Raccourcis, recherche de mise à jour (sur
   demande ou au démarrage), À propos avec Licence et Éléments tiers.
 
 ## Corrections
 
-- (rien pour l'instant)
+- Sous-titres automatiques beaucoup plus rapides sur les longues vidéos : le son était préparé en décodant aussi
+  toutes les images (3 min 30 de vidéo 1080p : 11 minutes, maintenant 23 secondes).
 
 ## À mettre à jour le jour de la publication
 

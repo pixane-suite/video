@@ -315,8 +315,41 @@ int wmain(int argc, wchar_t **argv)
         long long debut = whisper_full_get_segment_t0(ctx, i) * 10;
         long long fin = whisper_full_get_segment_t1(ctx, i) * 10;
         resserrer(echantillons, debut, fin);
+        // temps de chaque mot (karaoké) : un mot commence à chaque morceau qui débute par une espace ; la
+        // ponctuation reste collée au mot d'avant
+        std::string mots;
+        {
+            std::string mot;
+            long long md = -1, mf = 0;
+            auto finir = [&] {
+                const std::string m = nettoyer(mot.c_str());
+                if (!m.empty() && md >= 0)
+                    mots += std::string(mots.empty() ? "" : ", ") + "[" + std::to_string(md) + ", "
+                            + std::to_string(std::max(mf, md + 40)) + ", " + json(m) + "]";
+                mot.clear();
+                md = -1;
+            };
+            const int nt = whisper_full_n_tokens(ctx, i);
+            for (int j = 0; j < nt; ++j) {
+                const whisper_token_data d = whisper_full_get_token_data(ctx, i, j);
+                if (d.id >= whisper_token_eot(ctx))
+                    continue; // marques spéciales
+                const char *x = whisper_full_get_token_text(ctx, i, j);
+                const std::string s = x ? x : "";
+                if (s.empty())
+                    continue;
+                if (s[0] == ' ' && !nettoyer(mot.c_str()).empty())
+                    finir();
+                if (md < 0 && !nettoyer(s.c_str()).empty())
+                    md = d.t0 * 10;
+                mot += s;
+                mf = d.t1 * 10;
+            }
+            finir();
+        }
         texte += std::string(premier ? "\n" : ",\n") + "    {\"debut\": " + std::to_string(debut)
-                 + ", \"fin\": " + std::to_string(std::max(fin, debut + 100)) + ", \"texte\": " + json(t) + "}";
+                 + ", \"fin\": " + std::to_string(std::max(fin, debut + 100)) + ", \"texte\": " + json(t)
+                 + ", \"mots\": [" + mots + "]}";
         premier = false;
     }
     texte += "\n  ]\n}\n";

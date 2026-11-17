@@ -6,6 +6,7 @@
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDir>
+#include <QCheckBox>
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -71,6 +72,11 @@ DialogueSousTitres::DialogueSousTitres(Moteur *moteur, QWidget *parent)
     m_longueur->addItem(tr("Phrases entières"), 0);
     m_longueur->setCurrentIndex(std::max(0, m_longueur->findData(reglages.value("ia/longueur_sous_titres", 84))));
     f->addRow(tr("Longueur"), m_longueur);
+    m_karaoke = new QCheckBox(tr("Karaoké : colorer chaque mot au moment où il est dit (chanson)"), this);
+    m_karaoke->setToolTip(tr("Les mots se colorent l'un après l'autre en suivant la voix ; à changer ensuite pour "
+                             "chaque sous-titre dans PROPRIÉTÉS"));
+    m_karaoke->setChecked(reglages.value("ia/karaoke", false).toBool());
+    f->addRow(QString(), m_karaoke);
     v->addLayout(f);
 
     // --- avancement
@@ -171,6 +177,7 @@ void DialogueSousTitres::creer()
     QSettings reglages;
     reglages.setValue("ia/langue_parlee", m_langue->currentData());
     reglages.setValue("ia/longueur_sous_titres", m_longueur->currentData());
+    reglages.setValue("ia/karaoke", m_karaoke->isChecked());
     m_materiel->clear();
     m_barre->setValue(0);
     m_moteur->pause();
@@ -186,7 +193,9 @@ void DialogueSousTitres::finir(const QVector<SousTitre> &st, const QString &lang
         return;
     }
     m_langueTrouvee = langue;
-    m_moteur->ajouterSousTitres(st, titres::parDefaut(QStringLiteral("legende")));
+    Titre style = titres::parDefaut(QStringLiteral("legende"));
+    style.karaoke = m_karaoke->isChecked();
+    m_moteur->ajouterSousTitres(st, style);
     m_poses = int(st.size());
     accept();
 }

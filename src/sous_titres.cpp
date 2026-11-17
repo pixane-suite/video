@@ -16,7 +16,6 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QProcess>
-#include <QRegularExpression>
 #include <QStandardPaths>
 #include <QStringDecoder>
 
@@ -191,7 +190,19 @@ QVector<SousTitre> lireResultat(const QString &fichierJson, double ips, QString 
                     s.value("texte").toString().trimmed()};
         if (x.texte.isEmpty())
             continue;
+        for (const QJsonValue &m : s.value("mots").toArray()) {
+            const QJsonArray a = m.toArray();
+            const int d = versImage(qint64(a.at(0).toDouble()), ips), f = versImage(qint64(a.at(1).toDouble()), ips);
+            x.mots << QPoint(d, std::max(d + 1, f));
+        }
         x.fin = std::max(x.fin, x.debut + 1);
+        // les temps des mots sont moins précis que ceux des phrases : ramenés dans le sous-titre, dans l'ordre
+        int avant = x.debut;
+        for (QPoint &m : x.mots) {
+            const int d = std::clamp(m.x(), avant, x.fin - 1);
+            m = QPoint(d, std::clamp(m.y(), d + 1, x.fin));
+            avant = d;
+        }
         st << x;
     }
     std::sort(st.begin(), st.end(), [](const SousTitre &a, const SousTitre &b) { return a.debut < b.debut; });

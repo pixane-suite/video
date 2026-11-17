@@ -8,6 +8,7 @@
 
 #include <QElapsedTimer>
 #include <QObject>
+#include <QPoint>
 #include <QString>
 #include <QVector>
 
@@ -18,6 +19,7 @@ struct SousTitre {
     int debut = 0;   // en images, sur la ligne de temps
     int fin = 0;     // première image après le sous-titre
     QString texte;
+    QVector<QPoint> mots; // karaoké : début (x) et fin (y) de chaque mot, en images sur la ligne de temps
     bool operator==(const SousTitre &s) const = default;
 };
 

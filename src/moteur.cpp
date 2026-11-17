@@ -477,6 +477,9 @@ int Moteur::ajouterSousTitres(const QVector<SousTitre> &st, const Titre &style)
         c.titre.modele = QStringLiteral("legende");
         c.titre.texte = s.texte.trimmed();
         c.titre.sousTexte.clear();
+        c.titre.mots.clear();
+        for (const QPoint &m : s.mots) // karaoké : temps depuis le début du sous-titre
+            c.titre.mots << QPoint(m.x() - std::max(0, s.debut), m.y() - std::max(0, s.debut));
         c.nom = titres::nomModele(c.titre.modele);
         c.piste = p.id;
         c.debut = std::max(0, s.debut);
@@ -1668,7 +1671,8 @@ std::shared_ptr<Mlt::Producer> Moteur::producteurTitre(const Clip &c, int avant,
         m_titresPrets.clear();
     }
 
-    const auto morceaux = titres::preparer(c.titre, taille, m_profil->fps(), c.duree());
+    const auto morceaux = titres::preparer(titres::decale(c.titre, c.entree - c.dureeSource / 2), taille,
+                                           m_profil->fps(), c.duree());
     auto liste = std::make_shared<Mlt::Playlist>(*m_profil);
     QHash<QString, std::shared_ptr<Mlt::Producer>> images; // une seule ouverture par fichier
     auto image = [&](const QString &fichier) {
