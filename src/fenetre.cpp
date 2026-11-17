@@ -1465,10 +1465,11 @@ void Fenetre::exporter()
         return;
     }
     m_moteur->pause();
-    QApplication::setOverrideCursor(Qt::WaitCursor); // premier essai de la carte graphique (environ 1 s)
+    QApplication::setOverrideCursor(Qt::WaitCursor); // premier essai des cartes graphiques (environ 1 s chacun)
     exportation::nvencDisponible();
+    exportation::qsvDisponible();
     QApplication::restoreOverrideCursor();
-    DialogueExport d(m_moteur->tailleImage(), m_moteur->rapportAffichage(), this);
+    DialogueExport d(m_moteur->tailleImage(), m_moteur->rapportAffichage(), m_moteur->duree(), m_moteur->ips(), this);
     if (d.exec() != QDialog::Accepted)
         return;
 
@@ -1481,10 +1482,7 @@ void Fenetre::exporter()
         QMessageBox::warning(this, tr("Exporter le montage"), tr("Impossible de préparer l'exportation."));
         return;
     }
-    const auto p = exportation::prereglage(d.cle());
-    const QStringList proprietes =
-        (exportation::nvencDisponible() || p.processeur.isEmpty()) ? p.nvidia : p.processeur;
-    m_exports->ajouter(d.fichier(), montage, proprietes, p.nom);
+    m_exports->ajouter(d.fichier(), montage, d.proprietes(), d.nomExport());
     if (auto *dock = findChild<QDockWidget *>("dock_exports")) {
         dock->show();
         dock->raise();

@@ -3,6 +3,7 @@
 #pragma once
 
 #include <QElapsedTimer>
+#include <QJsonObject>
 #include <QObject>
 #include <QSize>
 #include <QString>
@@ -13,25 +14,78 @@ class QProcess;
 
 namespace exportation {
 
-struct Prereglage {
-    QString cle;            // nom fixe, enregistré dans les réglages
-    QString nom;            // nom montré (traduit)
-    QString description;    // une phrase : codecs, usage
-    QString extension;      // mp4, mkv, webm
-    bool vertical = false;  // image en hauteur (1080 × 1920)
-    QStringList nvidia;     // propriétés de l'encodeur avec la carte NVIDIA (NVENC)
-    QStringList processeur; // propriétés sans carte NVIDIA (vide = identiques)
+// Tous les réglages d'une exportation (comme la page « Rendu » des grands logiciels) : format, vidéo, son, taille.
+struct Reglages {
+    QString format = QStringLiteral("mp4");  // mp4 mov mkv webm gif png | wav mp3 flac m4a opus (son seul)
+    QString video = QStringLiteral("h264");  // h264 h265 av1 vp9 prores ffv1 utvideo qtrle gif png
+    QString materiel = QStringLiteral("auto"); // auto nvidia intel processeur
+    int qualite = 75;                        // 0 (fichier léger) à 100 (qualité maximale)
+    double debit = 0;                        // Mb/s ; 0 = qualité constante (curseur)
+    int variante = 3;                        // ProRes : 0 Proxy, 1 LT, 2 422, 3 422 HQ, 4 4444
+    QString son = QStringLiteral("aac");     // aac mp3 opus flac pcm16 pcm24 ; vide = pas de son
+    int debitSon = 320;                      // kb/s (sons compressés)
+    int frequence = 48000;
+    int canaux = 2;
+    int cote = 0;                            // 0 = comme le montage ; > 0 = petit côté ; -1 vertical ; -2 carré ;
+                                             // -3 = taille personnalisée
+    QSize perso = QSize(1920, 1080);
+
+    QJsonObject json() const;
+    static Reglages depuis(const QJsonObject &o);
+    bool operator==(const Reglages &r) const { return json() == r.json(); }
 };
 
-QVector<Prereglage> prereglages();
-Prereglage prereglage(const QString &cle);
+struct Choix {
+    QString cle;
+    QString nom;
+};
 
-// Tailles proposées : 0 = celle du montage, sinon le petit côté de l'image (2160, 1440, 1080, 720).
+// Formats de fichier ; pour chacun, les codecs vidéo et son possibles (le premier est conseillé).
+struct Format {
+    QString cle, nom, extension;
+    QStringList videos; // vide = son seul
+    QStringList sons;   // vide = pas de son possible
+};
+QVector<Format> formats();
+Format format(const QString &cle);
+QVector<Choix> codecsVideo();
+QVector<Choix> codecsSon();
+QString nomCodec(const QString &cle);
+QVector<Choix> variantesProres();
+bool sansPerte(const QString &video);    // FFV1, UT Video, Animation, PNG : pas de réglage de qualité
+bool avecQualite(const QString &video);  // curseur de qualité ou débit
+
+// Calcul utilisé pour la vidéo (« nvidia », « intel » ou « processeur ») et codec réellement produit (H.265 sans
+// carte : H.264).
+QString materielUtilise(const Reglages &r);
+QString videoUtilisee(const Reglages &r);
+bool nvencDisponible();  // la carte NVIDIA sait-elle encoder ? essai fait une fois (environ 1 s), puis retenu
+bool qsvDisponible();    // Intel Quick Sync, même essai
+
+// Propriétés passées à pixane-export.exe.
+QStringList proprietes(const Reglages &r, QSize taille, double ips);
+QString resume(const Reglages &r);                       // « MP4 · H.264 (carte NVIDIA) · AAC 320 kb/s »
+double tailleEstimee(const Reglages &r, QSize taille, double ips, double secondes); // octets, environ
+QString extension(const Reglages &r);
+bool suiteImages(const Reglages &r);                     // une image par fichier, dans un dossier
+
+// Tailles proposées : 0 = celle du montage, sinon le petit côté de l'image.
 QVector<int> tailles();
-QSize tailleExport(QSize montage, double rapport, int cote, bool vertical);
+QSize tailleExport(QSize montage, double rapport, const Reglages &r);
 
-// La carte graphique sait-elle encoder (NVENC) ? Essai fait une seule fois (environ 1 s), puis retenu.
-bool nvencDisponible();
+// Préréglages fournis, puis ceux de l'utilisateur (« perso:<nom> », dans les réglages).
+struct Prereglage {
+    QString cle;
+    QString nom;
+    QString description;
+    Reglages r;
+    bool perso = false;
+};
+QVector<Prereglage> prereglages();
+QVector<Prereglage> mesPrereglages();
+void enregistrerPrereglage(const QString &nom, const Reglages &r);
+void supprimerPrereglage(const QString &nom);
+Prereglage prereglage(const QString &cle); // tous confondus ; sinon le premier
 
 // Change la taille d'image d'un montage enregistré (balise <profile> du fichier MLT).
 bool adapterTaille(const QString &cheminMontage, QSize taille);

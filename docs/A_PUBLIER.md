@@ -34,6 +34,10 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
   sans saturer.
 - Baisser la musique sous la voix (ducking) : moments de voix trouvés tout seuls, points de volume posés sur la
   musique (retouchables), baisse et remontée réglables.
+- Exportation complète (comme DaVinci Resolve) : préréglages à gauche, tous les réglages à droite (format MP4 / MOV /
+  MKV / WebM / GIF / suite PNG / son seul, codecs H.264, H.265, AV1, VP9, ProRes, FFV1…, carte NVIDIA, Intel Quick
+  Sync ou processeur, taille, qualité ou débit, son), taille du fichier estimée, préréglages à soi ; nouveaux
+  préréglages ProRes, carré, GIF, PNG, MP3, WAV.
 - Aide comme Pixane Photo : fenêtre Guide (chapitres, recherche), F1 Raccourcis, recherche de mise à jour (sur
   demande ou au démarrage), À propos avec Licence et Éléments tiers.
 

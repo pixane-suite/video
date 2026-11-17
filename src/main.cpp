@@ -2,6 +2,7 @@
 // Licence Pixane 1.3 (voir LICENSE).
 
 #include "aide.h"
+#include "dialogue_export.h"
 #include "editeur_titre.h"
 #include "editeur_visualiseur.h"
 #include <QPainter>
@@ -13,6 +14,7 @@
 #include "moteur.h"
 #include "theme.h"
 
+#include <QListWidget>
 #include <QTimer>
 #include <QApplication>
 #include <QMessageBox>
@@ -181,6 +183,22 @@ int main(int argc, char *argv[])
                 image(&tiers, 2);
                 aide::FenetreLicence licence(f);
                 image(&licence, 3);
+                // fenêtre d'exportation : YouTube, ProRes, son seul (MP3) : -export-<n>.png
+                {
+                    DialogueExport de(QSize(1920, 1080), 16.0 / 9.0, 2250, 25, f);
+                    de.show();
+                    auto *liste = de.findChild<QListWidget *>();
+                    const QStringList cles{QStringLiteral("youtube"), QStringLiteral("prores"), QStringLiteral("mp3")};
+                    for (int n = 0; n < cles.size() && liste; ++n) {
+                        for (int i = 0; i < liste->count(); ++i)
+                            if (liste->item(i)->data(Qt::UserRole).toString() == cles[n])
+                                liste->setCurrentRow(i);
+                        QApplication::processEvents();
+                        de.grab().save(QString(capture).replace(QStringLiteral(".png"),
+                                                                QStringLiteral("-export-%1.png").arg(n)));
+                    }
+                    de.close();
+                }
                 // éditeur du visualiseur audio, et chaque style dessiné (musique d'exemple) : -visu-<n>.png
                 EditeurVisualiseur visu;
                 visu.resize(360, 600);

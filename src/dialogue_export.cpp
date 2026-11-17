@@ -1,52 +1,119 @@
 #include "dialogue_export.h"
 #include "dossiers.h"
 
-#include "exportation.h"
-
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDir>
+#include <QDoubleSpinBox>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
 #include <QHBoxLayout>
+#include <QInputDialog>
+#include <QJsonDocument>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
+#include <QLocale>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QSettings>
-#include <QStandardPaths>
+#include <QSlider>
+#include <QSpinBox>
+#include <QStandardItemModel>
 #include <QVBoxLayout>
 
-DialogueExport::DialogueExport(QSize tailleMontage, double rapport, QWidget *parent)
+#include <cmath>
+
+using exportation::Reglages;
+
+namespace {
+
+QLabel *section(const QString &texte, QWidget *parent)
+{
+    auto *l = new QLabel(texte, parent);
+    l->setObjectName("titre_section");
+    return l;
+}
+
+QFormLayout *formulaire(QWidget *parent)
+{
+    auto *f = new QFormLayout(parent);
+    f->setContentsMargins(0, 0, 0, 0);
+    f->setVerticalSpacing(8);
+    f->setHorizontalSpacing(14);
+    f->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    return f;
+}
+
+void choisir(QComboBox *c, const QVariant &v)
+{
+    const int i = c->findData(v);
+    if (i >= 0)
+        c->setCurrentIndex(i);
+}
+
+void activer(QComboBox *c, int i, bool oui)
+{
+    if (auto *m = qobject_cast<QStandardItemModel *>(c->model()))
+        if (auto *item = m->item(i))
+            item->setEnabled(oui);
+}
+
+const QString PERSONNALISE = QStringLiteral("perso");
+
+} // namespace
+
+DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeImages, double ips, QWidget *parent)
     : QDialog(parent)
     , m_tailleMontage(tailleMontage)
     , m_rapport(rapport)
+    , m_duree(dureeImages)
+    , m_ips(ips > 0 ? ips : 25)
 {
     setWindowTitle(tr("Exporter le montage"));
-    setMinimumWidth(560);
-    QSettings reglages;
+    const QFontMetrics fm(font());
+    resize(fm.horizontalAdvance(QLatin1Char('m')) * 95, fm.height() * 44);
 
-    m_prereglage = new QComboBox(this);
-    for (const auto &p : exportation::prereglages())
-        m_prereglage->addItem(p.nom, p.cle);
-    const int i = m_prereglage->findData(reglages.value("export/prereglage", "youtube"));
-    m_prereglage->setCurrentIndex(std::max(0, i));
+    // --- à gauche : les préréglages
+    m_liste = new QListWidget(this);
+    m_liste->setFixedWidth(fm.horizontalAdvance(QLatin1Char('m')) * 24);
+    auto *enregistrer = new QPushButton(tr("Enregistrer…"), this);
+    enregistrer->setToolTip(tr("Garder ces réglages comme préréglage, sous un nom à vous"));
+    m_supprimer = new QPushButton(tr("Supprimer"), this);
+    m_supprimer->setToolTip(tr("Supprimer ce préréglage à vous"));
+    auto *gauche = new QVBoxLayout;
+    gauche->setSpacing(6);
+    gauche->addWidget(section(tr("PRÉRÉGLAGES"), this));
+    gauche->addWidget(m_liste, 1);
+    auto *boutonsListe = new QHBoxLayout;
+    boutonsListe->addWidget(enregistrer);
+    boutonsListe->addWidget(m_supprimer);
+    gauche->addLayout(boutonsListe);
 
-    m_description = new QLabel(this);
+    // --- à droite : les réglages, dans une zone qui défile
+    auto *contenu = new QWidget;
+    auto *droite = new QVBoxLayout(contenu);
+    droite->setContentsMargins(0, 0, 8, 0);
+    droite->setSpacing(10);
+
+    m_description = new QLabel(contenu);
     m_description->setObjectName("discret");
     m_description->setWordWrap(true);
+    droite->addWidget(m_description);
 
-    m_taille = new QComboBox(this);
-
-    m_nom = new QLineEdit(this);
-    m_nom->setText(tr("Montage"));
-    m_dossier = new QLineEdit(this);
+    // fichier
+    droite->addWidget(section(tr("FICHIER"), contenu));
+    auto *blocFichier = new QWidget(contenu);
+    auto *ff = formulaire(blocFichier);
+    m_nom = new QLineEdit(tr("Montage"), blocFichier);
+    m_dossier = new QLineEdit(blocFichier);
     QString dossier = dossiers::exportations(); // Préférences, ou le dernier dossier choisi
     if (!QDir(dossier).exists())
         dossier = dossiers::defaut(dossiers::Genre::Exportations);
     m_dossier->setText(QDir::toNativeSeparators(dossier));
-    auto *parcourir = new QPushButton(tr("Parcourir…"), this);
+    auto *parcourir = new QPushButton(tr("Parcourir…"), blocFichier);
     connect(parcourir, &QPushButton::clicked, this, [this] {
         const QString d = QFileDialog::getExistingDirectory(this, tr("Dossier des exportations"), m_dossier->text());
         if (!d.isEmpty())
@@ -55,26 +122,170 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, QWidget *par
     auto *ligneDossier = new QHBoxLayout;
     ligneDossier->addWidget(m_dossier, 1);
     ligneDossier->addWidget(parcourir);
+    m_format = new QComboBox(blocFichier);
+    for (const auto &f : exportation::formats())
+        m_format->addItem(f.nom, f.cle);
+    ff->addRow(tr("Nom du fichier"), m_nom);
+    ff->addRow(tr("Dossier"), ligneDossier);
+    ff->addRow(tr("Format"), m_format);
+    droite->addWidget(blocFichier);
 
+    // vidéo
+    m_blocVideo = new QWidget(contenu);
+    auto *vv = new QVBoxLayout(m_blocVideo);
+    vv->setContentsMargins(0, 6, 0, 0);
+    vv->setSpacing(10);
+    vv->addWidget(section(tr("VIDÉO"), m_blocVideo));
+    auto *formeVideo = new QWidget(m_blocVideo);
+    m_formVideo = formulaire(formeVideo);
+    m_codec = new QComboBox(formeVideo);
+    m_materiel = new QComboBox(formeVideo);
+    m_materiel->addItem(tr("Automatique (le plus rapide)"), "auto");
+    m_materiel->addItem(tr("Carte graphique NVIDIA (NVENC)"), "nvidia");
+    m_materiel->addItem(tr("Intel Quick Sync"), "intel");
+    m_materiel->addItem(tr("Processeur"), "processeur");
+    activer(m_materiel, 1, exportation::nvencDisponible());
+    activer(m_materiel, 2, exportation::qsvDisponible());
+    m_materiel->setToolTip(tr("La carte graphique calcule H.264 et H.265 bien plus vite que le processeur"));
+    m_taille = new QComboBox(formeVideo);
+    for (int cote : exportation::tailles()) {
+        Reglages r;
+        r.cote = cote;
+        const QSize s = exportation::tailleExport(m_tailleMontage, m_rapport, r);
+        QString nom;
+        if (cote == 0)
+            nom = tr("Comme le montage");
+        else if (cote == 2160)
+            nom = QStringLiteral("4K");
+        else if (cote == -1)
+            nom = tr("Vertical 9:16");
+        else if (cote == -2)
+            nom = tr("Carré 1:1");
+        else if (cote > 0)
+            nom = QStringLiteral("%1p").arg(cote);
+        m_taille->addItem(cote == -3 ? tr("Taille personnalisée…")
+                                     : QStringLiteral("%1 · %2 × %3").arg(nom).arg(s.width()).arg(s.height()),
+                          cote);
+    }
+    m_lignePerso = new QWidget(formeVideo);
+    auto *hp = new QHBoxLayout(m_lignePerso);
+    hp->setContentsMargins(0, 0, 0, 0);
+    m_largeur = new QSpinBox(m_lignePerso);
+    m_hauteur = new QSpinBox(m_lignePerso);
+    for (QSpinBox *s : {m_largeur, m_hauteur}) {
+        s->setRange(16, 8192);
+        s->setSingleStep(2);
+        s->setSuffix(tr(" px"));
+    }
+    hp->addWidget(m_largeur);
+    hp->addWidget(new QLabel(QStringLiteral("×"), m_lignePerso));
+    hp->addWidget(m_hauteur);
+    hp->addStretch();
+    m_mode = new QComboBox(formeVideo);
+    m_mode->addItem(tr("Qualité constante (conseillé)"), 0);
+    m_mode->addItem(tr("Débit fixe"), 1);
+    m_mode->setToolTip(tr("Qualité constante : même qualité partout, la taille du fichier dépend de l'image.\n"
+                          "Débit fixe : taille du fichier connue d'avance (pour un site qui impose un débit)."));
+    m_ligneQualite = new QWidget(formeVideo);
+    auto *hq = new QHBoxLayout(m_ligneQualite);
+    hq->setContentsMargins(0, 0, 0, 0);
+    auto *leger = new QLabel(tr("Léger"), m_ligneQualite);
+    leger->setObjectName("discret");
+    auto *maxi = new QLabel(tr("Maximale"), m_ligneQualite);
+    maxi->setObjectName("discret");
+    m_qualite = new QSlider(Qt::Horizontal, m_ligneQualite);
+    m_qualite->setRange(0, 100);
+    m_valeurQualite = new QLabel(m_ligneQualite);
+    m_valeurQualite->setMinimumWidth(fm.horizontalAdvance(QStringLiteral("100 %")));
+    hq->addWidget(leger);
+    hq->addWidget(m_qualite, 1);
+    hq->addWidget(maxi);
+    hq->addWidget(m_valeurQualite);
+    m_debit = new QDoubleSpinBox(formeVideo);
+    m_debit->setRange(0.5, 500);
+    m_debit->setDecimals(1);
+    m_debit->setSuffix(tr(" Mb/s"));
+    m_debit->setValue(12);
+    m_variante = new QComboBox(formeVideo);
+    for (const auto &c : exportation::variantesProres())
+        m_variante->addItem(c.nom, c.cle.toInt());
+    m_notePerte = new QLabel(formeVideo);
+    m_notePerte->setObjectName("discret");
+    m_notePerte->setWordWrap(true);
+    m_formVideo->addRow(tr("Codec"), m_codec);
+    m_formVideo->addRow(tr("Calcul"), m_materiel);
+    m_formVideo->addRow(tr("Taille de l'image"), m_taille);
+    m_formVideo->addRow(QString(), m_lignePerso);
+    m_formVideo->addRow(tr("Réglage"), m_mode);
+    m_formVideo->addRow(tr("Qualité"), m_ligneQualite);
+    m_formVideo->addRow(tr("Débit"), m_debit);
+    m_formVideo->addRow(tr("Variante"), m_variante);
+    m_formVideo->addRow(QString(), m_notePerte);
+    vv->addWidget(formeVideo);
+    droite->addWidget(m_blocVideo);
+
+    // son
+    m_blocSon = new QWidget(contenu);
+    auto *vs = new QVBoxLayout(m_blocSon);
+    vs->setContentsMargins(0, 6, 0, 0);
+    vs->setSpacing(10);
+    vs->addWidget(section(tr("SON"), m_blocSon));
+    auto *formeSon = new QWidget(m_blocSon);
+    m_formSon = formulaire(formeSon);
+    m_son = new QComboBox(formeSon);
+    m_debitSon = new QComboBox(formeSon);
+    for (int d : {96, 128, 160, 192, 256, 320})
+        m_debitSon->addItem(tr("%1 kb/s").arg(d), d);
+    m_frequence = new QComboBox(formeSon);
+    m_frequence->addItem(tr("48 kHz (vidéo)"), 48000);
+    m_frequence->addItem(tr("44,1 kHz (CD, musique)"), 44100);
+    m_canaux = new QComboBox(formeSon);
+    m_canaux->addItem(tr("Stéréo"), 2);
+    m_canaux->addItem(tr("Mono"), 1);
+    m_formSon->addRow(tr("Codec"), m_son);
+    m_formSon->addRow(tr("Débit"), m_debitSon);
+    m_formSon->addRow(tr("Fréquence"), m_frequence);
+    m_formSon->addRow(tr("Canaux"), m_canaux);
+    vs->addWidget(formeSon);
+    droite->addWidget(m_blocSon);
+
+    droite->addStretch();
+    // même largeur pour les noms des réglages des trois parties : les cases sont alignées
+    int largeurNoms = 0;
+    for (QFormLayout *f : {ff, m_formVideo, m_formSon})
+        for (int i = 0; i < f->rowCount(); ++i)
+            if (auto *it = f->itemAt(i, QFormLayout::LabelRole); it && it->widget())
+                largeurNoms = std::max(largeurNoms, it->widget()->sizeHint().width());
+    for (QFormLayout *f : {ff, m_formVideo, m_formSon})
+        for (int i = 0; i < f->rowCount(); ++i)
+            if (auto *it = f->itemAt(i, QFormLayout::LabelRole); it && it->widget())
+                it->widget()->setMinimumWidth(largeurNoms);
+
+    // le résumé reste visible sous les réglages
     m_resume = new QLabel(this);
     m_resume->setObjectName("discret");
     m_resume->setWordWrap(true);
     m_resume->setTextInteractionFlags(Qt::TextSelectableByMouse);
 
-    auto *formulaire = new QFormLayout;
-    formulaire->setVerticalSpacing(10);
-    formulaire->setHorizontalSpacing(14);
-    formulaire->addRow(tr("Préréglage"), m_prereglage);
-    formulaire->addRow(QString(), m_description);
-    formulaire->addRow(tr("Taille de l'image"), m_taille);
-    formulaire->addRow(tr("Nom du fichier"), m_nom);
-    formulaire->addRow(tr("Dossier"), ligneDossier);
+    auto *defile = new QScrollArea(this);
+    defile->setWidget(contenu);
+    defile->setWidgetResizable(true);
+    defile->setFrameShape(QFrame::NoFrame);
+
+    auto *colonne = new QVBoxLayout;
+    colonne->setSpacing(10);
+    colonne->addWidget(defile, 1);
+    colonne->addWidget(section(tr("RÉSUMÉ"), this));
+    colonne->addWidget(m_resume);
+    auto *haut = new QHBoxLayout;
+    haut->setSpacing(16);
+    haut->addLayout(gauche);
+    haut->addLayout(colonne, 1);
 
     auto *boutons = new QDialogButtonBox(this);
     auto *ok = boutons->addButton(tr("Ajouter à la file d'exportation"), QDialogButtonBox::AcceptRole);
     ok->setDefault(true);
-    // le bouton principal est en gras (feuille de style) : lui laisser la place de son texte
-    QFont gras = ok->font();
+    QFont gras = ok->font(); // le bouton principal est en gras (feuille de style) : lui laisser la place
     gras.setWeight(QFont::DemiBold);
     ok->setMinimumWidth(QFontMetrics(gras).horizontalAdvance(ok->text()) + 40);
     boutons->addButton(QDialogButtonBox::Cancel);
@@ -84,83 +295,299 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, QWidget *par
     auto *v = new QVBoxLayout(this);
     v->setContentsMargins(18, 18, 18, 14);
     v->setSpacing(12);
-    v->addLayout(formulaire);
-    v->addWidget(m_resume);
-    v->addStretch();
+    v->addLayout(haut, 1);
     v->addWidget(boutons);
 
-    connect(m_prereglage, &QComboBox::currentIndexChanged, this, &DialogueExport::majPrereglage);
-    connect(m_taille, &QComboBox::currentIndexChanged, this, &DialogueExport::majResume);
+    // réglages de la dernière fois (ou ancien choix de préréglage)
+    QSettings reglages;
+    const QString cle = reglages.value("export/prereglage", "youtube").toString();
+    Reglages r;
+    const QJsonObject derniers = QJsonDocument::fromJson(reglages.value("export/reglages").toByteArray()).object();
+    if (!derniers.isEmpty()) {
+        r = Reglages::depuis(derniers);
+    } else {
+        r = exportation::prereglage(cle).r;
+        if (reglages.contains("export/taille") && r.cote >= 0)
+            r.cote = reglages.value("export/taille").toInt();
+    }
+    remplirListe(cle);
+    charger(r);
+    change();
+
+    connect(m_liste, &QListWidget::currentRowChanged, this, &DialogueExport::choisirPrereglage);
+    connect(enregistrer, &QPushButton::clicked, this, &DialogueExport::enregistrerPrereglage);
+    connect(m_supprimer, &QPushButton::clicked, this, &DialogueExport::supprimerPrereglage);
+    connect(m_format, &QComboBox::currentIndexChanged, this, [this] {
+        majFormat();
+        change();
+    });
+    connect(m_codec, &QComboBox::currentIndexChanged, this, [this] {
+        majCodec();
+        change();
+    });
+    for (QComboBox *c : {m_materiel, m_taille, m_mode, m_variante, m_son, m_debitSon, m_frequence, m_canaux})
+        connect(c, &QComboBox::currentIndexChanged, this, [this] {
+            majCodec();
+            change();
+        });
+    connect(m_qualite, &QSlider::valueChanged, this, &DialogueExport::change);
+    connect(m_debit, &QDoubleSpinBox::valueChanged, this, &DialogueExport::change);
+    connect(m_largeur, &QSpinBox::valueChanged, this, &DialogueExport::change);
+    connect(m_hauteur, &QSpinBox::valueChanged, this, &DialogueExport::change);
     connect(m_nom, &QLineEdit::textChanged, this, &DialogueExport::majResume);
     connect(m_dossier, &QLineEdit::textChanged, this, &DialogueExport::majResume);
-    majPrereglage();
-    const int t = m_taille->findData(reglages.value("export/taille", 0));
-    if (t >= 0)
-        m_taille->setCurrentIndex(t);
 }
 
-QString DialogueExport::cle() const
+void DialogueExport::remplirListe(const QString &selection)
 {
-    return m_prereglage->currentData().toString();
-}
-
-bool DialogueExport::tailleDuMontage() const
-{
-    return !exportation::prereglage(cle()).vertical && m_taille->currentData().toInt() == 0;
-}
-
-QSize DialogueExport::taille() const
-{
-    return exportation::tailleExport(m_tailleMontage, m_rapport, m_taille->currentData().toInt(),
-                                     exportation::prereglage(cle()).vertical);
-}
-
-QString DialogueExport::fichier() const
-{
-    QString nom = m_nom->text().trimmed();
-    static const QString interdits = QStringLiteral("<>:\"/\\|?*");
-    for (QChar &c : nom)
-        if (interdits.contains(c))
-            c = QLatin1Char('-');
-    const QString ext = QLatin1Char('.') + exportation::prereglage(cle()).extension;
-    if (nom.endsWith(ext, Qt::CaseInsensitive))
-        nom.chop(ext.size());
-    return QDir(QDir::fromNativeSeparators(m_dossier->text().trimmed())).filePath(nom + ext);
-}
-
-void DialogueExport::majPrereglage()
-{
-    const auto p = exportation::prereglage(cle());
-    m_description->setText(p.description);
-    // tailles : celle du montage (sauf en vertical), puis 4K, 1440p, 1080p, 720p
-    const int avant = m_taille->currentData().toInt();
-    m_taille->blockSignals(true);
-    m_taille->clear();
-    for (int cote : exportation::tailles()) {
-        if (cote == 0 && p.vertical)
-            continue;
-        const QSize s = exportation::tailleExport(m_tailleMontage, m_rapport, cote, p.vertical);
-        const QString nom = cote == 0      ? tr("Comme le montage")
-                            : cote == 2160 ? QStringLiteral("4K")
-                                           : QStringLiteral("%1p").arg(cote);
-        m_taille->addItem(QStringLiteral("%1 · %2 × %3").arg(nom).arg(s.width()).arg(s.height()), cote);
+    m_liste->blockSignals(true);
+    m_liste->clear();
+    auto ajouter = [this](const QString &nom, const QString &cle, const QString &bulle) {
+        auto *item = new QListWidgetItem(nom, m_liste);
+        item->setData(Qt::UserRole, cle);
+        item->setToolTip(bulle);
+    };
+    ajouter(tr("Personnalisé"), PERSONNALISE, tr("Vos propres réglages"));
+    for (const auto &p : exportation::prereglages())
+        ajouter(p.nom, p.cle, p.description);
+    const auto miens = exportation::mesPrereglages();
+    if (!miens.isEmpty()) {
+        auto *titre = new QListWidgetItem(tr("MES PRÉRÉGLAGES"), m_liste);
+        titre->setFlags(Qt::NoItemFlags);
+        QFont f = titre->font();
+        f.setPointSizeF(f.pointSizeF() * 0.85);
+        f.setWeight(QFont::DemiBold);
+        titre->setFont(f);
+        for (const auto &p : miens)
+            ajouter(p.nom, p.cle, p.description);
     }
-    int i = m_taille->findData(avant);
-    if (i < 0)
-        i = m_taille->findData(1080);
-    m_taille->setCurrentIndex(std::max(0, i));
-    m_taille->blockSignals(false);
+    int ligne = 0;
+    for (int i = 0; i < m_liste->count(); ++i)
+        if (m_liste->item(i)->data(Qt::UserRole).toString() == selection)
+            ligne = i;
+    m_liste->setCurrentRow(ligne);
+    m_liste->blockSignals(false);
+}
+
+void DialogueExport::choisirPrereglage()
+{
+    auto *item = m_liste->currentItem();
+    const QString cle = item ? item->data(Qt::UserRole).toString() : QString();
+    if (cle.isEmpty() || cle == PERSONNALISE) {
+        majResume();
+        return;
+    }
+    charger(exportation::prereglage(cle).r);
+    majResume();
+}
+
+void DialogueExport::charger(const Reglages &r)
+{
+    m_chargement = true;
+    choisir(m_format, r.format);
+    majFormat();
+    choisir(m_codec, r.video);
+    choisir(m_materiel, r.materiel);
+    choisir(m_taille, r.cote);
+    m_largeur->setValue(r.perso.width());
+    m_hauteur->setValue(r.perso.height());
+    m_mode->setCurrentIndex(r.debit > 0 ? 1 : 0);
+    if (r.debit > 0)
+        m_debit->setValue(r.debit);
+    m_qualite->setValue(r.qualite);
+    choisir(m_variante, r.variante);
+    choisir(m_son, r.son);
+    choisir(m_debitSon, r.debitSon);
+    choisir(m_frequence, r.frequence);
+    choisir(m_canaux, r.canaux);
+    majCodec();
+    m_chargement = false;
+}
+
+void DialogueExport::majFormat()
+{
+    const auto f = exportation::format(m_format->currentData().toString());
+    const bool avant = m_chargement;
+    m_chargement = true;
+    const QString video = m_codec->currentData().toString();
+    m_codec->clear();
+    for (const QString &c : f.videos)
+        m_codec->addItem(exportation::nomCodec(c), c);
+    choisir(m_codec, video);
+    const QString son = m_son->currentData().toString();
+    m_son->clear();
+    for (const QString &c : f.sons)
+        m_son->addItem(exportation::nomCodec(c), c);
+    if (!f.videos.isEmpty() && !f.sons.isEmpty())
+        m_son->addItem(tr("Pas de son"), QString());
+    choisir(m_son, son);
+    m_blocVideo->setVisible(!f.videos.isEmpty());
+    m_blocSon->setVisible(!f.sons.isEmpty());
+    m_chargement = avant;
+    majCodec();
+}
+
+void DialogueExport::majCodec()
+{
+    const QString v = m_codec->currentData().toString();
+    const bool h26x = v == QLatin1String("h264") || v == QLatin1String("h265");
+    const bool qualite = exportation::avecQualite(v);
+    m_formVideo->setRowVisible(m_materiel, h26x);
+    activer(m_materiel, 3, v != QLatin1String("h265")); // pas d'encodeur H.265 libre pour le processeur
+    m_formVideo->setRowVisible(m_lignePerso, m_taille->currentData().toInt() == -3);
+    m_formVideo->setRowVisible(m_mode, qualite);
+    m_formVideo->setRowVisible(m_ligneQualite, qualite && m_mode->currentIndex() == 0);
+    m_formVideo->setRowVisible(m_debit, qualite && m_mode->currentIndex() == 1);
+    m_formVideo->setRowVisible(m_variante, v == QLatin1String("prores"));
+    QString note;
+    if (v == QLatin1String("gif"))
+        note = tr("256 couleurs, sans son : à garder court et petit (480 pixels conseillé).");
+    else if (v == QLatin1String("png"))
+        note = tr("Une image PNG par image du montage, dans un dossier au nom du fichier.");
+    else if (exportation::sansPerte(v))
+        note = tr("Sans perte : l'image est gardée telle quelle (très gros fichier).");
+    else if (v == QLatin1String("h265") && exportation::materielUtilise(reglages()) == QLatin1String("processeur"))
+        note = tr("Sans carte graphique, H.265 n'est pas possible : la vidéo sera en H.264.");
+    else if (v == QLatin1String("av1") || v == QLatin1String("vp9"))
+        note = tr("Calcul par le processeur : plus lent que la carte graphique.");
+    m_notePerte->setText(note);
+    m_formVideo->setRowVisible(m_notePerte, !note.isEmpty());
+    const QString s = m_son->currentData().toString();
+    const bool compresse = s == QLatin1String("aac") || s == QLatin1String("mp3") || s == QLatin1String("opus");
+    m_formSon->setRowVisible(m_debitSon, compresse);
+    m_formSon->setRowVisible(m_frequence, !s.isEmpty() && s != QLatin1String("opus"));
+    m_formSon->setRowVisible(m_canaux, !s.isEmpty());
+}
+
+Reglages DialogueExport::reglages() const
+{
+    Reglages r;
+    r.format = m_format->currentData().toString();
+    r.video = m_blocVideo->isHidden() && exportation::format(r.format).videos.isEmpty() ? QString()
+                                                                                       : m_codec->currentData().toString();
+    r.materiel = m_materiel->currentData().toString();
+    r.qualite = m_qualite->value();
+    r.debit = m_mode->currentIndex() == 1 && exportation::avecQualite(r.video) ? m_debit->value() : 0;
+    r.variante = m_variante->currentData().toInt();
+    r.son = m_son->currentData().toString();
+    r.debitSon = m_debitSon->currentData().toInt();
+    r.frequence = m_frequence->currentData().toInt();
+    r.canaux = m_canaux->currentData().toInt();
+    r.cote = m_taille->currentData().toInt();
+    r.perso = QSize(m_largeur->value(), m_hauteur->value());
+    return Reglages::depuis(r.json()); // valeurs rendues sûres
+}
+
+void DialogueExport::change()
+{
+    if (m_chargement)
+        return;
+    m_valeurQualite->setText(QStringLiteral("%1 %").arg(m_qualite->value()));
+    // les réglages ne sont plus ceux du préréglage choisi : « Personnalisé »
+    auto *item = m_liste->currentItem();
+    const QString cle = item ? item->data(Qt::UserRole).toString() : QString();
+    if (cle != PERSONNALISE && !(exportation::prereglage(cle).r == reglages())) {
+        m_liste->blockSignals(true);
+        m_liste->setCurrentRow(0);
+        m_liste->blockSignals(false);
+    }
     majResume();
 }
 
 void DialogueExport::majResume()
 {
-    const bool nvidia = exportation::nvencDisponible();
-    const auto p = exportation::prereglage(cle());
-    const bool parCarte = nvidia && p.nvidia.join(' ').contains(QLatin1String("_nvenc"));
-    const QString calcul = parCarte ? tr("par la carte graphique NVIDIA (rapide)") : tr("par le processeur");
-    m_resume->setText(tr("Fichier : %1\nCalcul : %2.")
-                          .arg(QDir::toNativeSeparators(fichier()), calcul));
+    m_valeurQualite->setText(QStringLiteral("%1 %").arg(m_qualite->value()));
+    auto *item = m_liste->currentItem();
+    const QString cle = item ? item->data(Qt::UserRole).toString() : QString();
+    m_supprimer->setEnabled(cle.startsWith(QLatin1String("perso:")));
+    const Reglages r = reglages();
+    m_description->setText(cle == PERSONNALISE || cle.isEmpty() ? tr("Réglages personnalisés : choisissez le format, "
+                                                                     "la vidéo et le son.")
+                                                                : exportation::prereglage(cle).description);
+    const QSize t = taille();
+    const double secondes = m_duree / m_ips;
+    const double octets = exportation::tailleEstimee(r, t, m_ips, secondes);
+    QStringList lignes;
+    lignes << tr("Fichier : %1").arg(QDir::toNativeSeparators(fichier()));
+    lignes << exportation::resume(r);
+    if (!r.video.isEmpty())
+        lignes << tr("Image : %1 × %2, %3 images/s").arg(t.width()).arg(t.height()).arg(QLocale().toString(m_ips, 'g', 4));
+    const QString duree = QStringLiteral("%1:%2").arg(int(secondes) / 60).arg(int(secondes) % 60, 2, 10, QLatin1Char('0'));
+    lignes << tr("Durée : %1 · taille du fichier : environ %2").arg(duree, QLocale().formattedDataSize(qint64(octets), 1, QLocale::DataSizeTraditionalFormat));
+    m_resume->setText(lignes.join(QLatin1Char('\n')));
+}
+
+QString DialogueExport::nomExport() const
+{
+    auto *item = m_liste->currentItem();
+    const QString cle = item ? item->data(Qt::UserRole).toString() : QString();
+    if (cle.isEmpty() || cle == PERSONNALISE)
+        return exportation::resume(reglages()).section(QStringLiteral(" · "), 0, 1);
+    return exportation::prereglage(cle).nom;
+}
+
+bool DialogueExport::tailleDuMontage() const
+{
+    return taille() == m_tailleMontage;
+}
+
+QSize DialogueExport::taille() const
+{
+    return exportation::tailleExport(m_tailleMontage, m_rapport, reglages());
+}
+
+QStringList DialogueExport::proprietes() const
+{
+    return exportation::proprietes(reglages(), taille(), m_ips);
+}
+
+QString DialogueExport::fichier() const
+{
+    QString nom = m_nom->text().trimmed();
+    static const QString interdits = QStringLiteral("<>:\"/\\|?*%");
+    for (QChar &c : nom)
+        if (interdits.contains(c))
+            c = QLatin1Char('-');
+    const Reglages r = reglages();
+    const QString ext = QLatin1Char('.') + exportation::extension(r);
+    if (nom.endsWith(ext, Qt::CaseInsensitive))
+        nom.chop(ext.size());
+    const QDir d(QDir::fromNativeSeparators(m_dossier->text().trimmed()));
+    if (exportation::suiteImages(r)) // un dossier au nom du fichier, une image par fichier
+        return QDir(d.filePath(nom)).filePath(nom + QStringLiteral("_%05d") + ext);
+    return d.filePath(nom + ext);
+}
+
+void DialogueExport::enregistrerPrereglage()
+{
+    bool ok = false;
+    const QString nom = QInputDialog::getText(this, tr("Enregistrer le préréglage"), tr("Nom du préréglage :"),
+                                              QLineEdit::Normal, QString(), &ok)
+                            .trimmed();
+    if (!ok || nom.isEmpty())
+        return;
+    for (const auto &p : exportation::mesPrereglages())
+        if (p.nom.compare(nom, Qt::CaseInsensitive) == 0
+            && QMessageBox::question(this, windowTitle(), tr("Le préréglage « %1 » existe déjà. Le remplacer ?").arg(p.nom))
+                   != QMessageBox::Yes)
+            return;
+    const Reglages r = reglages();
+    exportation::enregistrerPrereglage(nom, r);
+    remplirListe(QStringLiteral("perso:") + nom);
+    majResume();
+}
+
+void DialogueExport::supprimerPrereglage()
+{
+    auto *item = m_liste->currentItem();
+    if (!item || !item->data(Qt::UserRole).toString().startsWith(QLatin1String("perso:")))
+        return;
+    if (QMessageBox::question(this, windowTitle(), tr("Supprimer le préréglage « %1 » ?").arg(item->text()))
+        != QMessageBox::Yes)
+        return;
+    exportation::supprimerPrereglage(item->text());
+    remplirListe(PERSONNALISE);
+    majResume();
 }
 
 void DialogueExport::accept()
@@ -169,21 +596,34 @@ void DialogueExport::accept()
         m_nom->setFocus();
         return;
     }
+    const Reglages r = reglages();
     const QString dossier = QFileInfo(fichier()).absolutePath();
+    if (r.cote == -3 && (m_largeur->value() < 16 || m_hauteur->value() < 16))
+        return;
+    if (exportation::suiteImages(r) && QDir(dossier).exists()
+        && !QDir(dossier).entryList({QStringLiteral("*.png")}, QDir::Files).isEmpty()
+        && QMessageBox::question(this, windowTitle(),
+                                 tr("Le dossier contient déjà des images :\n%1\n\nLes remplacer ?")
+                                     .arg(QDir::toNativeSeparators(dossier)))
+               != QMessageBox::Yes)
+        return;
     if (!QDir().mkpath(dossier)) {
         QMessageBox::warning(this, windowTitle(), tr("Impossible de créer le dossier :\n%1")
                                                       .arg(QDir::toNativeSeparators(dossier)));
         return;
     }
-    if (QFileInfo::exists(fichier())
+    if (!exportation::suiteImages(r) && QFileInfo::exists(fichier())
         && QMessageBox::question(this, windowTitle(),
                                  tr("Le fichier existe déjà :\n%1\n\nLe remplacer ?")
                                      .arg(QDir::toNativeSeparators(fichier())))
                != QMessageBox::Yes)
         return;
     QSettings reglages;
-    reglages.setValue("export/prereglage", cle());
-    reglages.setValue("export/taille", m_taille->currentData());
-    dossiers::regler(dossiers::Genre::Exportations, dossier);
+    auto *item = m_liste->currentItem();
+    reglages.setValue("export/prereglage", item ? item->data(Qt::UserRole).toString() : PERSONNALISE);
+    reglages.setValue("export/reglages", QJsonDocument(r.json()).toJson(QJsonDocument::Compact));
+    reglages.remove("export/taille"); // ancien réglage, remplacé par export/reglages
+    dossiers::regler(dossiers::Genre::Exportations,
+                     exportation::suiteImages(r) ? QFileInfo(dossier).absolutePath() : dossier);
     QDialog::accept();
 }

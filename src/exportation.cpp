@@ -4,11 +4,15 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QSettings>
 #include <QLocale>
 #include <QProcess>
 #include <QRegularExpression>
 #include <QStandardPaths>
 
+#include <algorithm>
 #include <cmath>
 
 #ifdef Q_OS_WIN
@@ -22,7 +26,7 @@ namespace {
 int pair(double v)
 {
     const int n = int(std::lround(v));
-    return n - n % 2; // les codecs veulent des tailles paires
+    return std::max(2, n - n % 2); // les codecs veulent des tailles paires
 }
 
 QString tr(const char *t)
@@ -30,95 +34,12 @@ QString tr(const char *t)
     return QCoreApplication::translate("exportation", t);
 }
 
-} // namespace
-
-QVector<Prereglage> prereglages()
+// premier essai d'un encodeur : une seconde d'image noire ; résultat retenu
+bool essaiEncodeur(const char *codec)
 {
-    // son AAC (encodeur de FFmpeg, LGPL) dans les MP4 ; H.264 / H.265 par la carte NVIDIA, sinon OpenH264 (BSD)
-    const QStringList mp4 = {"f=mp4", "movflags=+faststart", "acodec=aac"};
-    const QStringList h264nv = {"vcodec=h264_nvenc", "preset=p5", "tune=hq", "rc=vbr", "vb=0", "profile=high"};
-    const QStringList h265nv = {"vcodec=hevc_nvenc", "preset=p5", "tune=hq", "rc=vbr", "vb=0", "vtag=hvc1"};
-    const QStringList h264cpu = {"vcodec=libopenh264", "allow_skip_frames=0", "profile=high"};
-    QVector<Prereglage> l;
-    l << Prereglage{"youtube", tr("YouTube"),
-                    tr("MP4 · H.264 haute qualité · son AAC 320 kb/s. Pour YouTube, Vimeo, Facebook."), "mp4",
-                    false, mp4 + h264nv + QStringList{"cq=19", "ab=320k"},
-                    mp4 + h264cpu + QStringList{"vb=16M", "ab=320k"}};
-    l << Prereglage{"vertical", tr("Instagram / TikTok (vertical)"),
-                    tr("MP4 · image en hauteur 1080 × 1920 · H.264 · son AAC. Pour les Reels, TikTok, "
-                          "les Shorts. Un montage en largeur reçoit des bandes noires."),
-                    "mp4", true, mp4 + h264nv + QStringList{"cq=21", "ab=192k"},
-                    mp4 + h264cpu + QStringList{"vb=10M", "ab=192k"}};
-    l << Prereglage{"famille", tr("Famille (fichier léger)"),
-                    tr("MP4 · H.265 (fichier environ deux fois plus petit) · son AAC. Pour garder ou partager "
-                          "ses vidéos. Sans carte NVIDIA : H.264."),
-                    "mp4", false, mp4 + h265nv + QStringList{"cq=26", "ab=160k"},
-                    mp4 + h264cpu + QStringList{"vb=6M", "ab=160k"}};
-    l << Prereglage{"archive", tr("Archive (très haute qualité)"),
-                    tr("MKV · H.265 très haute qualité · son FLAC sans perte. Gros fichier, pour garder un "
-                          "original. Sans carte NVIDIA : H.264."),
-                    "mkv", false,
-                    {"f=matroska", "vcodec=hevc_nvenc", "preset=p7", "tune=hq", "rc=vbr", "vb=0", "cq=16",
-                     "acodec=flac"},
-                    {"f=matroska", "vcodec=libopenh264", "allow_skip_frames=0", "profile=high", "vb=40M",
-                     "acodec=flac"}};
-    l << Prereglage{"webm", tr("Web ouvert (WebM)"),
-                    tr("WebM · VP9 · son Opus. Format libre pour les sites web. Calcul par le processeur, "
-                          "plus lent."),
-                    "webm", false,
-                    {"f=webm", "vcodec=libvpx-vp9", "crf=31", "vb=0", "deadline=good", "cpu-used=3", "row-mt=1",
-                     "acodec=libopus", "ab=160k"},
-                    {}};
-    l << Prereglage{"av1", tr("AV1 (MKV)"),
-                    tr("MKV · AV1 (SVT-AV1) · son Opus. Très bonne compression. Calcul par le processeur "
-                          "(les cartes NVIDIA d'avant la série RTX 40 ne savent pas encoder l'AV1)."),
-                    "mkv", false,
-                    {"f=matroska", "vcodec=libsvtav1", "crf=32", "preset=8", "acodec=libopus", "ab=160k"}, {}};
-    return l;
-}
-
-Prereglage prereglage(const QString &cle)
-{
-    const auto l = prereglages();
-    for (const auto &p : l)
-        if (p.cle == cle)
-            return p;
-    return l.first();
-}
-
-QVector<int> tailles()
-{
-    return {0, 2160, 1440, 1080, 720};
-}
-
-QSize tailleExport(QSize montage, double rapport, int cote, bool vertical)
-{
-    if (vertical) {
-        const int c = cote > 0 ? cote : 1080;
-        return {pair(c), pair(c * 16.0 / 9.0)};
-    }
-    if (cote <= 0 || rapport <= 0)
-        return montage;
-    if (rapport >= 1)
-        return {pair(cote * rapport), pair(cote)};
-    return {pair(cote), pair(cote / rapport)};
-}
-
-QString programme()
-{
-    return QCoreApplication::applicationDirPath() + QStringLiteral("/pixane-export.exe");
-}
-
-bool nvencDisponible()
-{
-    static int resultat = -1;
-    if (resultat >= 0)
-        return resultat == 1;
-    resultat = 0;
-    // petit essai : une seconde d'image noire encodée par la carte
     const QString dossier = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
-    const QString montage = dossier + QStringLiteral("/pixane-essai-nvenc.mlt");
-    const QString sortie = dossier + QStringLiteral("/pixane-essai-nvenc.mp4");
+    const QString montage = dossier + QStringLiteral("/pixane-essai-%1.mlt").arg(QLatin1String(codec));
+    const QString sortie = dossier + QStringLiteral("/pixane-essai-%1.mp4").arg(QLatin1String(codec));
     QFile f(montage);
     if (!f.open(QIODevice::WriteOnly))
         return false;
@@ -129,15 +50,509 @@ bool nvencDisponible()
 <property name="resource">black</property></producer></mlt>
 )");
     f.close();
+    bool ok = false;
     QProcess p;
-    p.start(programme(), {montage, sortie, "f=mp4", "vcodec=h264_nvenc", "an=1"});
+    p.start(programme(), {montage, sortie, "f=mp4", QStringLiteral("vcodec=%1").arg(QLatin1String(codec)), "an=1"});
     if (p.waitForFinished(15000) && p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0)
-        resultat = 1;
+        ok = true;
     else if (p.state() != QProcess::NotRunning)
         p.kill();
     QFile::remove(montage);
     QFile::remove(sortie);
-    return resultat == 1;
+    return ok;
+}
+
+// qualité 0..100 -> valeur des encodeurs (plus petit = meilleur)
+int cq(int q) { return int(std::lround(35 - q * 0.2)); }         // NVENC, Quick Sync : 35 à 15
+int crf(int q) { return int(std::lround(50 - q * 0.3)); }        // AV1, VP9 : 50 à 20
+
+// bits par point d'image (H.264) pour une qualité donnée ; les autres codecs compressent mieux
+double bitsParPoint(const Reglages &r)
+{
+    const double q = std::clamp(r.qualite, 0, 100) / 100.0;
+    double b = 0.03 + 0.32 * std::pow(q, 1.5);
+    const QString v = videoUtilisee(r);
+    if (v == QLatin1String("h265") || v == QLatin1String("vp9"))
+        b *= 0.6;
+    else if (v == QLatin1String("av1"))
+        b *= 0.5;
+    return b;
+}
+
+} // namespace
+
+QJsonObject Reglages::json() const
+{
+    return {{"format", format},       {"video", video},         {"materiel", materiel}, {"qualite", qualite},
+            {"debit", debit},         {"variante", variante},   {"son", son},           {"debitSon", debitSon},
+            {"frequence", frequence}, {"canaux", canaux},       {"cote", cote},         {"largeur", perso.width()},
+            {"hauteur", perso.height()}};
+}
+
+Reglages Reglages::depuis(const QJsonObject &o)
+{
+    Reglages r;
+    r.format = o.value("format").toString(r.format);
+    r.video = o.value("video").toString(r.video);
+    r.materiel = o.value("materiel").toString(r.materiel);
+    r.qualite = std::clamp(o.value("qualite").toInt(r.qualite), 0, 100);
+    r.debit = std::clamp(o.value("debit").toDouble(0), 0.0, 1000.0);
+    r.variante = std::clamp(o.value("variante").toInt(r.variante), 0, 4);
+    r.son = o.value("son").toString(r.son);
+    r.debitSon = std::clamp(o.value("debitSon").toInt(r.debitSon), 32, 512);
+    r.frequence = o.value("frequence").toInt(r.frequence) == 44100 ? 44100 : 48000;
+    r.canaux = o.value("canaux").toInt(2) == 1 ? 1 : 2;
+    r.cote = o.value("cote").toInt(0);
+    r.perso = QSize(pair(std::clamp(o.value("largeur").toInt(1920), 16, 8192)),
+                    pair(std::clamp(o.value("hauteur").toInt(1080), 16, 8192)));
+    // format inconnu ou codec impossible dans ce format : les choix conseillés
+    const Format f = exportation::format(r.format);
+    r.format = f.cle;
+    if (f.videos.isEmpty())
+        r.video.clear();
+    else if (!f.videos.contains(r.video))
+        r.video = f.videos.first();
+    if (!r.son.isEmpty() && !f.sons.contains(r.son))
+        r.son = f.sons.value(0);
+    if (f.videos.isEmpty() && r.son.isEmpty())
+        r.son = f.sons.value(0);
+    return r;
+}
+
+QVector<Format> formats()
+{
+    return {
+        {"mp4", tr("MP4 (le plus courant)"), "mp4", {"h264", "h265", "av1"}, {"aac", "mp3"}},
+        {"mov", tr("MOV (QuickTime)"), "mov", {"prores", "h264", "h265", "qtrle"}, {"pcm24", "pcm16", "aac"}},
+        {"mkv", tr("MKV (Matroska)"),
+         "mkv",
+         {"h264", "h265", "av1", "vp9", "prores", "ffv1", "utvideo"},
+         {"aac", "opus", "flac", "mp3", "pcm24", "pcm16"}},
+        {"webm", tr("WebM (web ouvert)"), "webm", {"vp9", "av1"}, {"opus"}},
+        {"gif", tr("GIF animé"), "gif", {"gif"}, {}},
+        {"png", tr("Suite d'images PNG"), "png", {"png"}, {}},
+        {"wav", tr("Son seul : WAV"), "wav", {}, {"pcm24", "pcm16"}},
+        {"mp3", tr("Son seul : MP3"), "mp3", {}, {"mp3"}},
+        {"flac", tr("Son seul : FLAC (sans perte)"), "flac", {}, {"flac"}},
+        {"m4a", tr("Son seul : M4A (AAC)"), "m4a", {}, {"aac"}},
+        {"opus", tr("Son seul : Opus"), "opus", {}, {"opus"}},
+    };
+}
+
+Format format(const QString &cle)
+{
+    const auto l = formats();
+    for (const auto &f : l)
+        if (f.cle == cle)
+            return f;
+    return l.first();
+}
+
+QVector<Choix> codecsVideo()
+{
+    return {{"h264", tr("H.264 (lu partout)")},
+            {"h265", tr("H.265 / HEVC (fichier plus petit)")},
+            {"av1", tr("AV1 (très bonne compression, plus lent)")},
+            {"vp9", tr("VP9")},
+            {"prores", tr("Apple ProRes (pour le montage)")},
+            {"ffv1", tr("FFV1 (sans perte)")},
+            {"utvideo", tr("UT Video (sans perte, rapide)")},
+            {"qtrle", tr("Animation (sans perte)")},
+            {"gif", tr("GIF (256 couleurs)")},
+            {"png", tr("PNG (sans perte)")}};
+}
+
+QVector<Choix> codecsSon()
+{
+    return {{"aac", tr("AAC")},
+            {"mp3", tr("MP3")},
+            {"opus", tr("Opus")},
+            {"flac", tr("FLAC (sans perte)")},
+            {"pcm24", tr("PCM 24 bits (non compressé)")},
+            {"pcm16", tr("PCM 16 bits (non compressé)")}};
+}
+
+QString nomCodec(const QString &cle)
+{
+    for (const auto &l : {codecsVideo(), codecsSon()})
+        for (const auto &c : l)
+            if (c.cle == cle)
+                return c.nom;
+    return cle;
+}
+
+QVector<Choix> variantesProres()
+{
+    return {{"0", tr("ProRes 422 Proxy (léger)")},
+            {"1", tr("ProRes 422 LT")},
+            {"2", tr("ProRes 422")},
+            {"3", tr("ProRes 422 HQ (conseillé)")},
+            {"4", tr("ProRes 4444 (très haute qualité)")}};
+}
+
+bool sansPerte(const QString &video)
+{
+    return video == QLatin1String("ffv1") || video == QLatin1String("utvideo") || video == QLatin1String("qtrle")
+           || video == QLatin1String("png") || video == QLatin1String("gif");
+}
+
+bool avecQualite(const QString &video)
+{
+    return video == QLatin1String("h264") || video == QLatin1String("h265") || video == QLatin1String("av1")
+           || video == QLatin1String("vp9");
+}
+
+bool nvencDisponible()
+{
+    static const bool ok = essaiEncodeur("h264_nvenc");
+    return ok;
+}
+
+bool qsvDisponible()
+{
+    static const bool ok = essaiEncodeur("h264_qsv");
+    return ok;
+}
+
+QString materielUtilise(const Reglages &r)
+{
+    if (r.video != QLatin1String("h264") && r.video != QLatin1String("h265"))
+        return QStringLiteral("processeur");
+    const bool nv = nvencDisponible(), intel = qsvDisponible();
+    if (r.materiel == QLatin1String("nvidia") && nv)
+        return QStringLiteral("nvidia");
+    if (r.materiel == QLatin1String("intel") && intel)
+        return QStringLiteral("intel");
+    if (r.materiel == QLatin1String("processeur") && r.video == QLatin1String("h264"))
+        return QStringLiteral("processeur");
+    // automatique (ou choix impossible) : le plus rapide
+    if (nv)
+        return QStringLiteral("nvidia");
+    if (intel)
+        return QStringLiteral("intel");
+    return QStringLiteral("processeur");
+}
+
+QString videoUtilisee(const Reglages &r)
+{
+    // pas d'encodeur H.265 libre pour le processeur (x265 est GPL) : H.264 à la place
+    if (r.video == QLatin1String("h265") && materielUtilise(r) == QLatin1String("processeur"))
+        return QStringLiteral("h264");
+    return r.video;
+}
+
+bool suiteImages(const Reglages &r)
+{
+    return r.format == QLatin1String("png");
+}
+
+QString extension(const Reglages &r)
+{
+    return format(r.format).extension;
+}
+
+QStringList proprietes(const Reglages &r, QSize taille, double ips)
+{
+    QStringList p;
+    const QString f = r.format;
+    if (f == QLatin1String("mp4"))
+        p << "f=mp4" << "movflags=+faststart";
+    else if (f == QLatin1String("mov"))
+        p << "f=mov";
+    else if (f == QLatin1String("mkv"))
+        p << "f=matroska";
+    else if (f == QLatin1String("webm"))
+        p << "f=webm";
+    else if (f == QLatin1String("gif"))
+        p << "f=gif";
+    else if (f == QLatin1String("png"))
+        p << "f=image2";
+    else if (f == QLatin1String("m4a"))
+        p << "f=ipod";
+    else if (f == QLatin1String("opus"))
+        p << "f=ogg";
+    else
+        p << QStringLiteral("f=%1").arg(f); // wav, mp3, flac
+
+    // vidéo
+    const QString v = videoUtilisee(r);
+    const QString materiel = materielUtilise(r);
+    const QString debit = QStringLiteral("%1k").arg(qRound(r.debit * 1000));
+    const QString debitMax = QStringLiteral("%1k").arg(qRound(r.debit * 1500));
+    if (r.video.isEmpty()) {
+        p << "vn=1";
+    } else if ((v == QLatin1String("h264") || v == QLatin1String("h265")) && materiel == QLatin1String("nvidia")) {
+        p << (v == QLatin1String("h264") ? "vcodec=h264_nvenc" : "vcodec=hevc_nvenc")
+          << (r.qualite >= 90 ? "preset=p7" : "preset=p5") << "tune=hq";
+        if (v == QLatin1String("h264"))
+            p << "profile=high";
+        if (r.debit > 0)
+            p << "rc=vbr" << "vb=" + debit << "maxrate=" + debitMax;
+        else
+            p << "rc=vbr" << "vb=0" << QStringLiteral("cq=%1").arg(cq(r.qualite));
+    } else if ((v == QLatin1String("h264") || v == QLatin1String("h265")) && materiel == QLatin1String("intel")) {
+        p << (v == QLatin1String("h264") ? "vcodec=h264_qsv" : "vcodec=hevc_qsv")
+          << (r.qualite >= 90 ? "preset=veryslow" : "preset=medium");
+        if (r.debit > 0)
+            p << "vb=" + debit << "maxrate=" + debitMax;
+        else
+            p << QStringLiteral("global_quality=%1").arg(cq(r.qualite));
+    } else if (v == QLatin1String("h264")) {
+        // OpenH264 (BSD) : réglé par le débit seulement
+        const double mbps = r.debit > 0 ? r.debit
+                                         : taille.width() * double(taille.height()) * ips * bitsParPoint(r) / 1e6;
+        p << "vcodec=libopenh264" << "allow_skip_frames=0" << "profile=high"
+          << QStringLiteral("vb=%1k").arg(qRound(std::clamp(mbps, 0.3, 200.0) * 1000));
+    } else if (v == QLatin1String("av1")) {
+        p << "vcodec=libsvtav1" << "preset=8";
+        if (r.debit > 0)
+            p << "vb=" + debit;
+        else
+            p << QStringLiteral("crf=%1").arg(crf(r.qualite));
+    } else if (v == QLatin1String("vp9")) {
+        p << "vcodec=libvpx-vp9" << "deadline=good" << "cpu-used=3" << "row-mt=1";
+        if (r.debit > 0)
+            p << "vb=" + debit;
+        else
+            p << QStringLiteral("crf=%1").arg(crf(r.qualite)) << "vb=0";
+    } else if (v == QLatin1String("prores")) {
+        p << "vcodec=prores_ks" << QStringLiteral("vprofile=%1").arg(r.variante)
+          << (r.variante == 4 ? "pix_fmt=yuv444p10le" : "pix_fmt=yuv422p10le");
+        if (f == QLatin1String("mov"))
+            p << "vtag=" + QStringList{"apco", "apcs", "apcn", "apch", "ap4h"}.value(r.variante);
+    } else if (v == QLatin1String("ffv1")) {
+        p << "vcodec=ffv1" << "level=3" << "slices=16" << "slicecrc=1";
+    } else if (v == QLatin1String("utvideo")) {
+        p << "vcodec=utvideo" << "pix_fmt=yuv422p";
+    } else if (v == QLatin1String("qtrle")) {
+        p << "vcodec=qtrle" << "pix_fmt=rgb24";
+    } else if (v == QLatin1String("gif")) {
+        p << "vcodec=gif" << "pix_fmt=rgb8";
+    } else if (v == QLatin1String("png")) {
+        p << "vcodec=png" << "pix_fmt=rgb24";
+    }
+
+    // son
+    const QString s = r.son;
+    if (s.isEmpty()) {
+        p << "an=1";
+    } else {
+        const QString ab = QStringLiteral("ab=%1k").arg(r.debitSon);
+        if (s == QLatin1String("aac"))
+            p << "acodec=aac" << ab;
+        else if (s == QLatin1String("mp3"))
+            p << "acodec=libmp3lame" << ab;
+        else if (s == QLatin1String("opus"))
+            p << "acodec=libopus" << ab;
+        else if (s == QLatin1String("flac"))
+            p << "acodec=flac";
+        else if (s == QLatin1String("pcm24"))
+            p << "acodec=pcm_s24le";
+        else
+            p << "acodec=pcm_s16le";
+        // Opus ne connaît pas 44,1 kHz
+        p << QStringLiteral("frequency=%1").arg(s == QLatin1String("opus") ? 48000 : r.frequence)
+          << QStringLiteral("channels=%1").arg(r.canaux);
+    }
+    return p;
+}
+
+QString resume(const Reglages &r)
+{
+    const Format f = format(r.format);
+    QStringList l{f.videos.isEmpty() ? tr("Son seul") : f.nom.section(QLatin1String(" ("), 0, 0)};
+    if (!r.video.isEmpty()) {
+        const QString v = videoUtilisee(r);
+        QString nom = nomCodec(v).section(QLatin1String(" ("), 0, 0);
+        if (v == QLatin1String("prores"))
+            nom = variantesProres().value(r.variante).nom.section(QLatin1String(" ("), 0, 0);
+        const QString m = materielUtilise(r);
+        if (v == QLatin1String("h264") || v == QLatin1String("h265"))
+            nom += m == QLatin1String("nvidia")  ? tr(" (carte NVIDIA)")
+                   : m == QLatin1String("intel") ? tr(" (Intel Quick Sync)")
+                                                 : tr(" (processeur)");
+        l << nom;
+    }
+    if (!r.son.isEmpty()) {
+        QString s = nomCodec(r.son).section(QLatin1String(" ("), 0, 0);
+        if (r.son == QLatin1String("aac") || r.son == QLatin1String("mp3") || r.son == QLatin1String("opus"))
+            s += QStringLiteral(" %1 kb/s").arg(r.debitSon);
+        l << s;
+    } else if (!r.video.isEmpty() && !format(r.format).sons.isEmpty()) {
+        l << tr("sans son");
+    }
+    return l.join(QStringLiteral(" · "));
+}
+
+double tailleEstimee(const Reglages &r, QSize taille, double ips, double secondes)
+{
+    double bps = 0; // bits par seconde
+    const double points = taille.width() * double(taille.height()) * ips;
+    const QString v = r.video.isEmpty() ? QString() : videoUtilisee(r);
+    if (v.isEmpty())
+        bps = 0;
+    else if (avecQualite(v))
+        bps = r.debit > 0 ? r.debit * 1e6 : points * bitsParPoint(r);
+    else if (v == QLatin1String("prores"))
+        bps = points * QList<double>{0.7, 1.6, 2.3, 3.5, 5.3}.value(r.variante); // débits d'Apple
+    else if (v == QLatin1String("gif"))
+        bps = points * 2.0;
+    else // sans perte : environ la moitié de l'image brute
+        bps = points * (v == QLatin1String("utvideo") || v == QLatin1String("qtrle") || v == QLatin1String("png") ? 10.0 : 6.0);
+    if (!r.son.isEmpty()) {
+        const double brut = (r.son == QLatin1String("opus") ? 48000 : r.frequence) * r.canaux;
+        if (r.son == QLatin1String("pcm24"))
+            bps += brut * 24;
+        else if (r.son == QLatin1String("pcm16"))
+            bps += brut * 16;
+        else if (r.son == QLatin1String("flac"))
+            bps += brut * 16 * 0.6;
+        else
+            bps += r.debitSon * 1000.0;
+    }
+    return bps * secondes / 8;
+}
+
+QVector<int> tailles()
+{
+    return {0, 2160, 1440, 1080, 720, 480, -1, -2, -3};
+}
+
+QSize tailleExport(QSize montage, double rapport, const Reglages &r)
+{
+    const int cote = r.cote;
+    if (cote == -1)
+        return {1080, 1920};
+    if (cote == -2)
+        return {1080, 1080};
+    if (cote == -3)
+        return {pair(r.perso.width()), pair(r.perso.height())};
+    if (cote <= 0 || rapport <= 0)
+        return montage;
+    if (rapport >= 1)
+        return {pair(cote * rapport), pair(cote)};
+    return {pair(cote), pair(cote / rapport)};
+}
+
+QVector<Prereglage> prereglages()
+{
+    auto fait = [](QString format, QString video, int qualite, QString son, int debitSon, int cote = 0) {
+        Reglages r;
+        r.format = format;
+        r.video = video;
+        r.qualite = qualite;
+        r.son = son;
+        r.debitSon = debitSon;
+        r.cote = cote;
+        return r;
+    };
+    Reglages prores = fait("mov", "prores", 75, "pcm24", 320);
+    prores.variante = 3;
+    QVector<Prereglage> l;
+    l << Prereglage{"youtube", tr("YouTube"), tr("MP4 · H.264 haute qualité · son AAC 320 kb/s. Pour YouTube, Vimeo, Facebook."),
+                    fait("mp4", "h264", 80, "aac", 320)};
+    l << Prereglage{"vertical", tr("Instagram / TikTok (vertical)"),
+                    tr("MP4 · image en hauteur 1080 × 1920 · H.264 · son AAC. Pour les Reels, TikTok, les Shorts. Un "
+                       "montage en largeur reçoit des bandes noires."),
+                    fait("mp4", "h264", 70, "aac", 192, -1)};
+    l << Prereglage{"carre", tr("Instagram (carré)"),
+                    tr("MP4 · image carrée 1080 × 1080 · H.264 · son AAC. Pour les publications Instagram et Facebook."),
+                    fait("mp4", "h264", 70, "aac", 192, -2)};
+    l << Prereglage{"famille", tr("Famille (fichier léger)"),
+                    tr("MP4 · H.265 (fichier environ deux fois plus petit) · son AAC. Pour garder ou partager ses "
+                       "vidéos. Sans carte graphique : H.264."),
+                    fait("mp4", "h265", 45, "aac", 160)};
+    l << Prereglage{"archive", tr("Archive (très haute qualité)"),
+                    tr("MKV · H.265 très haute qualité · son FLAC sans perte. Gros fichier, pour garder un original. "
+                       "Sans carte graphique : H.264."),
+                    fait("mkv", "h265", 95, "flac", 320)};
+    l << Prereglage{"prores", tr("Pour un autre logiciel (ProRes)"),
+                    tr("MOV · Apple ProRes 422 HQ · son PCM 24 bits. Pour continuer le travail dans DaVinci Resolve, "
+                       "Premiere, After Effects ou Final Cut. Très gros fichier."),
+                    prores};
+    l << Prereglage{"webm", tr("Web ouvert (WebM)"),
+                    tr("WebM · VP9 · son Opus. Format libre pour les sites web. Calcul par le processeur, plus lent."),
+                    fait("webm", "vp9", 63, "opus", 160)};
+    l << Prereglage{"av1", tr("AV1 (MKV)"),
+                    tr("MKV · AV1 (SVT-AV1) · son Opus. Très bonne compression. Calcul par le processeur (les cartes "
+                       "NVIDIA d'avant la série RTX 40 ne savent pas encoder l'AV1)."),
+                    fait("mkv", "av1", 60, "opus", 160)};
+    l << Prereglage{"gif", tr("GIF animé"),
+                    tr("GIF · 480 pixels · sans son. Pour une petite animation sur un site ou une messagerie (256 "
+                       "couleurs : à garder court)."),
+                    fait("gif", "gif", 75, "", 320, 480)};
+    l << Prereglage{"images", tr("Suite d'images PNG"),
+                    tr("Une image PNG par image du montage, dans un dossier. Pour un autre logiciel ou pour "
+                       "choisir une image."),
+                    fait("png", "png", 75, "", 320)};
+    l << Prereglage{"mp3", tr("Son seul (MP3)"), tr("MP3 320 kb/s : le son du montage, sans l'image."),
+                    fait("mp3", "", 75, "mp3", 320)};
+    l << Prereglage{"wav", tr("Son seul (WAV)"),
+                    tr("WAV 24 bits non compressé : le son du montage, pour un logiciel de musique."),
+                    fait("wav", "", 75, "pcm24", 320)};
+    for (auto &p : l)
+        p.r = Reglages::depuis(p.r.json()); // mêmes valeurs que celles lues dans la fenêtre
+    return l;
+}
+
+QVector<Prereglage> mesPrereglages()
+{
+    QVector<Prereglage> l;
+    const QJsonArray a = QJsonDocument::fromJson(QSettings().value("export/mes_prereglages").toByteArray()).array();
+    for (const QJsonValue &v : a) {
+        const QJsonObject o = v.toObject();
+        const QString nom = o.value("nom").toString().trimmed();
+        if (nom.isEmpty())
+            continue;
+        const Reglages r = Reglages::depuis(o.value("reglages").toObject());
+        l << Prereglage{QStringLiteral("perso:") + nom, nom, resume(r), r, true};
+    }
+    return l;
+}
+
+namespace {
+void ecrire(const QVector<Prereglage> &l)
+{
+    QJsonArray a;
+    for (const auto &p : l)
+        a << QJsonObject{{"nom", p.nom}, {"reglages", p.r.json()}};
+    QSettings().setValue("export/mes_prereglages", QJsonDocument(a).toJson(QJsonDocument::Compact));
+}
+} // namespace
+
+void enregistrerPrereglage(const QString &nom, const Reglages &r)
+{
+    auto l = mesPrereglages();
+    bool remplace = false;
+    for (auto &p : l)
+        if (p.nom.compare(nom.trimmed(), Qt::CaseInsensitive) == 0) {
+            p.r = r;
+            remplace = true;
+        }
+    if (!remplace)
+        l << Prereglage{QStringLiteral("perso:") + nom.trimmed(), nom.trimmed(), QString(), r, true};
+    ecrire(l);
+}
+
+void supprimerPrereglage(const QString &nom)
+{
+    auto l = mesPrereglages();
+    l.erase(std::remove_if(l.begin(), l.end(), [&](const Prereglage &p) { return p.nom == nom; }), l.end());
+    ecrire(l);
+}
+
+Prereglage prereglage(const QString &cle)
+{
+    const auto l = prereglages() + mesPrereglages();
+    for (const auto &p : l)
+        if (p.cle == cle)
+            return p;
+    return l.first();
+}
+
+QString programme()
+{
+    return QCoreApplication::applicationDirPath() + QStringLiteral("/pixane-export.exe");
 }
 
 bool adapterTaille(const QString &cheminMontage, QSize taille)

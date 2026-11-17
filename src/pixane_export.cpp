@@ -113,7 +113,11 @@ int wmain(int argc, wchar_t **argv)
             encodeur.stop();
             // l'encodeur s'arrête aussi s'il n'a pas pu ouvrir le codec : vérifier qu'il est allé au bout
             std::error_code ec;
-            const auto taille = std::filesystem::file_size(std::filesystem::path(argv[2]), ec);
+            std::wstring chemin = argv[2];
+            const auto modele = chemin.find(L"%05d"); // suite d'images : la première doit exister
+            if (modele != std::wstring::npos)
+                chemin.replace(modele, 4, L"00001");
+            const auto taille = std::filesystem::file_size(std::filesystem::path(chemin), ec);
             if (ec || taille == 0 || montageMlt.position() < total - 2)
                 code = 3;
             else

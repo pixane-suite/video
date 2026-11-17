@@ -380,23 +380,38 @@ montage et l'écrit en sous-titres.
 ## Exporter
 
 - **Fichier → Exporter…** (**Ctrl+M**) ou le bouton **Exporter…** de la barre d'outils.
-- Choisir un **préréglage** :
+- À gauche, les **préréglages** : un clic remplit tous les réglages de droite.
   - **YouTube** : MP4, H.264 haute qualité, son AAC 320 kb/s (aussi pour Vimeo, Facebook) ;
-  - **Instagram / TikTok (vertical)** : MP4 en hauteur 1080 × 1920 (Reels, TikTok, Shorts) ; un montage en largeur
-    reçoit des bandes noires ;
+  - **Instagram / TikTok (vertical)** : MP4 en hauteur 1080 × 1920 (Reels, TikTok, Shorts) ; **Instagram (carré)** :
+    1080 × 1080 ; un montage en largeur reçoit des bandes noires ;
   - **Famille (fichier léger)** : MP4 en H.265, fichier environ deux fois plus petit ;
   - **Archive (très haute qualité)** : MKV, H.265 très haute qualité, son FLAC sans perte (gros fichier) ;
-  - **Web ouvert (WebM)** : VP9 et Opus, format libre pour les sites web ;
-  - **AV1 (MKV)** : très bonne compression, calcul plus lent.
-- Choisir la **taille de l'image** (celle du montage, 4K, 1440p, 1080p ou 720p), le **nom** et le **dossier** du
-  fichier (le dossier choisi est retenu pour la fois suivante).
+  - **Pour un autre logiciel (ProRes)** : MOV en Apple ProRes 422 HQ, son PCM 24 bits, pour continuer le travail dans
+    DaVinci Resolve, Premiere, After Effects ou Final Cut (très gros fichier) ;
+  - **Web ouvert (WebM)** : VP9 et Opus ; **AV1 (MKV)** : très bonne compression, calcul plus lent ;
+  - **GIF animé** (480 pixels, sans son) ; **Suite d'images PNG** (une image par fichier, dans un dossier) ;
+  - **Son seul (MP3)** et **Son seul (WAV)** : le son du montage sans l'image.
+- À droite, **tous les réglages**, modifiables (le préréglage devient alors **Personnalisé**) :
+  - **Fichier** : nom, dossier (retenu pour la fois suivante) et **format** : MP4, MOV, MKV, WebM, GIF, suite PNG, ou
+    son seul (WAV, MP3, FLAC, M4A, Opus) ;
+  - **Vidéo** : le **codec** (seuls ceux que le format accepte sont proposés : H.264, H.265, AV1, VP9, ProRes, FFV1,
+    UT Video, Animation…), le **calcul** (automatique, carte NVIDIA, Intel Quick Sync ou processeur), la **taille de
+    l'image** (celle du montage, 4K, 1440p, 1080p, 720p, 480p, vertical 9:16, carré 1:1 ou taille personnalisée) et
+    la **qualité** : curseur de **qualité constante** (conseillé) ou **débit fixe** en Mb/s ; pour ProRes, la
+    **variante** (Proxy, LT, 422, 422 HQ, 4444) ;
+  - **Son** : le codec (AAC, MP3, Opus, FLAC, PCM 16 ou 24 bits, ou pas de son), le débit, la fréquence (48 kHz pour
+    la vidéo, 44,1 kHz pour la musique) et stéréo ou mono.
+- Le **résumé** en bas donne le fichier produit, les codecs, la taille de l'image et une **estimation de la taille du
+  fichier**.
+- **Enregistrer…** garde les réglages comme préréglage à vous (rubrique **MES PRÉRÉGLAGES**) ; **Supprimer** l'efface.
+  Les derniers réglages utilisés sont repris à l'ouverture suivante.
 - **Ajouter à la file d'exportation** : l'export se fait en arrière-plan, dans le panneau **EXPORTATIONS**
   (progression, temps restant). On peut continuer à monter pendant ce temps : c'est le montage tel qu'il était au
   moment du clic qui est exporté. Plusieurs exports passent l'un après l'autre.
 - Dans le panneau : le bouton **dossier** montre le fichier fini dans l'Explorateur ; la **croix** annule un export
   (le fichier commencé est effacé) ou retire une ligne terminée.
-- Avec une **carte graphique NVIDIA**, le H.264 et le H.265 sont calculés par la carte (très rapide). Sans elle, le
-  H.264 est calculé par le processeur (OpenH264) et le H.265 est remplacé par du H.264.
+- Avec une **carte graphique** (NVIDIA ou Intel Quick Sync), le H.264 et le H.265 sont calculés par la carte (très
+  rapide). Sans elle, le H.264 est calculé par le processeur (OpenH264) et le H.265 est remplacé par du H.264.
 - Les encodeurs « x264 / x265 » ne sont pas fournis (licence GPL, incompatible avec la Licence Pixane).
 
 ## Taille de l'interface et des icônes
