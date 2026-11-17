@@ -467,8 +467,8 @@ QVector<Prereglage> prereglages()
                        "Sans carte graphique : H.264."),
                     fait("mkv", "h265", 95, "flac", 320)};
     l << Prereglage{"prores", tr("Pour un autre logiciel (ProRes)"),
-                    tr("MOV · Apple ProRes 422 HQ · son PCM 24 bits. Pour continuer le travail dans DaVinci Resolve, "
-                       "Premiere, After Effects ou Final Cut. Très gros fichier."),
+                    tr("MOV · Apple ProRes 422 HQ · son PCM 24 bits. Pour continuer le travail dans un autre logiciel de "
+                       "montage ou d'effets spéciaux. Très gros fichier."),
                     prores};
     l << Prereglage{"webm", tr("Web ouvert (WebM)"),
                     tr("WebM · VP9 · son Opus. Format libre pour les sites web. Calcul par le processeur, plus lent."),

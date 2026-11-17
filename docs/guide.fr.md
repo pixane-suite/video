@@ -345,7 +345,7 @@ montage et l'écrit en sous-titres.
   clip à l'autre en fondu (une transition de son, en vert, se pose aussi sur la piste audio).
 - Cliquer sur la transition (bande hachurée sur la coupe) pour changer son genre ou sa durée dans **PROPRIÉTÉS** ;
   **Suppr** pour la retirer. Glisser un **bord** de la transition change sa durée.
-- La transition est toujours **centrée sur la jonction** (à cheval sur les deux clips), comme dans Premiere. Elle
+- La transition est toujours **centrée sur la jonction** (à cheval sur les deux clips). Elle
   utilise des **images en plus** des deux fichiers, de part et d'autre de la coupe. S'il en manque (clip utilisé
   jusqu'au bout du fichier), la dernière image du clip de gauche ou la première du clip de droite est **répétée**
   (PROPRIÉTÉS l'indique) : rogner un peu les clips l'évite. Une transition prend au plus la moitié de chaque clip.
@@ -387,7 +387,7 @@ montage et l'écrit en sous-titres.
   - **Famille (fichier léger)** : MP4 en H.265, fichier environ deux fois plus petit ;
   - **Archive (très haute qualité)** : MKV, H.265 très haute qualité, son FLAC sans perte (gros fichier) ;
   - **Pour un autre logiciel (ProRes)** : MOV en Apple ProRes 422 HQ, son PCM 24 bits, pour continuer le travail dans
-    DaVinci Resolve, Premiere, After Effects ou Final Cut (très gros fichier) ;
+    un autre logiciel de montage ou d'effets spéciaux (très gros fichier) ;
   - **Web ouvert (WebM)** : VP9 et Opus ; **AV1 (MKV)** : très bonne compression, calcul plus lent ;
   - **GIF animé** (480 pixels, sans son) ; **Suite d'images PNG** (une image par fichier, dans un dossier) ;
   - **Son seul (MP3)** et **Son seul (WAV)** : le son du montage sans l'image.

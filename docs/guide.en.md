@@ -331,7 +331,7 @@ and writes it as subtitles.
   (a sound transition, in green, also goes on the audio track).
 - Click the transition (hatched band on the cut) to change its kind or length in **PROPERTIES**; **Delete** removes
   it. Dragging an **edge** of the transition changes its length.
-- The transition is always **centred on the cut** (straddling both clips), as in Premiere. It uses **extra
+- The transition is always **centred on the cut** (straddling both clips). It uses **extra
   frames** from both files, on either side of the cut. If some are missing (clip used up to the end of its file),
   the last frame of the left clip or the first frame of the right clip is **repeated** (PROPERTIES says so):
   trimming the clips a little avoids it. A transition takes at most half of each clip. The length of the edit
@@ -371,8 +371,8 @@ and writes it as subtitles.
     1080 × 1080; a landscape edit gets black bars;
   - **Family (small file)**: H.265 MP4, file about half the size;
   - **Archive (very high quality)**: MKV, very high quality H.265, lossless FLAC sound (large file);
-  - **For another program (ProRes)**: MOV in Apple ProRes 422 HQ, 24-bit PCM sound, to carry on the work in DaVinci
-    Resolve, Premiere, After Effects or Final Cut (very large file);
+  - **For another program (ProRes)**: MOV in Apple ProRes 422 HQ, 24-bit PCM sound, to carry on the work in another
+    editing or visual effects program (very large file);
   - **Open web (WebM)**: VP9 and Opus; **AV1 (MKV)**: very good compression, slower to encode;
   - **Animated GIF** (480 pixels, no sound); **PNG image sequence** (one picture per file, in a folder);
   - **Sound only (MP3)** and **Sound only (WAV)**: the sound of the edit without the picture.
