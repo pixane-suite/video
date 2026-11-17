@@ -1357,6 +1357,28 @@ bool Moteur::reglerVolume(int id, double db, const QMap<int, double> &points)
     return true;
 }
 
+bool Moteur::reglerVolumes(const QMap<int, double> &volumes)
+{
+    bool change = false;
+    for (auto it = volumes.cbegin(); it != volumes.cend(); ++it) {
+        const int i = indexDe(it.key());
+        if (i < 0 || !m_clips[i].estSon)
+            continue;
+        Clip &c = m_clips[i];
+        const double db = std::clamp(it.value(), VOLUME_MIN, VOLUME_MAX);
+        const double ecart = db - c.volumeDb;
+        if (std::abs(ecart) < 0.001)
+            continue;
+        for (auto p = c.pointsVolume.begin(); p != c.pointsVolume.end(); ++p)
+            p.value() = std::clamp(p.value() + ecart, VOLUME_MIN, VOLUME_MAX);
+        c.volumeDb = db;
+        change = true;
+    }
+    if (change)
+        memoriser(tr("Égaliser le volume"));
+    return change;
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Transitions
 

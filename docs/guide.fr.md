@@ -159,6 +159,19 @@ Cliquer ou glisser sur la ligne de temps déplace la tête de lecture.
   du son. Vert : bien ; jaune : fort ; **rouge : trop fort**, le son risque de saturer (baisser le volume).
 - Une vidéo et son son étant liés, le volume se règle sur le **clip de son** (piste A).
 
+**Égaliser le volume** (même volume perçu partout, norme EBU R128) :
+
+- **Montage > Égaliser le volume…** : tous les sons des pistes audio non coupées ; ou clic droit sur un clip >
+  **Égaliser le volume…** : ce clip seulement (et son son lié).
+- Choisir le volume voulu : **-14 LUFS** (YouTube, Instagram, TikTok, Spotify : conseillé), **-16 LUFS** (podcasts,
+  Apple Music) ou **-23 LUFS** (télévision).
+- Pixane Video mesure le volume **perçu** de chaque clip (comme l'oreille, pas seulement les pics), puis règle son
+  volume : une musique trop forte est baissée, une voix trop faible est montée.
+- Un son n'est jamais monté au point de **saturer** : sa crête reste sous -1 dB. S'il ne peut pas atteindre le volume
+  voulu, il est monté au plus fort possible (un message le dit).
+- Le réglage se voit dans **PROPRIÉTÉS > Volume** (les points de volume suivent) ; **Annuler** remet tout d'un coup.
+- Pour une voix et une musique ensemble, égalisez d'abord, puis baissez la musique de quelques dB.
+
 ## Vitesse : ralenti, accéléré, marche arrière, image figée
 
 - Choisir un clip vidéo (ou de son), puis dans PROPRIÉTÉS > VITESSE : la case en % (de 10 % à 1000 %) ou les

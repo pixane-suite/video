@@ -37,7 +37,8 @@ set(PIXANE_MOTEUR
     src/modeles_ia.cpp src/modeles_ia.h
     src/detourage.cpp src/detourage.h
     src/visu_dessin.cpp src/visu_dessin.h
-    src/spectres.cpp src/spectres.h src/separation.cpp src/separation.h)
+    src/spectres.cpp src/spectres.h src/separation.cpp src/separation.h
+    src/volume_r128.cpp src/volume_r128.h)
 
 add_executable(PixaneVideo WIN32
     src/main.cpp
@@ -74,7 +75,7 @@ if(MSVC)
 endif()
 # les en-têtes de MLT demandent pthread.h (PThreads4W, fourni par vcpkg)
 target_include_directories(PixaneVideo PRIVATE "${PIXANE_VCPKG}/include")
-target_link_libraries(PixaneVideo PRIVATE Qt6::Widgets Qt6::Svg Qt6::Network Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" advapi32 dbghelp)
+target_link_libraries(PixaneVideo PRIVATE Qt6::Widgets Qt6::Svg Qt6::Network Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/ebur128.lib" advapi32 dbghelp)
 
 # Après compilation : mettre à côté du programme tout ce qu'il faut pour le lancer
 # (MLT et ses modules, bibliothèques vcpkg, Qt).
@@ -96,7 +97,7 @@ if(MSVC)
     target_compile_options(essai_montage PRIVATE /utf-8)
 endif()
 target_include_directories(essai_montage PRIVATE "${PIXANE_VCPKG}/include")
-target_link_libraries(essai_montage PRIVATE Qt6::Gui Qt6::Network Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib")
+target_link_libraries(essai_montage PRIVATE Qt6::Gui Qt6::Network Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/ebur128.lib")
 add_dependencies(essai_montage pixane_export)
 
 # Programme d'exportation, lancé par la file d'exportation dans un processus séparé (n'utilise que MLT, LGPL)
@@ -118,7 +119,7 @@ if(MSVC)
     target_compile_options(essai_export PRIVATE /utf-8)
 endif()
 target_include_directories(essai_export PRIVATE "${PIXANE_VCPKG}/include")
-target_link_libraries(essai_export PRIVATE Qt6::Gui Qt6::Network Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib")
+target_link_libraries(essai_export PRIVATE Qt6::Gui Qt6::Network Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/ebur128.lib")
 add_dependencies(essai_export PixaneVideo)
 
 # Essai des copies allégées (proxys) : build\essai_proxys.exe <vidéo plus haute que 1080 lignes>
@@ -129,7 +130,7 @@ if(MSVC)
     target_compile_options(essai_proxys PRIVATE /utf-8)
 endif()
 target_include_directories(essai_proxys PRIVATE "${PIXANE_VCPKG}/include")
-target_link_libraries(essai_proxys PRIVATE Qt6::Gui Qt6::Network Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib")
+target_link_libraries(essai_proxys PRIVATE Qt6::Gui Qt6::Network Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/ebur128.lib")
 add_dependencies(essai_proxys PixaneVideo)
 
 # Programme d'intelligence artificielle (sous-titres automatiques), lancé dans un processus séparé.

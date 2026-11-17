@@ -13,6 +13,7 @@
 #include "../src/rassembler.h"
 #include "../src/rythme.h"
 #include "../src/separation.h"
+#include "../src/volume_r128.h"
 #include "../src/spectres.h"
 #include "../src/titres.h"
 #include "../src/visu_dessin.h"
@@ -1300,6 +1301,59 @@ int main(int argc, char *argv[])
         Titre sans = k; // sans temps (texte retouché) : mots répartis sur la durée
         sans.mots.clear();
         verifier(rouges(titres::apercu(sans, s, 25, 40, 39)) > r1, "karaoké : sans temps, réparti sur le sous-titre");
+    }
+
+    // --- égaliser le volume (EBU R128) : la parole et la note de 440 Hz réglées à -14 LUFS (sans dépasser -1 dB de
+    // crête), puis le montage exporté est mesuré : chaque partie doit avoir le volume prévu (à 0,5 LU près)
+    {
+        const QString dossierParole = QDir::temp().filePath(QStringLiteral("pixane-essai-parole"));
+        const QString parole = QDir(dossierParole).filePath(QStringLiteral("parole_fr.wav"));
+        if (!QFileInfo::exists(parole)) {
+            QDir().mkpath(dossierParole);
+            QProcess::execute(QStringLiteral("powershell"),
+                              {QStringLiteral("-NoProfile"), QStringLiteral("-ExecutionPolicy"), QStringLiteral("Bypass"),
+                               QStringLiteral("-File"),
+                               QCoreApplication::applicationDirPath() + QStringLiteral("/../tests/parole.ps1"),
+                               dossierParole});
+        }
+        Moteur mv;
+        const int a1 = mv.ajouterALaFin(video);
+        const int a2 = mv.poser(parole, mv.duree(), mv.pisteAudio(0));
+        int s1 = 0;
+        for (int l : mv.lies(a1))
+            if (mv.clip(l).estSon)
+                s1 = l;
+        verifier(s1 && a2, "volume : deux sons posés l'un après l'autre");
+        std::atomic_bool non = false;
+        const int ipsNum = int(std::lround(mv.ips() * 1000));
+        QMap<int, double> volumes, attendu;
+        for (int id : {s1, a2}) {
+            const ClipPose c = mv.clip(id);
+            const sonie::Mesure m = sonie::mesurer(c.chemin, c.entree, c.sortie, ipsNum, 1000, non);
+            std::printf("        %s : %.1f LUFS, crête %.1f dB\n", qPrintable(QFileInfo(c.chemin).fileName()), m.lufs, m.crete);
+            verifier(m.ok, "volume : mesuré");
+            volumes.insert(id, sonie::gainPour(m, -14));
+            attendu.insert(id, m.lufs + volumes[id]); // -14, ou moins si la crête l'empêche (pas de saturation)
+        }
+        verifier(mv.reglerVolumes(volumes) && std::abs(mv.clip(s1).volumeDb - volumes[s1]) < 0.01,
+                 "volume : les deux clips réglés d'un coup");
+        const QString xml = QDir::temp().filePath(QStringLiteral("pixane-essai-volume.mlt"));
+        const QString wav = QDir::temp().filePath(QStringLiteral("pixane-essai-volume.wav"));
+        QFile::remove(wav);
+        verifier(mv.enregistrerMontage(xml), "volume : montage enregistré");
+        QProcess::execute(QCoreApplication::applicationDirPath() + QStringLiteral("/pixane-export.exe"),
+                          {xml, wav, QStringLiteral("f=wav"), QStringLiteral("acodec=pcm_s16le"), QStringLiteral("vn=1")});
+        const ClipPose c1 = mv.clip(s1), c2 = mv.clip(a2);
+        const sonie::Mesure r1 = sonie::mesurer(wav, c1.debut, c1.fin() - 1, ipsNum, 1000, non);
+        const sonie::Mesure r2 = sonie::mesurer(wav, c2.debut, c2.fin() - 1, ipsNum, 1000, non);
+        std::printf("        après réglage, dans l'export : %.1f et %.1f LUFS (attendu %.1f et %.1f)\n", r1.lufs, r2.lufs,
+                    attendu[s1], attendu[a2]);
+        verifier(r1.ok && r2.ok && std::abs(r1.lufs - attendu[s1]) < 0.5 && std::abs(r2.lufs - attendu[a2]) < 0.5
+                     && std::abs(attendu[s1] + 14) < 0.01,
+                 "volume : dans l'export, chaque son a le volume voulu (-14 LUFS, ou le plus fort sans saturer)");
+        verifier(mv.annuler() && std::abs(mv.clip(s1).volumeDb) < 0.01 && std::abs(mv.clip(a2).volumeDb) < 0.01,
+                 "volume : Annuler remet les deux volumes d'un coup");
+        mv.pause();
     }
 
     // --- voix et musique (IA HT-Demucs, si le modèle est installé) : une voix seule va dans « voix », un son

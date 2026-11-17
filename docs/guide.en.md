@@ -151,6 +151,19 @@ Clicking or dragging on the timeline moves the playhead.
   Green: fine; yellow: loud; **red: too loud**, the sound may clip (lower the volume).
 - Since a video and its sound are linked, the volume is set on the **sound clip** (track A).
 
+**Even out the volume** (same perceived loudness everywhere, EBU R128 standard):
+
+- **Sequence > Even out the volume…**: all sounds of the audio tracks that are not muted; or right-click a clip >
+  **Even out the volume…**: this clip only (and its linked sound).
+- Choose the loudness wanted: **-14 LUFS** (YouTube, Instagram, TikTok, Spotify: recommended), **-16 LUFS**
+  (podcasts, Apple Music) or **-23 LUFS** (television).
+- Pixane Video measures the **perceived** loudness of each clip (like the ear, not just the peaks), then sets its
+  volume: music that is too loud is lowered, a voice that is too quiet is raised.
+- A sound is never raised to the point of **clipping**: its peak stays below -1 dB. If it cannot reach the loudness
+  wanted, it is raised as much as possible (a message says so).
+- The setting shows in **PROPERTIES > Volume** (volume points follow); **Undo** restores everything at once.
+- For a voice and music together, even out first, then lower the music by a few dB.
+
 ## Speed: slow motion, fast motion, reverse, freeze frame
 
 - Select a video (or sound) clip, then in PROPERTIES > SPEED: the % box (from 10 % to 1000 %) or the buttons

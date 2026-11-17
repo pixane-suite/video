@@ -30,6 +30,8 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
   sous-titres automatiques ; sinon répartis sur le sous-titre), couleur au choix.
 - Voix et musique (IA, HT-Demucs) : enlever la voix d'une chanson (garder la musique) ou garder seulement la voix,
   au clic droit sur un clip ; calcul en arrière-plan, sur l'ordinateur ; case dans l'installateur.
+- Égaliser le volume (EBU R128, libebur128) : même volume perçu pour tous les sons ou un clip, -14 / -16 / -23 LUFS,
+  sans saturer.
 - Aide comme Pixane Photo : fenêtre Guide (chapitres, recherche), F1 Raccourcis, recherche de mise à jour (sur
   demande ou au démarrage), À propos avec Licence et Éléments tiers.
 

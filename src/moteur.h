@@ -188,6 +188,9 @@ public:
     bool reglerFondu(int id, bool ouverture, const Fondu &fondu);
     // volume d'un clip de son (-60 à +12 dB ; points : image du fichier -> dB, vides = volume constant)
     bool reglerVolume(int id, double db, const QMap<int, double> &points);
+    // Égaliser le volume : nouveau volume (dB) de plusieurs clips de son d'un coup (les points de volume suivent) ;
+    // une seule étape d'annulation.
+    bool reglerVolumes(const QMap<int, double> &volumes);
     // Vitesse d'un clip (et de ses liés) : de 0,1 (10 %) à 10 (1000 %), marche arrière ou non. Le clip garde le même
     // passage du fichier ; plus long, il s'arrête au clip suivant de sa piste.
     bool reglerVitesse(int id, double vitesse, bool inverse);

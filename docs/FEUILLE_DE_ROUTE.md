@@ -21,7 +21,7 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 7. [x] Visualiseur audio (pochettes animées pour la musique) : 17/11/2026, à essayer par Christophe.
 8. [x] Karaoké (paroles synchronisées) : 17/11/2026, à essayer par Christophe.
 9. [ ] Projets 9:16 et 1:1 avec recadrage automatique.
-10. [ ] Volume normalisé (EBU R128, libebur128).
+10. [x] Volume normalisé (EBU R128, libebur128) : 17/11/2026, à essayer par Christophe.
 11. [ ] Capture d'écran (tutoriels).
 12. [ ] Zoom sur la souris et flèches (tutoriels).
 13. [ ] Voix off.

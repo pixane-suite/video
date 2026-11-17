@@ -3,6 +3,9 @@
 #include "proxys.h"
 #include "ondes.h"
 #include "separation.h"
+#include <atomic>
+#include <thread>
+#include "volume_r128.h"
 #include "spectres.h"
 #include "vignettes.h"
 #include "vumetre.h"
@@ -404,6 +407,111 @@ void Fenetre::ajouterVisualiseur(int id)
                              8000);
 }
 
+void Fenetre::egaliserVolume(int id)
+{
+    m_moteur->pause();
+    // les clips : le son du clip choisi (et de ses liés), sinon tous les sons des pistes audio non coupées
+    QVector<ClipPose> clips;
+    for (int l : m_moteur->lies(id))
+        if (const ClipPose c = m_moteur->clip(l); c.estSon)
+            clips << c;
+    const bool tous = clips.isEmpty();
+    if (tous) {
+        QSet<int> muettes;
+        for (const PisteInfo &p : m_moteur->pistes())
+            if (!p.video && p.muette)
+                muettes.insert(p.id);
+        for (const ClipPose &c : m_moteur->clips())
+            if (c.estSon && !muettes.contains(c.piste))
+                clips << c;
+    }
+    if (clips.isEmpty()) {
+        QMessageBox::information(this, tr("Égaliser le volume"), tr("Il n'y a pas de son dans le montage."));
+        return;
+    }
+    QStringList noms;
+    const auto cibles = sonie::cibles();
+    for (const auto &c : cibles)
+        noms << c.nom;
+    QSettings reglages;
+    const int avant = std::clamp(reglages.value("volume/cible", 0).toInt(), 0, int(cibles.size()) - 1);
+    bool ok = false;
+    const QString question = tous ? tr("Volume voulu pour les %n clips de son du montage :", nullptr, int(clips.size()))
+                                  : tr("Volume voulu pour ce clip :");
+    const QString pris = QInputDialog::getItem(this, tr("Égaliser le volume"), question, noms, avant, false, &ok);
+    if (!ok)
+        return;
+    const int choix = std::max(0, int(noms.indexOf(pris)));
+    reglages.setValue("volume/cible", choix);
+    const double cible = cibles[choix].lufs;
+
+    // mesure en arrière-plan (fenêtre d'avancement, Annuler possible)
+    struct Travail {
+        QString chemin;
+        int debut, fin;
+    };
+    QVector<Travail> travaux;
+    for (const ClipPose &c : std::as_const(clips)) {
+        const QString separe = c.separation.isEmpty() ? QString() : Separations::fichier(c.chemin, c.separation);
+        int a = int(std::lround(c.imageFichier(c.entree))), b = int(std::lround(c.imageFichier(c.sortie)));
+        if (a > b)
+            std::swap(a, b);
+        travaux << Travail{separe.isEmpty() ? c.chemin : separe, a, b};
+    }
+    QVector<sonie::Mesure> mesures(travaux.size());
+    std::atomic_bool arret = false, fini = false;
+    std::atomic<int> avancement = 0;
+    const int ipsNum = int(std::lround(m_moteur->ips() * 1000));
+    std::thread fil([&] {
+        for (int i = 0; i < travaux.size() && !arret; ++i)
+            mesures[i] = sonie::mesurer(travaux[i].chemin, travaux[i].debut, travaux[i].fin, ipsNum, 1000, arret,
+                                         [&, i](double a) { avancement = int((i + a) * 1000 / travaux.size()); });
+        fini = true;
+    });
+    QProgressDialog attente(tr("Mesure du volume de chaque clip…"), tr("Annuler"), 0, 1000, this);
+    attente.setWindowTitle(tr("Égaliser le volume"));
+    attente.setWindowModality(Qt::WindowModal);
+    attente.setMinimumDuration(300);
+    while (!fini) {
+        attente.setValue(avancement);
+        if (attente.wasCanceled())
+            arret = true;
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+    fil.join();
+    attente.close();
+    if (arret)
+        return;
+
+    QMap<int, double> volumes;
+    int limites = 0, muets = 0;
+    for (int i = 0; i < clips.size(); ++i) {
+        if (!mesures[i].ok) {
+            ++muets;
+            continue;
+        }
+        bool limite = false;
+        double g = sonie::gainPour(mesures[i], cible, &limite);
+        if (g > Moteur::VOLUME_MAX) {
+            g = Moteur::VOLUME_MAX;
+            limite = true;
+        }
+        limites += limite;
+        volumes.insert(clips[i].id, g);
+    }
+    m_moteur->reglerVolumes(volumes);
+    QString texte = tr("%n clip(s) réglé(s) à %1 LUFS.", nullptr, int(volumes.size())).arg(cible);
+    if (limites)
+        texte += QLatin1Char('\n')
+                 + tr("%n clip(s) trop faible(s) : monté(s) au plus fort possible sans saturer.", nullptr, limites);
+    if (muets)
+        texte += QLatin1Char('\n') + tr("%n clip(s) presque silencieux, laissé(s) tel(s) quel(s).", nullptr, muets);
+    statusBar()->showMessage(texte.section(QLatin1Char('\n'), 0, 0), 8000);
+    if (limites || muets)
+        QMessageBox::information(this, tr("Égaliser le volume"), texte);
+}
+
 void Fenetre::separerVoix(int id, const QString &mode)
 {
     if (!mode.isEmpty() && !modelesia::installe(modelesia::demucs())
@@ -773,6 +881,12 @@ void Fenetre::creerMenus()
         connect(mt->addAction(modele.nom), &QAction::triggered, this,
                 [this, cle = modele.cle] { ajouterTitre(cle); });
     {
+        auto *a = m->addAction(tr("Égaliser le volume…"));
+        a->setToolTip(tr("Donner à tous les sons (ou au clip choisi) le même volume perçu, mesuré selon la norme EBU "
+                         "R128 : plus de son trop fort ou trop faible d'un clip à l'autre"));
+        connect(a, &QAction::triggered, this, [this] { egaliserVolume(m_ligneTemps->selection()); });
+    }
+    {
         auto *a = m->addAction(tr("Ajouter un visualiseur audio"));
         a->setToolTip(tr("Barres qui bougent avec la musique, sur une nouvelle piste au-dessus de la vidéo (pour le "
                          "clip choisi, ou tout le son du montage)"));
@@ -1019,6 +1133,7 @@ void Fenetre::creerPanneaux()
     connect(m_ligneTemps, &LigneTemps::rythmeDemande, this, &Fenetre::marqueursRythme);
     connect(m_ligneTemps, &LigneTemps::visualiseurDemande, this, &Fenetre::ajouterVisualiseur);
     connect(m_ligneTemps, &LigneTemps::separationDemandee, this, &Fenetre::separerVoix);
+    connect(m_ligneTemps, &LigneTemps::volumeEgaliseDemande, this, &Fenetre::egaliserVolume);
     connect(m_moteur, &Moteur::montageChange, this, &Fenetre::verifierSeparations);
     connect(&Separations::instance(), &Separations::avancement, this, [this](const QString &f, int pc) {
         statusBar()->showMessage(tr("Séparation de la voix et de la musique (%1) : %2 %")

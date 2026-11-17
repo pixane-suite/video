@@ -1299,6 +1299,7 @@ void LigneTemps::contextMenuEvent(QContextMenuEvent *e)
                     actuel = s->separation;
                 }
             if (son) {
+                menu.addAction(tr("Égaliser le volume…"), this, [this, id = t.id] { emit volumeEgaliseDemande(id); });
                 auto *sm = menu.addMenu(tr("Voix et musique (IA)"));
                 const QPair<QString, QString> choix[] = {{QStringLiteral("sans_voix"), tr("Enlever la voix (garder la musique)")},
                                                          {QStringLiteral("voix"), tr("Garder seulement la voix")},
