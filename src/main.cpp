@@ -1,6 +1,8 @@
 // Pixane Video — logiciel de montage vidéo de la Suite Pixane.
 // Licence Pixane 1.3 (voir LICENSE).
 
+#include "preferences.h"
+#include <QTabWidget>
 #include "fenetre.h"
 #include "langue.h"
 #include "moteur.h"
@@ -131,6 +133,20 @@ int main(int argc, char *argv[])
         if (const QString capture = qEnvironmentVariable("PIXANE_CAPTURE"); !capture.isEmpty())
             QTimer::singleShot(8000, fenetre.get(), [f = fenetre.get(), capture] {
                 f->grab().save(capture);
+                // et chaque onglet des Préférences : <fichier>-preferences-<n>.png
+                DialoguePreferences d(f);
+                d.show();
+                if (auto *onglets = d.findChild<QTabWidget *>()) {
+                    for (int i = 0; i < onglets->count(); ++i) {
+                        onglets->setCurrentIndex(i);
+                        d.adjustSize();
+                        QApplication::processEvents();
+                        d.grab().save(QString(capture).replace(QStringLiteral(".png"),
+                                                               QStringLiteral("-preferences-%1.png").arg(i)));
+                    }
+                    onglets->setCurrentIndex(0);
+                }
+                d.close();
                 QApplication::exit(0);
             });
         code = app.exec();

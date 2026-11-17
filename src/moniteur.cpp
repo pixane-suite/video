@@ -6,7 +6,9 @@
 #include "theme.h"
 
 #include <QHBoxLayout>
+#include <QCloseEvent>
 #include <QKeyEvent>
+#include <QSettings>
 #include <QMouseEvent>
 #include <QLabel>
 #include <QPainter>
@@ -20,14 +22,19 @@ EcranVideo::EcranVideo(QWidget *parent)
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 }
 
-PleinEcran::PleinEcran(Moteur *moteur, QWidget *parent)
+PleinEcran::PleinEcran(Moteur *moteur, bool fenetre, QWidget *parent)
     : EcranVideo(parent)
+    , m_fenetre(fenetre)
 {
     setWindowFlag(Qt::Window);
-    setWindowFlag(Qt::FramelessWindowHint);
     setAttribute(Qt::WA_DeleteOnClose);
     setFondNoir(true);
-    setCursor(Qt::BlankCursor);
+    if (fenetre) {
+        setWindowTitle(tr("Aperçu – Pixane Video"));
+    } else {
+        setWindowFlag(Qt::FramelessWindowHint);
+        setCursor(Qt::BlankCursor);
+    }
     setFocusPolicy(Qt::StrongFocus);
     connect(moteur, &Moteur::imagePrete, this,
             [this, moteur](const QImage &image, int) { montrer(image, moteur->rapportAffichage()); });
@@ -41,6 +48,13 @@ void PleinEcran::keyPressEvent(QKeyEvent *e)
         return;
     }
     emit touche(e->key());
+}
+
+void PleinEcran::closeEvent(QCloseEvent *e)
+{
+    if (m_fenetre)
+        QSettings().setValue("apercu/geometrie", saveGeometry());
+    EcranVideo::closeEvent(e);
 }
 
 void EcranVideo::montrer(const QImage &image, double rapport)

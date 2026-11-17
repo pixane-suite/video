@@ -1,6 +1,6 @@
 # Pixane Video guide
 
-*Version 0.16.0 — first skeleton, under development.*
+*Version 0.17.0 — first skeleton, under development.*
 
 ## The window
 
@@ -37,17 +37,22 @@ Each panel can be hidden or shown again from the **View** menu.
 
 ## Preferences
 
-**Edit > Preferences…** (**Ctrl+,**):
+**Edit > Preferences…** (**Ctrl+,**), in tabs:
 
+- **Display**: theme (like Windows, light, dark), language, interface size (75 to 200 %), tool icon size, track
+  height. Language and interface size change at restart (Pixane Video offers to restart right away); the rest
+  changes immediately. These settings are also in the View menu.
+- **Preview**: the **enlarged preview** (F11, double-click on the preview) in **full screen** or **in a separate
+  window** (movable and resizable, it keeps its place and size from one time to the next); the **screen** where it
+  opens (automatic: the second screen if there is one); the **light copies** (see below).
 - **Folders**: projects (`Documents\Pixane Video`), exports (`Videos`, or the last folder chosen when exporting),
   automatic backups and **work folder** (`%LOCALAPPDATA%\Pixane\Pixane Video\travail`). **Browse…** to choose
-  another one, the arrow to go back to the default folder.
-- The work folder holds files that are remade automatically (title pictures, transition patterns, edits sent to
-  export; later the lighter copies for a smooth preview). Its size is shown; **Empty the work folder** frees the
-  space without touching projects, media or exports.
-- **Automatic backup**: every 1, 2, 5 or 10 minutes, or never.
-- **Artificial intelligence**: download or delete the models for automatic subtitles (548 MB) and person cutout
-  (25 MB).
+  another one, the arrow to go back to the default folder. The work folder holds files that are remade
+  automatically (title pictures, transition patterns, light copies, thumbnails, waveforms, cutout computations…).
+  Its size is shown; **Empty the work folder** frees the space without touching projects, media or exports.
+- **Backup**: automatic backup every 1, 2, 5 or 10 minutes, or never.
+- **Artificial intelligence**: language spoken in videos (default choice for automatic subtitles); download or
+  delete the models for automatic subtitles (548 MB) and person cutout (25 MB).
 
 ## Importing media
 
@@ -76,7 +81,7 @@ Each panel can be hidden or shown again from the **View** menu.
 | Zoom the timeline in / out (around the mouse) | Wheel, Ctrl++ / Ctrl+- |
 | Scroll the timeline | Shift + wheel |
 | Show the whole edit | Ctrl+0 |
-| Full-screen preview (on the second screen if there is one); Esc to go back | F11, double-click on the preview |
+| Enlarged preview: full screen or separate window (see Preferences); Esc to go back | F11, double-click on the preview |
 
 Clicking or dragging on the timeline moves the playhead.
 

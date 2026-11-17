@@ -1,6 +1,6 @@
 # Guide de Pixane Video
 
-*Version 0.16.0 — premier squelette, en cours de développement.*
+*Version 0.17.0 — premier squelette, en cours de développement.*
 
 ## La fenêtre
 
@@ -39,17 +39,23 @@ Chaque panneau peut être caché ou remis par le menu **Affichage**.
 
 ## Préférences
 
-**Édition > Préférences…** (**Ctrl+,**) :
+**Édition > Préférences…** (**Ctrl+,**), en onglets :
 
+- **Affichage** : thème (comme Windows, clair, sombre), langue, taille de l'interface (75 à 200 %), taille des
+  icônes des outils, hauteur des pistes. La langue et la taille de l'interface changent au redémarrage (Pixane Video
+  propose de redémarrer tout de suite) ; le reste change aussitôt. Ces réglages sont aussi dans le menu Affichage.
+- **Aperçu** : l'**aperçu agrandi** (F11, double-clic sur l'aperçu) en **plein écran** ou **dans une fenêtre à
+  part** (déplaçable et redimensionnable, elle garde sa place et sa taille d'une fois à l'autre) ; l'**écran** où il
+  s'ouvre (automatique : le 2e écran s'il y en a un) ; les **copies allégées** (voir plus bas).
 - **Dossiers** : projets (`Documents\Pixane Video`), exportations (`Vidéos`, ou le dernier dossier choisi en
   exportant), sauvegardes automatiques et **dossier de travail** (`%LOCALAPPDATA%\Pixane\Pixane Video\travail`).
-  **Parcourir…** pour en choisir un autre, la flèche pour revenir au dossier de base.
-- Le dossier de travail contient des fichiers refaits automatiquement (images des titres, motifs des transitions,
-  montages envoyés à l'exportation ; plus tard les copies allégées pour un aperçu fluide). Sa taille est affichée ;
-  **Vider le dossier de travail** libère la place sans toucher aux projets, aux médias ni aux exportations.
-- **Sauvegarde automatique** : toutes les 1, 2, 5 ou 10 minutes, ou jamais.
-- **Intelligence artificielle** : télécharger ou supprimer les modèles des sous-titres automatiques (548 Mo) et du
-  détourage des personnes (25 Mo).
+  **Parcourir…** pour en choisir un autre, la flèche pour revenir au dossier de base. Le dossier de travail contient
+  des fichiers refaits automatiquement (images des titres, motifs des transitions, copies allégées, vignettes, formes
+  d'onde, calculs du détourage…). Sa taille est affichée ; **Vider le dossier de travail** libère la place sans
+  toucher aux projets, aux médias ni aux exportations.
+- **Sauvegarde** : sauvegarde automatique toutes les 1, 2, 5 ou 10 minutes, ou jamais.
+- **Intelligence artificielle** : langue parlée des vidéos (choix de départ des sous-titres automatiques) ;
+  télécharger ou supprimer les modèles des sous-titres automatiques (548 Mo) et du détourage des personnes (25 Mo).
 
 ## Importer des médias
 
@@ -79,7 +85,7 @@ Chaque panneau peut être caché ou remis par le menu **Affichage**.
 | Zoom avant / arrière sur la ligne de temps (autour de la souris) | Molette, Ctrl++ / Ctrl+- |
 | Faire défiler la ligne de temps | Maj + molette |
 | Voir tout le montage | Ctrl+0 |
-| Aperçu en plein écran (sur le 2e écran s'il y en a un) ; Échap pour revenir | F11, double-clic sur l'aperçu |
+| Aperçu agrandi : plein écran ou fenêtre à part (voir Préférences) ; Échap pour revenir | F11, double-clic sur l'aperçu |
 
 Cliquer ou glisser sur la ligne de temps déplace la tête de lecture.
 

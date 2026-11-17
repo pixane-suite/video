@@ -335,20 +335,39 @@ void Fenetre::basculerPleinEcran()
         (*m_pleinEcran)->close();
         return;
     }
-    auto *ecran = new PleinEcran(m_moteur);
+    QSettings reglages;
+    const bool fenetre = reglages.value("apercu/agrandi", "plein").toString() == QLatin1String("fenetre");
+    auto *ecran = new PleinEcran(m_moteur, fenetre);
     *m_pleinEcran = ecran;
-    // un autre écran que celui de la fenêtre, s'il y en a un
-    QScreen *cible = screen();
+    // l'écran choisi dans les Préférences ; sinon un autre écran que celui de la fenêtre, s'il y en a un
+    QScreen *cible = nullptr;
+    const QString nom = reglages.value("apercu/ecran").toString();
     for (QScreen *s : QGuiApplication::screens())
-        if (s != screen()) {
+        if (!nom.isEmpty() && s->name() == nom)
             cible = s;
-            break;
-        }
-    ecran->setScreen(cible);
-    ecran->setGeometry(cible->geometry());
+    if (!cible) {
+        cible = screen();
+        for (QScreen *s : QGuiApplication::screens())
+            if (s != screen()) {
+                cible = s;
+                break;
+            }
+    }
     connect(ecran, &PleinEcran::fermer, ecran, &QWidget::close);
     connect(ecran, &PleinEcran::touche, this, &Fenetre::toucheLecture);
-    ecran->showFullScreen();
+    if (fenetre) {
+        // fenêtre à part : sa place et sa taille de la dernière fois, sinon les 2/3 de l'écran choisi
+        if (!ecran->restoreGeometry(reglages.value("apercu/geometrie").toByteArray())) {
+            const QRect g = cible->availableGeometry();
+            ecran->resize(g.width() * 2 / 3, g.height() * 2 / 3);
+            ecran->move(g.center() - ecran->rect().center());
+        }
+        ecran->show();
+    } else {
+        ecran->setScreen(cible);
+        ecran->setGeometry(cible->geometry());
+        ecran->showFullScreen();
+    }
     ecran->activateWindow();
     m_moteur->allerA(m_moteur->position()); // image tout de suite
 }
@@ -595,10 +614,10 @@ void Fenetre::creerActions()
     m_aAvant = new QAction(tr("Lire en avant, plus vite à chaque appui (L)"), this);
     m_aAvant->setShortcut(Qt::Key_L);
     connect(m_aAvant, &QAction::triggered, this, [this] { toucheLecture(Qt::Key_L); });
-    m_aPleinEcran = new QAction(tr("Aperçu en plein écran"), this);
+    m_aPleinEcran = new QAction(tr("Aperçu agrandi"), this);
     m_aPleinEcran->setShortcut(Qt::Key_F11);
-    m_aPleinEcran->setToolTip(tr("L'aperçu sur tout l'écran (sur le 2e écran s'il y en a un) ; Échap pour revenir "
-                                 "(F11, double-clic sur l'aperçu)"));
+    m_aPleinEcran->setToolTip(tr("L'aperçu en plein écran ou dans une fenêtre à part (au choix dans les Préférences) ; "
+                                 "Échap pour revenir (F11, double-clic sur l'aperçu)"));
     connect(m_aPleinEcran, &QAction::triggered, this, &Fenetre::basculerPleinEcran);
     m_aLecture = new QAction(tr("Lecture / pause"), this);
     m_aLecture->setShortcut(Qt::Key_Space);
@@ -773,6 +792,10 @@ void Fenetre::creerMenus()
         auto *a = l->addAction(code == langue::AUTO ? tr("Comme Windows") : langue::nom(code));
         a->setCheckable(true);
         a->setChecked(code == reglageLangue || (code == langue::AUTO && !langue::codes().contains(reglageLangue)));
+        connect(l, &QMenu::aboutToShow, a, [a, code] {
+            const QString r = QSettings().value("langue", langue::AUTO).toString();
+            a->setChecked(code == r || (code == langue::AUTO && !langue::codes().contains(r)));
+        });
         groupeLangue->addAction(a);
         connect(a, &QAction::triggered, this, [this, code] {
             QSettings().setValue("langue", code);
@@ -792,6 +815,7 @@ void Fenetre::creerMenus()
         auto *a = e->addAction(texte);
         a->setCheckable(true);
         a->setChecked(pc == echelle);
+        connect(e, &QMenu::aboutToShow, a, [this, a, pc] { a->setChecked(pc == echelleReglee()); });
         groupeEchelle->addAction(a);
         connect(a, &QAction::triggered, this, [this, pc] { changerEchelle(pc); });
     }
@@ -804,6 +828,7 @@ void Fenetre::creerMenus()
         auto *a = ic->addAction(texte);
         a->setCheckable(true);
         a->setChecked(n == icones);
+        connect(ic, &QMenu::aboutToShow, a, [this, a, n = n] { a->setChecked(n == tailleIcones()); });
         groupeIcones->addAction(a);
         connect(a, &QAction::triggered, this, [this, n] { changerTailleIcones(n); });
     }

@@ -1,8 +1,9 @@
-// Édition > Préférences : dossiers (projets, exportations, sauvegardes automatiques, travail) et fréquence de la
-// sauvegarde automatique. Tout est enregistré dans le registre (HKCU\Software\Pixane\Pixane Video).
+// Édition > Préférences, en onglets : affichage (thème, langue, tailles), aperçu, dossiers, sauvegarde automatique,
+// intelligence artificielle. Tout est enregistré dans le registre (HKCU\Software\Pixane\Pixane Video).
 #pragma once
 
 #include "dossiers.h"
+#include "theme.h"
 
 #include <QDialog>
 #include <QHash>
@@ -22,6 +23,12 @@ public:
 
     void appliquer();                 // enregistre les choix (appelé après OK)
     bool travailChange() const;       // le dossier de travail a changé (ou a été vidé)
+    // Affichage : appliqué par la fenêtre (certains réglages demandent un redémarrage)
+    theme::Mode modeTheme() const;
+    QString langueChoisie() const;
+    int echelle() const;
+    int icones() const;
+    int hauteurPistes() const;
 
 signals:
     void avantVider();                // le dossier de travail va être vidé
@@ -34,6 +41,8 @@ private:
 
     QHash<int, QLineEdit *> m_champs; // par genre de dossier
     QComboBox *m_minutes;
+    QComboBox *m_theme, *m_langue, *m_echelle, *m_icones, *m_hauteur;
+    QComboBox *m_agrandi, *m_ecran, *m_langueParlee;
     QComboBox *m_proxys;
     QLabel *m_place;
     bool m_vide = false;

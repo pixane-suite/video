@@ -2,6 +2,8 @@
 // Un projet est un fichier « .pixvid » en JSON : le montage (moteur), la liste des médias, la tête de lecture.
 #include "fenetre.h"
 #include "rassembler.h"
+#include "langue.h"
+#include <QTimer>
 
 #include <QProgressDialog>
 #include <QStorageInfo>
@@ -340,6 +342,27 @@ void Fenetre::preferences()
     const bool travail = d.travailChange();
     const QString modeProxys = proxys::mode();
     d.appliquer();
+    // affichage : thème, icônes et pistes tout de suite ; langue et taille de l'interface au redémarrage
+    if (d.modeTheme() != m_mode)
+        choisirTheme(d.modeTheme());
+    if (d.icones() != tailleIcones())
+        changerTailleIcones(d.icones());
+    m_ligneTemps->setHauteurPistes(d.hauteurPistes());
+    QSettings reglages;
+    const bool nouvelleLangue = d.langueChoisie() != reglages.value("langue", langue::AUTO).toString();
+    const bool nouvelleEchelle = d.echelle() != echelleReglee();
+    if (nouvelleLangue)
+        reglages.setValue("langue", d.langueChoisie());
+    if (nouvelleEchelle)
+        reglages.setValue("echelle_interface", d.echelle());
+    if ((nouvelleLangue || nouvelleEchelle)
+        && QMessageBox::question(this, QStringLiteral("Pixane Video"),
+                                 tr("La langue ou la taille de l'interface changera au prochain démarrage de Pixane "
+                                    "Video.\n\nRedémarrer maintenant ?"))
+               == QMessageBox::Yes) {
+        QTimer::singleShot(0, this, &Fenetre::redemarrer);
+        return;
+    }
     if (travail) {
         m_moteur->oublierTitres(); // les titres sont refaits dans le nouveau dossier
         reglerProxys();

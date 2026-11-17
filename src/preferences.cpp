@@ -3,6 +3,8 @@
 #include "icones.h"
 #include "proxys.h"
 #include "modeles_ia.h"
+#include "langue.h"
+#include "sous_titres.h"
 
 #include <QApplication>
 #include <QComboBox>
@@ -16,6 +18,9 @@
 #include <QLocale>
 #include <QMessageBox>
 #include <QFile>
+#include <QGuiApplication>
+#include <QScreen>
+#include <QTabWidget>
 #include <QPushButton>
 #include <QSettings>
 #include <QToolButton>
@@ -35,115 +40,232 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
 {
     setWindowTitle(tr("Préférences"));
     setMinimumWidth(fontMetrics().horizontalAdvance(QLatin1Char('M')) * 75);
+    QSettings reglages;
 
     auto *v = new QVBoxLayout(this);
+    auto *onglets = new QTabWidget(this);
+    v->addWidget(onglets, 1);
+    // une page d'onglet : formulaire en haut, le reste vide
+    auto page = [&](const QString &nom) {
+        auto *w = new QWidget(onglets);
+        auto *l = new QVBoxLayout(w);
+        auto *f = new QFormLayout;
+        l->addLayout(f);
+        l->addStretch();
+        onglets->addTab(w, nom);
+        return f;
+    };
+    auto note = [this](const QString &texte) {
+        auto *n = new QLabel(texte, this);
+        n->setObjectName("discret");
+        n->setWordWrap(true);
+        return n;
+    };
 
-    // --- dossiers
-    v->addWidget(section(tr("DOSSIERS"), this));
-    auto *f = new QFormLayout;
-    f->addRow(tr("Projets"), ligneDossier(dossiers::Genre::Projets, tr("Dossier des projets")));
-    f->addRow(tr("Exportations"), ligneDossier(dossiers::Genre::Exportations, tr("Dossier des exportations")));
-    f->addRow(tr("Sauvegardes automatiques"),
-              ligneDossier(dossiers::Genre::Sauvegardes, tr("Dossier des sauvegardes automatiques")));
-    f->addRow(tr("Dossier de travail"), ligneDossier(dossiers::Genre::Travail, tr("Dossier de travail")));
-    v->addLayout(f);
+    // --- affichage
+    {
+        QFormLayout *f = page(tr("Affichage"));
+        m_theme = new QComboBox(this);
+        m_theme->addItem(tr("Comme Windows"), theme::nomMode(theme::Mode::Auto));
+        m_theme->addItem(tr("Clair"), theme::nomMode(theme::Mode::Clair));
+        m_theme->addItem(tr("Sombre"), theme::nomMode(theme::Mode::Sombre));
+        m_theme->setCurrentIndex(std::max(0, m_theme->findData(
+            theme::nomMode(theme::modeDepuisNom(reglages.value("affichage/theme", "auto").toString())))));
+        f->addRow(tr("Thème"), m_theme);
 
-    // place prise par le dossier de travail, et bouton pour le vider
-    m_place = new QLabel(this);
-    m_place->setObjectName("discret");
-    m_place->setWordWrap(true);
-    auto *vider = new QPushButton(icones::icone("supprimer"), tr("Vider le dossier de travail"), this);
-    vider->setToolTip(tr("Effacer les fichiers refaits automatiquement (images des titres, motifs des transitions, "
-                         "montages déjà exportés, copies allégées)"));
-    connect(vider, &QPushButton::clicked, this, [this] {
-        const QString d = dossiers::travail();
-        if (QMessageBox::question(this, tr("Préférences"),
-                                  tr("Vider le dossier de travail ?\n%1\n\nCes fichiers seront refaits si besoin. Les "
-                                     "projets, les médias et les exportations ne sont pas touchés.")
-                                      .arg(QDir::toNativeSeparators(d)))
-            != QMessageBox::Yes)
-            return;
-        emit avantVider();
-        QApplication::setOverrideCursor(Qt::WaitCursor);
-        dossiers::vider(d);
-        QApplication::restoreOverrideCursor();
-        m_vide = true;
-        emit travailVide();
-        majPlace();
-    });
-    auto *ligne = new QHBoxLayout;
-    ligne->addWidget(m_place, 1);
-    ligne->addWidget(vider);
-    f->addRow(QString(), ligne);
-    auto *note = new QLabel(tr("Dossier de travail : images des titres, motifs des transitions, montages envoyés à "
-                               "l'exportation (et plus tard les copies allégées pour un aperçu fluide). En changeant "
-                               "de dossier, les anciens fichiers restent dans l'ancien."),
-                            this);
-    note->setObjectName("discret");
-    note->setWordWrap(true);
-    f->addRow(QString(), note);
+        m_langue = new QComboBox(this);
+        m_langue->addItem(tr("Comme Windows"), langue::AUTO);
+        for (const QString &code : langue::codes())
+            m_langue->addItem(langue::nom(code), code);
+        m_langue->setCurrentIndex(std::max(0, m_langue->findData(reglages.value("langue", langue::AUTO).toString())));
+        f->addRow(tr("Langue"), m_langue);
+
+        m_echelle = new QComboBox(this);
+        for (int pc : {75, 85, 100, 115, 125, 150, 200})
+            m_echelle->addItem(pc == 75    ? tr("%1 % (très compacte)").arg(pc)
+                               : pc == 85  ? tr("%1 % (compacte, petits écrans)").arg(pc)
+                               : pc == 100 ? tr("%1 % (normale)").arg(pc)
+                                           : QStringLiteral("%1 %").arg(pc),
+                               pc);
+        m_echelle->setCurrentIndex(std::max(0, m_echelle->findData(reglages.value("echelle_interface", 100).toInt())));
+        f->addRow(tr("Taille de l'interface"), m_echelle);
+
+        m_icones = new QComboBox(this);
+        m_icones->addItem(tr("Petites"), 18);
+        m_icones->addItem(tr("Normales"), 22);
+        m_icones->addItem(tr("Grandes"), 28);
+        m_icones->addItem(tr("Très grandes"), 36);
+        m_icones->setCurrentIndex(std::max(0, m_icones->findData(reglages.value("taille_icones", 22).toInt())));
+        f->addRow(tr("Taille des icônes des outils"), m_icones);
+
+        m_hauteur = new QComboBox(this);
+        m_hauteur->addItem(tr("Petite"), 60);
+        m_hauteur->addItem(tr("Moyenne"), 100);
+        m_hauteur->addItem(tr("Grande"), 150);
+        const int h = reglages.value("ligne_temps/hauteur", 100).toInt();
+        if (m_hauteur->findData(h) < 0)
+            m_hauteur->addItem(QStringLiteral("%1 %").arg(h), h);
+        m_hauteur->setCurrentIndex(m_hauteur->findData(h));
+        f->addRow(tr("Hauteur des pistes"), m_hauteur);
+        f->addRow(QString(), note(tr("La langue et la taille de l'interface changent au prochain démarrage de Pixane "
+                                     "Video ; le reste tout de suite. Ces réglages sont aussi dans le menu Affichage.")));
+    }
 
     // --- aperçu
-    v->addSpacing(fontMetrics().lineSpacing() / 2);
-    v->addWidget(section(tr("APERÇU"), this));
-    m_proxys = new QComboBox(this);
-    m_proxys->addItem(tr("Pour les vidéos plus grandes que 1080p (4K…)"), "grandes");
-    m_proxys->addItem(tr("Pour toutes les vidéos plus grandes que 540p"), "toutes");
-    m_proxys->addItem(tr("Jamais"), "jamais");
-    m_proxys->setCurrentIndex(std::max(0, m_proxys->findData(proxys::mode())));
-    auto *f3 = new QFormLayout;
-    f3->addRow(tr("Copies allégées"), m_proxys);
-    auto *note3 = new QLabel(tr("Petites copies (540 lignes) faites en arrière-plan dans le dossier de travail, pour que "
-                                "l'aperçu reste fluide. L'exportation utilise toujours les originaux."),
-                             this);
-    note3->setObjectName("discret");
-    note3->setWordWrap(true);
-    f3->addRow(QString(), note3);
-    v->addLayout(f3);
+    {
+        QFormLayout *f = page(tr("Aperçu"));
+        m_agrandi = new QComboBox(this);
+        m_agrandi->addItem(tr("Plein écran"), "plein");
+        m_agrandi->addItem(tr("Dans une fenêtre à part (déplaçable, redimensionnable)"), "fenetre");
+        m_agrandi->setCurrentIndex(std::max(0, m_agrandi->findData(reglages.value("apercu/agrandi", "plein").toString())));
+        f->addRow(tr("Aperçu agrandi (F11)"), m_agrandi);
+        m_ecran = new QComboBox(this);
+        m_ecran->addItem(tr("Automatique (le 2e écran s'il y en a un)"), QString());
+        const auto ecrans = QGuiApplication::screens();
+        for (int i = 0; i < ecrans.size(); ++i) {
+            const QRect g = ecrans[i]->geometry();
+            m_ecran->addItem(tr("Écran %1 : %2 (%3 × %4)")
+                                 .arg(i + 1)
+                                 .arg(ecrans[i]->name())
+                                 .arg(g.width() * ecrans[i]->devicePixelRatio())
+                                 .arg(g.height() * ecrans[i]->devicePixelRatio()),
+                             ecrans[i]->name());
+        }
+        m_ecran->setCurrentIndex(std::max(0, m_ecran->findData(reglages.value("apercu/ecran").toString())));
+        f->addRow(tr("Écran de l'aperçu agrandi"), m_ecran);
+        f->addRow(QString(), note(tr("F11 ou double-clic sur l'aperçu l'ouvre ; Échap ou F11 le referme. Espace, J, K, "
+                                     "L et les flèches y marchent comme dans la fenêtre. La fenêtre à part garde sa "
+                                     "place et sa taille.")));
+        m_proxys = new QComboBox(this);
+        m_proxys->addItem(tr("Pour les vidéos plus grandes que 1080p (4K…)"), "grandes");
+        m_proxys->addItem(tr("Pour toutes les vidéos plus grandes que 540p"), "toutes");
+        m_proxys->addItem(tr("Jamais"), "jamais");
+        m_proxys->setCurrentIndex(std::max(0, m_proxys->findData(proxys::mode())));
+        f->addRow(tr("Copies allégées"), m_proxys);
+        auto *note3 = new QLabel(tr("Petites copies (540 lignes) faites en arrière-plan dans le dossier de travail, pour que "
+                                    "l'aperçu reste fluide. L'exportation utilise toujours les originaux."),
+                                 this);
+        note3->setObjectName("discret");
+        note3->setWordWrap(true);
+        f->addRow(QString(), note3);
+    }
+
+    // --- dossiers
+    {
+        QFormLayout *f = page(tr("Dossiers"));
+        f->addRow(tr("Projets"), ligneDossier(dossiers::Genre::Projets, tr("Dossier des projets")));
+        f->addRow(tr("Exportations"), ligneDossier(dossiers::Genre::Exportations, tr("Dossier des exportations")));
+        f->addRow(tr("Sauvegardes automatiques"),
+                  ligneDossier(dossiers::Genre::Sauvegardes, tr("Dossier des sauvegardes automatiques")));
+        f->addRow(tr("Dossier de travail"), ligneDossier(dossiers::Genre::Travail, tr("Dossier de travail")));
+
+        // place prise par le dossier de travail, et bouton pour le vider
+        m_place = new QLabel(this);
+        m_place->setObjectName("discret");
+        m_place->setWordWrap(true);
+        auto *vider = new QPushButton(icones::icone("supprimer"), tr("Vider le dossier de travail"), this);
+        vider->setToolTip(tr("Effacer les fichiers refaits automatiquement (images des titres, motifs des transitions, "
+                             "montages déjà exportés, copies allégées)"));
+        connect(vider, &QPushButton::clicked, this, [this] {
+            const QString d = dossiers::travail();
+            if (QMessageBox::question(this, tr("Préférences"),
+                                      tr("Vider le dossier de travail ?\n%1\n\nCes fichiers seront refaits si besoin. Les "
+                                         "projets, les médias et les exportations ne sont pas touchés.")
+                                          .arg(QDir::toNativeSeparators(d)))
+                != QMessageBox::Yes)
+                return;
+            emit avantVider();
+            QApplication::setOverrideCursor(Qt::WaitCursor);
+            dossiers::vider(d);
+            QApplication::restoreOverrideCursor();
+            m_vide = true;
+            emit travailVide();
+            majPlace();
+        });
+        auto *ligne = new QHBoxLayout;
+        ligne->addWidget(m_place, 1);
+        ligne->addWidget(vider);
+        f->addRow(QString(), ligne);
+        auto *noteTravail = new QLabel(tr("Dossier de travail : images des titres, motifs des transitions, montages envoyés à "
+                                           "l'exportation, copies allégées, vignettes, formes d'onde, calculs du "
+                                           "détourage. En changeant de dossier, les anciens fichiers restent dans "
+                                           "l'ancien."),
+                                this);
+        noteTravail->setObjectName("discret");
+        noteTravail->setWordWrap(true);
+        f->addRow(QString(), noteTravail);
+    }
 
     // --- sauvegarde automatique
-    v->addSpacing(fontMetrics().lineSpacing() / 2);
-    v->addWidget(section(tr("SAUVEGARDE AUTOMATIQUE"), this));
-    m_minutes = new QComboBox(this);
-    m_minutes->addItem(tr("Toutes les minutes"), 1);
-    for (int n : {2, 5, 10})
-        m_minutes->addItem(tr("Toutes les %1 minutes").arg(n), n);
-    m_minutes->addItem(tr("Jamais"), 0);
-    m_minutes->setCurrentIndex(
-        std::max(0, m_minutes->findData(QSettings().value("projets/sauvegarde_minutes", 1).toInt())));
-    auto *f2 = new QFormLayout;
-    f2->addRow(tr("Fréquence"), m_minutes);
-    auto *note2 = new QLabel(tr("Seulement si le montage a changé. Après un arrêt anormal, Pixane Video propose de "
-                                "récupérer le montage au démarrage."),
-                             this);
-    note2->setObjectName("discret");
-    note2->setWordWrap(true);
-    f2->addRow(QString(), note2);
-    v->addLayout(f2);
+    {
+        QFormLayout *f = page(tr("Sauvegarde"));
+        m_minutes = new QComboBox(this);
+        m_minutes->addItem(tr("Toutes les minutes"), 1);
+        for (int n : {2, 5, 10})
+            m_minutes->addItem(tr("Toutes les %1 minutes").arg(n), n);
+        m_minutes->addItem(tr("Jamais"), 0);
+        m_minutes->setCurrentIndex(
+            std::max(0, m_minutes->findData(QSettings().value("projets/sauvegarde_minutes", 1).toInt())));
+        f->addRow(tr("Fréquence"), m_minutes);
+        auto *note2 = new QLabel(tr("Seulement si le montage a changé. Après un arrêt anormal, Pixane Video propose de "
+                                    "récupérer le montage au démarrage."),
+                                 this);
+        note2->setObjectName("discret");
+        note2->setWordWrap(true);
+        f->addRow(QString(), note2);
+    }
 
     // --- intelligence artificielle : un modèle par fonction, téléchargé ou supprimé ici
-    v->addSpacing(fontMetrics().lineSpacing() / 2);
-    v->addWidget(section(tr("INTELLIGENCE ARTIFICIELLE"), this));
-    auto *f4 = new QFormLayout;
-    f4->addRow(tr("Sous-titres automatiques"),
-               ligneModele(modelesia::whisper(), QStringLiteral("Whisper large-v3-turbo (OpenAI, MIT)")));
-    f4->addRow(tr("Détourage des personnes"), ligneModele(modelesia::modnet(), QStringLiteral("MODNet (Apache-2.0)")));
-    auto *note4 = new QLabel(tr("Modèles rangés dans %1 et partagés par les logiciels de la Suite Pixane. Le calcul se "
-                                "fait sur cet ordinateur, par la carte graphique si possible : rien n'est envoyé sur "
-                                "Internet.")
-                                 .arg(QDir::toNativeSeparators(modelesia::dossier())),
-                             this);
-    note4->setObjectName("discret");
-    note4->setWordWrap(true);
-    f4->addRow(QString(), note4);
-    v->addLayout(f4);
-    v->addStretch();
+    {
+        QFormLayout *f = page(tr("Intelligence artificielle"));
+        m_langueParlee = new QComboBox(this);
+        for (const auto &l : soustitres::langues())
+            m_langueParlee->addItem(l.nom, l.code);
+        m_langueParlee->setCurrentIndex(
+            std::max(0, m_langueParlee->findData(reglages.value("ia/langue_parlee", "auto").toString())));
+        f->addRow(tr("Langue parlée des vidéos"), m_langueParlee);
+        f->addRow(QString(), note(tr("Choix de départ pour les sous-titres automatiques (modifiable à chaque fois).")));
+        f->addRow(tr("Sous-titres automatiques"),
+                   ligneModele(modelesia::whisper(), QStringLiteral("Whisper large-v3-turbo (OpenAI, MIT)")));
+        f->addRow(tr("Détourage des personnes"), ligneModele(modelesia::modnet(), QStringLiteral("MODNet (Apache-2.0)")));
+        auto *note4 = new QLabel(tr("Modèles rangés dans %1 et partagés par les logiciels de la Suite Pixane. Le calcul se "
+                                    "fait sur cet ordinateur, par la carte graphique si possible : rien n'est envoyé sur "
+                                    "Internet.")
+                                     .arg(QDir::toNativeSeparators(modelesia::dossier())),
+                                 this);
+        note4->setObjectName("discret");
+        note4->setWordWrap(true);
+        f->addRow(QString(), note4);
+    }
+    onglets->setCurrentIndex(std::clamp(reglages.value("preferences/onglet", 0).toInt(), 0, onglets->count() - 1));
+    connect(onglets, &QTabWidget::currentChanged, this, [](int i) { QSettings().setValue("preferences/onglet", i); });
 
     auto *boutons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     connect(boutons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(boutons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     v->addWidget(boutons);
     majPlace();
+}
+
+theme::Mode DialoguePreferences::modeTheme() const
+{
+    return theme::modeDepuisNom(m_theme->currentData().toString());
+}
+QString DialoguePreferences::langueChoisie() const
+{
+    return m_langue->currentData().toString();
+}
+int DialoguePreferences::echelle() const
+{
+    return m_echelle->currentData().toInt();
+}
+int DialoguePreferences::icones() const
+{
+    return m_icones->currentData().toInt();
+}
+int DialoguePreferences::hauteurPistes() const
+{
+    return m_hauteur->currentData().toInt();
 }
 
 QWidget *DialoguePreferences::ligneModele(const modelesia::Modele &modele, const QString &nom)
@@ -249,4 +371,8 @@ void DialoguePreferences::appliquer()
     }
     QSettings().setValue("projets/sauvegarde_minutes", m_minutes->currentData().toInt());
     proxys::setMode(m_proxys->currentData().toString());
+    QSettings r;
+    r.setValue("apercu/agrandi", m_agrandi->currentData());
+    r.setValue("apercu/ecran", m_ecran->currentData());
+    r.setValue("ia/langue_parlee", m_langueParlee->currentData());
 }

@@ -30,13 +30,14 @@ private:
     bool m_noir = false;
 };
 
-// Aperçu en plein écran (sur le 2e écran s'il y en a un) : Échap, F11 ou double-clic pour revenir ; Espace, J, K,
+// Aperçu agrandi : en plein écran ou dans une fenêtre à part (sur le 2e écran s'il y en a un) : Échap, F11 ou double-clic pour revenir ; Espace, J, K,
 // L et les flèches marchent comme dans la fenêtre.
 class PleinEcran : public EcranVideo
 {
     Q_OBJECT
 public:
-    explicit PleinEcran(Moteur *moteur, QWidget *parent = nullptr);
+    // fenetre : fenêtre à part (cadre, déplaçable, redimensionnable) au lieu du plein écran
+    explicit PleinEcran(Moteur *moteur, bool fenetre = false, QWidget *parent = nullptr);
 
 signals:
     void fermer();
@@ -44,6 +45,10 @@ signals:
 
 protected:
     void keyPressEvent(QKeyEvent *e) override;
+    void closeEvent(QCloseEvent *e) override;
+
+private:
+    bool m_fenetre = false;
 };
 
 class Moniteur : public QWidget
