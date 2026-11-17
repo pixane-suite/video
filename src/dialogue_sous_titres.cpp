@@ -28,7 +28,7 @@ QLabel *section(const QString &texte, QWidget *parent)
 DialogueSousTitres::DialogueSousTitres(Moteur *moteur, QWidget *parent)
     : QDialog(parent)
     , m_moteur(moteur)
-    , m_telechargement(new TelechargementModele(this))
+    , m_telechargement(new TelechargementModele(modelesia::whisper(), this))
     , m_transcription(new Transcription(this))
 {
     setWindowTitle(tr("Sous-titres automatiques"));

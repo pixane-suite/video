@@ -10,8 +10,9 @@
 class QComboBox;
 class QLabel;
 class QLineEdit;
-class QPushButton;
-class TelechargementModele;
+namespace modelesia {
+struct Modele;
+}
 
 class DialoguePreferences : public QDialog
 {
@@ -29,14 +30,11 @@ signals:
 private:
     QWidget *ligneDossier(dossiers::Genre g, const QString &titreChoix);
     void majPlace();
-    void majModele();
+    QWidget *ligneModele(const modelesia::Modele &modele, const QString &nom);
 
     QHash<int, QLineEdit *> m_champs; // par genre de dossier
     QComboBox *m_minutes;
     QComboBox *m_proxys;
     QLabel *m_place;
-    QLabel *m_etatModele;
-    QPushButton *m_boutonModele;
-    TelechargementModele *m_telechargement;
     bool m_vide = false;
 };

@@ -38,33 +38,22 @@ namespace soustitres {
 
 QString dossierModeles()
 {
-    // dossier commun de la Suite Pixane (comme le moteur IA de Pixane Photo)
-    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/Pixane/modeles");
+    return modelesia::dossier();
 }
 
 QString cheminModele()
 {
-    return dossierModeles() + QStringLiteral("/ggml-large-v3-turbo-q5_0.bin");
+    return modelesia::chemin(modelesia::whisper());
 }
 
 qint64 tailleModele()
 {
-    return 574041195;
-}
-
-QString urlModele()
-{
-    return QStringLiteral("https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin");
-}
-
-QString empreinteModele()
-{
-    return QStringLiteral("394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2");
+    return modelesia::whisper().taille;
 }
 
 bool modeleInstalle()
 {
-    return QFileInfo(cheminModele()).size() == tailleModele();
+    return modelesia::installe(modelesia::whisper());
 }
 
 QVector<Langue> langues()
@@ -218,98 +207,6 @@ QString programme()
 }
 
 } // namespace soustitres
-
-// ---------------------------------------------------------------------------------------------------------------
-
-TelechargementModele::TelechargementModele(QObject *parent)
-    : QObject(parent)
-{
-}
-
-TelechargementModele::~TelechargementModele()
-{
-    annuler();
-}
-
-void TelechargementModele::demarrer()
-{
-    if (m_reponse)
-        return;
-    QDir().mkpath(soustitres::dossierModeles());
-    m_fichier = new QFile(soustitres::cheminModele() + QStringLiteral(".part"), this);
-    if (!m_fichier->open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        finir(false, tr("Impossible d'écrire dans %1.")
-                         .arg(QDir::toNativeSeparators(soustitres::dossierModeles())));
-        return;
-    }
-    m_empreinte = new QCryptographicHash(QCryptographicHash::Sha256);
-    if (!m_reseau)
-        m_reseau = new QNetworkAccessManager(this);
-    QNetworkRequest demande{QUrl(soustitres::urlModele())};
-    demande.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
-    demande.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("PixaneVideo/" PIXANE_VERSION));
-    m_reponse = m_reseau->get(demande);
-    connect(m_reponse, &QNetworkReply::readyRead, this, [this] {
-        const QByteArray morceau = m_reponse->readAll();
-        m_empreinte->addData(morceau);
-        if (m_fichier->write(morceau) != morceau.size()) {
-            finir(false, tr("Disque plein ?"));
-        }
-    });
-    connect(m_reponse, &QNetworkReply::downloadProgress, this, [this](qint64 recu, qint64 total) {
-        emit progression(recu, total > 0 ? total : soustitres::tailleModele());
-    });
-    connect(m_reponse, &QNetworkReply::finished, this, [this] {
-        if (!m_reponse)
-            return;
-        if (m_reponse->error() != QNetworkReply::NoError) {
-            finir(false, m_reponse->errorString());
-            return;
-        }
-        m_empreinte->addData(m_reponse->readAll());
-        if (QString::fromLatin1(m_empreinte->result().toHex()) != soustitres::empreinteModele()) {
-            finir(false, tr("Le fichier reçu est abîmé (empreinte différente)."));
-            return;
-        }
-        finir(true, QString());
-    });
-}
-
-void TelechargementModele::annuler()
-{
-    if (m_reponse)
-        finir(false, QString());
-}
-
-void TelechargementModele::finir(bool reussi, const QString &erreur)
-{
-    if (m_reponse) {
-        m_reponse->disconnect(this);
-        m_reponse->abort();
-        m_reponse->deleteLater();
-        m_reponse = nullptr;
-    }
-    QString message = erreur;
-    if (m_fichier) {
-        const QString part = m_fichier->fileName();
-        m_fichier->close();
-        delete m_fichier;
-        m_fichier = nullptr;
-        if (reussi) {
-            QFile::remove(soustitres::cheminModele());
-            if (!QFile::rename(part, soustitres::cheminModele())) {
-                reussi = false;
-                message = tr("Impossible d'écrire dans %1.")
-                              .arg(QDir::toNativeSeparators(soustitres::dossierModeles()));
-            }
-        }
-        if (!reussi)
-            QFile::remove(part);
-    }
-    delete m_empreinte;
-    m_empreinte = nullptr;
-    emit fini(reussi, message);
-}
 
 // ---------------------------------------------------------------------------------------------------------------
 

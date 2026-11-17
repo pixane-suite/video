@@ -1,5 +1,6 @@
 #include "moteur.h"
 
+#include "detourage.h"
 #include "filtres_pixane.h"
 #include "transitions.h"
 
@@ -480,6 +481,21 @@ int Moteur::ajouterSousTitres(const QVector<SousTitre> &st, const Titre &style)
     nettoyerTransitions();
     memoriser(tr("Ajouter des sous-titres"));
     return p.id;
+}
+
+QStringList Moteur::fichiersDetoures() const
+{
+    QStringList f;
+    for (const Clip &c : m_clips)
+        if (c.effets.detourer && !c.chemin.isEmpty() && !f.contains(c.chemin))
+            f << c.chemin;
+    return f;
+}
+
+void Moteur::actualiser()
+{
+    reconstruire();
+    rafraichir();
 }
 
 QVector<SousTitre> Moteur::sousTitres() const
@@ -1550,6 +1566,17 @@ void Moteur::reconstruire()
                 }
             }
             if (enveloppe) {
+                if (c.effets.detourer) { // avant les autres effets : l'image recadrée / tournée garde la découpe
+                    Mlt::Filter f(*m_profil, "pixane_detourage");
+                    f.set("masque", detourage::cheminMasque(c.chemin).toUtf8().constData());
+                    f.set("decalage", c.entree - avant);
+                    f.set("vitesse", c.vitesse);
+                    f.set("inverse", c.inverse ? 1 : 0);
+                    f.set("duree_fichier", c.dureeFichier > 0 ? c.dureeFichier : c.dureeSource);
+                    f.set("figee", c.figee);
+                    f.set("ips", m_profil->fps());
+                    enveloppe->attach(f);
+                }
                 appliquerEffets(*enveloppe, c.effets, avant, c.duree());
                 liste.append(*enveloppe, 0, avant + c.duree() + apres - 1);
             }
@@ -1736,6 +1763,8 @@ QJsonObject Effets::versJson() const
         o.insert("y_fin", yFin);
     }
     mettre("rotation", rotation, 0);
+    if (detourer)
+        o.insert("detourer", true);
     return o;
 }
 
@@ -1761,6 +1790,7 @@ Effets Effets::depuisJson(const QJsonObject &o)
     e.xFin = lire("x_fin", 0, -200, 200);
     e.yFin = lire("y_fin", 0, -200, 200);
     e.rotation = lire("rotation", 0, -360, 360);
+    e.detourer = o.value("detourer").toBool();
     return e;
 }
 

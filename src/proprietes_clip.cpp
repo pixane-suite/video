@@ -1,6 +1,7 @@
 #include "proprietes_clip.h"
 
 #include "editeur_titre.h"
+#include "detourage.h"
 #include "moteur.h"
 #include "temps.h"
 #include "transitions.h"
@@ -232,6 +233,15 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
         m_blocFin->setVisible(oui);
         envoyerEffets();
     });
+    m_detourer = new QCheckBox(tr("Détourer la personne (IA)"), m_blocEffets);
+    m_detourer->setToolTip(tr("Garde la ou les personnes et rend le reste transparent : posez le clip sur une piste "
+                              "au-dessus d'un autre fond. Calculé en arrière-plan par la carte graphique."));
+    fe->addRow(m_detourer);
+    m_noteDetourage = new QLabel(m_blocEffets);
+    m_noteDetourage->setObjectName("discret");
+    m_noteDetourage->setWordWrap(true);
+    fe->addRow(m_noteDetourage);
+    connect(m_detourer, &QCheckBox::toggled, this, &ProprietesClip::envoyerEffets);
     auto *remise = new QPushButton(tr("Retirer les effets"), m_blocEffets);
     connect(remise, &QPushButton::clicked, this, [this] {
         if (m_clip)
@@ -341,6 +351,7 @@ void ProprietesClip::envoyerEffets()
     for (const auto &[s, champ] : m_casesEffets)
         e.*champ = s->value();
     e.anime = m_anime->isChecked();
+    e.detourer = m_detourer->isChecked();
     m_moteur->reglerEffets(m_clip, e);
 }
 
@@ -436,6 +447,10 @@ void ProprietesClip::majClip()
             s->setValue(c.effets.*champ);
         m_anime->setChecked(c.effets.anime);
         m_blocFin->setVisible(c.effets.anime);
+        m_detourer->setChecked(c.effets.detourer);
+        m_noteDetourage->setVisible(c.effets.detourer && !detourage::pret(c.chemin));
+        m_noteDetourage->setText(tr("Calcul du détourage en arrière-plan (avancement en bas de la fenêtre) ; la "
+                                    "découpe apparaît quand il est fini."));
     }
     if (m_blocVitesse->isVisible()) {
         m_vitesse->setValue(c.vitesse * 100);

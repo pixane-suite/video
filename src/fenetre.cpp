@@ -5,6 +5,10 @@
 #include "vumetre.h"
 #include "import_montage.h"
 #include "dialogue_sous_titres.h"
+#include "detourage.h"
+#include "modeles_ia.h"
+#include <QEventLoop>
+#include <QProgressDialog>
 #include "sous_titres.h"
 
 #include "dialogue_export.h"
@@ -105,6 +109,27 @@ Fenetre::Fenetre(QWidget *parent)
     });
     m_moteur->setProxysActifs(m_aProxys->isChecked());
 
+    // détourage des personnes : masques calculés en arrière-plan
+    m_detourage = new FileDetourage(this);
+    m_etatDetourage = new QLabel(this);
+    m_etatDetourage->setObjectName("pastille_etat");
+    m_etatDetourage->setToolTip(tr("Pixane Video calcule la découpe des personnes (effet « Détourer la personne »)."));
+    m_etatDetourage->hide();
+    statusBar()->insertPermanentWidget(0, m_etatDetourage);
+    connect(m_detourage, &FileDetourage::avance, this, [this] {
+        const int n = m_detourage->restantes();
+        m_etatDetourage->setVisible(n > 0);
+        m_etatDetourage->setText(tr("Détourage : %n à faire (%1 %)", nullptr, n).arg(m_detourage->pourcentEnCours()));
+    });
+    connect(m_detourage, &FileDetourage::pret, this, [this] { m_moteur->actualiser(); });
+    connect(m_detourage, &FileDetourage::echec, this, [this](const QString &source, const QString &erreur) {
+        m_echecsDetourage << source;
+        QMessageBox::warning(this, tr("Détourer la personne"),
+                             tr("Le détourage de « %1 » a échoué.").arg(QFileInfo(source).fileName())
+                                 + QStringLiteral("\n") + erreur);
+    });
+    connect(m_moteur, &Moteur::montageChange, this, &Fenetre::verifierDetourages);
+
     restoreGeometry(reglages.value("fenetre/geometrie").toByteArray());
     restoreState(reglages.value("fenetre/etat").toByteArray());
     // disposition enregistrée par une version sans panneau TRANSITIONS : le remettre en onglet avec MÉDIAS
@@ -193,6 +218,65 @@ void Fenetre::importerMontage()
     texte += QStringLiteral("\n\n") + tr("Les effets, titres et changements de vitesse de l'autre logiciel ne "
                                           "sont pas repris.");
     QMessageBox::information(this, tr("Importer un montage"), texte);
+}
+
+bool Fenetre::telechargerModele(const modelesia::Modele &modele, const QString &question)
+{
+    if (modelesia::installe(modele))
+        return true;
+    if (QMessageBox::question(this, tr("Intelligence artificielle"), question) != QMessageBox::Yes)
+        return false;
+    TelechargementModele telechargement(modele);
+    QProgressDialog avancement(tr("Téléchargement du modèle…"), tr("Annuler"), 0, 1000, this);
+    avancement.setWindowModality(Qt::WindowModal);
+    avancement.setMinimumDuration(0);
+    QEventLoop boucle;
+    bool reussi = false;
+    QString erreur;
+    connect(&telechargement, &TelechargementModele::progression, &avancement, [&](qint64 recu, qint64 total) {
+        avancement.setValue(total > 0 ? int(recu * 1000 / total) : 0);
+    });
+    connect(&telechargement, &TelechargementModele::fini, &boucle, [&](bool ok, const QString &e) {
+        reussi = ok;
+        erreur = e;
+        boucle.quit();
+    });
+    connect(&avancement, &QProgressDialog::canceled, &telechargement, &TelechargementModele::annuler);
+    telechargement.demarrer();
+    if (telechargement.enCours())
+        boucle.exec();
+    if (!reussi && !erreur.isEmpty())
+        QMessageBox::warning(this, tr("Intelligence artificielle"),
+                             tr("Le téléchargement a échoué :") + QStringLiteral("\n") + erreur);
+    return reussi;
+}
+
+void Fenetre::verifierDetourages()
+{
+    if (m_verifDetourage)
+        return;
+    QStringList manquants;
+    for (const QString &f : m_moteur->fichiersDetoures())
+        if (!detourage::pret(f) && !m_detourage->attendu(f) && !m_echecsDetourage.contains(f))
+            manquants << f;
+    if (manquants.isEmpty())
+        return;
+    m_verifDetourage = true;
+    if (!modelesia::installe(modelesia::modnet())) {
+        if (m_refusModeleDetourage
+            || !telechargerModele(modelesia::modnet(),
+                                  tr("Le détourage a besoin du modèle MODNet (%1, licence Apache 2.0), téléchargé une "
+                                     "seule fois depuis Hugging Face. Ensuite, le calcul se fait sur cet ordinateur. "
+                                     "Télécharger maintenant ?")
+                                      .arg(QLocale().formattedDataSize(modelesia::modnet().taille, 0)))) {
+            m_refusModeleDetourage = true;
+            m_verifDetourage = false;
+            return;
+        }
+    }
+    for (const QString &f : std::as_const(manquants))
+        m_detourage->demander(f);
+    m_verifDetourage = false;
 }
 
 void Fenetre::sousTitresAuto()

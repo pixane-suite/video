@@ -1,6 +1,6 @@
 # Pixane Video guide
 
-*Version 0.14.0 — first skeleton, under development.*
+*Version 0.15.0 — first skeleton, under development.*
 
 ## The window
 
@@ -43,7 +43,8 @@ Each panel can be hidden or shown again from the **View** menu.
   export; later the lighter copies for a smooth preview). Its size is shown; **Empty the work folder** frees the
   space without touching projects, media or exports.
 - **Automatic backup**: every 1, 2, 5 or 10 minutes, or never.
-- **Artificial intelligence**: download or delete the automatic subtitles model (548 MB).
+- **Artificial intelligence**: download or delete the models for automatic subtitles (548 MB) and person cutout
+  (25 MB).
 
 ## Importing media
 
@@ -146,6 +147,21 @@ Select a video clip or a photo, then PROPERTIES > EFFECTS (a clip with effects s
 - **Motion (Ken Burns)**: the zoom and position above are those at the **start** of the clip; set those at the
   **end**: the picture moves smoothly from one to the other (great for bringing photos to life).
 - **Remove effects** resets everything. Successive changes to the same clip are undone in one go.
+
+## Cutting out a person (AI)
+
+In **PROPERTIES > EFFECTS** of a video clip or photo, tick **Cut out the person (AI)**: the person or people are
+kept, the rest becomes transparent. Put the clip on a track **above** another clip (a set, a colour, another
+video): that background shows around the people. With nothing below, the background is black.
+
+- Computation happens **in the background** ("Cutout" progress at the bottom of the window), on the graphics card
+  (DirectML: NVIDIA, AMD or Intel) or otherwise on the processor. Roughly 15 frames per second with a recent card.
+  The edit stays usable meanwhile; the cutout appears when computation is finished.
+- A file is computed only once (kept in the work folder), even if it is used in several clips. Other settings (slow
+  motion, reverse, crop, zoom…) keep the cutout.
+- The first time, the **MODNet** model (Apache 2.0 licence, 25 MB) is downloaded from Hugging Face (you are asked,
+  or use the Preferences button, or the installer checkbox).
+- Made for people (portraits, dancers, presenters). Objects and animals are not cut out.
 
 ## Titles
 

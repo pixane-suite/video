@@ -26,6 +26,11 @@ Pixane Video uses the following libraries, unmodified except MLT (see below). Th
   subtitles — whisper.cpp.txt. Le modèle Whisper large-v3-turbo (OpenAI, MIT) n'est pas livré : il est téléchargé à
   la demande depuis https://huggingface.co/ggerganov/whisper.cpp / the model is not shipped: it is downloaded on
   request.
+- ONNX Runtime 1.24.4 (Microsoft) — MIT — https://github.com/microsoft/onnxruntime — détourage des personnes /
+  person cutout (onnxruntime*.dll) — onnxruntime.txt, onnxruntime-tiers.txt.
+- DirectML 1.15.4 (Microsoft) — licence Microsoft, redistribution permise avec les applications / Microsoft licence,
+  redistribution allowed with applications (DirectML.dll) — directml.txt. Le modèle MODNet (ZHKKKe, Apache-2.0) n'est
+  pas livré : téléchargé à la demande depuis https://huggingface.co/Xenova/modnet / not shipped: downloaded on request.
 - Bibliothèque d'exécution C++ de Microsoft (msvcp140*.dll, vcruntime140*.dll, concrt140.dll) : fichiers
   redistribuables de Visual Studio 2022 / Visual Studio 2022 redistributable files.
 

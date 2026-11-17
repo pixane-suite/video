@@ -7,6 +7,17 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <cstdio>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <vector>
+
+#include <zlib.h>
+
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 namespace {
 
@@ -282,6 +293,170 @@ mlt_filter recadrageInit(mlt_profile, mlt_service_type, const char *, const void
     return f;
 }
 
+// ---------- pixane_detourage ---------------------------------------------------------------------------------
+// Rend transparent ce qui n'est pas la personne, d'après les masques calculés par pixane-ia (fichier .masque, voir
+// ia_detourage.cpp). Le filtre est posé sur l'enveloppe du clip : « decalage » = image de la source à la position 0
+// de l'enveloppe ; vitesse, inverse, duree_fichier, figee : comme ClipPose::imageFichier ; ips = cadence du montage.
+// Sans fichier de masques (calcul pas fini) : l'image passe telle quelle.
+
+struct Masques {
+    std::mutex verrou;
+    FILE *f = nullptr;
+    uint32_t largeur = 0, hauteur = 0;
+    double ips = 25;
+    std::vector<uint64_t> table; // début de chaque masque, puis la fin
+    int dernier = -1;
+    std::vector<uint8_t> masque, tampon;
+
+    ~Masques()
+    {
+        if (f)
+            std::fclose(f);
+    }
+    bool ouvrir(const char *chemin)
+    {
+#ifdef _WIN32
+        const int n = MultiByteToWideChar(CP_UTF8, 0, chemin, -1, nullptr, 0);
+        std::wstring w(n > 0 ? n - 1 : 0, L'\0');
+        if (n > 1)
+            MultiByteToWideChar(CP_UTF8, 0, chemin, -1, w.data(), n);
+        f = _wfopen(w.c_str(), L"rb");
+#else
+        f = std::fopen(chemin, "rb");
+#endif
+        if (!f)
+            return false;
+        char marque[8];
+        if (std::fread(marque, 1, 8, f) != 8 || std::memcmp(marque, "PXMASQ01", 8) != 0
+            || std::fread(&largeur, 4, 1, f) != 1 || std::fread(&hauteur, 4, 1, f) != 1 || std::fread(&ips, 8, 1, f) != 1)
+            return false;
+        uint64_t posTable = 0;
+        uint32_t nombre = 0;
+        if (_fseeki64(f, -20, SEEK_END) != 0 || std::fread(&posTable, 8, 1, f) != 1 || std::fread(&nombre, 4, 1, f) != 1)
+            return false;
+        if (nombre == 0 || largeur == 0 || hauteur == 0 || ips <= 0)
+            return false;
+        table.resize(size_t(nombre) + 1);
+        if (_fseeki64(f, int64_t(posTable), SEEK_SET) != 0 || std::fread(table.data(), 8, table.size(), f) != table.size())
+            return false;
+        masque.resize(size_t(largeur) * hauteur);
+        return true;
+    }
+    int nombre() const { return int(table.size()) - 1; }
+    // copie le masque n° i dans « sortie » ; false si illisible
+    bool lire(int i, std::vector<uint8_t> &sortie)
+    {
+        std::lock_guard<std::mutex> v(verrou);
+        i = std::clamp(i, 0, nombre() - 1);
+        if (i != dernier) {
+            const uint64_t debut = table[i], fin = table[i + 1];
+            if (fin <= debut)
+                return false;
+            tampon.resize(size_t(fin - debut));
+            if (_fseeki64(f, int64_t(debut), SEEK_SET) != 0 || std::fread(tampon.data(), 1, tampon.size(), f) != tampon.size())
+                return false;
+            uLongf taille = uLongf(masque.size());
+            if (uncompress(masque.data(), &taille, tampon.data(), uLong(tampon.size())) != Z_OK || taille != masque.size())
+                return false;
+            dernier = i;
+        }
+        sortie = masque;
+        return true;
+    }
+};
+
+void detruireMasques(void *m)
+{
+    delete static_cast<Masques *>(m);
+}
+
+int detourageImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *largeur, int *hauteur, int ecriture)
+{
+    auto filtre = static_cast<mlt_filter>(mlt_frame_pop_service(trame));
+    mlt_properties p = MLT_FILTER_PROPERTIES(filtre);
+    const mlt_position pos = mlt_filter_get_position(filtre, trame);
+
+    // fichier de masques ouvert une fois (puis gardé par le filtre)
+    mlt_service_lock(MLT_FILTER_SERVICE(filtre));
+    auto *m = static_cast<Masques *>(mlt_properties_get_data(p, "_masques", nullptr));
+    if (!m && !mlt_properties_get_int(p, "_essaye")) {
+        mlt_properties_set_int(p, "_essaye", 1);
+        const char *chemin = mlt_properties_get(p, "masque");
+        auto *nouveau = new Masques;
+        if (chemin && nouveau->ouvrir(chemin)) {
+            m = nouveau;
+            mlt_properties_set_data(p, "_masques", m, 0, detruireMasques, nullptr);
+        } else {
+            delete nouveau;
+        }
+    }
+    mlt_service_unlock(MLT_FILTER_SERVICE(filtre));
+    if (!m)
+        return mlt_frame_get_image(trame, image, format, largeur, hauteur, ecriture);
+
+    // image du fichier (à vitesse normale) montrée ici, puis son temps -> numéro du masque
+    const double vitesse = mlt_properties_get_double(p, "vitesse") > 0 ? mlt_properties_get_double(p, "vitesse") : 1.0;
+    const int figee = mlt_properties_get(p, "figee") ? mlt_properties_get_int(p, "figee") : -1;
+    const double dureeFichier = std::max(1, mlt_properties_get_int(p, "duree_fichier"));
+    double imageFichier;
+    if (figee >= 0) {
+        imageFichier = figee;
+    } else {
+        const double f = (mlt_properties_get_int(p, "decalage") + pos) * vitesse;
+        imageFichier = std::clamp(mlt_properties_get_int(p, "inverse") ? dureeFichier - 1 - f : f, 0.0, dureeFichier - 1);
+    }
+    const double ips = mlt_properties_get_double(p, "ips") > 0 ? mlt_properties_get_double(p, "ips") : 25.0;
+    const int numero = int(std::lround(imageFichier / ips * m->ips));
+    std::vector<uint8_t> masque;
+    if (!m->lire(numero, masque))
+        return mlt_frame_get_image(trame, image, format, largeur, hauteur, ecriture);
+
+    *format = mlt_image_rgba;
+    const int erreur = mlt_frame_get_image(trame, image, format, largeur, hauteur, 1);
+    if (erreur || !*image || *format != mlt_image_rgba)
+        return erreur;
+    const int L = *largeur, H = *hauteur;
+    const int ml = int(m->largeur), mh = int(m->hauteur);
+    // masque agrandi (bilinéaire) à la taille de l'image ; l'alpha de l'image est multiplié par le masque
+    std::vector<int> x0(L), x1(L), ax(L);
+    for (int x = 0; x < L; ++x) {
+        const double fx = std::clamp((x + 0.5) * ml / L - 0.5, 0.0, ml - 1.0);
+        x0[x] = int(fx);
+        x1[x] = std::min(x0[x] + 1, ml - 1);
+        ax[x] = int((fx - x0[x]) * 256);
+    }
+    uint8_t *px = *image;
+    for (int y = 0; y < H; ++y) {
+        const double fy = std::clamp((y + 0.5) * mh / H - 0.5, 0.0, mh - 1.0);
+        const int y0 = int(fy), y1 = std::min(y0 + 1, mh - 1);
+        const int ay = int((fy - y0) * 256);
+        const uint8_t *l0 = masque.data() + size_t(y0) * ml, *l1 = masque.data() + size_t(y1) * ml;
+        uint8_t *ligne = px + size_t(y) * L * 4;
+        for (int x = 0; x < L; ++x) {
+            const int haut = l0[x0[x]] * (256 - ax[x]) + l0[x1[x]] * ax[x];
+            const int bas = l1[x0[x]] * (256 - ax[x]) + l1[x1[x]] * ax[x];
+            const int v = (haut * (256 - ay) + bas * ay) >> 16; // 0 à 255
+            ligne[x * 4 + 3] = uint8_t((ligne[x * 4 + 3] * v + 127) / 255);
+        }
+    }
+    return 0;
+}
+
+mlt_frame detourageProcess(mlt_filter filtre, mlt_frame trame)
+{
+    mlt_frame_push_service(trame, filtre);
+    mlt_frame_push_get_image(trame, detourageImage);
+    return trame;
+}
+
+mlt_filter detourageInit(mlt_profile, mlt_service_type, const char *, const void *)
+{
+    mlt_filter f = mlt_filter_new();
+    if (f)
+        f->process = detourageProcess;
+    return f;
+}
+
 } // namespace
 
 void enregistrerFiltresPixane(Mlt::Repository *depot)
@@ -297,4 +472,6 @@ void enregistrerFiltresPixane(Mlt::Repository *depot)
                             reinterpret_cast<mlt_register_callback>(couleurInit));
     depot->register_service(mlt_service_filter_type, "pixane_recadrage",
                             reinterpret_cast<mlt_register_callback>(recadrageInit));
+    depot->register_service(mlt_service_filter_type, "pixane_detourage",
+                            reinterpret_cast<mlt_register_callback>(detourageInit));
 }

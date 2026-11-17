@@ -9,6 +9,10 @@
 
 class FileExport;
 class FileProxys;
+class FileDetourage;
+namespace modelesia {
+struct Modele;
+}
 class LigneTemps;
 class PanneauExports;
 class PanneauTransitions;
@@ -85,6 +89,13 @@ private:
     FileExport *m_exports;
     FileProxys *m_proxys = nullptr;
     class QLabel *m_etatProxys = nullptr;
+    FileDetourage *m_detourage = nullptr;
+    class QLabel *m_etatDetourage = nullptr;
+    QStringList m_echecsDetourage;      // fichiers dont le calcul a échoué (pas relancé en boucle)
+    bool m_refusModeleDetourage = false; // modèle refusé : ne pas redemander à chaque modification
+    bool m_verifDetourage = false;
+    void verifierDetourages();
+    bool telechargerModele(const modelesia::Modele &modele, const QString &question);
     QAction *m_aProxys = nullptr;
     void reglerProxys(); // copies allégées : réglage changé ou dossier de travail vidé
     PanneauExports *m_panneauExports;

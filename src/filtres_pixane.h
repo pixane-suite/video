@@ -6,6 +6,7 @@
 //   pixane_volume : son multiplié par « gain » (animable, 0 à 4), sans à-coups (gain lissé dans l'image).
 //   pixane_niveau : mesure le son sans le changer ; crête de chaque canal écrite dans la trame
 //                   (« pixane.niveau.0 », « pixane.niveau.1 », 1 = maximum), pour l'indicateur de niveau.
+//   pixane_detourage : rend transparent ce qui n'est pas la personne (masques calculés par pixane-ia).
 #pragma once
 
 namespace Mlt {

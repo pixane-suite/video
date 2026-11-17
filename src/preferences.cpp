@@ -2,7 +2,7 @@
 
 #include "icones.h"
 #include "proxys.h"
-#include "sous_titres.h"
+#include "modeles_ia.h"
 
 #include <QApplication>
 #include <QComboBox>
@@ -121,52 +121,22 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
     f2->addRow(QString(), note2);
     v->addLayout(f2);
 
-    // --- intelligence artificielle
+    // --- intelligence artificielle : un modèle par fonction, téléchargé ou supprimé ici
     v->addSpacing(fontMetrics().lineSpacing() / 2);
     v->addWidget(section(tr("INTELLIGENCE ARTIFICIELLE"), this));
-    m_telechargement = new TelechargementModele(this);
-    m_etatModele = new QLabel(this);
-    m_etatModele->setWordWrap(true);
-    m_boutonModele = new QPushButton(this);
-    auto *ligneIa = new QHBoxLayout;
-    ligneIa->addWidget(m_etatModele, 1);
-    ligneIa->addWidget(m_boutonModele);
     auto *f4 = new QFormLayout;
-    f4->addRow(tr("Sous-titres automatiques"), ligneIa);
-    auto *note4 = new QLabel(tr("Modèle de reconnaissance de la parole Whisper large-v3-turbo (OpenAI, licence MIT), "
-                                "rangé dans %1 et partagé par les logiciels de la Suite Pixane. Le calcul se fait sur "
-                                "cet ordinateur, par la carte graphique si possible.")
-                                 .arg(QDir::toNativeSeparators(soustitres::dossierModeles())),
+    f4->addRow(tr("Sous-titres automatiques"),
+               ligneModele(modelesia::whisper(), QStringLiteral("Whisper large-v3-turbo (OpenAI, MIT)")));
+    f4->addRow(tr("Détourage des personnes"), ligneModele(modelesia::modnet(), QStringLiteral("MODNet (Apache-2.0)")));
+    auto *note4 = new QLabel(tr("Modèles rangés dans %1 et partagés par les logiciels de la Suite Pixane. Le calcul se "
+                                "fait sur cet ordinateur, par la carte graphique si possible : rien n'est envoyé sur "
+                                "Internet.")
+                                 .arg(QDir::toNativeSeparators(modelesia::dossier())),
                              this);
     note4->setObjectName("discret");
     note4->setWordWrap(true);
     f4->addRow(QString(), note4);
     v->addLayout(f4);
-    connect(m_boutonModele, &QPushButton::clicked, this, [this] {
-        if (m_telechargement->enCours()) {
-            m_telechargement->annuler();
-        } else if (soustitres::modeleInstalle()) {
-            if (QMessageBox::question(this, tr("Préférences"),
-                                      tr("Supprimer le modèle des sous-titres automatiques ? Il pourra être "
-                                         "retéléchargé plus tard."))
-                == QMessageBox::Yes)
-                QFile::remove(soustitres::cheminModele());
-        } else {
-            m_telechargement->demarrer();
-        }
-        majModele();
-    });
-    connect(m_telechargement, &TelechargementModele::progression, this, [this](qint64 recu, qint64 total) {
-        const QLocale l;
-        m_etatModele->setText(tr("Téléchargement : %1 sur %2")
-                                  .arg(l.formattedDataSize(recu, 0), l.formattedDataSize(total, 0)));
-    });
-    connect(m_telechargement, &TelechargementModele::fini, this, [this](bool reussi, const QString &erreur) {
-        majModele();
-        if (!reussi && !erreur.isEmpty())
-            QMessageBox::warning(this, tr("Préférences"), tr("Le téléchargement a échoué :") + QStringLiteral("\n") + erreur);
-    });
-    majModele();
     v->addStretch();
 
     auto *boutons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
@@ -176,18 +146,53 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
     majPlace();
 }
 
-void DialoguePreferences::majModele()
+QWidget *DialoguePreferences::ligneModele(const modelesia::Modele &modele, const QString &nom)
 {
-    const QLocale l;
-    if (m_telechargement->enCours()) {
-        m_boutonModele->setText(tr("Arrêter le téléchargement"));
-    } else if (soustitres::modeleInstalle()) {
-        m_etatModele->setText(tr("Installé (%1)").arg(l.formattedDataSize(soustitres::tailleModele(), 0)));
-        m_boutonModele->setText(tr("Supprimer"));
-    } else {
-        m_etatModele->setText(tr("Pas installé"));
-        m_boutonModele->setText(tr("Télécharger (%1)").arg(l.formattedDataSize(soustitres::tailleModele(), 0)));
-    }
+    auto *w = new QWidget(this);
+    auto *h = new QHBoxLayout(w);
+    h->setContentsMargins(0, 0, 0, 0);
+    auto *etat = new QLabel(w);
+    etat->setWordWrap(true);
+    auto *bouton = new QPushButton(w);
+    h->addWidget(etat, 1);
+    h->addWidget(bouton);
+    auto *telechargement = new TelechargementModele(modele, w);
+    auto maj = [=] {
+        const QLocale l;
+        if (telechargement->enCours()) {
+            bouton->setText(tr("Arrêter le téléchargement"));
+        } else if (modelesia::installe(modele)) {
+            etat->setText(tr("%1 : installé (%2)").arg(nom, l.formattedDataSize(modele.taille, 0)));
+            bouton->setText(tr("Supprimer"));
+        } else {
+            etat->setText(tr("%1 : pas installé").arg(nom));
+            bouton->setText(tr("Télécharger (%1)").arg(l.formattedDataSize(modele.taille, 0)));
+        }
+    };
+    connect(bouton, &QPushButton::clicked, this, [=] {
+        if (telechargement->enCours()) {
+            telechargement->annuler();
+        } else if (modelesia::installe(modele)) {
+            if (QMessageBox::question(this, tr("Préférences"),
+                                      tr("Supprimer le modèle « %1 » ? Il pourra être retéléchargé plus tard.").arg(nom))
+                == QMessageBox::Yes)
+                QFile::remove(modelesia::chemin(modele));
+        } else {
+            telechargement->demarrer();
+        }
+        maj();
+    });
+    connect(telechargement, &TelechargementModele::progression, etat, [=](qint64 recu, qint64 total) {
+        const QLocale l;
+        etat->setText(tr("Téléchargement : %1 sur %2").arg(l.formattedDataSize(recu, 0), l.formattedDataSize(total, 0)));
+    });
+    connect(telechargement, &TelechargementModele::fini, this, [=](bool reussi, const QString &erreur) {
+        maj();
+        if (!reussi && !erreur.isEmpty())
+            QMessageBox::warning(this, tr("Préférences"), tr("Le téléchargement a échoué :") + QStringLiteral("\n") + erreur);
+    });
+    maj();
+    return w;
 }
 
 QWidget *DialoguePreferences::ligneDossier(dossiers::Genre g, const QString &titreChoix)

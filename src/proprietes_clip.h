@@ -68,6 +68,8 @@ private:
     QWidget *m_blocEffets;
     QWidget *m_blocFin;
     QCheckBox *m_anime;
+    QCheckBox *m_detourer;
+    QLabel *m_noteDetourage;
     std::vector<std::pair<QDoubleSpinBox *, double Effets::*>> m_casesEffets;
     void envoyerEffets();
     ReglageFondu m_ouverture, m_fermeture;

@@ -80,10 +80,11 @@ struct Effets {
     bool anime = false;
     double zoomFin = 100, xFin = 0, yFin = 0;
     double rotation = 0; // degrés
+    bool detourer = false; // ne garder que la personne (masques calculés par l'IA, voir detourage.h)
     bool couleurs() const;
     bool recadre() const;
     bool cadre() const;
-    bool neutres() const { return !couleurs() && !recadre() && !cadre(); }
+    bool neutres() const { return !couleurs() && !recadre() && !cadre() && !detourer; }
     QJsonObject versJson() const;
     static Effets depuisJson(const QJsonObject &o);
     bool operator==(const Effets &e) const = default;
@@ -193,6 +194,10 @@ public:
     int ajouterSousTitres(const QVector<SousTitre> &st, const Titre &style);
     // Les sous-titres du montage (titres « legende »), dans l'ordre (pour les fichiers .srt).
     QVector<SousTitre> sousTitres() const;
+    // Fichiers dont un clip est détouré (pour lancer le calcul de leurs masques).
+    QStringList fichiersDetoures() const;
+    // Refait les pistes MLT (un masque de détourage vient d'être calculé).
+    void actualiser();
     // Montage encore vide : sa taille et sa cadence viennent de cette vidéo (avant de calculer des positions).
     void fixerProfil(const QString &chemin);
     // Lot : les modifications faites entre les deux ne font qu'une étape d'annulation (import d'un montage).

@@ -4,17 +4,15 @@
 // est cachée).
 #pragma once
 
+#include "modeles_ia.h"
+
 #include <QElapsedTimer>
 #include <QObject>
 #include <QString>
 #include <QVector>
 
 class Moteur;
-class QFile;
-class QNetworkAccessManager;
-class QNetworkReply;
 class QProcess;
-class QCryptographicHash;
 
 struct SousTitre {
     int debut = 0;   // en images, sur la ligne de temps
@@ -31,8 +29,6 @@ QString dossierModeles();
 QString cheminModele();
 bool modeleInstalle();
 qint64 tailleModele();     // octets à télécharger
-QString urlModele();
-QString empreinteModele(); // SHA-256 attendu
 
 // Langues proposées pour la parole (code ISO, nom dans sa langue) ; « auto » = détectée. Whisper en connaît 99 :
 // la liste peut grandir sans rien changer d'autre.
@@ -52,30 +48,6 @@ QVector<SousTitre> lireResultat(const QString &fichierJson, double ips, QString 
 QString programme(); // chemin de pixane-ia.exe
 
 } // namespace soustitres
-
-// Téléchargement du modèle (une seule fois ; reprise impossible : fichier .part effacé si on annule).
-class TelechargementModele : public QObject
-{
-    Q_OBJECT
-public:
-    explicit TelechargementModele(QObject *parent = nullptr);
-    ~TelechargementModele() override;
-    void demarrer();
-    void annuler();
-    bool enCours() const { return m_reponse != nullptr; }
-
-signals:
-    void progression(qint64 recu, qint64 total);
-    void fini(bool reussi, const QString &erreur);
-
-private:
-    void finir(bool reussi, const QString &erreur);
-
-    QNetworkAccessManager *m_reseau = nullptr;
-    QNetworkReply *m_reponse = nullptr;
-    QFile *m_fichier = nullptr;
-    QCryptographicHash *m_empreinte = nullptr;
-};
 
 // Création des sous-titres d'un montage : 1) le son du montage est extrait (pixane-export.exe), 2) la parole est
 // reconnue (pixane-ia.exe). Tout se passe dans des processus séparés.

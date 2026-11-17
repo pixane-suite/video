@@ -1,6 +1,7 @@
 // Fenêtre principale : projets (Nouveau, Ouvrir, Enregistrer, récents) et sauvegarde automatique.
 // Un projet est un fichier « .pixvid » en JSON : le montage (moteur), la liste des médias, la tête de lecture.
 #include "fenetre.h"
+#include "detourage.h"
 #include "dossiers.h"
 
 #include "ligne_temps.h"
@@ -270,6 +271,7 @@ void Fenetre::preferences()
     DialoguePreferences d(this);
     // vider le dossier de travail efface aussi les copies allégées : arrêter celle en cours d'abord
     connect(&d, &DialoguePreferences::avantVider, m_proxys, &FileProxys::toutArreter);
+    connect(&d, &DialoguePreferences::avantVider, m_detourage, &FileDetourage::toutArreter);
     connect(&d, &DialoguePreferences::travailVide, this, [this] {
         m_moteur->oublierTitres();
         reglerProxys();
@@ -291,6 +293,11 @@ void Fenetre::preferences()
 
 void Fenetre::reglerProxys()
 {
+    // dossier de travail vidé ou changé : masques de détourage à refaire
+    m_detourage->toutArreter();
+    m_echecsDetourage.clear();
+    m_moteur->actualiser();
+    verifierDetourages();
     m_proxys->toutArreter();
     m_moteur->oublierProxys();
     Ondes::instance().oublier(); // formes d'onde : relues ou refaites

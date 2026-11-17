@@ -88,6 +88,10 @@ def main():
         copier(ff[-1] / nom, lic / (nom + ".txt"))
     copier(MLT_SRC / "COPYING", lic / "mlt.txt")
     copier(WHISPER_SRC / "LICENSE", lic / "whisper.cpp.txt")
+    onnx = Path(r"D:\dev-pixane\onnx")
+    copier(onnx / "ort" / "LICENSE", lic / "onnxruntime.txt")
+    copier(onnx / "ort" / "ThirdPartyNotices.txt", lic / "onnxruntime-tiers.txt")
+    copier(onnx / "dml" / "LICENSE.txt", lic / "directml.txt")
     for d in VCPKG.iterdir():
         c = d / "copyright"
         if c.exists() and not d.name.startswith(("vcpkg", "pkgconf")):

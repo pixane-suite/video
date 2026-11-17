@@ -7,12 +7,15 @@
 #include "../src/dossiers.h"
 #include "../src/import_montage.h"
 #include "../src/sous_titres.h"
+#include "../src/detourage.h"
+#include "../src/modeles_ia.h"
 #include "../src/ondes.h"
 #include "../src/transitions.h"
 
 #include <Mlt.h>
 
 #include <QDir>
+#include <QFileInfo>
 #include <QTimer>
 #include <QProcess>
 #include <QEventLoop>
@@ -774,6 +777,95 @@ int main(int argc, char *argv[])
                                                   {"montage", projetVolume}, {"medias", QJsonArray{video}}})
                             .toJson());
         }
+    }
+
+    // --- détourage des personnes (vidéo avec des personnes en 3e argument, modèle MODNet installé)
+    if (argc > 3 && modelesia::installe(modelesia::modnet())) {
+        const QString mouvement = QString::fromLocal8Bit(argv[3]);
+        // extrait de 2 s (50 images) du clip, fait par pixane-export
+        const QString extrait = QDir::temp().filePath(QStringLiteral("pixane-essai-personne.mp4"));
+        const QString mlt = QDir::temp().filePath(QStringLiteral("pixane-essai-personne.mlt"));
+        {
+            QFile f(mlt);
+            f.open(QIODevice::WriteOnly);
+            f.write(QStringLiteral("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<mlt><profile width=\"1280\" height=\"720\" "
+                                   "frame_rate_num=\"25\" frame_rate_den=\"1\" sample_aspect_num=\"1\" sample_aspect_den=\"1\" "
+                                   "display_aspect_num=\"16\" display_aspect_den=\"9\" progressive=\"1\" colorspace=\"709\"/>"
+                                   "<producer id=\"v\"><property name=\"resource\">%1</property></producer>"
+                                   "<playlist id=\"pl\"><entry producer=\"v\" in=\"1580\" out=\"1629\"/></playlist></mlt>\n")
+                        .arg(mouvement.toHtmlEscaped())
+                        .toUtf8());
+        }
+        QFile::remove(extrait);
+        QProcess::execute(QCoreApplication::applicationDirPath() + QStringLiteral("/pixane-export.exe"),
+                          {mlt, extrait, QStringLiteral("f=mp4"), QStringLiteral("vcodec=libopenh264"),
+                           QStringLiteral("an=1")});
+        verifier(QFileInfo(extrait).size() > 1000, "détourage : extrait de 2 s fabriqué");
+        QFile::remove(detourage::cheminMasque(extrait));
+
+        FileDetourage file;
+        QEventLoop boucle;
+        bool fini = false;
+        QString erreur;
+        QObject::connect(&file, &FileDetourage::pret, &boucle, [&] {
+            fini = true;
+            boucle.quit();
+        });
+        QObject::connect(&file, &FileDetourage::echec, &boucle, [&](const QString &, const QString &e) {
+            erreur = e;
+            boucle.quit();
+        });
+        QElapsedTimer chrono;
+        chrono.start();
+        QTimer::singleShot(300000, &boucle, &QEventLoop::quit);
+        file.demander(extrait);
+        if (!fini)
+            boucle.exec();
+        std::printf("        masques calculés en %lld ms %s\n", chrono.elapsed(), qPrintable(erreur));
+        verifier(fini && detourage::pret(extrait), "détourage : masques calculés en arrière-plan");
+
+        Moteur m;
+        const int fond = m.ajouterALaFin(video);          // fond bleu sur V1
+        const int v2 = m.ajouterPiste(true);
+        const int perso = m.poser(extrait, 0, v2);
+        verifier(fond && perso, "personne posée sur V2 au-dessus du fond");
+        m.reglerPiste(m.pisteAudio(0), false, true);
+        const QImage sansFond = rendre(m, 25);
+        Effets e;
+        e.detourer = true;
+        verifier(m.reglerEffets(perso, e) && m.fichiersDetoures() == QStringList{extrait}, "effet « Détourer la personne »");
+        const QImage avec = rendre(m, 25);
+        // part de l'image où l'on voit le fond bleu (B nettement plus grand que R)
+        auto partBleue = [](const QImage &i) {
+            if (i.isNull())
+                return 0.0;
+            int n = 0, total = 0;
+            for (int y = 0; y < i.height(); y += 4)
+                for (int x = 0; x < i.width(); x += 4, ++total) {
+                    const QColor c = i.pixelColor(x, y);
+                    n += c.blue() > c.red() + 80 && c.blue() > 120;
+                }
+            return double(n) / std::max(1, total);
+        };
+        sansFond.save(QDir::temp().filePath(QStringLiteral("pixane-essai-sans-detourage.png")));
+        avec.save(QDir::temp().filePath(QStringLiteral("pixane-essai-detourage.png")));
+        const double b0 = partBleue(sansFond), b1 = partBleue(avec);
+        std::printf("        fond bleu visible : %.1f %% sans détourage, %.1f %% avec\n", b0 * 100, b1 * 100);
+        verifier(b0 < 0.05 && b1 > 0.25 && b1 < 0.97, "le fond apparaît autour des personnes");
+        // projet : l'effet est gardé
+        const QJsonObject projet = m.versJson(QDir::tempPath());
+        Moteur m2;
+        m2.depuisJson(projet, QDir::tempPath());
+        verifier(m2.fichiersDetoures() == QStringList{extrait}, "détourage gardé dans le projet");
+        m2.pause();
+        // ralenti à 50 % : le masque suit toujours l'image (même découpe à l'image 50 qu'à l'image 25 avant)
+        verifier(m.reglerVitesse(perso, 0.5, false), "ralenti du clip détouré");
+        const QImage lent = rendre(m, 50);
+        std::printf("        ralenti : écart avec l'image normale %.2f\n", ecart(lent, avec));
+        verifier(ecart(lent, avec) < 6, "ralenti : la découpe suit l'image");
+        m.pause();
+    } else {
+        std::printf("        (détourage non essayé : vidéo avec des personnes ou modèle MODNet absents)\n");
     }
 
     // --- sous-titres : fichiers .srt, piste de sous-titres, reconnaissance de la parole

@@ -1,6 +1,6 @@
 # Guide de Pixane Video
 
-*Version 0.14.0 — premier squelette, en cours de développement.*
+*Version 0.15.0 — premier squelette, en cours de développement.*
 
 ## La fenêtre
 
@@ -44,7 +44,8 @@ Chaque panneau peut être caché ou remis par le menu **Affichage**.
   montages envoyés à l'exportation ; plus tard les copies allégées pour un aperçu fluide). Sa taille est affichée ;
   **Vider le dossier de travail** libère la place sans toucher aux projets, aux médias ni aux exportations.
 - **Sauvegarde automatique** : toutes les 1, 2, 5 ou 10 minutes, ou jamais.
-- **Intelligence artificielle** : télécharger ou supprimer le modèle des sous-titres automatiques (548 Mo).
+- **Intelligence artificielle** : télécharger ou supprimer les modèles des sous-titres automatiques (548 Mo) et du
+  détourage des personnes (25 Mo).
 
 ## Importer des médias
 
@@ -151,6 +152,21 @@ Choisir un clip vidéo ou une photo, puis PROPRIÉTÉS > EFFETS (un clip avec de
 - **Mouvement (Ken Burns)** : le zoom et la position ci-dessus sont ceux du **début** du clip ; régler ceux de la
   **fin** : l'image glisse doucement de l'un à l'autre (idéal pour animer des photos).
 - **Retirer les effets** remet tout à zéro. Les retouches successives d'un même clip s'annulent en une fois.
+
+## Détourer une personne (IA)
+
+Dans **PROPRIÉTÉS > EFFETS** d'un clip vidéo ou d'une photo, cochez **Détourer la personne (IA)** : la ou les
+personnes sont gardées, le reste devient transparent. Posez le clip sur une piste **au-dessus** d'un autre clip (un
+décor, une couleur, une autre vidéo) : on voit ce décor autour des personnes. Sans rien en dessous, le fond est noir.
+
+- Le calcul se fait **en arrière-plan** (avancement « Détourage » en bas de la fenêtre), par la carte graphique
+  (DirectML : NVIDIA, AMD ou Intel) ou, à défaut, par le processeur. Ordre d'idée : 15 images par seconde avec une
+  carte récente. Le montage reste utilisable pendant ce temps ; la découpe apparaît quand le calcul est fini.
+- Un fichier n'est calculé qu'une fois (rangé dans le dossier de travail), même s'il sert dans plusieurs clips. Les
+  autres réglages (ralenti, marche arrière, recadrage, zoom…) gardent la découpe.
+- La première fois, le modèle **MODNet** (licence Apache 2.0, 25 Mo) est téléchargé depuis Hugging Face (question
+  posée, ou bouton des Préférences, ou case de l'installateur).
+- Fait pour les personnes (portraits, danseurs, présentateurs). Les objets et les animaux ne sont pas détourés.
 
 ## Titres
 
