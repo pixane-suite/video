@@ -92,7 +92,7 @@ def main():
     copier(onnx / "ort" / "LICENSE", lic / "onnxruntime.txt")
     copier(onnx / "ort" / "ThirdPartyNotices.txt", lic / "onnxruntime-tiers.txt")
     copier(onnx / "dml" / "LICENSE.txt", lic / "directml.txt")
-    ia = Path(r"D:\dev-pixane\deps-iacpkg_installedd-windows\share")
+    ia = Path("D:/dev-pixane/deps-ia/vcpkg_installed/x64-windows/share")
     copier(ia / "opencv4" / "copyright", lic / "opencv.txt")           # OpenCV (Apache-2.0), pixane-ia
     copier(ia / "libjpeg-turbo" / "copyright", lic / "libjpeg-turbo.txt")
     for d in VCPKG.iterdir():
