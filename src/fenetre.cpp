@@ -382,19 +382,37 @@ void Fenetre::enleverTexte(int id, int action)
                                                           : std::min(a, b) + std::min(1.0, std::abs(b - a) / 2);
     // textes déjà enlevés : montés en gris, et recollés sur l'image (s'ils sont calculés) ; le nouveau texte s'y ajoute
     QVector<QRectF> deja;
+    QImage dejaPeint; // zones peintes des textes déjà enlevés, réunies
     QStringList faites;
     bool toutesFaites = true;
     for (int k = 0; k < e.textes.size(); ++k) {
         deja += e.textes[k].zones;
+        if (!e.textes[k].pinceau.isNull()) {
+            const QImage p = e.textes[k].pinceau.convertToFormat(QImage::Format_Grayscale8);
+            if (dejaPeint.isNull()) {
+                dejaPeint = p;
+            } else {
+                const QImage q = p.scaled(dejaPeint.size());
+                for (int y = 0; y < q.height(); ++y) {
+                    const uchar *s = q.constScanLine(y);
+                    uchar *d = dejaPeint.scanLine(y);
+                    for (int x = 0; x < q.width(); ++x)
+                        d[x] = std::max(d[x], s[x]);
+                }
+            }
+        }
         const QString f = texteefface::chemin(c.chemin, e.textes, k);
         toutesFaites = toutesFaites && texteefface::pret(f, std::min(a, b), std::max(a, b));
         if (toutesFaites)
             faites << f;
     }
-    DialogueTexte d(c.chemin, a, b, seconde, deja, faites, e.textes.isEmpty() ? 0 : e.textes.last().mode, this);
-    if (d.exec() != QDialog::Accepted || d.zones().isEmpty())
+    DialogueTexte d(c.chemin, a, b, seconde, deja, dejaPeint, faites, e.textes.isEmpty() ? 0 : e.textes.last().mode, this);
+    if (d.exec() != QDialog::Accepted)
         return;
-    e.textes << texteefface::Couche{d.zones(), d.mode()};
+    const texteefface::Couche nouvelle{d.zones(), d.mode(), d.pinceau()};
+    if (nouvelle.vide())
+        return;
+    e.textes << nouvelle;
     m_echecsTextes.clear(); // on réessaie
     m_moteur->reglerEffets(id, e);
     if (!e.textes.isEmpty())

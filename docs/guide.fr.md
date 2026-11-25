@@ -236,6 +236,10 @@ Pour enlever d'une vidéo un titre, un nom d'artiste ou un logo incrusté : clic
 - gardez les cadres des textes à enlever ; **clic droit** (ou Suppr) sur un cadre pour le retirer (par exemple une
   enseigne qui fait partie du décor) ;
 - tracez vos propres rectangles avec la souris si un texte n'est pas trouvé ;
+- ou choisissez l'outil **Pinceau** et peignez sur le texte (forme libre : logo arrondi, texte en biais) ; la
+  **Gomme** efface une partie de la peinture ; la **taille** se règle avec la glissière ou la molette de la souris.
+  Avec **tout le rectangle**, exactement ce qui est peint est enlevé ; avec **les lettres seulement**, l'IA cherche les
+  lettres dans la peinture ; avec **tout le bloc**, chaque tache peinte où il y a du texte est enlevée en entier ;
 - si le texte n'est pas encore là sur l'image montrée, choisissez une autre image avec la glissière, puis **Chercher
   les textes sur cette image** ;
 - **À enlever** : **les lettres seulement** (titres, noms), **tout le bloc** autour du texte (logo avec un dessin) ou

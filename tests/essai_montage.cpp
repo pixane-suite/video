@@ -1248,6 +1248,26 @@ int main(int argc, char *argv[])
             const Effets ancien = Effets::depuisJson(QJsonObject{
                 {"texte", QJsonObject{{"mode", 1}, {"zones", QJsonArray{QJsonValue(QJsonArray{0.1, 0.2, 0.3, 0.4})}}}}});
             verifier(ancien.textes.size() == 1 && ancien.textes[0].mode == 1, "texte : ancien projet relu");
+            // zone peinte au pinceau : gardée dans le projet, et son propre résultat
+            QImage peint(640, 360, QImage::Format_Grayscale8);
+            peint.fill(0);
+            {
+                QPainter p(&peint);
+                p.fillRect(QRect(100, 100, 50, 30), Qt::white);
+            }
+            Effets ep;
+            ep.textes << texteefface::Couche{{}, 2, peint};
+            const Effets relu = Effets::depuisJson(ep.versJson());
+            verifier(relu.textes.size() == 1 && relu.textes[0].pinceau.size() == peint.size()
+                         && relu.textes[0].pinceau.pixelColor(120, 110).value() == 255
+                         && relu.textes[0].pinceau.pixelColor(10, 10).value() == 0,
+                     "texte : zone peinte gardée dans le projet");
+            QImage autre = peint;
+            autre.setPixelColor(5, 5, Qt::white);
+            verifier(texteefface::chemin(video, {texteefface::Couche{{}, 2, peint}}, 0)
+                         != texteefface::chemin(video, {texteefface::Couche{{}, 2, autre}}, 0)
+                         && !texteefface::Couche{{}, 2, peint}.vide() && texteefface::Couche{{}, 2, QImage()}.vide(),
+                     "texte : une autre peinture donne un autre résultat");
         }
         m.pause();
     } else {

@@ -4,6 +4,7 @@
 #include "modeles_ia.h"
 
 #include <QCoreApplication>
+#include <QBuffer>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
@@ -21,6 +22,55 @@ QString tr(const char *texte)
 } // namespace
 
 namespace texteefface {
+
+bool Couche::vide() const
+{
+    if (!zones.isEmpty())
+        return false;
+    if (pinceau.isNull())
+        return true;
+    const QImage g = pinceau.convertToFormat(QImage::Format_Grayscale8);
+    for (int y = 0; y < g.height(); ++y) {
+        const uchar *l = g.constScanLine(y);
+        for (int x = 0; x < g.width(); ++x)
+            if (l[x] > 127)
+                return false;
+    }
+    return true;
+}
+
+QString pinceauVersTexte(const QImage &pinceau)
+{
+    if (pinceau.isNull())
+        return {};
+    QByteArray png;
+    QBuffer b(&png);
+    b.open(QIODevice::WriteOnly);
+    pinceau.convertToFormat(QImage::Format_Grayscale8).save(&b, "PNG");
+    return QString::fromLatin1(png.toBase64());
+}
+
+QImage pinceauDepuisTexte(const QString &texte)
+{
+    if (texte.isEmpty())
+        return {};
+    QImage i;
+    i.loadFromData(QByteArray::fromBase64(texte.toLatin1()), "PNG");
+    return i.isNull() ? QImage() : i.convertToFormat(QImage::Format_Grayscale8);
+}
+
+// Empreinte d'une zone peinte (pour le nom du résultat).
+static QString empreintePinceau(const QImage &pinceau)
+{
+    if (pinceau.isNull())
+        return {};
+    const QImage g = pinceau.convertToFormat(QImage::Format_Grayscale8);
+    QCryptographicHash h(QCryptographicHash::Sha1);
+    h.addData(QByteArray::number(g.width()) + 'x' + QByteArray::number(g.height()));
+    for (int y = 0; y < g.height(); ++y)
+        h.addData(QByteArrayView(reinterpret_cast<const char *>(g.constScanLine(y)), g.width()));
+    return QStringLiteral("|p") + QString::fromLatin1(h.result().toHex().left(16));
+}
 
 QString nomMode(int mode)
 {
@@ -50,7 +100,7 @@ QString chemin(const QString &source, const QVector<Couche> &couches, int rang)
     QString texte;
     for (int i = 0; i <= rang && i < couches.size(); ++i)
         texte += (i ? QStringLiteral("#") : QString()) + nomMode(couches[i].mode) + QLatin1Char('|')
-                 + zonesTexte(couches[i].zones);
+                 + zonesTexte(couches[i].zones) + empreintePinceau(couches[i].pinceau);
     const QByteArray cle = texte.toUtf8();
     const QString h = QString::fromLatin1(QCryptographicHash::hash(cle, QCryptographicHash::Sha1).toHex().left(12));
     return dossiers::travail(QStringLiteral("texte")) + QLatin1Char('/') + dossiers::empreinte(source) + QLatin1Char('-')
@@ -141,7 +191,7 @@ int FileTextes::restantes() const
 
 void FileTextes::demander(const texteefface::Travail &t)
 {
-    if (t.source.isEmpty() || t.zones.isEmpty() || attendu(t.fichier))
+    if (t.source.isEmpty() || (t.zones.isEmpty() && t.pinceau.isNull()) || attendu(t.fichier))
         return;
     if (texteefface::pret(t.fichier, t.t0, t.t1)) {
         emit pret(t.fichier);
@@ -160,6 +210,13 @@ void FileTextes::suivante()
     m_pourcent = 0;
     m_journal.clear();
     QDir().mkpath(QFileInfo(m_actuel.fichier).path());
+    QStringList arguments = m_actuel.avant;
+    if (!m_actuel.pinceau.isNull()) { // zone peinte : image à côté du résultat
+        // PGM : image en gris toute simple (OpenCV de pixane-ia est compilé sans PNG)
+        const QString png = m_actuel.fichier + QStringLiteral(".pinceau.pgm");
+        m_actuel.pinceau.convertToFormat(QImage::Format_Grayscale8).save(png, "PGM");
+        arguments.prepend(QStringLiteral("pinceau=") + png);
+    }
     m_processus = new QProcess(this);
     m_processus->setProcessChannelMode(QProcess::MergedChannels);
     connect(m_processus, &QProcess::readyReadStandardOutput, this, [this] {
@@ -178,7 +235,7 @@ void FileTextes::suivante()
                         modelesia::chemin(modelesia::lama()), m_actuel.fichier, QString::number(m_actuel.t0, 'f', 3),
                         QString::number(m_actuel.t1, 'f', 3), texteefface::nomMode(m_actuel.mode),
                         texteefface::zonesTexte(m_actuel.zones)}
-                           + m_actuel.avant);
+                           + arguments);
     emit avance();
 }
 

@@ -4,6 +4,7 @@
 // Le fichier d'origine n'est jamais modifié : retirer les zones rend l'image d'origine.
 #pragma once
 
+#include <QImage>
 #include <QObject>
 #include <QRectF>
 #include <QString>
@@ -19,7 +20,9 @@ namespace texteefface {
 struct Couche {
     QVector<QRectF> zones; // fractions de l'image
     int mode = 0;          // 0 = lettres, 1 = bloc, 2 = rectangle
+    QImage pinceau;        // zone peinte à la main (gris, blanc = zone ; toute l'image, petite taille), ou vide
     bool operator==(const Couche &) const = default;
+    bool vide() const; // ni rectangle ni zone peinte
 };
 
 // Ce qu'il faut calculer pour un fichier et des zones (fractions de l'image) : la partie t0 – t1 (secondes du fichier).
@@ -29,10 +32,14 @@ struct Travail {
     QVector<QRectF> zones;
     int mode = 0;    // 0 = lettres, 1 = bloc, 2 = rectangle
     double t0 = 0, t1 = 0;
+    QImage pinceau;    // zone peinte (voir Couche)
     QStringList avant; // résultats des couches précédentes (recollés avant le calcul)
 };
 
-QString nomMode(int mode); // « lettres », « bloc », « rectangle » (pour pixane-ia)
+QString nomMode(int mode);
+// Zone peinte <-> texte (PNG en base 64, pour le projet).
+QString pinceauVersTexte(const QImage &pinceau);
+QImage pinceauDepuisTexte(const QString &texte); // « lettres », « bloc », « rectangle » (pour pixane-ia)
 QString chemin(const QString &source, const QVector<QRectF> &zones, int mode); // qu'il existe ou non (1re couche)
 // Résultat de la couche n° « rang » (dépend aussi des couches d'avant).
 QString chemin(const QString &source, const QVector<Couche> &couches, int rang);

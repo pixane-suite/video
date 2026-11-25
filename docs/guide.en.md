@@ -227,6 +227,10 @@ window shows a frame of the clip, with the texts found **framed**:
 - keep the frames of the texts to remove; **right-click** (or Delete) a frame to remove it (for example a shop sign
   that is part of the scene);
 - draw your own rectangles with the mouse if a text is not found;
+- or choose the **Brush** tool and paint over the text (free shape: rounded logo, slanted text); the **Eraser** removes
+  part of the paint; the **size** is set with the slider or the mouse wheel. With **the whole rectangle**, exactly what
+  is painted is removed; with **the letters only**, the AI looks for the letters inside the paint; with **the whole
+  block**, each painted patch that holds text is removed entirely;
 - if the text is not there yet on the frame shown, pick another frame with the slider, then **Find the texts on this
   frame**;
 - **To remove**: **the letters only** (titles, names), **the whole block** around the text (logo with a drawing) or

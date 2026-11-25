@@ -786,6 +786,7 @@ QVector<texteefface::Travail> Moteur::textesAEnlever() const
             t.source = c.chemin;
             t.zones = c.effets.textes[k].zones;
             t.mode = c.effets.textes[k].mode;
+            t.pinceau = c.effets.textes[k].pinceau;
             t.fichier = texteefface::chemin(c.chemin, c.effets.textes, k);
             t.t0 = std::min(a, b);
             t.t1 = std::max(a, b);
@@ -2200,7 +2201,10 @@ QJsonObject Effets::versJson() const
             QJsonArray z;
             for (const QRectF &r : c.zones)
                 z.append(QJsonArray{r.left(), r.top(), r.right(), r.bottom()});
-            couches.append(QJsonObject{{"mode", c.mode}, {"zones", z}});
+            QJsonObject co{{"mode", c.mode}, {"zones", z}};
+            if (!c.pinceau.isNull())
+                co.insert("pinceau", texteefface::pinceauVersTexte(c.pinceau));
+            couches.append(co);
         }
         o.insert("textes", couches);
     }
@@ -2248,7 +2252,8 @@ Effets Effets::depuisJson(const QJsonObject &o)
             if (r.width() > 1e-4 && r.height() > 1e-4)
                 c.zones << r;
         }
-        if (!c.zones.isEmpty())
+        c.pinceau = texteefface::pinceauDepuisTexte(tx.value("pinceau").toString());
+        if (!c.vide())
             e.textes << c;
     }
     return e;

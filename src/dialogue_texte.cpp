@@ -3,6 +3,11 @@
 #include "texte_efface.h"
 
 #include <QApplication>
+#include <QButtonGroup>
+#include <QToolButton>
+#include <QWheelEvent>
+
+#include <functional>
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QFormLayout>
@@ -29,7 +34,81 @@ public:
     QImage image;
     QVector<QRectF> zones; // fractions de l'image
     QVector<QRectF> deja;  // textes déjà enlevés (gris, on n'y touche pas)
+    QImage dejaPeint;      // zones peintes des textes déjà enlevés (gris)
     int choisie = -1;
+    enum Outil { Rectangle, Pinceau, Gomme };
+    Outil outil = Rectangle;
+    double taille = 0.03; // diamètre du pinceau, en part de la largeur de l'image
+    // zone peinte : toute l'image en petit (640 de large), l'opacité dit ce qui est peint
+    QImage peint;
+    std::function<void()> emit_taille = [] {}; // la taille a changé (molette)
+
+    void preparerPeinture()
+    {
+        if (image.isNull())
+            return;
+        const QSize t(640, std::max(1, int(std::lround(640.0 * image.height() / image.width()))));
+        if (peint.size() != t) {
+            QImage n(t, QImage::Format_ARGB32_Premultiplied);
+            n.fill(Qt::transparent);
+            if (!peint.isNull()) {
+                QPainter p(&n);
+                p.drawImage(n.rect(), peint);
+            }
+            peint = n;
+        }
+    }
+    bool rienDePeint() const
+    {
+        if (peint.isNull())
+            return true;
+        for (int y = 0; y < peint.height(); ++y) {
+            const QRgb *l = reinterpret_cast<const QRgb *>(peint.constScanLine(y));
+            for (int x = 0; x < peint.width(); ++x)
+                if (qAlpha(l[x]) > 127)
+                    return false;
+        }
+        return true;
+    }
+    QImage peintGris() const // blanc = zone
+    {
+        if (rienDePeint())
+            return {};
+        QImage g(peint.size(), QImage::Format_Grayscale8);
+        for (int y = 0; y < peint.height(); ++y) {
+            const QRgb *l = reinterpret_cast<const QRgb *>(peint.constScanLine(y));
+            uchar *d = g.scanLine(y);
+            for (int x = 0; x < peint.width(); ++x)
+                d[x] = qAlpha(l[x]) > 127 ? 255 : 0;
+        }
+        return g;
+    }
+    void peindre(QPointF de, QPointF a)
+    {
+        preparerPeinture();
+        if (peint.isNull())
+            return;
+        QPainter p(&peint);
+        p.setRenderHint(QPainter::Antialiasing, false);
+        p.setCompositionMode(outil == Gomme ? QPainter::CompositionMode_Clear : QPainter::CompositionMode_Source);
+        const QPointF u = versFraction(de), v = versFraction(a);
+        p.setPen(QPen(Qt::white, std::max(1.0, taille * peint.width()), Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p.drawLine(QPointF(u.x() * peint.width(), u.y() * peint.height()), QPointF(v.x() * peint.width(), v.y() * peint.height()));
+        update();
+    }
+    // image colorée d'un masque (opacité, ou gris blanc = zone)
+    static QImage teinte(const QImage &masque, QColor c, bool gris)
+    {
+        QImage r(masque.size(), QImage::Format_ARGB32_Premultiplied);
+        for (int y = 0; y < masque.height(); ++y) {
+            QRgb *d = reinterpret_cast<QRgb *>(r.scanLine(y));
+            for (int x = 0; x < masque.width(); ++x) {
+                const bool dedans = gris ? qGray(masque.pixel(x, y)) > 127 : qAlpha(masque.pixel(x, y)) > 127;
+                d[x] = dedans ? qPremultiply(c.rgba()) : 0;
+            }
+        }
+        return r;
+    }
 
     QRectF cadreImage() const
     {
@@ -66,6 +145,13 @@ protected:
             p.drawImage(cadreImage(), image);
         p.setRenderHint(QPainter::Antialiasing);
         const QColor accent = palette().color(QPalette::Highlight);
+        if (!dejaPeint.isNull())
+            p.drawImage(cadreImage(), teinte(dejaPeint, QColor(128, 128, 128, 110), true));
+        if (!peint.isNull()) {
+            QColor c = accent;
+            c.setAlpha(120);
+            p.drawImage(cadreImage(), teinte(peint, c, false));
+        }
         for (const QRectF &z : std::as_const(deja)) {
             const QRectF r = versEcran(z);
             p.fillRect(r, QColor(128, 128, 128, 70));
@@ -80,9 +166,17 @@ protected:
             p.setPen(QPen(i == choisie ? Qt::white : accent, 2));
             p.drawRect(r);
         }
-        if (m_trace) {
+        if (m_trace && outil == Rectangle) {
             p.setPen(QPen(Qt::white, 1.5, Qt::DashLine));
             p.drawRect(QRectF(m_depart, m_actuel).normalized());
+        }
+        if (outil != Rectangle && underMouse()) { // taille du pinceau sous la souris
+            const double r = taille * cadreImage().width() / 2;
+            p.setPen(QPen(Qt::white, 1.2));
+            p.setBrush(Qt::NoBrush);
+            p.drawEllipse(m_actuel, r, r);
+            p.setPen(QPen(Qt::black, 1.2, Qt::DotLine));
+            p.drawEllipse(m_actuel, r, r);
         }
     }
     void mousePressEvent(QMouseEvent *e) override
@@ -99,6 +193,12 @@ protected:
         }
         if (e->button() != Qt::LeftButton)
             return;
+        if (outil != Rectangle) {
+            m_trace = true;
+            m_depart = m_actuel = e->position();
+            peindre(m_actuel, m_actuel);
+            return;
+        }
         if (z >= 0) {
             choisie = z;
             update();
@@ -111,22 +211,39 @@ protected:
     }
     void mouseMoveEvent(QMouseEvent *e) override
     {
-        if (m_trace) {
-            m_actuel = e->position();
+        const QPointF avant = m_actuel;
+        m_actuel = e->position();
+        if (m_trace && outil != Rectangle)
+            peindre(avant, m_actuel);
+        else
             update();
-        }
-        setCursor(zoneA(e->position()) >= 0 ? Qt::PointingHandCursor : Qt::CrossCursor);
+        setCursor(outil != Rectangle ? Qt::BlankCursor
+                  : zoneA(e->position()) >= 0 ? Qt::PointingHandCursor
+                                              : Qt::CrossCursor);
     }
     void mouseReleaseEvent(QMouseEvent *e) override
     {
         if (!m_trace || e->button() != Qt::LeftButton)
             return;
         m_trace = false;
+        if (outil != Rectangle)
+            return;
         const QRectF r = QRectF(versFraction(m_depart), versFraction(e->position())).normalized();
         if (r.width() > 0.005 && r.height() > 0.005) {
             zones << r;
             choisie = int(zones.size()) - 1;
         }
+        update();
+    }
+    void leaveEvent(QEvent *) override { update(); }
+    void wheelEvent(QWheelEvent *e) override // molette : taille du pinceau
+    {
+        if (outil == Rectangle) {
+            QWidget::wheelEvent(e);
+            return;
+        }
+        taille = std::clamp(taille * (e->angleDelta().y() > 0 ? 1.15 : 1 / 1.15), 0.004, 0.2);
+        emit_taille();
         update();
     }
     void keyPressEvent(QKeyEvent *e) override
@@ -146,7 +263,7 @@ private:
 };
 
 DialogueTexte::DialogueTexte(const QString &source, double t0, double t1, double seconde, const QVector<QRectF> &deja,
-                             const QStringList &couches, int mode, QWidget *parent)
+                             const QImage &dejaPeint, const QStringList &couches, int mode, QWidget *parent)
     : QDialog(parent)
     , m_source(source)
     , m_couches(couches)
@@ -158,13 +275,61 @@ DialogueTexte::DialogueTexte(const QString &source, double t0, double t1, double
     auto *v = new QVBoxLayout(this);
     auto *aide = new QLabel(tr("Les textes trouvés sur cette image sont encadrés. Gardez ceux à enlever : un clic droit "
                                "(ou Suppr) retire un cadre, et vous pouvez tracer vos propres rectangles avec la "
-                               "souris. Seul ce qui est dans les cadres est enlevé, pendant tout le clip."),
+                               "souris, ou peindre sur le texte avec le pinceau. Seul ce qui est dans les cadres et la "
+                               "peinture est enlevé, pendant tout le clip."),
                             this);
     aide->setWordWrap(true);
     v->addWidget(aide);
     m_vue = new VueZones(this);
     m_vue->deja = deja;
+    m_vue->dejaPeint = dejaPeint;
     v->addWidget(m_vue, 1);
+
+    // outils : rectangle, pinceau, gomme (et taille du pinceau, aussi à la molette)
+    auto *outils = new QHBoxLayout;
+    auto *groupe = new QButtonGroup(this);
+    const QList<QPair<QString, QString>> noms{
+        {tr("Rectangle"), tr("Tracer un cadre autour du texte")},
+        {tr("Pinceau"), tr("Peindre sur le texte à enlever (forme libre)")},
+        {tr("Gomme"), tr("Effacer une partie de la peinture")}};
+    outils->addWidget(new QLabel(tr("Outil :"), this));
+    for (int i = 0; i < noms.size(); ++i) {
+        auto *b = new QToolButton(this);
+        b->setText(noms[i].first);
+        b->setToolTip(noms[i].second);
+        b->setCheckable(true);
+        b->setChecked(i == 0);
+        b->setToolButtonStyle(Qt::ToolButtonTextOnly);
+        groupe->addButton(b, i);
+        outils->addWidget(b);
+    }
+    auto *tailleTexte = new QLabel(tr("Taille :"), this);
+    auto *taille = new QSlider(Qt::Horizontal, this);
+    taille->setRange(4, 200); // millièmes de la largeur de l'image
+    taille->setValue(int(std::lround(m_vue->taille * 1000)));
+    taille->setToolTip(tr("Taille du pinceau (aussi à la molette de la souris sur l'image)"));
+    taille->setMaximumWidth(fontMetrics().horizontalAdvance(QStringLiteral("M")) * 14);
+    tailleTexte->setEnabled(false);
+    taille->setEnabled(false);
+    outils->addSpacing(fontMetrics().horizontalAdvance(QStringLiteral("M")));
+    outils->addWidget(tailleTexte);
+    outils->addWidget(taille);
+    outils->addStretch(1);
+    v->addLayout(outils);
+    connect(groupe, &QButtonGroup::idClicked, this, [this, taille, tailleTexte](int id) {
+        m_vue->outil = VueZones::Outil(id);
+        taille->setEnabled(id != 0);
+        tailleTexte->setEnabled(id != 0);
+        m_vue->update();
+    });
+    connect(taille, &QSlider::valueChanged, this, [this](int x) {
+        m_vue->taille = x / 1000.0;
+        m_vue->update();
+    });
+    m_vue->emit_taille = [this, taille] {
+        const QSignalBlocker b(taille);
+        taille->setValue(int(std::lround(m_vue->taille * 1000)));
+    };
     if (!deja.isEmpty()) {
         auto *gris = new QLabel(tr("Les cadres gris sont les textes déjà enlevés : ils restent enlevés. Le texte choisi "
                                    "maintenant s'y ajoute."),
@@ -194,7 +359,7 @@ DialogueTexte::DialogueTexte(const QString &source, double t0, double t1, double
     m_mode->addItem(tr("Tout le rectangle, même sans texte (logo d'une chaîne…)"));
     m_mode->setCurrentIndex(std::clamp(mode, 0, 2));
     f->addRow(tr("À enlever :"), m_mode);
-    auto *tout = new QPushButton(tr("Retirer tous les cadres"), this);
+    auto *tout = new QPushButton(tr("Tout retirer (cadres et peinture)"), this);
     f->addRow(QString(), tout);
     v->addLayout(f);
     m_etat = new QLabel(this);
@@ -217,6 +382,8 @@ DialogueTexte::DialogueTexte(const QString &source, double t0, double t1, double
     connect(tout, &QPushButton::clicked, this, [this] {
         m_vue->zones.clear();
         m_vue->choisie = -1;
+        m_vue->peint = QImage();
+        m_vue->preparerPeinture();
         m_vue->update();
     });
     auto heure = [this] {
@@ -247,6 +414,7 @@ void DialogueTexte::charger(double seconde, bool ajouterTrouves)
         return;
     }
     m_vue->image = QImage(image);
+    m_vue->preparerPeinture();
     int ajoutes = 0;
     if (ajouterTrouves)
         for (const QRectF &t : std::as_const(trouves)) {
@@ -273,6 +441,11 @@ void DialogueTexte::charger(double seconde, bool ajouterTrouves)
 QVector<QRectF> DialogueTexte::zones() const
 {
     return m_vue->zones;
+}
+
+QImage DialogueTexte::pinceau() const
+{
+    return m_vue->peintGris();
 }
 
 int DialogueTexte::mode() const

@@ -4,6 +4,7 @@
 //     Image de la vidéo à cette seconde (JPEG) et zones de texte trouvées : « zone x0 y0 x1 y1 » (fractions de
 //     l'image), puis « fini ».
 //   pixane-ia texte <vidéo> <det.onnx> <lama.onnx> <sortie.texte> <t0> <t1> <mode> <zones> [<couche.texte>…]
+//     « pinceau=<image.pgm> » (parmi les couches) : zone peinte à la main (blanc = zone), ajoutée aux rectangles.
 //     Couches : textes déjà enlevés (fichiers .texte précédents), recollés sur chaque image lue : le texte suivant est
 //     enlevé d'une image déjà nettoyée (jamais l'ancien texte repris comme décor).
 //     Refait les images de t0 à t1 (secondes du fichier) sans le texte. mode : lettres (le texte seul), bloc (tout le
@@ -413,12 +414,21 @@ Masques fenetre(const Masques &src, int r, int seuil, bool et)
 }
 
 // Masque d'une image : texte repéré (élargi à la taille réelle des lettres), seulement dans les zones.
-cv::Mat masqueTexte(const cv::Mat &proba, const std::vector<cv::Rect> &zones, bool bloc)
+// Zones choisies (rectangles et zone peinte), à la taille de repérage.
+cv::Mat masqueZones(cv::Size t, const std::vector<cv::Rect> &zones, const cv::Mat &peint)
+{
+    cv::Mat m = cv::Mat::zeros(t, CV_8U);
+    for (const cv::Rect &z : zones)
+        m(z) = 255;
+    if (!peint.empty())
+        m |= peint;
+    return m;
+}
+
+cv::Mat masqueTexte(const cv::Mat &proba, const std::vector<cv::Rect> &zones, bool bloc, const cv::Mat &peint = {})
 {
     cv::Mat binaire = proba > 0.3f;
-    cv::Mat dansZones = cv::Mat::zeros(proba.size(), CV_8U);
-    for (const cv::Rect &z : zones)
-        dansZones(z) = 255;
+    const cv::Mat dansZones = masqueZones(proba.size(), zones, peint);
     binaire &= dansZones;
     cv::Mat lab, stats, centres;
     const int n = cv::connectedComponentsWithStats(binaire, lab, stats, centres, 8, CV_32S);
@@ -436,12 +446,23 @@ cv::Mat masqueTexte(const cv::Mat &proba, const std::vector<cv::Rect> &zones, bo
         res(r) = 255;
     }
     res &= dansZones;
-    if (bloc) // tout le bloc autour du texte de chaque zone (logo avec un dessin)
+    if (bloc) { // tout le bloc autour du texte de chaque zone (logo avec un dessin)
         for (const cv::Rect &z : zones) {
             cv::Mat part = res(z);
             if (cv::countNonZero(part) > 0)
                 part(cv::boundingRect(part)) = 255;
         }
+        // zone peinte : chaque tache peinte où il y a du texte est prise en entier
+        if (!peint.empty()) {
+            cv::Mat lab;
+            const int n = cv::connectedComponents(peint, lab, 8, CV_32S);
+            for (int i = 1; i < n; ++i) {
+                const cv::Mat tache = lab == i;
+                if (cv::countNonZero(res & tache) > 0)
+                    res.setTo(255, tache);
+            }
+        }
+    }
     return res;
 }
 
@@ -680,11 +701,18 @@ int enleverTexte(int argc, wchar_t **argv)
         std::printf("erreur video\n");
         return 2;
     }
-    for (int i = 10; i < argc; ++i)
+    std::filesystem::path cheminPeint;
+    for (int i = 10; i < argc; ++i) {
+        const std::wstring a = argv[i];
+        if (a.rfind(L"pinceau=", 0) == 0) {
+            cheminPeint = a.substr(8);
+            continue;
+        }
         if (!v.ajouterCouche(argv[i])) {
             std::printf("erreur couche\n");
             return 2;
         }
+    }
     const int L = v.L, H = v.H;
     const double ips = v.ips;
     const int premiere = std::max(0, int(std::lround(t0 * ips))), derniere = std::max(premiere, int(std::lround(t1 * ips)));
@@ -712,7 +740,19 @@ int enleverTexte(int argc, wchar_t **argv)
         std::printf("progression 100\nfini\n");
         return 0;
     };
-    if (zonesFrac.empty())
+    // zone peinte (lue par la mémoire : chemins avec des accents)
+    cv::Mat peintBrut;
+    if (!cheminPeint.empty()) {
+        std::ifstream fp(cheminPeint, std::ios::binary);
+        const std::vector<uint8_t> octets((std::istreambuf_iterator<char>(fp)), std::istreambuf_iterator<char>());
+        if (!octets.empty())
+            peintBrut = cv::imdecode(octets, cv::IMREAD_GRAYSCALE);
+        if (peintBrut.empty()) {
+            std::printf("erreur pinceau\n");
+            return 2;
+        }
+    }
+    if (zonesFrac.empty() && (peintBrut.empty() || cv::countNonZero(peintBrut > 127) == 0))
         return finir();
 
     Ort::Env env(ORT_LOGGING_LEVEL_ERROR, "pixane");
@@ -738,6 +778,11 @@ int enleverTexte(int argc, wchar_t **argv)
     const int l = tr.width, h = tr.height;
     const double f = double(L) / l;
     const auto zones = zonesEnPixels(zonesFrac, l, h);
+    cv::Mat peint;
+    if (!peintBrut.empty()) {
+        cv::resize(peintBrut, peint, tr, 0, 0, cv::INTER_LINEAR);
+        peint = peint > 127;
+    }
     const int debutLecture = std::max(0, premiere - portee);
     const int finLecture = derniere + portee;
     Masques bruts;
@@ -770,10 +815,9 @@ int enleverTexte(int argc, wchar_t **argv)
         if (rectangle) {
             m = cv::Mat::zeros(tr, CV_8U);
             if (numero >= premiere && numero <= derniere)
-                for (const cv::Rect &z : zones)
-                    m(z) = 255;
+                m = masqueZones(tr, zones, peint);
         } else {
-            m = masqueTexte(rep->probabilite(petite), zones, bloc);
+            m = masqueTexte(rep->probabilite(petite), zones, bloc, peint);
         }
         // mouvement de la caméra (points hors du texte)
         cv::cvtColor(petite, gris, cv::COLOR_BGR2GRAY);

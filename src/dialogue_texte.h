@@ -20,9 +20,10 @@ public:
     // t0 – t1 : partie du fichier utilisée par le clip (secondes) ; seconde : image montrée d'abord ; deja : zones des
     // textes déjà enlevés (montrées en gris) ; couches : leurs résultats déjà calculés (recollés sur l'image montrée)
     DialogueTexte(const QString &source, double t0, double t1, double seconde, const QVector<QRectF> &deja,
-                  const QStringList &couches, int mode, QWidget *parent = nullptr);
+                  const QImage &dejaPeint, const QStringList &couches, int mode, QWidget *parent = nullptr);
 
     QVector<QRectF> zones() const; // le nouveau texte à enlever
+    QImage pinceau() const;        // zone peinte (gris, blanc = zone), vide si rien n'est peint
     int mode() const;
 
 private:
