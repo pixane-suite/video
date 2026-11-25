@@ -84,14 +84,13 @@ struct Effets {
     double zoomFin = 100, xFin = 0, yFin = 0;
     double rotation = 0; // degrés
     bool detourer = false; // ne garder que la personne (masques calculés par l'IA, voir detourage.h)
-    // texte enlevé (IA, voir texte_efface.h) : zones choisies (fractions de l'image) ; mode 0 = les lettres,
-    // 1 = tout le bloc autour du texte, 2 = tout le rectangle
-    QVector<QRectF> zonesTexte;
-    int modeTexte = 0;
+    // textes enlevés (IA, voir texte_efface.h), une couche par texte, dans l'ordre : zones choisies (fractions de
+    // l'image) ; mode 0 = les lettres, 1 = tout le bloc autour du texte, 2 = tout le rectangle
+    QVector<texteefface::Couche> textes;
     bool couleurs() const;
     bool recadre() const;
     bool cadre() const;
-    bool neutres() const { return !couleurs() && !recadre() && !cadre() && !detourer && zonesTexte.isEmpty(); }
+    bool neutres() const { return !couleurs() && !recadre() && !cadre() && !detourer && textes.isEmpty(); }
     QJsonObject versJson() const;
     static Effets depuisJson(const QJsonObject &o);
     bool operator==(const Effets &e) const = default;

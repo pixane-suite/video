@@ -28,6 +28,7 @@ public:
     }
     QImage image;
     QVector<QRectF> zones; // fractions de l'image
+    QVector<QRectF> deja;  // textes déjà enlevés (gris, on n'y touche pas)
     int choisie = -1;
 
     QRectF cadreImage() const
@@ -65,6 +66,12 @@ protected:
             p.drawImage(cadreImage(), image);
         p.setRenderHint(QPainter::Antialiasing);
         const QColor accent = palette().color(QPalette::Highlight);
+        for (const QRectF &z : std::as_const(deja)) {
+            const QRectF r = versEcran(z);
+            p.fillRect(r, QColor(128, 128, 128, 70));
+            p.setPen(QPen(QColor(160, 160, 160), 1.5, Qt::DashLine));
+            p.drawRect(r);
+        }
         for (int i = 0; i < zones.size(); ++i) {
             const QRectF r = versEcran(zones[i]);
             QColor fond = accent;
@@ -138,10 +145,12 @@ private:
     QPointF m_depart, m_actuel;
 };
 
-DialogueTexte::DialogueTexte(const QString &source, double t0, double t1, double seconde, const QVector<QRectF> &zones,
-                             int mode, QWidget *parent)
+DialogueTexte::DialogueTexte(const QString &source, double t0, double t1, double seconde, const QVector<QRectF> &deja,
+                             const QStringList &couches, int mode, QWidget *parent)
     : QDialog(parent)
     , m_source(source)
+    , m_couches(couches)
+    , m_deja(deja)
     , m_t0(std::min(t0, t1))
     , m_t1(std::max(t0, t1))
 {
@@ -154,8 +163,16 @@ DialogueTexte::DialogueTexte(const QString &source, double t0, double t1, double
     aide->setWordWrap(true);
     v->addWidget(aide);
     m_vue = new VueZones(this);
-    m_vue->zones = zones;
+    m_vue->deja = deja;
     v->addWidget(m_vue, 1);
+    if (!deja.isEmpty()) {
+        auto *gris = new QLabel(tr("Les cadres gris sont les textes déjà enlevés : ils restent enlevés. Le texte choisi "
+                                   "maintenant s'y ajoute."),
+                                this);
+        gris->setObjectName("discret");
+        gris->setWordWrap(true);
+        v->addWidget(gris);
+    }
 
     auto *ligne = new QHBoxLayout;
     m_temps = new QSlider(Qt::Horizontal, this);
@@ -212,8 +229,8 @@ DialogueTexte::DialogueTexte(const QString &source, double t0, double t1, double
     heure();
     const QSize ecran = parent ? parent->size() : QSize(1280, 800);
     resize(std::min(1100, ecran.width() * 9 / 10), std::min(800, ecran.height() * 9 / 10));
-    // première image : les textes trouvés sont proposés (sauf si des zones sont déjà choisies)
-    charger(m_t0 + m_temps->value() / 10.0, zones.isEmpty());
+    // première image : les textes trouvés sont proposés
+    charger(m_t0 + m_temps->value() / 10.0, true);
 }
 
 void DialogueTexte::charger(double seconde, bool ajouterTrouves)
@@ -223,7 +240,7 @@ void DialogueTexte::charger(double seconde, bool ajouterTrouves)
     QApplication::processEvents();
     QString image, erreur;
     QVector<QRectF> trouves;
-    const bool ok = texteefface::reperer(m_source, seconde, image, trouves, erreur);
+    const bool ok = texteefface::reperer(m_source, seconde, image, trouves, erreur, m_couches);
     QApplication::restoreOverrideCursor();
     if (!ok) {
         m_etat->setText(tr("Impossible de lire cette image.") + (erreur.isEmpty() ? QString() : QStringLiteral(" ") + erreur));
@@ -234,7 +251,7 @@ void DialogueTexte::charger(double seconde, bool ajouterTrouves)
     if (ajouterTrouves)
         for (const QRectF &t : std::as_const(trouves)) {
             bool deja = false;
-            for (const QRectF &z : std::as_const(m_vue->zones)) {
+            for (const QRectF &z : m_vue->zones + m_deja) {
                 const QRectF i = z.intersected(t);
                 if (i.width() * i.height() > 0.5 * std::min(z.width() * z.height(), t.width() * t.height()))
                     deja = true;

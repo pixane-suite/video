@@ -1162,9 +1162,10 @@ int main(int argc, char *argv[])
         const int id = m.poserMorceau(video, 0, m.pisteVideo(0), 0, 8 * ips - 1);
         verifier(id != 0, "texte : clip de 8 s posé");
         m.reglerPiste(m.pisteAudio(0), false, true);
+        QFile::remove(texteefface::chemin(video, zones, 0)); // calcul refait (et image d'origine d'abord)
         const QImage avant = rendre(m, 4 * ips);
         Effets e;
-        e.zonesTexte = zones;
+        e.textes = {texteefface::Couche{zones, 0}};
         verifier(m.reglerEffets(id, e) && m.textesAEnlever().size() == 1, "texte : zones posées sur le clip");
         const auto travail = m.textesAEnlever().value(0);
         std::printf("        partie du fichier : %.2f à %.2f s\n", travail.t0, travail.t1);
@@ -1220,7 +1221,34 @@ int main(int argc, char *argv[])
                  "texte : zones gardées dans le projet");
         m2.pause();
         verifier(m.reglerEffets(id, Effets{}) && ecart(rendre(m, 4 * ips), avant) < 0.5, "texte : remis d'origine");
-        verifier(m.annuler() && ecart(rendre(m, 4 * ips), apres) < 0.5, "texte : annuler la remise");
+        {
+            const bool ok = m.annuler();
+            std::printf("        annuler %d, écart %.2f, couches %d\n", ok, ecart(rendre(m, 4 * ips), apres),
+                        int(m.clip(id).effets.textes.size()));
+        }
+        verifier(m.clip(id).effets.textes.size() == 1 && ecart(rendre(m, 4 * ips), apres) < 0.5, "texte : annuler la remise");
+        // couches : un 2e texte s'ajoute, calculé sur l'image où le 1er est enlevé (le 1er reste enlevé)
+        {
+            Effets e2 = m.clip(id).effets;
+            e2.textes << texteefface::Couche{{QRectF(0.05, 0.05, 0.2, 0.1)}, 2};
+            verifier(m.reglerEffets(id, e2), "texte : 2e couche ajoutée");
+            const auto travaux = m.textesAEnlever();
+            for (const auto &x : travaux)
+                std::printf("        couche %s avant [%s]\n", qPrintable(QFileInfo(x.fichier).fileName()),
+                            qPrintable(x.avant.join(QLatin1Char(' '))));
+            verifier(travaux.size() == 2 && travaux[0].fichier == travail.fichier && travaux[1].avant == QStringList{travail.fichier}
+                         && travaux[1].fichier != travail.fichier,
+                     "texte : la 2e couche attend la 1re, qui garde son résultat");
+            verifier(ecart(rendre(m, 4 * ips), apres) < 0.5, "texte : le 1er texte reste enlevé pendant le calcul du 2e");
+            Moteur m3;
+            m3.depuisJson(m.versJson(QDir::tempPath()), QDir::tempPath());
+            verifier(m3.textesAEnlever().size() == 2, "texte : couches gardées dans le projet");
+            m3.pause();
+            // projet du début (une seule zone, clé « texte ») : relu comme une couche
+            const Effets ancien = Effets::depuisJson(QJsonObject{
+                {"texte", QJsonObject{{"mode", 1}, {"zones", QJsonArray{QJsonValue(QJsonArray{0.1, 0.2, 0.3, 0.4})}}}}});
+            verifier(ancien.textes.size() == 1 && ancien.textes[0].mode == 1, "texte : ancien projet relu");
+        }
         m.pause();
     } else {
         std::printf("        (texte enlevé non essayé : PIXANE_ESSAI_TEXTE ou modèles absents)\n");

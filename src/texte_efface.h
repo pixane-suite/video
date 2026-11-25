@@ -7,11 +7,20 @@
 #include <QObject>
 #include <QRectF>
 #include <QString>
+#include <QStringList>
 #include <QVector>
 
 class QProcess;
 
 namespace texteefface {
+
+// Une couche : un texte enlevé (zones choisies en une fois et mode). Les couches s'ajoutent les unes après les autres
+// (enlever un texte, puis un autre…) ; chacune est calculée sur l'image où les précédentes sont déjà enlevées.
+struct Couche {
+    QVector<QRectF> zones; // fractions de l'image
+    int mode = 0;          // 0 = lettres, 1 = bloc, 2 = rectangle
+    bool operator==(const Couche &) const = default;
+};
 
 // Ce qu'il faut calculer pour un fichier et des zones (fractions de l'image) : la partie t0 – t1 (secondes du fichier).
 struct Travail {
@@ -20,15 +29,20 @@ struct Travail {
     QVector<QRectF> zones;
     int mode = 0;    // 0 = lettres, 1 = bloc, 2 = rectangle
     double t0 = 0, t1 = 0;
+    QStringList avant; // résultats des couches précédentes (recollés avant le calcul)
 };
 
 QString nomMode(int mode); // « lettres », « bloc », « rectangle » (pour pixane-ia)
-QString chemin(const QString &source, const QVector<QRectF> &zones, int mode); // qu'il existe ou non
+QString chemin(const QString &source, const QVector<QRectF> &zones, int mode); // qu'il existe ou non (1re couche)
+// Résultat de la couche n° « rang » (dépend aussi des couches d'avant).
+QString chemin(const QString &source, const QVector<Couche> &couches, int rang);
 // Le fichier existe et contient toutes les images de t0 à t1.
 bool pret(const QString &fichier, double t0, double t1);
 
 // Zones et image d'un fichier à une seconde (pixane-ia reperer) ; false si impossible (message dans « erreur »).
-bool reperer(const QString &source, double seconde, QString &image, QVector<QRectF> &zones, QString &erreur);
+// « avant » : couches déjà calculées, recollées sur l'image (les textes déjà enlevés ne sont plus vus).
+bool reperer(const QString &source, double seconde, QString &image, QVector<QRectF> &zones, QString &erreur,
+             const QStringList &avant = {});
 
 } // namespace texteefface
 

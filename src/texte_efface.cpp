@@ -41,7 +41,17 @@ static QString zonesTexte(const QVector<QRectF> &zones)
 
 QString chemin(const QString &source, const QVector<QRectF> &zones, int mode)
 {
-    const QByteArray cle = (nomMode(mode) + QLatin1Char('|') + zonesTexte(zones)).toUtf8();
+    return chemin(source, QVector<Couche>{Couche{zones, mode}}, 0);
+}
+
+QString chemin(const QString &source, const QVector<Couche> &couches, int rang)
+{
+    // la 1re couche garde la même clé qu'avant les couches (résultats déjà calculés toujours bons)
+    QString texte;
+    for (int i = 0; i <= rang && i < couches.size(); ++i)
+        texte += (i ? QStringLiteral("#") : QString()) + nomMode(couches[i].mode) + QLatin1Char('|')
+                 + zonesTexte(couches[i].zones);
+    const QByteArray cle = texte.toUtf8();
     const QString h = QString::fromLatin1(QCryptographicHash::hash(cle, QCryptographicHash::Sha1).toHex().left(12));
     return dossiers::travail(QStringLiteral("texte")) + QLatin1Char('/') + dossiers::empreinte(source) + QLatin1Char('-')
            + h + QStringLiteral(".texte");
@@ -71,7 +81,8 @@ bool pret(const QString &fichier, double t0, double t1)
            && premiere + qint64(nombre) - 1 >= std::lround(std::max(t0, t1) * ips) - 1;
 }
 
-bool reperer(const QString &source, double seconde, QString &image, QVector<QRectF> &zones, QString &erreur)
+bool reperer(const QString &source, double seconde, QString &image, QVector<QRectF> &zones, QString &erreur,
+             const QStringList &avant)
 {
     zones.clear();
     image = dossiers::travail(QStringLiteral("texte")) + QStringLiteral("/image-reperage.jpg");
@@ -80,8 +91,9 @@ bool reperer(const QString &source, double seconde, QString &image, QVector<QRec
     QProcess p;
     p.setProcessChannelMode(QProcess::MergedChannels);
     p.start(QCoreApplication::applicationDirPath() + QStringLiteral("/pixane-ia.exe"),
-            {QStringLiteral("reperer"), source, QString::number(seconde, 'f', 3),
-             modelesia::chemin(modelesia::reperageTexte()), image});
+            QStringList{QStringLiteral("reperer"), source, QString::number(seconde, 'f', 3),
+                        modelesia::chemin(modelesia::reperageTexte()), image}
+                + avant);
     if (!p.waitForFinished(120000)) {
         p.kill();
         erreur = tr("Le repérage ne répond pas.");
@@ -162,10 +174,11 @@ void FileTextes::suivante()
     });
     connect(m_processus, &QProcess::finished, this, [this](int code) { termine(code); });
     m_processus->start(QCoreApplication::applicationDirPath() + QStringLiteral("/pixane-ia.exe"),
-                       {QStringLiteral("texte"), m_actuel.source, modelesia::chemin(modelesia::reperageTexte()),
+                       QStringList{QStringLiteral("texte"), m_actuel.source, modelesia::chemin(modelesia::reperageTexte()),
                         modelesia::chemin(modelesia::lama()), m_actuel.fichier, QString::number(m_actuel.t0, 'f', 3),
                         QString::number(m_actuel.t1, 'f', 3), texteefface::nomMode(m_actuel.mode),
-                        texteefface::zonesTexte(m_actuel.zones)});
+                        texteefface::zonesTexte(m_actuel.zones)}
+                           + m_actuel.avant);
     emit avance();
 }
 

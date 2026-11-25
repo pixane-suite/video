@@ -5,6 +5,7 @@
 #include <QDialog>
 #include <QImage>
 #include <QRectF>
+#include <QStringList>
 #include <QVector>
 
 class QComboBox;
@@ -16,17 +17,20 @@ class DialogueTexte : public QDialog
 {
     Q_OBJECT
 public:
-    // t0 – t1 : partie du fichier utilisée par le clip (secondes) ; seconde : image montrée d'abord
-    DialogueTexte(const QString &source, double t0, double t1, double seconde, const QVector<QRectF> &zones, int mode,
-                  QWidget *parent = nullptr);
+    // t0 – t1 : partie du fichier utilisée par le clip (secondes) ; seconde : image montrée d'abord ; deja : zones des
+    // textes déjà enlevés (montrées en gris) ; couches : leurs résultats déjà calculés (recollés sur l'image montrée)
+    DialogueTexte(const QString &source, double t0, double t1, double seconde, const QVector<QRectF> &deja,
+                  const QStringList &couches, int mode, QWidget *parent = nullptr);
 
-    QVector<QRectF> zones() const;
+    QVector<QRectF> zones() const; // le nouveau texte à enlever
     int mode() const;
 
 private:
     void charger(double seconde, bool ajouterTrouves);
 
     QString m_source;
+    QStringList m_couches;
+    QVector<QRectF> m_deja;
     double m_t0 = 0, m_t1 = 0;
     VueZones *m_vue = nullptr;
     QSlider *m_temps = nullptr;

@@ -242,6 +242,11 @@ Pour enlever d'une vidéo un titre, un nom d'artiste ou un logo incrusté : clic
   **tout le rectangle**, même sans texte (logo d'une chaîne). Pour un logo (dessin, cadre, carré blanc…), choisissez
   **tout le rectangle** : c'est le plus sûr.
 
+**Petit à petit** : après un premier texte, clic droit > **Enlever un autre texte (IA)…** pour en ajouter un autre
+(une ligne, puis une autre…). Les textes déjà enlevés **restent enlevés** : ils sont montrés en gris dans la fenêtre,
+et le nouveau texte est calculé sur l'image déjà nettoyée. **Remettre le dernier texte enlevé** retire seulement le
+dernier ; **Remettre le texte d'origine** les retire tous.
+
 Seul ce qui est dans les cadres est enlevé, pendant tout le clip. Pour chaque endroit caché par le texte, Pixane Video
 va chercher le **vrai décor** dans les autres images de la vidéo (avant ou après, quand la caméra a bougé ou quand le
 texte n'est pas là), en pleine définition ; ce qui n'est visible dans aucune image est **inventé par l'IA** d'après ce

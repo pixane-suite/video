@@ -38,7 +38,8 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
   MKV / WebM / GIF / suite PNG / son seul, codecs H.264, H.265, AV1, VP9, ProRes, FFV1…, carte NVIDIA, Intel Quick
   Sync ou processeur, taille, qualité ou débit, son), taille du fichier estimée, préréglages à soi ; nouveaux
   préréglages ProRes, carré, GIF, PNG, MP3, WAV.
-- Enlever un texte (IA) : titre, nom d'artiste ou logo incrusté, au clic droit sur un clip ; textes trouvés
+- Enlever un texte (IA) : titre, nom d'artiste ou logo incrusté, au clic droit sur un clip, petit à petit (un texte
+  après l'autre, les textes déjà enlevés restent enlevés) ; textes trouvés
   encadrés, à garder ou retirer, rectangles à tracer soi-même ; le vrai décor caché est cherché dans les autres images
   (mouvement de la caméra suivi), le reste inventé par LaMa ; calcul en arrière-plan, fichier jamais modifié.
 - Aide comme Pixane Photo : fenêtre Guide (chapitres, recherche), F1 Raccourcis, recherche de mise à jour (sur

@@ -164,7 +164,10 @@ Fenetre::Fenetre(QWidget *parent)
         m_etatTextes->setVisible(n > 0);
         m_etatTextes->setText(tr("Texte à enlever : %n à faire (%1 %)", nullptr, n).arg(m_textes->pourcentEnCours()));
     });
-    connect(m_textes, &FileTextes::pret, this, [this] { m_moteur->actualiser(); });
+    connect(m_textes, &FileTextes::pret, this, [this] {
+        m_moteur->actualiser();
+        verifierTextes(); // couche suivante, calculée sur l'image où celle-ci est enlevée
+    });
     connect(m_textes, &FileTextes::echec, this, [this](const QString &fichier, const QString &erreur) {
         m_echecsTextes << fichier;
         QMessageBox::warning(this, tr("Enlever un texte (IA)"), tr("Le calcul a échoué.") + QLatin1Char('\n') + erreur);
@@ -336,19 +339,29 @@ void Fenetre::verifierTextes()
 {
     if (!modelesia::installe(modelesia::reperageTexte()) || !modelesia::installe(modelesia::lama()))
         return; // demandés au moment de choisir les zones
-    for (const auto &t : m_moteur->textesAEnlever())
-        if (!texteefface::pret(t.fichier, t.t0, t.t1) && !m_textes->attendu(t.fichier) && !m_echecsTextes.contains(t.fichier))
+    for (const auto &t : m_moteur->textesAEnlever()) {
+        if (texteefface::pret(t.fichier, t.t0, t.t1) || m_textes->attendu(t.fichier) || m_echecsTextes.contains(t.fichier))
+            continue;
+        // une couche attend que les précédentes soient faites (elle est calculée sur l'image déjà nettoyée)
+        bool precedentes = true;
+        for (const QString &a : t.avant)
+            precedentes = precedentes && texteefface::pret(a, t.t0, t.t1);
+        if (precedentes)
             m_textes->demander(t);
+    }
 }
 
-void Fenetre::enleverTexte(int id, bool enlever)
+void Fenetre::enleverTexte(int id, int action)
 {
     const ClipPose c = m_moteur->clip(id);
     if (!id || c.estSon || c.estTitre || c.estImage || c.chemin.isEmpty())
         return;
     Effets e = c.effets;
-    if (!enlever) {
-        e.zonesTexte.clear();
+    if (action != 1) { // 0 : tous les textes remis ; 2 : le dernier
+        if (action == 2 && !e.textes.isEmpty())
+            e.textes.removeLast();
+        else
+            e.textes.clear();
         m_moteur->reglerEffets(id, e);
         return;
     }
@@ -367,14 +380,24 @@ void Fenetre::enleverTexte(int id, bool enlever)
     const int pos = m_moteur->position();
     const double seconde = pos >= c.debut && pos < c.fin() ? c.imageFichier(c.entree + pos - c.debut) / ips
                                                           : std::min(a, b) + std::min(1.0, std::abs(b - a) / 2);
-    DialogueTexte d(c.chemin, a, b, seconde, e.zonesTexte, e.modeTexte, this);
-    if (d.exec() != QDialog::Accepted)
+    // textes déjà enlevés : montés en gris, et recollés sur l'image (s'ils sont calculés) ; le nouveau texte s'y ajoute
+    QVector<QRectF> deja;
+    QStringList faites;
+    bool toutesFaites = true;
+    for (int k = 0; k < e.textes.size(); ++k) {
+        deja += e.textes[k].zones;
+        const QString f = texteefface::chemin(c.chemin, e.textes, k);
+        toutesFaites = toutesFaites && texteefface::pret(f, std::min(a, b), std::max(a, b));
+        if (toutesFaites)
+            faites << f;
+    }
+    DialogueTexte d(c.chemin, a, b, seconde, deja, faites, e.textes.isEmpty() ? 0 : e.textes.last().mode, this);
+    if (d.exec() != QDialog::Accepted || d.zones().isEmpty())
         return;
-    e.zonesTexte = d.zones();
-    e.modeTexte = d.mode();
+    e.textes << texteefface::Couche{d.zones(), d.mode()};
     m_echecsTextes.clear(); // on réessaie
     m_moteur->reglerEffets(id, e);
-    if (!e.zonesTexte.isEmpty())
+    if (!e.textes.isEmpty())
         statusBar()->showMessage(tr("Le texte est enlevé en arrière-plan (avancement en bas à droite) ; le clip "
                                     "garde son texte en attendant."),
                                  8000);

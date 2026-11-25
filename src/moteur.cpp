@@ -776,26 +776,31 @@ QVector<texteefface::Travail> Moteur::textesAEnlever() const
     QVector<texteefface::Travail> res;
     const double ips = m_profil && m_profil->fps() > 0 ? m_profil->fps() : 25.0;
     for (const Clip &c : m_clips) {
-        if (c.effets.zonesTexte.isEmpty() || c.chemin.isEmpty() || c.estTitre || c.estSon)
+        if (c.effets.textes.isEmpty() || c.chemin.isEmpty() || c.estTitre || c.estSon)
             continue;
         const ClipPose p = versPose(c);
         const double a = p.imageFichier(c.entree) / ips, b = p.imageFichier(c.sortie) / ips;
-        texteefface::Travail t;
-        t.source = c.chemin;
-        t.zones = c.effets.zonesTexte;
-        t.mode = c.effets.modeTexte;
-        t.fichier = texteefface::chemin(c.chemin, t.zones, t.mode);
-        t.t0 = std::min(a, b);
-        t.t1 = std::max(a, b);
-        bool fusionne = false;
-        for (auto &x : res)
-            if (x.fichier == t.fichier) {
-                x.t0 = std::min(x.t0, t.t0);
-                x.t1 = std::max(x.t1, t.t1);
-                fusionne = true;
-            }
-        if (!fusionne)
-            res << t;
+        QStringList avant;
+        for (int k = 0; k < c.effets.textes.size(); ++k) {
+            texteefface::Travail t;
+            t.source = c.chemin;
+            t.zones = c.effets.textes[k].zones;
+            t.mode = c.effets.textes[k].mode;
+            t.fichier = texteefface::chemin(c.chemin, c.effets.textes, k);
+            t.t0 = std::min(a, b);
+            t.t1 = std::max(a, b);
+            t.avant = avant;
+            avant << t.fichier;
+            bool fusionne = false;
+            for (auto &x : res)
+                if (x.fichier == t.fichier) {
+                    x.t0 = std::min(x.t0, t.t0);
+                    x.t1 = std::max(x.t1, t.t1);
+                    fusionne = true;
+                }
+            if (!fusionne)
+                res << t;
+        }
     }
     return res;
 }
@@ -1978,9 +1983,9 @@ void Moteur::reconstruire()
                 }
             }
             if (enveloppe) {
-                if (!c.effets.zonesTexte.isEmpty()) { // d'abord : le texte est enlevé de l'image d'origine
+                for (int k = 0; k < c.effets.textes.size(); ++k) { // d'abord : les textes enlevés de l'image d'origine
                     Mlt::Filter f(*m_profil, "pixane_texte");
-                    f.set("texte", texteefface::chemin(c.chemin, c.effets.zonesTexte, c.effets.modeTexte).toUtf8().constData());
+                    f.set("texte", texteefface::chemin(c.chemin, c.effets.textes, k).toUtf8().constData());
                     f.set("decalage", c.entree - avant);
                     f.set("vitesse", c.vitesse);
                     f.set("inverse", c.inverse ? 1 : 0);
@@ -2189,11 +2194,15 @@ QJsonObject Effets::versJson() const
     mettre("rotation", rotation, 0);
     if (detourer)
         o.insert("detourer", true);
-    if (!zonesTexte.isEmpty()) {
-        QJsonArray z;
-        for (const QRectF &r : zonesTexte)
-            z.append(QJsonArray{r.left(), r.top(), r.right(), r.bottom()});
-        o.insert("texte", QJsonObject{{"mode", modeTexte}, {"zones", z}});
+    if (!textes.isEmpty()) {
+        QJsonArray couches;
+        for (const auto &c : textes) {
+            QJsonArray z;
+            for (const QRectF &r : c.zones)
+                z.append(QJsonArray{r.left(), r.top(), r.right(), r.bottom()});
+            couches.append(QJsonObject{{"mode", c.mode}, {"zones", z}});
+        }
+        o.insert("textes", couches);
     }
     return o;
 }
@@ -2221,17 +2230,26 @@ Effets Effets::depuisJson(const QJsonObject &o)
     e.yFin = lire("y_fin", 0, -200, 200);
     e.rotation = lire("rotation", 0, -360, 360);
     e.detourer = o.value("detourer").toBool();
-    const QJsonObject tx = o.value("texte").toObject();
-    e.modeTexte = std::clamp(tx.value("mode").toInt(), 0, 2);
-    for (const QJsonValue &v : tx.value("zones").toArray()) {
-        const QJsonArray a = v.toArray();
-        if (a.size() != 4)
-            continue;
-        QRectF r(QPointF(std::clamp(a[0].toDouble(), 0.0, 1.0), std::clamp(a[1].toDouble(), 0.0, 1.0)),
-                 QPointF(std::clamp(a[2].toDouble(), 0.0, 1.0), std::clamp(a[3].toDouble(), 0.0, 1.0)));
-        r = r.normalized();
-        if (r.width() > 1e-4 && r.height() > 1e-4)
-            e.zonesTexte << r;
+    // « textes » : une couche par texte enlevé ; « texte » : une seule couche (projets du début)
+    QJsonArray couches = o.value("textes").toArray();
+    if (couches.isEmpty() && o.value("texte").isObject())
+        couches.append(o.value("texte"));
+    for (const QJsonValue &cv : std::as_const(couches)) {
+        const QJsonObject tx = cv.toObject();
+        texteefface::Couche c;
+        c.mode = std::clamp(tx.value("mode").toInt(), 0, 2);
+        for (const QJsonValue &v : tx.value("zones").toArray()) {
+            const QJsonArray a = v.toArray();
+            if (a.size() != 4)
+                continue;
+            QRectF r(QPointF(std::clamp(a[0].toDouble(), 0.0, 1.0), std::clamp(a[1].toDouble(), 0.0, 1.0)),
+                     QPointF(std::clamp(a[2].toDouble(), 0.0, 1.0), std::clamp(a[3].toDouble(), 0.0, 1.0)));
+            r = r.normalized();
+            if (r.width() > 1e-4 && r.height() > 1e-4)
+                c.zones << r;
+        }
+        if (!c.zones.isEmpty())
+            e.textes << c;
     }
     return e;
 }

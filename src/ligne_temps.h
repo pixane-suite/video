@@ -42,7 +42,9 @@ signals:
     void rythmeDemande(int id); // marqueurs sur le rythme de la musique du clip
     void visualiseurDemande(int id); // visualiseur audio pour le son de ce clip
     void separationDemandee(int id, const QString &mode); // voix / musique : « sans_voix », « voix » ou « »
-    void texteDemande(int id, bool enlever); // enlever un texte (IA) : choisir les zones, ou remettre le texte
+    // enlever un texte (IA) : 1 = un texte de plus (choisir les zones), 0 = remettre tous les textes, 2 = remettre le
+    // dernier texte enlevé
+    void texteDemande(int id, int action);
     void volumeEgaliseDemande(int id); // égaliser le volume de ce clip
 
 protected:

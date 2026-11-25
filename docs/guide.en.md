@@ -233,6 +233,11 @@ window shows a frame of the clip, with the texts found **framed**:
   **the whole rectangle**, even without text (channel logo). For a logo (drawing, frame, white square…), choose
   **the whole rectangle**: it is the safest.
 
+**Little by little**: after a first text, right-click > **Remove another text (AI)…** to add another one (one line,
+then another…). The texts already removed **stay removed**: they are shown in grey in the window, and the new text is
+computed on the already cleaned picture. **Put back the last removed text** takes back only the last one; **Put back
+the original text** takes them all back.
+
 Only what is inside the frames is removed, for the whole clip. For each spot hidden by the text, Pixane Video looks for
 the **real background** in the other frames of the video (before or after, when the camera has moved or when the text
 is not there), at full resolution; what is visible in no frame is **made up by the AI** from its surroundings.

@@ -236,6 +236,7 @@
   "Enlever le texte": "Remove the text",
   "Enlever un texte (IA)": "Remove a text (AI)",
   "Enlever un texte (IA)…": "Remove a text (AI)…",
+  "Enlever un autre texte (IA)…": "Remove another text (AI)…",
   "Enlever un texte : décor inventé": "Remove a text: made-up background",
   "Enlever un texte : repérage": "Remove a text: detection",
   "Enlever un texte demande deux modèles d'intelligence artificielle (%1 en tout, licence Apache 2.0) : PP-OCRv4 pour trouver le texte et LaMa pour refaire ce qui est caché. Ils sont téléchargés une seule fois ; ensuite, le calcul se fait sur cet ordinateur. Télécharger maintenant ?": "Removing a text needs two artificial intelligence models (%1 in all, Apache 2.0 licence): PP-OCRv4 to find the text and LaMa to rebuild what is hidden. They are downloaded only once; after that, the computing is done on this computer. Download now?",
@@ -575,6 +576,7 @@
   "Remettre le son d'origine": "Restore the original sound",
   "Remettre le son d'une piste": "Unmute a track",
   "Remettre le texte d'origine": "Put back the original text",
+  "Remettre le dernier texte enlevé": "Put back the last removed text",
   "Remettre le volume d'origine": "Restore the original volume",
   "Remontée": "Recovery",
   "Reprendre un montage exporté par Adobe Premiere Pro ou un autre logiciel (Final Cut Pro XML ou EDL)": "Bring in an edit exported by Adobe Premiere Pro or other software (Final Cut Pro XML or EDL)",
@@ -779,5 +781,6 @@
   "Égaliser le volume": "Even out the volume",
   "Égaliser le volume…": "Even out the volume…",
   "Élément": "Item",
-  "Éléments tiers": "Third-party components"
+  "Éléments tiers": "Third-party components",
+  "Les cadres gris sont les textes déjà enlevés : ils restent enlevés. Le texte choisi maintenant s'y ajoute.": "The grey frames are the texts already removed: they stay removed. The text chosen now is added to them."
 }

@@ -1,9 +1,11 @@
 // Enlever un texte d'une vidéo (titre, nom d'artiste, logo) : pixane-ia reperer / texte.
 //
-//   pixane-ia reperer <vidéo> <seconde> <det.onnx> <image.jpg>
+//   pixane-ia reperer <vidéo> <seconde> <det.onnx> <image.jpg> [<couche.texte>…]
 //     Image de la vidéo à cette seconde (JPEG) et zones de texte trouvées : « zone x0 y0 x1 y1 » (fractions de
 //     l'image), puis « fini ».
-//   pixane-ia texte <vidéo> <det.onnx> <lama.onnx> <sortie.texte> <t0> <t1> <mode> <zones>
+//   pixane-ia texte <vidéo> <det.onnx> <lama.onnx> <sortie.texte> <t0> <t1> <mode> <zones> [<couche.texte>…]
+//     Couches : textes déjà enlevés (fichiers .texte précédents), recollés sur chaque image lue : le texte suivant est
+//     enlevé d'une image déjà nettoyée (jamais l'ancien texte repris comme décor).
 //     Refait les images de t0 à t1 (secondes du fichier) sans le texte. mode : lettres (le texte seul), bloc (tout le
 //     bloc autour du texte : logo avec un dessin) ou rectangle (toute la zone, sans repérage) ; zones : choisies par
 //     l'utilisateur, « x0,y0,x1,y1;… » en fractions de l'image : seul ce qui est dedans est enlevé.
@@ -53,6 +55,7 @@ extern "C" {
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
+#include <cstring>
 #include <fstream>
 #include <map>
 #include <memory>
@@ -78,7 +81,83 @@ std::string utf8(const std::wstring &texte)
 
 // ---------- lecture de la vidéo (FFmpeg), images BGR en pleine définition -----------------------------------------
 
+// Fichier .texte déjà calculé (couche précédente), recollé sur les images lues.
+struct CoucheLue {
+    std::ifstream f;
+    int premiere = 0, L = 0, H = 0;
+    std::vector<std::pair<uint64_t, uint32_t>> table;
+
+    bool ouvrir(const std::filesystem::path &chemin)
+    {
+        f.open(chemin, std::ios::binary);
+        char magie[8];
+        uint32_t l = 0, h = 0;
+        if (!f.read(magie, 8) || std::memcmp(magie, "PXTEXT01", 8) != 0 || !f.read(reinterpret_cast<char *>(&l), 4)
+            || !f.read(reinterpret_cast<char *>(&h), 4))
+            return false;
+        L = int(l);
+        H = int(h);
+        f.seekg(-24, std::ios::end);
+        uint64_t pos = 0;
+        int32_t p = 0;
+        uint32_t n = 0;
+        if (!f.read(reinterpret_cast<char *>(&pos), 8) || !f.read(reinterpret_cast<char *>(&p), 4)
+            || !f.read(reinterpret_cast<char *>(&n), 4) || n > 10000000)
+            return false;
+        premiere = p;
+        table.resize(n);
+        f.seekg(std::streamoff(pos));
+        for (auto &[debut, taille] : table)
+            if (!f.read(reinterpret_cast<char *>(&debut), 8) || !f.read(reinterpret_cast<char *>(&taille), 4))
+                return false;
+        return true;
+    }
+    void appliquer(int numero, cv::Mat &bgr)
+    {
+        const int i = numero - premiere;
+        if (i < 0 || i >= int(table.size()) || table[size_t(i)].second <= 16 || bgr.cols != L || bgr.rows != H)
+            return;
+        std::vector<char> b(table[size_t(i)].second);
+        f.clear();
+        f.seekg(std::streamoff(table[size_t(i)].first));
+        if (!f.read(b.data(), std::streamsize(b.size())))
+            return;
+        int32_t rc[4];
+        std::memcpy(rc, b.data(), 16);
+        const cv::Rect r(rc[0], rc[1], rc[2], rc[3]);
+        if (r.width <= 0 || r.height <= 0 || (r & cv::Rect(0, 0, L, H)) != r)
+            return;
+        cv::Mat rgba(r.height, r.width, CV_8UC4);
+        uLongf n = uLongf(rgba.total() * 4);
+        if (uncompress(rgba.data, &n, reinterpret_cast<const Bytef *>(b.data() + 16), uLong(b.size() - 16)) != Z_OK
+            || n != rgba.total() * 4)
+            return;
+        cv::Mat zone = bgr(r);
+        for (int y = 0; y < r.height; ++y) {
+            const uint8_t *s = rgba.ptr<uint8_t>(y);
+            uint8_t *d = zone.ptr<uint8_t>(y);
+            for (int x = 0; x < r.width; ++x, s += 4, d += 3) {
+                const int a = s[3];
+                if (!a)
+                    continue;
+                d[0] = uint8_t((d[0] * (255 - a) + s[2] * a + 127) / 255);
+                d[1] = uint8_t((d[1] * (255 - a) + s[1] * a + 127) / 255);
+                d[2] = uint8_t((d[2] * (255 - a) + s[0] * a + 127) / 255);
+            }
+        }
+    }
+};
+
 struct Lecteur {
+    std::vector<std::unique_ptr<CoucheLue>> couches; // textes déjà enlevés, recollés dans l'ordre
+    bool ajouterCouche(const std::filesystem::path &chemin)
+    {
+        auto c = std::make_unique<CoucheLue>();
+        if (!c->ouvrir(chemin))
+            return false;
+        couches.push_back(std::move(c));
+        return true;
+    }
     AVFormatContext *fmt = nullptr;
     AVCodecContext *dec = nullptr;
     AVStream *st = nullptr;
@@ -152,6 +231,8 @@ struct Lecteur {
                 uint8_t *dst[1] = {bgr.data};
                 int pas[1] = {int(bgr.step)};
                 sws_scale(sws, image->data, image->linesize, 0, image->height, dst, pas);
+                for (auto &c : couches)
+                    c->appliquer(numero, bgr);
                 return true;
             }
             if (r == AVERROR_EOF || vide)
@@ -485,6 +566,11 @@ int reperer(int argc, wchar_t **argv)
         std::printf("erreur video\n");
         return 2;
     }
+    for (int i = 6; i < argc; ++i)
+        if (!v.ajouterCouche(argv[i])) {
+            std::printf("erreur couche\n");
+            return 2;
+        }
     const double seconde = std::max(0.0, _wtof(argv[3]));
     const int cible = int(std::lround(seconde * v.ips));
     v.aller(seconde - 1);
@@ -594,6 +680,11 @@ int enleverTexte(int argc, wchar_t **argv)
         std::printf("erreur video\n");
         return 2;
     }
+    for (int i = 10; i < argc; ++i)
+        if (!v.ajouterCouche(argv[i])) {
+            std::printf("erreur couche\n");
+            return 2;
+        }
     const int L = v.L, H = v.H;
     const double ips = v.ips;
     const int premiere = std::max(0, int(std::lround(t0 * ips))), derniere = std::max(premiere, int(std::lround(t1 * ips)));
