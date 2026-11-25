@@ -10,12 +10,15 @@
 //     traduire : le texte est donné en anglais (pas avec le modèle « turbo », qui ne sait pas traduire) ; lettres : longueur maximale d'une ligne de sous-titre.
 //   pixane-ia detourer <vidéo> <modèle.onnx> <sortie.masque> [processeur] : masque de la personne (ia_detourage.cpp)
 //   pixane-ia separer <son.wav> <modèle.onnx> <voix.wav> <musique.wav> : voix / musique (ia_separation.cpp)
+//   pixane-ia reperer <vidéo> <seconde> <det.onnx> <image.jpg> : textes trouvés sur une image (ia_texte.cpp)
+//   pixane-ia texte <vidéo> <det.onnx> <lama.onnx> <sortie.texte> <t0> <t1> <mode> <zones> : enlever un texte
 //   pixane-ia materiel   : liste des moyens de calcul trouvés (carte graphique, processeur)
 // Sortie standard : « materiel <nom> », « langue <code> », « progression <0-100> », puis « fini » ou « erreur … ».
 // Code de retour : 0 = fini, 1 = mauvais appel, 2 = son illisible, 3 = modèle illisible, 4 = calcul impossible.
 
 #include "ia_detourage.h"
 #include "ia_separation.h"
+#include "ia_texte.h"
 
 #include <ggml-backend.h>
 #include <whisper.h>
@@ -218,6 +221,10 @@ int wmain(int argc, wchar_t **argv)
         return detourer(argc, argv);
     if (commande == "separer")
         return separer(argc, argv);
+    if (commande == "reperer")
+        return reperer(argc, argv);
+    if (commande == "texte")
+        return enleverTexte(argc, argv);
     whisper_log_set(taire, nullptr);
     chargerMoteurs();
 

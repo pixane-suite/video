@@ -2,7 +2,10 @@
 // Pixane, %LOCALAPPDATA%\Pixane\modeles, avec leur empreinte SHA-256 vérifiée.
 //   - Whisper large-v3-turbo (OpenAI, MIT) : sous-titres automatiques ;
 //   - MODNet (ZHKKKe, Apache-2.0) : détourage des personnes ;
-//   - HT-Demucs (Meta, MIT ; version ONNX de StemSplitio, MIT) : séparation de la voix et de la musique.
+//   - HT-Demucs (Meta, MIT ; version ONNX de StemSplitio, MIT) : séparation de la voix et de la musique ;
+//   - PP-OCRv4 det (PaddleOCR, Apache-2.0 ; version ONNX de RapidOCR, Apache-2.0) : repérage du texte ;
+//   - LaMa (Samsung AI, Apache-2.0 ; version ONNX de Carve, Apache-2.0, adaptée par Pixane pour DirectML) : enlever
+//     un texte (remplir ce qui n'est visible dans aucune image).
 #pragma once
 
 #include <QObject>
@@ -29,6 +32,8 @@ bool installe(const Modele &m);
 Modele whisper();
 Modele modnet();
 Modele demucs();
+Modele reperageTexte();
+Modele lama();
 
 } // namespace modelesia
 

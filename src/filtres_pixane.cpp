@@ -459,6 +459,201 @@ mlt_filter detourageInit(mlt_profile, mlt_service_type, const char *, const void
     return f;
 }
 
+// ---------- pixane_texte ------------------------------------------------------------------------------------
+// Enlève un texte : recolle par-dessus l'image les parties refaites par pixane-ia (fichier .texte, voir ia_texte.cpp).
+// Mêmes réglages que pixane_detourage (« texte » = chemin du fichier). Sans fichier (calcul pas fini) : l'image passe
+// telle quelle.
+
+struct Retouches {
+    std::mutex verrou;
+    FILE *f = nullptr;
+    uint32_t largeur = 0, hauteur = 0;
+    double ips = 25;
+    int premiere = 0;
+    std::vector<std::pair<uint64_t, uint32_t>> table;
+    int dernier = -1;
+    int rx = 0, ry = 0, rl = 0, rh = 0;
+    std::vector<uint8_t> pixels, tampon; // RGBA du rectangle
+
+    ~Retouches()
+    {
+        if (f)
+            std::fclose(f);
+    }
+    bool ouvrir(const char *chemin)
+    {
+#ifdef _WIN32
+        const int n = MultiByteToWideChar(CP_UTF8, 0, chemin, -1, nullptr, 0);
+        std::wstring w(n > 0 ? n - 1 : 0, L'\0');
+        if (n > 1)
+            MultiByteToWideChar(CP_UTF8, 0, chemin, -1, w.data(), n);
+        f = _wfopen(w.c_str(), L"rb");
+#else
+        f = std::fopen(chemin, "rb");
+#endif
+        if (!f)
+            return false;
+        char marque[8];
+        if (std::fread(marque, 1, 8, f) != 8 || std::memcmp(marque, "PXTEXT01", 8) != 0
+            || std::fread(&largeur, 4, 1, f) != 1 || std::fread(&hauteur, 4, 1, f) != 1 || std::fread(&ips, 8, 1, f) != 1)
+            return false;
+        uint64_t posTable = 0;
+        int32_t p = 0;
+        uint32_t nombre = 0;
+        if (_fseeki64(f, -24, SEEK_END) != 0 || std::fread(&posTable, 8, 1, f) != 1 || std::fread(&p, 4, 1, f) != 1
+            || std::fread(&nombre, 4, 1, f) != 1)
+            return false;
+        if (largeur == 0 || hauteur == 0 || ips <= 0 || nombre > 10000000)
+            return false;
+        premiere = p;
+        table.resize(nombre);
+        if (_fseeki64(f, int64_t(posTable), SEEK_SET) != 0)
+            return false;
+        for (auto &[debut, taille] : table)
+            if (std::fread(&debut, 8, 1, f) != 1 || std::fread(&taille, 4, 1, f) != 1)
+                return false;
+        return true;
+    }
+    // Charge la retouche de l'image n° i ; false s'il n'y en a pas.
+    bool lire(int i)
+    {
+        i -= premiere;
+        if (i < 0 || i >= int(table.size()) || table[i].second <= 16)
+            return false;
+        if (i == dernier)
+            return true;
+        dernier = -1;
+        tampon.resize(table[i].second);
+        if (_fseeki64(f, int64_t(table[i].first), SEEK_SET) != 0 || std::fread(tampon.data(), 1, tampon.size(), f) != tampon.size())
+            return false;
+        int32_t r[4];
+        std::memcpy(r, tampon.data(), 16);
+        if (r[2] <= 0 || r[3] <= 0 || r[0] < 0 || r[1] < 0 || uint32_t(r[0] + r[2]) > largeur || uint32_t(r[1] + r[3]) > hauteur)
+            return false;
+        pixels.resize(size_t(r[2]) * r[3] * 4);
+        uLongf taille = uLongf(pixels.size());
+        if (uncompress(pixels.data(), &taille, tampon.data() + 16, uLong(tampon.size() - 16)) != Z_OK || taille != pixels.size())
+            return false;
+        rx = r[0];
+        ry = r[1];
+        rl = r[2];
+        rh = r[3];
+        dernier = i;
+        return true;
+    }
+};
+
+void detruireRetouches(void *r)
+{
+    delete static_cast<Retouches *>(r);
+}
+
+int texteImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *largeur, int *hauteur, int ecriture)
+{
+    auto filtre = static_cast<mlt_filter>(mlt_frame_pop_service(trame));
+    mlt_properties p = MLT_FILTER_PROPERTIES(filtre);
+    const mlt_position pos = mlt_filter_get_position(filtre, trame);
+
+    mlt_service_lock(MLT_FILTER_SERVICE(filtre));
+    auto *r = static_cast<Retouches *>(mlt_properties_get_data(p, "_retouches", nullptr));
+    if (!r && !mlt_properties_get_int(p, "_essaye")) {
+        mlt_properties_set_int(p, "_essaye", 1);
+        const char *chemin = mlt_properties_get(p, "texte");
+        auto *nouveau = new Retouches;
+        if (chemin && nouveau->ouvrir(chemin)) {
+            r = nouveau;
+            mlt_properties_set_data(p, "_retouches", r, 0, detruireRetouches, nullptr);
+        } else {
+            delete nouveau;
+        }
+    }
+    mlt_service_unlock(MLT_FILTER_SERVICE(filtre));
+    if (!r)
+        return mlt_frame_get_image(trame, image, format, largeur, hauteur, ecriture);
+
+    // image du fichier montrée ici (comme pixane_detourage), puis son numéro dans le fichier .texte
+    const double vitesse = mlt_properties_get_double(p, "vitesse") > 0 ? mlt_properties_get_double(p, "vitesse") : 1.0;
+    const int figee = mlt_properties_get(p, "figee") ? mlt_properties_get_int(p, "figee") : -1;
+    const double dureeFichier = std::max(1, mlt_properties_get_int(p, "duree_fichier"));
+    double imageFichier;
+    if (figee >= 0) {
+        imageFichier = figee;
+    } else {
+        const double f = (mlt_properties_get_int(p, "decalage") + pos) * vitesse;
+        imageFichier = std::clamp(mlt_properties_get_int(p, "inverse") ? dureeFichier - 1 - f : f, 0.0, dureeFichier - 1);
+    }
+    const double ips = mlt_properties_get_double(p, "ips") > 0 ? mlt_properties_get_double(p, "ips") : 25.0;
+    const int numero = int(std::lround(imageFichier / ips * r->ips));
+
+    std::lock_guard<std::mutex> verrou(r->verrou);
+    if (!r->lire(numero))
+        return mlt_frame_get_image(trame, image, format, largeur, hauteur, ecriture);
+    *format = mlt_image_rgba;
+    const int erreur = mlt_frame_get_image(trame, image, format, largeur, hauteur, 1);
+    if (erreur || !*image || *format != mlt_image_rgba)
+        return erreur;
+    const int L = *largeur, H = *hauteur;
+    const double sx = double(L) / r->largeur, sy = double(H) / r->hauteur;
+    const int x0 = std::max(0, int(std::floor(r->rx * sx))), x1 = std::min(L, int(std::ceil((r->rx + r->rl) * sx)));
+    const int y0 = std::max(0, int(std::floor(r->ry * sy))), y1 = std::min(H, int(std::ceil((r->ry + r->rh) * sy)));
+    const uint8_t *q = r->pixels.data();
+    const int rl = r->rl, rh = r->rh;
+    uint8_t *px = *image;
+    const bool memeTaille = std::abs(sx - 1) < 1e-9 && std::abs(sy - 1) < 1e-9;
+    for (int y = y0; y < y1; ++y) {
+        uint8_t *ligne = px + size_t(y) * L * 4;
+        if (memeTaille) {
+            const uint8_t *src = q + (size_t(y - r->ry) * rl + (x0 - r->rx)) * 4;
+            for (int x = x0; x < x1; ++x, src += 4) {
+                const int a = src[3];
+                if (!a)
+                    continue;
+                uint8_t *d = ligne + x * 4;
+                for (int c = 0; c < 3; ++c)
+                    d[c] = uint8_t((d[c] * (255 - a) + src[c] * a + 127) / 255);
+            }
+            continue;
+        }
+        // autre taille (aperçu, copie allégée) : interpolation bilinéaire, couleurs prémultipliées par la transparence
+        const double fy = std::clamp((y + 0.5) / sy - 0.5 - r->ry, 0.0, rh - 1.0);
+        const int ya = int(fy), yb = std::min(ya + 1, rh - 1);
+        const double ay = fy - ya;
+        for (int x = x0; x < x1; ++x) {
+            const double fx = std::clamp((x + 0.5) / sx - 0.5 - r->rx, 0.0, rl - 1.0);
+            const int xa = int(fx), xb = std::min(xa + 1, rl - 1);
+            const double ax = fx - xa;
+            const uint8_t *p00 = q + (size_t(ya) * rl + xa) * 4, *p01 = q + (size_t(ya) * rl + xb) * 4;
+            const uint8_t *p10 = q + (size_t(yb) * rl + xa) * 4, *p11 = q + (size_t(yb) * rl + xb) * 4;
+            const double w00 = (1 - ax) * (1 - ay) * p00[3], w01 = ax * (1 - ay) * p01[3];
+            const double w10 = (1 - ax) * ay * p10[3], w11 = ax * ay * p11[3];
+            const double a = (w00 + w01 + w10 + w11) / 255.0;
+            if (a <= 0)
+                continue;
+            uint8_t *d = ligne + x * 4;
+            for (int c = 0; c < 3; ++c) {
+                const double v = (p00[c] * w00 + p01[c] * w01 + p10[c] * w10 + p11[c] * w11) / 255.0; // prémultiplié
+                d[c] = uint8_t(std::clamp(d[c] * (1 - a) + v + 0.5, 0.0, 255.0));
+            }
+        }
+    }
+    return 0;
+}
+
+mlt_frame texteProcess(mlt_filter filtre, mlt_frame trame)
+{
+    mlt_frame_push_service(trame, filtre);
+    mlt_frame_push_get_image(trame, texteImage);
+    return trame;
+}
+
+mlt_filter texteInit(mlt_profile, mlt_service_type, const char *, const void *)
+{
+    mlt_filter f = mlt_filter_new();
+    if (f)
+        f->process = texteProcess;
+    return f;
+}
+
 // ---------- pixane_visualiseur --------------------------------------------------------------------------------
 // Visualiseur audio : dessine les barres d'après le spectre des sons qui jouent au même moment (voir visu_dessin.h).
 // « segments » : une ligne par son, « debut;fin;seconde;vitesse;fichier » : de la position « debut » à « fin » (en
@@ -597,6 +792,7 @@ void enregistrerFiltresPixane(Mlt::Repository *depot)
                             reinterpret_cast<mlt_register_callback>(recadrageInit));
     depot->register_service(mlt_service_filter_type, "pixane_detourage",
                             reinterpret_cast<mlt_register_callback>(detourageInit));
+    depot->register_service(mlt_service_filter_type, "pixane_texte", reinterpret_cast<mlt_register_callback>(texteInit));
     depot->register_service(mlt_service_filter_type, "pixane_visualiseur",
                             reinterpret_cast<mlt_register_callback>(visualiseurInit));
 }

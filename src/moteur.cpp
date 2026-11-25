@@ -770,6 +770,36 @@ QStringList Moteur::fichiersDetoures() const
     return f;
 }
 
+QVector<texteefface::Travail> Moteur::textesAEnlever() const
+{
+    // un calcul par fichier de résultat (même fichier, mêmes zones) : la partie du fichier de tous ces clips
+    QVector<texteefface::Travail> res;
+    const double ips = m_profil && m_profil->fps() > 0 ? m_profil->fps() : 25.0;
+    for (const Clip &c : m_clips) {
+        if (c.effets.zonesTexte.isEmpty() || c.chemin.isEmpty() || c.estTitre || c.estSon)
+            continue;
+        const ClipPose p = versPose(c);
+        const double a = p.imageFichier(c.entree) / ips, b = p.imageFichier(c.sortie) / ips;
+        texteefface::Travail t;
+        t.source = c.chemin;
+        t.zones = c.effets.zonesTexte;
+        t.mode = c.effets.modeTexte;
+        t.fichier = texteefface::chemin(c.chemin, t.zones, t.mode);
+        t.t0 = std::min(a, b);
+        t.t1 = std::max(a, b);
+        bool fusionne = false;
+        for (auto &x : res)
+            if (x.fichier == t.fichier) {
+                x.t0 = std::min(x.t0, t.t0);
+                x.t1 = std::max(x.t1, t.t1);
+                fusionne = true;
+            }
+        if (!fusionne)
+            res << t;
+    }
+    return res;
+}
+
 void Moteur::actualiser()
 {
     reconstruire();
@@ -1948,6 +1978,17 @@ void Moteur::reconstruire()
                 }
             }
             if (enveloppe) {
+                if (!c.effets.zonesTexte.isEmpty()) { // d'abord : le texte est enlevé de l'image d'origine
+                    Mlt::Filter f(*m_profil, "pixane_texte");
+                    f.set("texte", texteefface::chemin(c.chemin, c.effets.zonesTexte, c.effets.modeTexte).toUtf8().constData());
+                    f.set("decalage", c.entree - avant);
+                    f.set("vitesse", c.vitesse);
+                    f.set("inverse", c.inverse ? 1 : 0);
+                    f.set("duree_fichier", c.dureeFichier > 0 ? c.dureeFichier : c.dureeSource);
+                    f.set("figee", c.figee);
+                    f.set("ips", m_profil->fps());
+                    enveloppe->attach(f);
+                }
                 if (c.effets.detourer) { // avant les autres effets : l'image recadrée / tournée garde la découpe
                     Mlt::Filter f(*m_profil, "pixane_detourage");
                     f.set("masque", detourage::cheminMasque(c.chemin).toUtf8().constData());
@@ -2148,6 +2189,12 @@ QJsonObject Effets::versJson() const
     mettre("rotation", rotation, 0);
     if (detourer)
         o.insert("detourer", true);
+    if (!zonesTexte.isEmpty()) {
+        QJsonArray z;
+        for (const QRectF &r : zonesTexte)
+            z.append(QJsonArray{r.left(), r.top(), r.right(), r.bottom()});
+        o.insert("texte", QJsonObject{{"mode", modeTexte}, {"zones", z}});
+    }
     return o;
 }
 
@@ -2174,6 +2221,18 @@ Effets Effets::depuisJson(const QJsonObject &o)
     e.yFin = lire("y_fin", 0, -200, 200);
     e.rotation = lire("rotation", 0, -360, 360);
     e.detourer = o.value("detourer").toBool();
+    const QJsonObject tx = o.value("texte").toObject();
+    e.modeTexte = std::clamp(tx.value("mode").toInt(), 0, 2);
+    for (const QJsonValue &v : tx.value("zones").toArray()) {
+        const QJsonArray a = v.toArray();
+        if (a.size() != 4)
+            continue;
+        QRectF r(QPointF(std::clamp(a[0].toDouble(), 0.0, 1.0), std::clamp(a[1].toDouble(), 0.0, 1.0)),
+                 QPointF(std::clamp(a[2].toDouble(), 0.0, 1.0), std::clamp(a[3].toDouble(), 0.0, 1.0)));
+        r = r.normalized();
+        if (r.width() > 1e-4 && r.height() > 1e-4)
+            e.zonesTexte << r;
+    }
     return e;
 }
 

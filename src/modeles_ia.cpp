@@ -58,6 +58,22 @@ Modele demucs()
             QStringLiteral("d05c269d0178d2a72ad484b10b11dd370193fc923201c3b27a99f848745db70a")};
 }
 
+Modele reperageTexte()
+{
+    return {QStringLiteral("pp-ocrv4-det.onnx"),
+            QStringLiteral("https://huggingface.co/SWHL/RapidOCR/resolve/main/PP-OCRv4/ch_PP-OCRv4_det_infer.onnx"), 4745517,
+            QStringLiteral("d2a7720d45a54257208b1e13e36a8479894cb74155a5efe29462512d42f49da9")};
+}
+
+Modele lama()
+{
+    // version de Carve/LaMa-ONNX (taille fixe, transformées de Fourier en calculs à 4 dimensions) : lisible par DirectML ;
+    // déposée avec les versions de Pixane Video
+    return {QStringLiteral("lama-pixane.onnx"),
+            QStringLiteral("https://github.com/pixane-suite/video/releases/download/modeles-ia/lama-pixane.onnx"), 208153167,
+            QStringLiteral("7a89f9a4dccccc56ea7facb06416a4b51609f853cc4f5e1d8ffa14649e545098")};
+}
+
 } // namespace modelesia
 
 // ---------------------------------------------------------------------------------------------------------------

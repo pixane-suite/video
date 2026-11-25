@@ -38,6 +38,9 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
   MKV / WebM / GIF / suite PNG / son seul, codecs H.264, H.265, AV1, VP9, ProRes, FFV1…, carte NVIDIA, Intel Quick
   Sync ou processeur, taille, qualité ou débit, son), taille du fichier estimée, préréglages à soi ; nouveaux
   préréglages ProRes, carré, GIF, PNG, MP3, WAV.
+- Enlever un texte (IA) : titre, nom d'artiste ou logo incrusté, au clic droit sur un clip ; textes trouvés
+  encadrés, à garder ou retirer, rectangles à tracer soi-même ; le vrai décor caché est cherché dans les autres images
+  (mouvement de la caméra suivi), le reste inventé par LaMa ; calcul en arrière-plan, fichier jamais modifié.
 - Aide comme Pixane Photo : fenêtre Guide (chapitres, recherche), F1 Raccourcis, recherche de mise à jour (sur
   demande ou au démarrage), À propos avec Licence et Éléments tiers.
 
@@ -58,4 +61,7 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
 - [ ] Notes de version (« ## Nouveautés », « ## Corrections ») à partir des listes ci-dessus, sans pied
       « Generated with Claude Code ».
 - [ ] Page de l'organisation (`pixane-suite/.github`, `profile/README.md`).
+- [ ] Déposer le modèle **lama-pixane.onnx** (LaMa adapté pour DirectML, 208 Mo, SHA-256 7a89f9a4…) dans une version
+      « modeles-ia » de pixane-suite/video : c'est l'adresse de téléchargement de `modelesia::lama()`. Fichier :
+      D:\dev-pixane\ia-texte\modeles\lama_dml.onnx (fabriqué par D:\dev-pixane\ia-texte\corrige_lama.py).
 - [ ] Installateur, push, release GitHub, ligne au JOURNAL ; puis vider ce carnet.

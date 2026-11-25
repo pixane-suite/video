@@ -44,6 +44,8 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 - [x] Enlever la voix d'une chanson / garder seulement la voix (HT-Demucs, MIT) — demandé par Christophe, fait le 17/11/2026.
 - Séparation sur la carte graphique : il faudrait un modèle plus léger (le fp16 actuel manque de mémoire en DirectML sur 8 Go).
 - [x] Exportation complète comme DaVinci / Photoshop (format, codecs, calcul, taille, qualité, son, préréglages à soi)
+- [x] Enlever un texte d'une vidéo (titre, nom d'artiste, logo) par IA — demandé par Christophe, fait le 25/11/2026
+      (vrais pixels des autres images + LaMa). À améliorer : vitesse (4K : ~1 min par seconde de texte).
   — demandé par Christophe, fait le 17/11/2026.
 - Exportation : garder la transparence (ProRes 4444, Animation, PNG avec couche alpha), n'exporter qu'une partie
   (entre deux marqueurs), changer le nombre d'images par seconde.

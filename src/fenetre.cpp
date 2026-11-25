@@ -25,6 +25,8 @@
 #include <QPointer>
 #include <QScreen>
 #include "detourage.h"
+#include "dialogue_texte.h"
+#include "texte_efface.h"
 #include "modeles_ia.h"
 #include <QEventLoop>
 #include <QProgressDialog>
@@ -150,6 +152,25 @@ Fenetre::Fenetre(QWidget *parent)
     });
     connect(m_moteur, &Moteur::montageChange, this, &Fenetre::verifierDetourages);
 
+    // textes enlevés (IA) : calculés en arrière-plan
+    m_textes = new FileTextes(this);
+    m_etatTextes = new QLabel(this);
+    m_etatTextes->setObjectName("pastille_etat");
+    m_etatTextes->setToolTip(tr("Pixane Video enlève un texte d'un clip (« Enlever un texte (IA) »)."));
+    m_etatTextes->hide();
+    statusBar()->insertPermanentWidget(0, m_etatTextes);
+    connect(m_textes, &FileTextes::avance, this, [this] {
+        const int n = m_textes->restantes();
+        m_etatTextes->setVisible(n > 0);
+        m_etatTextes->setText(tr("Texte à enlever : %n à faire (%1 %)", nullptr, n).arg(m_textes->pourcentEnCours()));
+    });
+    connect(m_textes, &FileTextes::pret, this, [this] { m_moteur->actualiser(); });
+    connect(m_textes, &FileTextes::echec, this, [this](const QString &fichier, const QString &erreur) {
+        m_echecsTextes << fichier;
+        QMessageBox::warning(this, tr("Enlever un texte (IA)"), tr("Le calcul a échoué.") + QLatin1Char('\n') + erreur);
+    });
+    connect(m_moteur, &Moteur::montageChange, this, &Fenetre::verifierTextes);
+
     restoreGeometry(reglages.value("fenetre/geometrie").toByteArray());
     restoreState(reglages.value("fenetre/etat").toByteArray());
     // disposition enregistrée par une version sans panneau TRANSITIONS : le remettre en onglet avec MÉDIAS
@@ -183,6 +204,8 @@ Fenetre::~Fenetre()
         m_proxys->disconnect(this);
     if (m_detourage)
         m_detourage->disconnect(this);
+    if (m_textes)
+        m_textes->disconnect(this);
 }
 
 void Fenetre::majEdition()
@@ -307,6 +330,55 @@ void Fenetre::verifierDetourages()
     for (const QString &f : std::as_const(manquants))
         m_detourage->demander(f);
     m_verifDetourage = false;
+}
+
+void Fenetre::verifierTextes()
+{
+    if (!modelesia::installe(modelesia::reperageTexte()) || !modelesia::installe(modelesia::lama()))
+        return; // demandés au moment de choisir les zones
+    for (const auto &t : m_moteur->textesAEnlever())
+        if (!texteefface::pret(t.fichier, t.t0, t.t1) && !m_textes->attendu(t.fichier) && !m_echecsTextes.contains(t.fichier))
+            m_textes->demander(t);
+}
+
+void Fenetre::enleverTexte(int id, bool enlever)
+{
+    const ClipPose c = m_moteur->clip(id);
+    if (!id || c.estSon || c.estTitre || c.estImage || c.chemin.isEmpty())
+        return;
+    Effets e = c.effets;
+    if (!enlever) {
+        e.zonesTexte.clear();
+        m_moteur->reglerEffets(id, e);
+        return;
+    }
+    const qint64 taille = modelesia::reperageTexte().taille + modelesia::lama().taille;
+    for (const auto &m : {modelesia::reperageTexte(), modelesia::lama()})
+        if (!telechargerModele(m, tr("Enlever un texte demande deux modèles d'intelligence artificielle (%1 en tout, "
+                                     "licence Apache 2.0) : PP-OCRv4 pour trouver le texte et LaMa pour refaire ce qui "
+                                     "est caché. Ils sont téléchargés une seule fois ; ensuite, le calcul se fait sur "
+                                     "cet ordinateur. Télécharger maintenant ?")
+                                      .arg(QLocale().formattedDataSize(taille, 0))))
+            return;
+    m_moteur->pause();
+    const double ips = m_moteur->ips() > 0 ? m_moteur->ips() : 25;
+    const double a = c.imageFichier(c.entree) / ips, b = c.imageFichier(c.sortie) / ips;
+    // image montrée d'abord : celle sous la tête de lecture si elle est dans le clip, sinon le début du clip
+    const int pos = m_moteur->position();
+    const double seconde = pos >= c.debut && pos < c.fin() ? c.imageFichier(c.entree + pos - c.debut) / ips
+                                                          : std::min(a, b) + std::min(1.0, std::abs(b - a) / 2);
+    DialogueTexte d(c.chemin, a, b, seconde, e.zonesTexte, e.modeTexte, this);
+    if (d.exec() != QDialog::Accepted)
+        return;
+    e.zonesTexte = d.zones();
+    e.modeTexte = d.mode();
+    m_echecsTextes.clear(); // on réessaie
+    m_moteur->reglerEffets(id, e);
+    if (!e.zonesTexte.isEmpty())
+        statusBar()->showMessage(tr("Le texte est enlevé en arrière-plan (avancement en bas à droite) ; le clip "
+                                    "garde son texte en attendant."),
+                                 8000);
+    verifierTextes();
 }
 
 void Fenetre::toucheLecture(int touche)
@@ -1256,6 +1328,7 @@ void Fenetre::creerPanneaux()
     connect(m_ligneTemps, &LigneTemps::rythmeDemande, this, &Fenetre::marqueursRythme);
     connect(m_ligneTemps, &LigneTemps::visualiseurDemande, this, &Fenetre::ajouterVisualiseur);
     connect(m_ligneTemps, &LigneTemps::separationDemandee, this, &Fenetre::separerVoix);
+    connect(m_ligneTemps, &LigneTemps::texteDemande, this, &Fenetre::enleverTexte);
     connect(m_ligneTemps, &LigneTemps::volumeEgaliseDemande, this, &Fenetre::egaliserVolume);
     connect(m_moteur, &Moteur::montageChange, this, &Fenetre::verifierSeparations);
     connect(&Separations::instance(), &Separations::avancement, this, [this](const QString &f, int pc) {

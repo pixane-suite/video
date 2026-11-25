@@ -8,6 +8,7 @@
 #include "../src/import_montage.h"
 #include "../src/sous_titres.h"
 #include "../src/detourage.h"
+#include "../src/texte_efface.h"
 #include "../src/modeles_ia.h"
 #include "../src/ondes.h"
 #include "../src/rassembler.h"
@@ -1144,6 +1145,85 @@ int main(int argc, char *argv[])
         m.pause();
     } else {
         std::printf("        (détourage non essayé : vidéo avec des personnes ou modèle MODNet absents)\n");
+    }
+
+    // --- enlever un texte (IA) : PIXANE_ESSAI_TEXTE=<vidéo avec un titre de 0 à 8 s>, modèles installés
+    if (const QString video = qEnvironmentVariable("PIXANE_ESSAI_TEXTE");
+        !video.isEmpty() && modelesia::installe(modelesia::reperageTexte()) && modelesia::installe(modelesia::lama())) {
+        QString image, erreur;
+        QVector<QRectF> zones;
+        QElapsedTimer chrono;
+        chrono.start();
+        const bool ok = texteefface::reperer(video, 4, image, zones, erreur);
+        std::printf("        repérage : %d zone(s) en %lld ms %s\n", int(zones.size()), chrono.elapsed(), qPrintable(erreur));
+        verifier(ok && !zones.isEmpty() && !QImage(image).isNull(), "texte : image et zones trouvées");
+        Moteur m;
+        const int ips = 25;
+        const int id = m.poserMorceau(video, 0, m.pisteVideo(0), 0, 8 * ips - 1);
+        verifier(id != 0, "texte : clip de 8 s posé");
+        m.reglerPiste(m.pisteAudio(0), false, true);
+        const QImage avant = rendre(m, 4 * ips);
+        Effets e;
+        e.zonesTexte = zones;
+        verifier(m.reglerEffets(id, e) && m.textesAEnlever().size() == 1, "texte : zones posées sur le clip");
+        const auto travail = m.textesAEnlever().value(0);
+        std::printf("        partie du fichier : %.2f à %.2f s\n", travail.t0, travail.t1);
+        verifier(std::abs(travail.t0) < 0.05 && std::abs(travail.t1 - (8.0 * ips - 1) / ips) < 0.05, "texte : partie du clip");
+        verifier(ecart(rendre(m, 4 * ips), avant) < 0.5, "texte : image inchangée avant le calcul");
+        QFile::remove(travail.fichier);
+        FileTextes file;
+        QEventLoop boucle;
+        bool fini = false;
+        QObject::connect(&file, &FileTextes::pret, &boucle, [&] {
+            fini = true;
+            boucle.quit();
+        });
+        QObject::connect(&file, &FileTextes::echec, &boucle, [&](const QString &, const QString &er) {
+            erreur = er;
+            boucle.quit();
+        });
+        QTimer::singleShot(1800000, &boucle, &QEventLoop::quit);
+        chrono.restart();
+        file.demander(travail);
+        if (!fini)
+            boucle.exec();
+        std::printf("        texte enlevé en %lld s %s\n", chrono.elapsed() / 1000, qPrintable(erreur));
+        verifier(fini && texteefface::pret(travail.fichier, travail.t0, travail.t1), "texte : calcul en arrière-plan");
+        m.actualiser();
+        const QImage apres = rendre(m, 4 * ips);
+        // dans les zones : l'image a changé ; hors des zones : identique
+        auto ecartZone = [](const QImage &a, const QImage &b, const QVector<QRectF> &z, bool dedans) {
+            double s = 0;
+            int n = 0;
+            for (int y = 0; y < a.height(); y += 3)
+                for (int x = 0; x < a.width(); x += 3) {
+                    const QPointF p((x + 0.5) / a.width(), (y + 0.5) / a.height());
+                    bool d = false;
+                    for (const QRectF &r : z)
+                        d = d || r.adjusted(-0.01, -0.01, 0.01, 0.01).contains(p);
+                    if (d != dedans)
+                        continue;
+                    const QColor u = a.pixelColor(x, y), v = b.pixelColor(x, y);
+                    s += std::abs(u.red() - v.red()) + std::abs(u.green() - v.green()) + std::abs(u.blue() - v.blue());
+                    ++n;
+                }
+            return n ? s / (3.0 * n) : 0.0;
+        };
+        const double dedans = ecartZone(avant, apres, zones, true), dehors = ecartZone(avant, apres, zones, false);
+        std::printf("        écart moyen : %.1f dans les zones, %.2f ailleurs\n", dedans, dehors);
+        verifier(dedans > 4 && dehors < 0.5, "texte : seul ce qui est dans les zones change");
+        apres.save(QDir::temp().filePath(QStringLiteral("pixane-essai-texte.png")));
+        const QJsonObject projet = m.versJson(QDir::tempPath());
+        Moteur m2;
+        m2.depuisJson(projet, QDir::tempPath());
+        verifier(m2.textesAEnlever().size() == 1 && m2.textesAEnlever()[0].fichier == travail.fichier,
+                 "texte : zones gardées dans le projet");
+        m2.pause();
+        verifier(m.reglerEffets(id, Effets{}) && ecart(rendre(m, 4 * ips), avant) < 0.5, "texte : remis d'origine");
+        verifier(m.annuler() && ecart(rendre(m, 4 * ips), apres) < 0.5, "texte : annuler la remise");
+        m.pause();
+    } else {
+        std::printf("        (texte enlevé non essayé : PIXANE_ESSAI_TEXTE ou modèles absents)\n");
     }
 
     // --- sous-titres : fichiers .srt, piste de sous-titres, reconnaissance de la parole

@@ -1285,6 +1285,11 @@ void LigneTemps::contextMenuEvent(QContextMenuEvent *e)
         if (const ClipPose *v = clip(t.id); v && !v->estSon && !v->estTitre && !v->estImage && v->figee < 0)
             menu.addAction(tr("Figer l'image ici"), this,
                            [this, id = t.id, x = e->pos().x()] { m_moteur->figerImage(imageA(x), id); });
+        if (const ClipPose *v = clip(t.id); v && !v->estSon && !v->estTitre && !v->estImage && !v->chemin.isEmpty()) {
+            menu.addAction(tr("Enlever un texte (IA)…"), this, [this, id = t.id] { emit texteDemande(id, true); });
+            if (!v->effets.zonesTexte.isEmpty())
+                menu.addAction(tr("Remettre le texte d'origine"), this, [this, id = t.id] { emit texteDemande(id, false); });
+        }
         if (const ClipPose *v = clip(t.id); v && !v->estTitre && !v->estImage)
         {
             menu.addAction(tr("Marqueurs sur le rythme de la musique…"), this,

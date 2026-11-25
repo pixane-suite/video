@@ -1,0 +1,202 @@
+#include "texte_efface.h"
+
+#include "dossiers.h"
+#include "modeles_ia.h"
+
+#include <QCoreApplication>
+#include <QCryptographicHash>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QProcess>
+
+#include <cmath>
+#include <cstring>
+
+namespace {
+QString tr(const char *texte)
+{
+    return QCoreApplication::translate("texteefface", texte);
+}
+} // namespace
+
+namespace texteefface {
+
+QString nomMode(int mode)
+{
+    return mode == 1 ? QStringLiteral("bloc") : mode == 2 ? QStringLiteral("rectangle") : QStringLiteral("lettres");
+}
+
+static QString zonesTexte(const QVector<QRectF> &zones)
+{
+    QStringList l;
+    for (const QRectF &z : zones)
+        l << QStringLiteral("%1,%2,%3,%4")
+                 .arg(z.left(), 0, 'f', 5)
+                 .arg(z.top(), 0, 'f', 5)
+                 .arg(z.right(), 0, 'f', 5)
+                 .arg(z.bottom(), 0, 'f', 5);
+    return l.join(QLatin1Char(';'));
+}
+
+QString chemin(const QString &source, const QVector<QRectF> &zones, int mode)
+{
+    const QByteArray cle = (nomMode(mode) + QLatin1Char('|') + zonesTexte(zones)).toUtf8();
+    const QString h = QString::fromLatin1(QCryptographicHash::hash(cle, QCryptographicHash::Sha1).toHex().left(12));
+    return dossiers::travail(QStringLiteral("texte")) + QLatin1Char('/') + dossiers::empreinte(source) + QLatin1Char('-')
+           + h + QStringLiteral(".texte");
+}
+
+bool pret(const QString &fichier, double t0, double t1)
+{
+    QFile f(fichier);
+    if (f.size() < 48 || !f.open(QIODevice::ReadOnly))
+        return false;
+    char entete[24];
+    if (f.read(entete, 24) != 24 || std::memcmp(entete, "PXTEXT01", 8) != 0)
+        return false;
+    double ips = 0;
+    std::memcpy(&ips, entete + 16, 8);
+    if (!f.seek(f.size() - 24))
+        return false;
+    char fin[24];
+    if (f.read(fin, 24) != 24 || std::memcmp(fin + 16, "PXTEXT01", 8) != 0 || ips <= 0)
+        return false;
+    qint32 premiere = 0;
+    quint32 nombre = 0;
+    std::memcpy(&premiere, fin + 8, 4);
+    std::memcpy(&nombre, fin + 12, 4);
+    // une image de tolérance aux bords (arrondis)
+    return premiere <= std::lround(std::min(t0, t1) * ips) + 1
+           && premiere + qint64(nombre) - 1 >= std::lround(std::max(t0, t1) * ips) - 1;
+}
+
+bool reperer(const QString &source, double seconde, QString &image, QVector<QRectF> &zones, QString &erreur)
+{
+    zones.clear();
+    image = dossiers::travail(QStringLiteral("texte")) + QStringLiteral("/image-reperage.jpg");
+    QDir().mkpath(QFileInfo(image).path());
+    QFile::remove(image);
+    QProcess p;
+    p.setProcessChannelMode(QProcess::MergedChannels);
+    p.start(QCoreApplication::applicationDirPath() + QStringLiteral("/pixane-ia.exe"),
+            {QStringLiteral("reperer"), source, QString::number(seconde, 'f', 3),
+             modelesia::chemin(modelesia::reperageTexte()), image});
+    if (!p.waitForFinished(120000)) {
+        p.kill();
+        erreur = tr("Le repérage ne répond pas.");
+        return false;
+    }
+    const QStringList lignes = QString::fromUtf8(p.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+    for (const QString &l : lignes) {
+        const QStringList m = l.trimmed().split(QLatin1Char(' '));
+        if (m.size() == 5 && m[0] == QLatin1String("zone"))
+            zones << QRectF(QPointF(m[1].toDouble(), m[2].toDouble()), QPointF(m[3].toDouble(), m[4].toDouble()));
+    }
+    if (p.exitCode() != 0 || !QFileInfo::exists(image)) {
+        erreur = lignes.isEmpty() ? QString() : lignes.last().trimmed();
+        return false;
+    }
+    return true;
+}
+
+} // namespace texteefface
+
+FileTextes::FileTextes(QObject *parent)
+    : QObject(parent)
+{
+}
+
+FileTextes::~FileTextes()
+{
+    toutArreter();
+}
+
+bool FileTextes::attendu(const QString &fichier) const
+{
+    if (m_actuel.fichier == fichier)
+        return true;
+    for (const auto &t : m_file)
+        if (t.fichier == fichier)
+            return true;
+    return false;
+}
+
+int FileTextes::restantes() const
+{
+    return int(m_file.size()) + (m_processus ? 1 : 0);
+}
+
+void FileTextes::demander(const texteefface::Travail &t)
+{
+    if (t.source.isEmpty() || t.zones.isEmpty() || attendu(t.fichier))
+        return;
+    if (texteefface::pret(t.fichier, t.t0, t.t1)) {
+        emit pret(t.fichier);
+        return;
+    }
+    m_file << t;
+    emit avance();
+    suivante();
+}
+
+void FileTextes::suivante()
+{
+    if (m_processus || m_file.isEmpty())
+        return;
+    m_actuel = m_file.takeFirst();
+    m_pourcent = 0;
+    m_journal.clear();
+    QDir().mkpath(QFileInfo(m_actuel.fichier).path());
+    m_processus = new QProcess(this);
+    m_processus->setProcessChannelMode(QProcess::MergedChannels);
+    connect(m_processus, &QProcess::readyReadStandardOutput, this, [this] {
+        while (m_processus && m_processus->canReadLine()) {
+            const QString ligne = QString::fromUtf8(m_processus->readLine()).trimmed();
+            m_journal += ligne + QLatin1Char('\n');
+            if (ligne.startsWith(QLatin1String("progression "))) {
+                m_pourcent = ligne.mid(12).toInt();
+                emit avance();
+            }
+        }
+    });
+    connect(m_processus, &QProcess::finished, this, [this](int code) { termine(code); });
+    m_processus->start(QCoreApplication::applicationDirPath() + QStringLiteral("/pixane-ia.exe"),
+                       {QStringLiteral("texte"), m_actuel.source, modelesia::chemin(modelesia::reperageTexte()),
+                        modelesia::chemin(modelesia::lama()), m_actuel.fichier, QString::number(m_actuel.t0, 'f', 3),
+                        QString::number(m_actuel.t1, 'f', 3), texteefface::nomMode(m_actuel.mode),
+                        texteefface::zonesTexte(m_actuel.zones)});
+    emit avance();
+}
+
+void FileTextes::termine(int code)
+{
+    const texteefface::Travail t = m_actuel;
+    if (m_processus) {
+        m_processus->deleteLater();
+        m_processus = nullptr;
+    }
+    m_actuel = {};
+    m_pourcent = 0;
+    if (code == 0 && texteefface::pret(t.fichier, t.t0, t.t1))
+        emit pret(t.fichier);
+    else
+        emit echec(t.fichier, m_journal.trimmed().section(QLatin1Char('\n'), -1));
+    emit avance();
+    suivante();
+}
+
+void FileTextes::toutArreter()
+{
+    m_file.clear();
+    if (m_processus) {
+        m_processus->disconnect(this);
+        m_processus->kill();
+        m_processus->waitForFinished(3000);
+        delete m_processus;
+        m_processus = nullptr;
+    }
+    m_actuel = {};
+    m_pourcent = 0;
+    emit avance();
+}

@@ -1,0 +1,1010 @@
+// Enlever un texte d'une vidéo (titre, nom d'artiste, logo) : pixane-ia reperer / texte.
+//
+//   pixane-ia reperer <vidéo> <seconde> <det.onnx> <image.jpg>
+//     Image de la vidéo à cette seconde (JPEG) et zones de texte trouvées : « zone x0 y0 x1 y1 » (fractions de
+//     l'image), puis « fini ».
+//   pixane-ia texte <vidéo> <det.onnx> <lama.onnx> <sortie.texte> <t0> <t1> <mode> <zones>
+//     Refait les images de t0 à t1 (secondes du fichier) sans le texte. mode : lettres (le texte seul), bloc (tout le
+//     bloc autour du texte : logo avec un dessin) ou rectangle (toute la zone, sans repérage) ; zones : choisies par
+//     l'utilisateur, « x0,y0,x1,y1;… » en fractions de l'image : seul ce qui est dedans est enlevé.
+//
+// Méthode :
+//   1. repérage du texte image par image (PP-OCRv4 « det », Apache-2.0), seulement dans les zones ; gardé s'il est
+//      stable (6 images sur 9), élargi dans le temps et autour des lettres ;
+//   2. mouvement de la caméra d'une image à l'autre (points ORB hors du texte, homographie, OpenCV Apache-2.0) ;
+//   3. pour chaque pixel caché par le texte : la vraie image du décor, prise dans l'image la plus proche (avant ou
+//      après, jusqu'à 8 s) où cet endroit est visible, recalée sur le mouvement de la caméra, en pleine définition ;
+//   4. ce qui n'est visible nulle part : inventé par LaMa (Apache-2.0, en 512 × 512) d'après ce qui l'entoure.
+// Sortie standard : « materiel … », « progression <0-100> », puis « fini » ou « erreur … ».
+//
+// Fichier .texte (lu par le filtre pixane_texte) : seulement ce qui change, sans perte :
+//   « PXTEXT01 », largeur (u32), hauteur (u32), images par seconde (f64) ;
+//   pour chaque image refaite : rectangle x, y, l, h (i32, pixels du fichier) puis l × h pixels RGBA compressés par
+//   zlib (A = part de l'image refaite, 0 hors du texte) ;
+//   table : pour chaque image de « premiere » à premiere + nombre - 1 : début (u64) et taille (u32, 0 = rien) ;
+//   pour finir : position de la table (u64), premiere (i32), nombre (u32), « PXTEXT01 ».
+// Image n° i = image du fichier au temps i / ips.
+
+#include "ia_texte.h"
+
+#include <onnxruntime_cxx_api.h>
+#include <dml_provider_factory.h>
+
+#include <opencv2/calib3d.hpp>
+#include <opencv2/core.hpp>
+#include <opencv2/features2d.hpp>
+#include <opencv2/imgcodecs.hpp>
+#include <opencv2/imgproc.hpp>
+
+extern "C" {
+#include <libavcodec/avcodec.h>
+#include <libavformat/avformat.h>
+#include <libavutil/imgutils.h>
+#include <libswscale/swscale.h>
+}
+
+#include <zlib.h>
+
+#include <windows.h>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <memory>
+#include <optional>
+#include <set>
+#include <string>
+#include <vector>
+
+namespace {
+
+constexpr int LARGEUR_REPERAGE = 960; // largeur des images pour le repérage et le mouvement
+constexpr double PORTEE = 8.0;        // secondes avant / après où chercher le décor
+constexpr double BLOC = 20.0;         // secondes de texte traitées d'un coup (mémoire)
+
+std::string utf8(const std::wstring &texte)
+{
+    const int n = WideCharToMultiByte(CP_UTF8, 0, texte.c_str(), -1, nullptr, 0, nullptr, nullptr);
+    std::string s(n > 0 ? n - 1 : 0, '\0');
+    if (n > 1)
+        WideCharToMultiByte(CP_UTF8, 0, texte.c_str(), -1, s.data(), n, nullptr, nullptr);
+    return s;
+}
+
+// ---------- lecture de la vidéo (FFmpeg), images BGR en pleine définition -----------------------------------------
+
+struct Lecteur {
+    AVFormatContext *fmt = nullptr;
+    AVCodecContext *dec = nullptr;
+    AVStream *st = nullptr;
+    int flux = -1;
+    SwsContext *sws = nullptr;
+    AVPacket *paquet = nullptr;
+    AVFrame *image = nullptr;
+    bool finLecture = false, vide = false;
+    int L = 0, H = 0;
+    double ips = 25, duree = 0;
+    int64_t depart = 0;
+    int dernier = -1;
+
+    ~Lecteur()
+    {
+        av_frame_free(&image);
+        av_packet_free(&paquet);
+        sws_freeContext(sws);
+        avcodec_free_context(&dec);
+        avformat_close_input(&fmt);
+    }
+    bool ouvrir(const std::filesystem::path &chemin)
+    {
+        if (avformat_open_input(&fmt, utf8(chemin.wstring()).c_str(), nullptr, nullptr) < 0
+            || avformat_find_stream_info(fmt, nullptr) < 0)
+            return false;
+        flux = av_find_best_stream(fmt, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
+        if (flux < 0)
+            return false;
+        st = fmt->streams[flux];
+        const AVCodec *codec = avcodec_find_decoder(st->codecpar->codec_id);
+        dec = codec ? avcodec_alloc_context3(codec) : nullptr;
+        if (!dec || avcodec_parameters_to_context(dec, st->codecpar) < 0)
+            return false;
+        dec->thread_count = 0;
+        if (avcodec_open2(dec, codec, nullptr) < 0)
+            return false;
+        const AVRational r = st->avg_frame_rate.num > 0 ? st->avg_frame_rate : st->r_frame_rate;
+        ips = r.num > 0 && r.den > 0 ? av_q2d(r) : 25.0;
+        duree = st->duration != AV_NOPTS_VALUE ? st->duration * av_q2d(st->time_base) : fmt->duration / double(AV_TIME_BASE);
+        depart = st->start_time != AV_NOPTS_VALUE ? st->start_time : 0;
+        L = dec->width;
+        H = dec->height;
+        paquet = av_packet_alloc();
+        image = av_frame_alloc();
+        return L > 0 && H > 0;
+    }
+    int nombre() const { return std::max(1, int(std::lround(duree * ips))); }
+    void aller(double seconde)
+    {
+        const int64_t ts = depart + int64_t(std::max(0.0, seconde) / av_q2d(st->time_base));
+        av_seek_frame(fmt, flux, ts, AVSEEK_FLAG_BACKWARD);
+        avcodec_flush_buffers(dec);
+        finLecture = vide = false;
+        dernier = -1;
+    }
+    // Image suivante (BGR) et son numéro ; false à la fin. Les images en double sont sautées.
+    bool suivante(cv::Mat &bgr, int &numero)
+    {
+        while (true) {
+            const int r = avcodec_receive_frame(dec, image);
+            if (r == 0) {
+                const int64_t pts = image->best_effort_timestamp != AV_NOPTS_VALUE ? image->best_effort_timestamp : image->pts;
+                numero = pts != AV_NOPTS_VALUE ? int(std::lround((pts - depart) * av_q2d(st->time_base) * ips)) : dernier + 1;
+                if (numero <= dernier)
+                    continue;
+                dernier = numero;
+                bgr.create(image->height, image->width, CV_8UC3);
+                sws = sws_getCachedContext(sws, image->width, image->height, AVPixelFormat(image->format), image->width,
+                                           image->height, AV_PIX_FMT_BGR24, SWS_BILINEAR, nullptr, nullptr, nullptr);
+                uint8_t *dst[1] = {bgr.data};
+                int pas[1] = {int(bgr.step)};
+                sws_scale(sws, image->data, image->linesize, 0, image->height, dst, pas);
+                return true;
+            }
+            if (r == AVERROR_EOF || vide)
+                return false;
+            if (finLecture) {
+                avcodec_send_packet(dec, nullptr);
+                vide = true;
+                continue;
+            }
+            if (av_read_frame(fmt, paquet) < 0) {
+                finLecture = true;
+                continue;
+            }
+            if (paquet->stream_index == flux)
+                avcodec_send_packet(dec, paquet);
+            av_packet_unref(paquet);
+        }
+    }
+};
+
+// ---------- modèles (ONNX Runtime : carte graphique par DirectML, sinon processeur) ----------------------------------
+
+std::unique_ptr<Ort::Session> session(Ort::Env &env, const std::filesystem::path &modele, bool &carte)
+{
+    Ort::SessionOptions options;
+    options.SetGraphOptimizationLevel(GraphOptimizationLevel::ORT_ENABLE_BASIC);
+    options.DisableMemPattern();
+    options.SetExecutionMode(ExecutionMode::ORT_SEQUENTIAL);
+    carte = false;
+    try {
+        Ort::ThrowOnError(OrtSessionOptionsAppendExecutionProvider_DML(options, 0));
+        carte = true;
+        return std::make_unique<Ort::Session>(env, modele.wstring().c_str(), options);
+    } catch (const Ort::Exception &) {
+    }
+    carte = false;
+    Ort::SessionOptions cpu;
+    cpu.SetGraphOptimizationLevel(GraphOptimizationLevel::ORT_ENABLE_ALL);
+    return std::make_unique<Ort::Session>(env, modele.wstring().c_str(), cpu);
+}
+
+// Repérage du texte (PP-OCRv4 det) : probabilité « texte » pour chaque pixel de l'image (BGR, taille de repérage).
+struct Reperage {
+    std::unique_ptr<Ort::Session> s;
+    std::string entree, sortie;
+    std::vector<float> tenseur;
+
+    cv::Mat probabilite(const cv::Mat &bgr)
+    {
+        const int l32 = (bgr.cols + 31) / 32 * 32, h32 = (bgr.rows + 31) / 32 * 32;
+        cv::Mat x;
+        cv::resize(bgr, x, cv::Size(l32, h32), 0, 0, cv::INTER_LINEAR);
+        const float moy[3] = {0.485f, 0.456f, 0.406f}, ect[3] = {0.229f, 0.224f, 0.225f};
+        const size_t plan = size_t(l32) * h32;
+        tenseur.resize(3 * plan);
+        for (int y = 0; y < h32; ++y) {
+            const uint8_t *p = x.ptr<uint8_t>(y);
+            for (int xx = 0; xx < l32; ++xx)
+                for (int c = 0; c < 3; ++c)
+                    tenseur[c * plan + size_t(y) * l32 + xx] = (p[xx * 3 + c] / 255.0f - moy[c]) / ect[c];
+        }
+        const std::array<int64_t, 4> forme{1, 3, h32, l32};
+        Ort::MemoryInfo mem = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
+        Ort::Value v = Ort::Value::CreateTensor<float>(mem, tenseur.data(), tenseur.size(), forme.data(), 4);
+        const char *e[] = {entree.c_str()}, *so[] = {sortie.c_str()};
+        auto r = s->Run(Ort::RunOptions{nullptr}, e, &v, 1, so, 1);
+        const auto dims = r[0].GetTensorTypeAndShapeInfo().GetShape();
+        const int sh = int(dims[dims.size() - 2]), sl = int(dims[dims.size() - 1]);
+        cv::Mat p(sh, sl, CV_32F, const_cast<float *>(r[0].GetTensorData<float>()));
+        cv::Mat q;
+        cv::resize(p, q, bgr.size(), 0, 0, cv::INTER_LINEAR);
+        return q;
+    }
+};
+
+// LaMa : remplit les trous (masque) d'une image RGB 512 × 512 ; sortie 0 à 255.
+struct Lama {
+    std::unique_ptr<Ort::Session> s;
+    std::string image, masque, sortie;
+    std::vector<float> ti, tm;
+
+    // bgr : image (taille quelconque), trous : masque (255 = à inventer) ; rend l'image remplie à la même taille.
+    cv::Mat remplir(const cv::Mat &bgr, const cv::Mat &trous)
+    {
+        cv::Mat x, m;
+        cv::resize(bgr, x, cv::Size(512, 512), 0, 0, cv::INTER_AREA);
+        cv::resize(trous, m, cv::Size(512, 512), 0, 0, cv::INTER_NEAREST);
+        const size_t plan = 512 * 512;
+        ti.resize(3 * plan);
+        tm.resize(plan);
+        for (int y = 0; y < 512; ++y) {
+            const uint8_t *p = x.ptr<uint8_t>(y), *q = m.ptr<uint8_t>(y);
+            for (int xx = 0; xx < 512; ++xx) {
+                for (int c = 0; c < 3; ++c) // BGR -> RGB
+                    ti[c * plan + size_t(y) * 512 + xx] = p[xx * 3 + 2 - c] / 255.0f;
+                tm[size_t(y) * 512 + xx] = q[xx] ? 1.0f : 0.0f;
+            }
+        }
+        const std::array<int64_t, 4> fi{1, 3, 512, 512}, fm{1, 1, 512, 512};
+        Ort::MemoryInfo mem = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
+        Ort::Value entrees[2] = {Ort::Value::CreateTensor<float>(mem, ti.data(), ti.size(), fi.data(), 4),
+                                 Ort::Value::CreateTensor<float>(mem, tm.data(), tm.size(), fm.data(), 4)};
+        const char *e[] = {image.c_str(), masque.c_str()}, *so[] = {sortie.c_str()};
+        auto r = s->Run(Ort::RunOptions{nullptr}, e, entrees, 2, so, 1);
+        const float *v = r[0].GetTensorData<float>();
+        cv::Mat y(512, 512, CV_8UC3);
+        for (int yy = 0; yy < 512; ++yy) {
+            uint8_t *p = y.ptr<uint8_t>(yy);
+            for (int xx = 0; xx < 512; ++xx)
+                for (int c = 0; c < 3; ++c)
+                    p[xx * 3 + 2 - c] = cv::saturate_cast<uint8_t>(v[c * plan + size_t(yy) * 512 + xx]);
+        }
+        cv::Mat res;
+        cv::resize(y, res, bgr.size(), 0, 0, cv::INTER_CUBIC);
+        return res;
+    }
+};
+
+// ---------- masques (taille de repérage), gardés compressés --------------------------------------------------------
+
+struct Masques {
+    int l = 0, h = 0;
+    std::vector<std::vector<uint8_t>> z; // vide = aucun texte
+
+    int nombre() const { return int(z.size()); }
+    void ajouter(const cv::Mat &m)
+    {
+        z.emplace_back();
+        if (cv::countNonZero(m) == 0)
+            return;
+        uLongf taille = compressBound(uLong(m.total()));
+        z.back().resize(taille);
+        compress2(z.back().data(), &taille, m.data, uLong(m.total()), 1);
+        z.back().resize(taille);
+    }
+    bool vide(int i) const { return i < 0 || i >= nombre() || z[i].empty(); }
+    cv::Mat lire(int i) const
+    {
+        cv::Mat m = cv::Mat::zeros(h, l, CV_8U);
+        if (!vide(i)) {
+            uLongf taille = uLongf(m.total());
+            uncompress(m.data, &taille, z[i].data(), uLong(z[i].size()));
+        }
+        return m;
+    }
+};
+
+// Pour chaque image : nombre de masques non nuls (pixel par pixel) entre i - r et i + r, comparé à « seuil ».
+// « et » : le résultat garde seulement ce qui est aussi dans le masque de l'image i.
+Masques fenetre(const Masques &src, int r, int seuil, bool et)
+{
+    Masques res;
+    res.l = src.l;
+    res.h = src.h;
+    cv::Mat somme = cv::Mat::zeros(src.h, src.l, CV_16S);
+    auto ajouterA = [&](int j, int signe) {
+        if (src.vide(j))
+            return;
+        cv::Mat m = src.lire(j);
+        cv::Mat m16;
+        m.convertTo(m16, CV_16S, 1.0 / 255);
+        if (signe > 0)
+            somme += m16;
+        else
+            somme -= m16;
+    };
+    for (int j = 0; j < std::min(r, src.nombre()); ++j)
+        ajouterA(j, 1);
+    for (int i = 0; i < src.nombre(); ++i) {
+        ajouterA(i + r, 1);
+        ajouterA(i - r - 1, -1);
+        cv::Mat m = somme >= seuil; // 255 / 0
+        if (et)
+            m &= src.lire(i);
+        res.ajouter(m);
+    }
+    return res;
+}
+
+// Masque d'une image : texte repéré (élargi à la taille réelle des lettres), seulement dans les zones.
+cv::Mat masqueTexte(const cv::Mat &proba, const std::vector<cv::Rect> &zones, bool bloc)
+{
+    cv::Mat binaire = proba > 0.3f;
+    cv::Mat dansZones = cv::Mat::zeros(proba.size(), CV_8U);
+    for (const cv::Rect &z : zones)
+        dansZones(z) = 255;
+    binaire &= dansZones;
+    cv::Mat lab, stats, centres;
+    const int n = cv::connectedComponentsWithStats(binaire, lab, stats, centres, 8, CV_32S);
+    cv::Mat res = cv::Mat::zeros(proba.size(), CV_8U);
+    for (int i = 1; i < n; ++i) {
+        const int x = stats.at<int>(i, cv::CC_STAT_LEFT), y = stats.at<int>(i, cv::CC_STAT_TOP);
+        const int bw = stats.at<int>(i, cv::CC_STAT_WIDTH), bh = stats.at<int>(i, cv::CC_STAT_HEIGHT);
+        if (stats.at<int>(i, cv::CC_STAT_AREA) < 30)
+            continue;
+        if (cv::mean(proba(cv::Rect(x, y, bw, bh)), lab(cv::Rect(x, y, bw, bh)) == i)[0] < 0.6)
+            continue;
+        // le repérage ne garde que le cœur des lettres : élargi comme PP-OCR (« unclip », rapport 1,6)
+        const int d = int(std::ceil(bw * bh * 1.6 / (2.0 * (bw + bh))));
+        const cv::Rect r = cv::Rect(x - d, y - d, bw + 2 * d, bh + 2 * d) & cv::Rect(0, 0, proba.cols, proba.rows);
+        res(r) = 255;
+    }
+    res &= dansZones;
+    if (bloc) // tout le bloc autour du texte de chaque zone (logo avec un dessin)
+        for (const cv::Rect &z : zones) {
+            cv::Mat part = res(z);
+            if (cv::countNonZero(part) > 0)
+                part(cv::boundingRect(part)) = 255;
+        }
+    return res;
+}
+
+std::vector<cv::Rect> zonesEnPixels(const std::vector<cv::Rect2d> &zones, int l, int h)
+{
+    std::vector<cv::Rect> res;
+    for (const cv::Rect2d &z : zones) {
+        cv::Rect r(int(std::floor(z.x * l)), int(std::floor(z.y * h)), int(std::ceil(z.width * l)), int(std::ceil(z.height * h)));
+        r &= cv::Rect(0, 0, l, h);
+        if (r.area() > 0)
+            res.push_back(r);
+    }
+    return res;
+}
+
+// « x0,y0,x1,y1;… » -> rectangles (fractions de l'image)
+std::vector<cv::Rect2d> lireZones(const std::string &texte)
+{
+    std::vector<cv::Rect2d> res;
+    size_t debut = 0;
+    while (debut < texte.size()) {
+        size_t fin = texte.find(';', debut);
+        if (fin == std::string::npos)
+            fin = texte.size();
+        double v[4];
+        if (std::sscanf(texte.substr(debut, fin - debut).c_str(), "%lf,%lf,%lf,%lf", &v[0], &v[1], &v[2], &v[3]) == 4) {
+            const double x0 = std::clamp(std::min(v[0], v[2]), 0.0, 1.0), x1 = std::clamp(std::max(v[0], v[2]), 0.0, 1.0);
+            const double y0 = std::clamp(std::min(v[1], v[3]), 0.0, 1.0), y1 = std::clamp(std::max(v[1], v[3]), 0.0, 1.0);
+            if (x1 > x0 && y1 > y0)
+                res.emplace_back(x0, y0, x1 - x0, y1 - y0);
+        }
+        debut = fin + 1;
+    }
+    return res;
+}
+
+cv::Size tailleReperage(int L, int H)
+{
+    const double k = std::min(1.0, double(LARGEUR_REPERAGE) / L);
+    return {std::max(32, int(std::lround(L * k))), std::max(32, int(std::lround(H * k)))};
+}
+
+// ---------- fichier .texte ------------------------------------------------------------------------------------------
+
+struct EcrivainTexte {
+    std::ofstream f;
+    int premiere = 0;
+    std::vector<std::pair<uint64_t, uint32_t>> table;
+    std::vector<uint8_t> tampon;
+
+    bool ouvrir(const std::filesystem::path &chemin, uint32_t l, uint32_t h, double ips, int premiere_, int nombre)
+    {
+        f.open(chemin, std::ios::binary | std::ios::trunc);
+        if (!f)
+            return false;
+        premiere = premiere_;
+        table.assign(size_t(std::max(0, nombre)), {0, 0});
+        f.write("PXTEXT01", 8);
+        f.write(reinterpret_cast<const char *>(&l), 4);
+        f.write(reinterpret_cast<const char *>(&h), 4);
+        f.write(reinterpret_cast<const char *>(&ips), 8);
+        return bool(f);
+    }
+    // rgba : pixels du rectangle (x, y en pixels du fichier)
+    bool ajouter(int numero, const cv::Rect &r, const cv::Mat &rgba)
+    {
+        const int i = numero - premiere;
+        if (i < 0 || i >= int(table.size()))
+            return true;
+        uLongf taille = compressBound(uLong(rgba.total() * 4));
+        tampon.resize(taille);
+        cv::Mat continu = rgba.isContinuous() ? rgba : rgba.clone();
+        if (compress2(tampon.data(), &taille, continu.data, uLong(continu.total() * 4), 3) != Z_OK)
+            return false;
+        const uint64_t debut = uint64_t(f.tellp());
+        const int32_t rect[4] = {r.x, r.y, r.width, r.height};
+        f.write(reinterpret_cast<const char *>(rect), 16);
+        f.write(reinterpret_cast<const char *>(tampon.data()), std::streamsize(taille));
+        table[i] = {debut, uint32_t(16 + taille)};
+        return bool(f);
+    }
+    bool finir()
+    {
+        const uint64_t pos = uint64_t(f.tellp());
+        for (const auto &[debut, taille] : table) {
+            f.write(reinterpret_cast<const char *>(&debut), 8);
+            f.write(reinterpret_cast<const char *>(&taille), 4);
+        }
+        const int32_t p = premiere;
+        const uint32_t n = uint32_t(table.size());
+        f.write(reinterpret_cast<const char *>(&pos), 8);
+        f.write(reinterpret_cast<const char *>(&p), 4);
+        f.write(reinterpret_cast<const char *>(&n), 4);
+        f.write("PXTEXT01", 8);
+        f.close();
+        return !f.fail();
+    }
+};
+
+std::unique_ptr<Reperage> chargerReperage(Ort::Env &env, const std::filesystem::path &modele, bool &carte)
+{
+    auto r = std::make_unique<Reperage>();
+    r->s = session(env, modele, carte);
+    Ort::AllocatorWithDefaultOptions a;
+    r->entree = r->s->GetInputNameAllocated(0, a).get();
+    r->sortie = r->s->GetOutputNameAllocated(0, a).get();
+    return r;
+}
+
+} // namespace
+
+// ---------------------------------------------------------------------------------------------------------------------
+
+int reperer(int argc, wchar_t **argv)
+{
+    if (argc < 6) {
+        std::fprintf(stderr, "Usage : pixane-ia reperer <video> <seconde> <det.onnx> <image.jpg>\n");
+        return 1;
+    }
+    Lecteur v;
+    if (!v.ouvrir(argv[2])) {
+        std::printf("erreur video\n");
+        return 2;
+    }
+    const double seconde = std::max(0.0, _wtof(argv[3]));
+    const int cible = int(std::lround(seconde * v.ips));
+    v.aller(seconde - 1);
+    cv::Mat image, im;
+    int n = -1;
+    while (v.suivante(im, n)) {
+        image = im;
+        if (n >= cible)
+            break;
+    }
+    if (image.empty()) {
+        std::printf("erreur video\n");
+        return 2;
+    }
+    {
+        // par la mémoire : imwrite ne sait pas écrire dans un chemin avec des accents
+        std::vector<uint8_t> octets;
+        cv::imencode(".jpg", image, octets, {cv::IMWRITE_JPEG_QUALITY, 92});
+        std::ofstream f(std::filesystem::path(argv[5]), std::ios::binary | std::ios::trunc);
+        f.write(reinterpret_cast<const char *>(octets.data()), std::streamsize(octets.size()));
+        if (!f) {
+            std::printf("erreur ecriture\n");
+            return 4;
+        }
+    }
+    Ort::Env env(ORT_LOGGING_LEVEL_ERROR, "pixane");
+    bool carte = false;
+    std::unique_ptr<Reperage> rep;
+    try {
+        rep = chargerReperage(env, argv[4], carte);
+    } catch (const Ort::Exception &e) {
+        std::printf("erreur modele %s\n", e.what());
+        return 3;
+    }
+    const cv::Size t = tailleReperage(v.L, v.H);
+    cv::Mat petite;
+    cv::resize(image, petite, t, 0, 0, cv::INTER_AREA);
+    cv::Mat m = masqueTexte(rep->probabilite(petite), {cv::Rect(0, 0, t.width, t.height)}, false);
+    // lettres voisines réunies en lignes, lignes proches réunies en blocs
+    const int ex = std::max(3, t.width / 60), ey = std::max(3, t.height / 40);
+    cv::dilate(m, m, cv::getStructuringElement(cv::MORPH_RECT, cv::Size(ex, ey)));
+    std::vector<std::vector<cv::Point>> contours;
+    cv::findContours(m, contours, cv::RETR_EXTERNAL, cv::CHAIN_APPROX_SIMPLE);
+    for (const auto &c : contours) {
+        cv::Rect r = cv::boundingRect(c);
+        r.x += ex / 2;
+        r.y += ey / 2;
+        r.width -= ex;
+        r.height -= ey;
+        r &= cv::Rect(0, 0, t.width, t.height);
+        if (r.area() <= 0)
+            continue;
+        // un peu de marge autour du texte
+        const int mx = std::max(4, r.height / 4);
+        r = cv::Rect(r.x - mx, r.y - mx, r.width + 2 * mx, r.height + 2 * mx) & cv::Rect(0, 0, t.width, t.height);
+        std::printf("zone %.5f %.5f %.5f %.5f\n", double(r.x) / t.width, double(r.y) / t.height,
+                    double(r.x + r.width) / t.width, double(r.y + r.height) / t.height);
+    }
+    std::printf("fini\n");
+    return 0;
+}
+
+// Mouvement de caméra plausible d'une image à la suivante : surtout un glissement, un léger zoom ou une petite
+// rotation ; sinon (peu de détails, nuages, reflets) il est jeté et traité comme une coupure.
+static int g_diag[4] = {0, 0, 0, 0}; // essais : mouvements jetés, gardés, décors refusés, acceptés
+static bool vraisemblable(const cv::Matx33d &h, cv::Size taille)
+{
+    if (std::getenv("PIXANE_DIAG")) {
+        const cv::Matx33d n = h * (1.0 / h(2, 2));
+        cv::Mat w;
+        cv::SVD::compute(cv::Mat(cv::Matx22d(n(0, 0), n(0, 1), n(1, 0), n(1, 1))), w);
+        std::fprintf(stderr, "mv p=%.4f %.4f s=%.3f %.3f t=%.1f %.1f\n", n(2, 0) * std::max(taille.width, taille.height),
+                     n(2, 1) * std::max(taille.width, taille.height), w.at<double>(0), w.at<double>(1), n(0, 2), n(1, 2));
+    }
+    if (std::abs(h(2, 2)) < 1e-9)
+        return false;
+    const cv::Matx33d n = h * (1.0 / h(2, 2));
+    const double cote = std::max(taille.width, taille.height);
+    if (std::abs(n(2, 0)) * cote > 0.05 || std::abs(n(2, 1)) * cote > 0.05)
+        return false;
+    cv::Matx22d a(n(0, 0), n(0, 1), n(1, 0), n(1, 1));
+    cv::Mat w;
+    cv::SVD::compute(cv::Mat(a), w);
+    const double s0 = w.at<double>(0), s1 = w.at<double>(1);
+    if (s1 < 0.85 || s0 > 1.18 || s0 / s1 > 1.08)
+        return false;
+    return std::abs(n(0, 2)) < 0.25 * taille.width && std::abs(n(1, 2)) < 0.25 * taille.height;
+}
+
+int enleverTexte(int argc, wchar_t **argv)
+{
+    if (argc < 10) {
+        std::fprintf(stderr, "Usage : pixane-ia texte <video> <det.onnx> <lama.onnx> <sortie.texte> <t0> <t1> "
+                             "<lettres|bloc|rectangle> <zones>\n");
+        return 1;
+    }
+    const std::filesystem::path video = argv[2], modeleDet = argv[3], modeleLama = argv[4], sortie = argv[5];
+    double t0 = _wtof(argv[6]), t1 = _wtof(argv[7]);
+    const std::string mode = utf8(argv[8]);
+    const auto zonesFrac = lireZones(utf8(argv[9]));
+    const bool rectangle = mode == "rectangle", bloc = mode == "bloc";
+    if (t1 < t0)
+        std::swap(t0, t1);
+
+    Lecteur v;
+    if (!v.ouvrir(video)) {
+        std::printf("erreur video\n");
+        return 2;
+    }
+    const int L = v.L, H = v.H;
+    const double ips = v.ips;
+    const int premiere = std::max(0, int(std::lround(t0 * ips))), derniere = std::max(premiere, int(std::lround(t1 * ips)));
+    const int portee = int(std::lround(PORTEE * ips));
+
+    const std::filesystem::path partiel = sortie.wstring() + L".part";
+    EcrivainTexte ecr;
+    if (!ecr.ouvrir(partiel, uint32_t(L), uint32_t(H), ips, premiere, derniere - premiere + 1)) {
+        std::printf("erreur ecriture\n");
+        return 4;
+    }
+    auto finir = [&]() -> int {
+        if (!ecr.finir()) {
+            std::filesystem::remove(partiel);
+            std::printf("erreur ecriture\n");
+            return 4;
+        }
+        std::error_code ec;
+        std::filesystem::remove(sortie, ec);
+        std::filesystem::rename(partiel, sortie, ec);
+        if (ec) {
+            std::printf("erreur ecriture\n");
+            return 4;
+        }
+        std::printf("progression 100\nfini\n");
+        return 0;
+    };
+    if (zonesFrac.empty())
+        return finir();
+
+    Ort::Env env(ORT_LOGGING_LEVEL_ERROR, "pixane");
+    bool carte = false, carteLama = false;
+    std::unique_ptr<Reperage> rep;
+    Lama lama;
+    try {
+        if (!rectangle)
+            rep = chargerReperage(env, modeleDet, carte);
+        lama.s = session(env, modeleLama, carteLama);
+        Ort::AllocatorWithDefaultOptions a;
+        lama.image = lama.s->GetInputNameAllocated(0, a).get();
+        lama.masque = lama.s->GetInputNameAllocated(1, a).get();
+        lama.sortie = lama.s->GetOutputNameAllocated(0, a).get();
+    } catch (const Ort::Exception &e) {
+        std::printf("erreur modele %s\n", e.what());
+        return 3;
+    }
+    std::printf(carteLama ? "materiel carte\n" : "materiel processeur\n");
+
+    // ---------- 1) repérage et mouvement, de t0 - portée à t1 + portée
+    const cv::Size tr = tailleReperage(L, H);
+    const int l = tr.width, h = tr.height;
+    const double f = double(L) / l;
+    const auto zones = zonesEnPixels(zonesFrac, l, h);
+    const int debutLecture = std::max(0, premiere - portee);
+    const int finLecture = derniere + portee;
+    Masques bruts;
+    bruts.l = l;
+    bruts.h = h;
+    std::vector<std::optional<cv::Matx33d>> mouvements; // image i -> image i + 1 (taille de repérage)
+    auto orb = cv::ORB::create(3000);
+    cv::BFMatcher apparieur(cv::NORM_HAMMING, true);
+    std::vector<cv::KeyPoint> ptsAvant;
+    cv::Mat descAvant;
+    const cv::Mat noyau9 = cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(9, 9));
+    v.aller(double(debutLecture) / ips - 1.0);
+    cv::Mat image, petite, gris;
+    int numero = -1, attendu = -1, base = -1; // base : numéro de l'image d'indice 0
+    int dernierPourcent = -1;
+    auto progression = [&](double x) {
+        const int p = std::clamp(int(x), 0, 99);
+        if (p != dernierPourcent) {
+            dernierPourcent = p;
+            std::printf("progression %d\n", p);
+        }
+    };
+    while (v.suivante(image, numero)) {
+        if (numero < debutLecture)
+            continue;
+        if (numero > finLecture)
+            break;
+        cv::resize(image, petite, tr, 0, 0, cv::INTER_AREA);
+        cv::Mat m;
+        if (rectangle) {
+            m = cv::Mat::zeros(tr, CV_8U);
+            if (numero >= premiere && numero <= derniere)
+                for (const cv::Rect &z : zones)
+                    m(z) = 255;
+        } else {
+            m = masqueTexte(rep->probabilite(petite), zones, bloc);
+        }
+        // mouvement de la caméra (points hors du texte)
+        cv::cvtColor(petite, gris, cv::COLOR_BGR2GRAY);
+        cv::Mat hors;
+        cv::dilate(m, hors, noyau9, cv::Point(-1, -1), 2);
+        hors = hors == 0;
+        hors &= gris > 18; // bandes noires et coins sombres immobiles : ils fausseraient le mouvement
+        std::vector<cv::KeyPoint> pts;
+        cv::Mat desc;
+        orb->detectAndCompute(gris, hors, pts, desc);
+        std::optional<cv::Matx33d> mv;
+        if (!descAvant.empty() && !desc.empty() && ptsAvant.size() > 20 && pts.size() > 20) {
+            std::vector<cv::DMatch> ap;
+            apparieur.match(descAvant, desc, ap);
+            if (ap.size() > 20) {
+                std::vector<cv::Point2f> a, b;
+                for (const cv::DMatch &d : ap) {
+                    a.push_back(ptsAvant[d.queryIdx].pt);
+                    b.push_back(pts[d.trainIdx].pt);
+                }
+                cv::Mat bons;
+                cv::Mat hm = cv::findHomography(a, b, cv::RANSAC, 2.0, bons);
+                if (!hm.empty() && cv::countNonZero(bons) >= 15 && vraisemblable(cv::Matx33d(hm), petite.size()))
+                    mv = cv::Matx33d(hm);
+            }
+        }
+        if (base < 0)
+            base = attendu = numero;
+        // images manquantes : la précédente répétée
+        while (attendu < numero && bruts.nombre() > 0) {
+            bruts.z.push_back(bruts.z.back());
+            mouvements.push_back(cv::Matx33d::eye());
+            ++attendu;
+        }
+        if (bruts.nombre() > 0)
+            mouvements.push_back(mv);
+        bruts.ajouter(m);
+        attendu = numero + 1;
+        ptsAvant = std::move(pts);
+        descAvant = desc;
+        progression(40.0 * (numero - debutLecture) / std::max(1, finLecture - debutLecture));
+    }
+    const int N = bruts.nombre();
+    if (N == 0)
+        return finir();
+
+    // gardé s'il est stable (6 images sur 9), puis prolongé de 4 images, élargi autour des lettres
+    Masques stables = rectangle ? bruts : fenetre(bruts, 4, 6, true);
+    Masques etendus = rectangle ? bruts : fenetre(stables, 4, 1, false);
+    {
+        Masques d;
+        d.l = l;
+        d.h = h;
+        for (int i = 0; i < N; ++i) {
+            cv::Mat m = etendus.lire(i);
+            if (!etendus.vide(i))
+                cv::dilate(m, m, noyau9);
+            // seulement dans la partie demandée
+            const int num = base + i;
+            if (num < premiere || num > derniere)
+                m.setTo(0);
+            d.ajouter(m);
+        }
+        etendus = std::move(d);
+    }
+    // endroits à ne pas prendre comme décor dans une image : le texte repéré dans la seconde autour (pendant un fondu,
+    // le texte est là sans être repéré), aussi hors de la partie demandée
+    const Masques interdits = [&] {
+        Masques tous = rectangle ? bruts : fenetre(stables, 4, 1, false);
+        Masques u = fenetre(tous, std::max(1, int(std::lround(ips))), 1, false);
+        Masques d;
+        d.l = l;
+        d.h = h;
+        // un peu plus large que ce qui est refait (élargi de 9 × 9) : jamais de bord de lettre pris comme décor
+        const cv::Mat k = cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(13, 13));
+        for (int i = 0; i < N; ++i) {
+            cv::Mat m = u.lire(i);
+            if (!u.vide(i))
+                cv::dilate(m, m, k);
+            d.ajouter(m);
+        }
+        return d;
+    }();
+
+    // images à refaire, en blocs de BLOC secondes au plus
+    std::vector<int> aFaire;
+    for (int i = 0; i < N; ++i)
+        if (!etendus.vide(i))
+            aFaire.push_back(i);
+    if (aFaire.empty())
+        return finir();
+    std::vector<std::pair<int, int>> blocs;
+    const int tailleBloc = std::max(1, int(BLOC * ips));
+    for (int i : aFaire) {
+        if (blocs.empty() || i > blocs.back().second + portee || i - blocs.back().first >= tailleBloc)
+            blocs.emplace_back(i, i);
+        else
+            blocs.back().second = i;
+    }
+
+    // homographie d'une image à l'autre (taille de repérage) : par segments sans coupure
+    std::vector<int> segment(N, 0);
+    std::vector<cv::Matx33d> versRef(N, cv::Matx33d::eye()); // image i -> image de référence de son segment
+    for (int i = 1; i < N; ++i) {
+        const auto &mv = mouvements[i - 1];
+        if (!mv) {
+            segment[i] = segment[i - 1] + 1;
+            versRef[i] = cv::Matx33d::eye();
+        } else {
+            segment[i] = segment[i - 1];
+            versRef[i] = versRef[i - 1] * mv->inv();
+        }
+    }
+    auto homographie = [&](int s, int t) -> std::optional<cv::Matx33d> { // s -> t (taille de repérage)
+        if (segment[s] != segment[t])
+            return std::nullopt;
+        return versRef[t].inv() * versRef[s];
+    };
+    const cv::Matx33d E(f, 0, 0, 0, f, 0, 0, 0, 1), Ei = E.inv();
+    const double kc = 0.5; // cartes à la moitié de la taille de repérage
+    const cv::Matx33d D(kc, 0, 0, 0, kc, 0, 0, 0, 1), Di = D.inv();
+    const cv::Size tc(std::max(8, int(l * kc)), std::max(8, int(h * kc)));
+    const cv::Mat noyauAnneau = cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(31, 31));
+    const cv::Mat noyauBord = cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(9, 9));
+
+    int faites = 0;
+    for (const auto &[b0, b1] : blocs) {
+        const int w0 = std::max(0, b0 - portee), w1 = std::min(N - 1, b1 + portee);
+        // cadre de travail : tout le texte du bloc + 35 % de marge (LaMa voit ce qui entoure)
+        cv::Rect cadreP;
+        for (int i = b0; i <= b1; ++i)
+            if (!etendus.vide(i)) {
+                const cv::Rect r = cv::boundingRect(etendus.lire(i));
+                cadreP = cadreP.area() ? (cadreP | r) : r;
+            }
+        const double marge = std::max(64.0, 0.35 * std::max(cadreP.width, cadreP.height) * f);
+        const cv::Rect cadre = cv::Rect(int(cadreP.x * f - marge), int(cadreP.y * f - marge),
+                                        int(cadreP.width * f + 2 * marge), int(cadreP.height * f + 2 * marge))
+                               & cv::Rect(0, 0, L, H);
+        const cv::Matx33d T(1, 0, -cadre.x, 0, 1, -cadre.y, 0, 0, 1);
+
+        // images du bloc en pleine définition, gardées en JPEG (qualité 97) pour la mémoire
+        std::vector<std::vector<uint8_t>> jpeg(size_t(w1 - w0 + 1));
+        v.aller(double(base + w0) / ips - 1.0);
+        while (v.suivante(image, numero)) {
+            const int i = numero - base;
+            if (i < w0)
+                continue;
+            if (i > w1)
+                break;
+            cv::imencode(".jpg", image, jpeg[size_t(i - w0)], {cv::IMWRITE_JPEG_QUALITY, 97});
+        }
+        for (size_t k = 1; k < jpeg.size(); ++k) // images manquantes : la précédente
+            if (jpeg[k].empty())
+                jpeg[k] = jpeg[k - 1];
+        auto pleine = [&](int i) { return jpeg[size_t(i - w0)].empty() ? cv::Mat() : cv::imdecode(jpeg[size_t(i - w0)], cv::IMREAD_COLOR); };
+        auto interditCarte = [&](int i) {
+            cv::Mat m;
+            cv::resize(interdits.lire(i), m, tc, 0, 0, cv::INTER_NEAREST);
+            return m;
+        };
+
+        // carte « image source la plus proche avant » (taille des cartes), puis la même vers l'arrière en refaisant
+        std::vector<cv::Mat> avant(size_t(w1 - w0 + 1));
+        for (int i = w0; i <= w1; ++i) {
+            cv::Mat c(tc, CV_32F, cv::Scalar(float(i)));
+            cv::Mat cache = interditCarte(i) > 0;
+            if (i > w0 && mouvements[i - 1]) {
+                cv::Mat prec;
+                cv::warpPerspective(avant[size_t(i - 1 - w0)], prec, cv::Mat(D * *mouvements[i - 1] * Di), tc,
+                                    cv::INTER_NEAREST, cv::BORDER_CONSTANT, cv::Scalar(-1));
+                prec.copyTo(c, cache);
+            } else {
+                c.setTo(-1, cache);
+            }
+            avant[size_t(i - w0)] = c;
+        }
+        cv::Mat apres;
+        for (int t = w1; t >= w0; --t) {
+            {
+                cv::Mat c(tc, CV_32F, cv::Scalar(float(t)));
+                cv::Mat cache = interditCarte(t) > 0;
+                if (!apres.empty() && t < N - 1 && mouvements[t]) {
+                    cv::Mat suiv;
+                    cv::warpPerspective(apres, suiv, cv::Mat(D * mouvements[t]->inv() * Di), tc, cv::INTER_NEAREST,
+                                        cv::BORDER_CONSTANT, cv::Scalar(-1));
+                    suiv.copyTo(c, cache);
+                } else {
+                    c.setTo(-1, cache);
+                }
+                apres = c;
+            }
+            if (t < b0 || t > b1 || etendus.vide(t))
+                continue;
+
+            // ---- image t : le texte est remplacé par le décor des autres images, sinon inventé par LaMa
+            const cv::Mat plein = pleine(t);
+            if (plein.empty())
+                continue;
+            const cv::Mat a = plein(cadre);
+            cv::Mat m;
+            {
+                cv::Mat mg;
+                cv::resize(etendus.lire(t), mg, cv::Size(L, H), 0, 0, cv::INTER_LINEAR);
+                m = mg(cadre) > 127;
+            }
+            // source choisie pour chaque endroit : la plus proche dans le temps
+            const cv::Mat &ca = avant[size_t(t - w0)], &cp = apres;
+            cv::Mat choix(tc, CV_32F);
+            for (int y = 0; y < tc.height; ++y) {
+                const float *pa = ca.ptr<float>(y), *pp = cp.ptr<float>(y);
+                float *pc = choix.ptr<float>(y);
+                for (int x = 0; x < tc.width; ++x) {
+                    const float da = pa[x] >= 0 ? float(t) - pa[x] : 1e9f, dp = pp[x] >= 0 ? pp[x] - float(t) : 1e9f;
+                    pc[x] = da >= 1e9f && dp >= 1e9f ? -1.f : (da <= dp ? pa[x] : pp[x]);
+                }
+            }
+            cv::Mat choixG;
+            {
+                cv::Mat g;
+                cv::resize(choix, g, cv::Size(L, H), 0, 0, cv::INTER_NEAREST);
+                choixG = g(cadre).clone();
+            }
+            std::set<int> sources;
+            for (int y = 0; y < m.rows; ++y) {
+                const uint8_t *pm = m.ptr<uint8_t>(y);
+                const float *pc = choixG.ptr<float>(y);
+                for (int x = 0; x < m.cols; ++x)
+                    if (pm[x] && pc[x] >= 0)
+                        sources.insert(int(pc[x]));
+            }
+            std::vector<int> ordre(sources.begin(), sources.end());
+            std::sort(ordre.begin(), ordre.end(), [t](int p, int q) { return std::abs(p - t) < std::abs(q - t); });
+            cv::Mat reste = m.clone();
+            cv::Mat rempli;
+            a.convertTo(rempli, CV_32FC3);
+            cv::Mat anneauBase;
+            cv::dilate(m, anneauBase, noyauAnneau);
+            anneauBase &= (m == 0);
+            for (int s : ordre) {
+                if (cv::countNonZero(reste) == 0)
+                    break;
+                if (s < w0 || s > w1 || s == t)
+                    continue;
+                const auto hst = homographie(s, t);
+                if (!hst)
+                    continue;
+                const cv::Matx33d Hc = T * E * *hst * Ei; // pleine image s -> cadre de t
+                const cv::Mat ps = pleine(s);
+                if (ps.empty())
+                    continue;
+                cv::Mat src, ok;
+                cv::warpPerspective(ps, src, cv::Mat(Hc), cadre.size(), cv::INTER_LINEAR, cv::BORDER_CONSTANT);
+                cv::Mat libre = interdits.lire(s) == 0;
+                cv::warpPerspective(libre, ok, cv::Mat(Hc * E), cadre.size(), cv::INTER_NEAREST, cv::BORDER_CONSTANT);
+                cv::erode(ok, ok, noyauBord); // loin des bords du texte de s et de l'image
+                cv::Mat prendre = (reste > 0) & (ok > 0) & (cv::abs(choixG - float(s)) < 0.5f);
+                if (cv::countNonZero(prendre) == 0)
+                    continue;
+                // même lumière : petite correction de couleur mesurée autour du texte
+                cv::Scalar corr(0, 0, 0);
+                cv::Mat anneau = anneauBase & (ok > 0);
+                if (cv::countNonZero(anneau) > 200)
+                    corr = cv::mean(a, anneau) - cv::mean(src, anneau);
+                cv::Mat srcF;
+                src.convertTo(srcF, CV_32FC3);
+                srcF += corr;
+                // le décor de s doit coller à celui qui entoure le texte dans t (sinon : mouvement mal mesuré)
+                if (cv::countNonZero(anneau) > 200) {
+                    // grandes formes seulement (les petits détails décalés de quelques pixels ne comptent pas)
+                    cv::Mat af, sf, diff;
+                    a.convertTo(af, CV_32FC3);
+                    const double flou = 3.0 * std::max(1, L / 1920);
+                    cv::GaussianBlur(af, af, cv::Size(0, 0), flou);
+                    cv::GaussianBlur(srcF, sf, cv::Size(0, 0), flou);
+                    cv::absdiff(af, sf, diff);
+                    const cv::Scalar e = cv::mean(diff, anneau);
+                    if (std::getenv("PIXANE_DIAG"))
+                        std::fprintf(stderr, "anneau %d %d %.1f\n", t, s, (e[0] + e[1] + e[2]) / 3);
+                    if ((e[0] + e[1] + e[2]) / 3 > 18)
+                        continue;
+                }
+                srcF.copyTo(rempli, prendre);
+                reste.setTo(0, prendre);
+            }
+            cv::Mat refait;
+            rempli.convertTo(refait, CV_8UC3);
+            if (cv::countNonZero(reste) > 0) { // jamais visible : LaMa, d'après ce qui l'entoure
+                try {
+                    const cv::Mat invente = lama.remplir(refait, reste);
+                    invente.copyTo(refait, reste);
+                } catch (const Ort::Exception &e) {
+                    std::printf("erreur calcul %s\n", e.what());
+                    return 4;
+                }
+            }
+            // recollé avec un bord adouci
+            cv::Mat alpha;
+            cv::dilate(m, alpha, noyauBord);
+            alpha.convertTo(alpha, CV_32F, 1.0 / 255);
+            cv::GaussianBlur(alpha, alpha, cv::Size(0, 0), 3);
+            alpha = cv::min(alpha * 1.5, 1.0);
+            cv::Mat a8;
+            alpha.convertTo(a8, CV_8U, 255);
+            const cv::Rect r = cv::boundingRect(a8);
+            if (r.area() > 0) {
+                cv::Mat rgba;
+                cv::cvtColor(refait(r), rgba, cv::COLOR_BGR2RGBA);
+                std::vector<cv::Mat> canaux;
+                cv::split(rgba, canaux);
+                canaux[3] = a8(r).clone();
+                for (int c = 0; c < 3; ++c)
+                    canaux[c].setTo(0, canaux[3] == 0);
+                cv::merge(canaux, rgba);
+                if (!ecr.ajouter(base + t, cv::Rect(r.x + cadre.x, r.y + cadre.y, r.width, r.height), rgba)) {
+                    std::printf("erreur ecriture\n");
+                    return 4;
+                }
+            }
+            ++faites;
+            progression(40.0 + 60.0 * faites / double(aFaire.size()));
+        }
+    }
+    return finir();
+}

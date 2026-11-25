@@ -18,6 +18,8 @@ set(PIXANE_WHISPER "${PIXANE_DEV}/whisper")  # whisper.cpp (MIT), compilé par d
 # D:/dev-pixane/onnx (ort, dml)
 set(PIXANE_ORT "${PIXANE_DEV}/onnx/ort")
 set(PIXANE_DML "${PIXANE_DEV}/onnx/dml")
+# OpenCV 4 (Apache-2.0), modules calib3d / features2d / imgproc / imgcodecs (JPEG) : vcpkg, liste D:/dev-pixane/deps-ia
+set(PIXANE_VCPKG_IA "${PIXANE_DEV}/deps-ia/vcpkg_installed/x64-windows")
 list(APPEND CMAKE_PREFIX_PATH "${PIXANE_QT}" "${PIXANE_MLT}")
 
 find_package(Qt6 REQUIRED COMPONENTS Widgets Svg Network)
@@ -36,6 +38,7 @@ set(PIXANE_MOTEUR
     src/sous_titres.cpp src/sous_titres.h
     src/modeles_ia.cpp src/modeles_ia.h
     src/detourage.cpp src/detourage.h
+    src/texte_efface.cpp src/texte_efface.h
     src/visu_dessin.cpp src/visu_dessin.h
     src/spectres.cpp src/spectres.h src/separation.cpp src/separation.h
     src/volume_r128.cpp src/volume_r128.h src/ducking.cpp src/ducking.h)
@@ -58,6 +61,7 @@ add_executable(PixaneVideo WIN32
     src/vumetre.cpp src/vumetre.h
     src/exportation.cpp src/exportation.h
     src/dialogue_export.cpp src/dialogue_export.h
+    src/dialogue_texte.cpp src/dialogue_texte.h
     src/panneau_exports.cpp src/panneau_exports.h
     src/editeur_titre.cpp src/editeur_titre.h
     src/panneau_transitions.cpp src/panneau_transitions.h
@@ -136,14 +140,19 @@ add_dependencies(essai_proxys PixaneVideo)
 # Programme d'intelligence artificielle (sous-titres automatiques), lancé dans un processus séparé.
 # whisper.cpp et ggml (MIT) ; moteurs de calcul (Vulkan, processeur) chargés à la demande, à côté du programme.
 add_executable(pixane_ia src/pixane_ia.cpp src/ia_detourage.cpp src/ia_detourage.h src/ia_separation.cpp
-    src/ia_separation.h)
+    src/ia_separation.h src/ia_texte.cpp src/ia_texte.h)
 set_target_properties(pixane_ia PROPERTIES OUTPUT_NAME "pixane-ia")
 target_compile_definitions(pixane_ia PRIVATE NOMINMAX UNICODE _UNICODE)
 if(MSVC)
     target_compile_options(pixane_ia PRIVATE /utf-8 /W3)
 endif()
 target_include_directories(pixane_ia PRIVATE "${PIXANE_WHISPER}/include" "${PIXANE_ORT}/build/native/include"
-    "${PIXANE_VCPKG}/include")
+    "${PIXANE_VCPKG}/include" "${PIXANE_VCPKG_IA}/include/opencv4")
+set(PIXANE_OPENCV core imgproc imgcodecs features2d calib3d flann)
+foreach(m ${PIXANE_OPENCV})
+    target_link_libraries(pixane_ia PRIVATE "${PIXANE_VCPKG_IA}/lib/opencv_${m}4.lib")
+    list(APPEND PIXANE_OPENCV_DLL "${PIXANE_VCPKG_IA}/bin/opencv_${m}4.dll")
+endforeach()
 target_link_libraries(pixane_ia PRIVATE "${PIXANE_WHISPER}/lib/whisper.lib" "${PIXANE_WHISPER}/lib/ggml.lib"
     "${PIXANE_WHISPER}/lib/ggml-base.lib" "${PIXANE_ORT}/runtimes/win-x64/native/onnxruntime.lib"
     "${PIXANE_VCPKG}/lib/avformat.lib" "${PIXANE_VCPKG}/lib/avcodec.lib" "${PIXANE_VCPKG}/lib/avutil.lib"
@@ -152,7 +161,8 @@ add_custom_command(TARGET pixane_ia POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${PIXANE_WHISPER}/bin" "$<TARGET_FILE_DIR:pixane_ia>"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${PIXANE_ORT}/runtimes/win-x64/native/onnxruntime.dll"
         "${PIXANE_ORT}/runtimes/win-x64/native/onnxruntime_providers_shared.dll"
-        "${PIXANE_DML}/bin/x64-win/DirectML.dll" "$<TARGET_FILE_DIR:pixane_ia>"
+        "${PIXANE_DML}/bin/x64-win/DirectML.dll" ${PIXANE_OPENCV_DLL} "${PIXANE_VCPKG_IA}/bin/jpeg62.dll"
+        "$<TARGET_FILE_DIR:pixane_ia>"
     COMMENT "Copie de whisper.cpp et de ses moteurs de calcul à côté du programme"
     VERBATIM)
 add_dependencies(PixaneVideo pixane_ia)

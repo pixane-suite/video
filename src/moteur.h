@@ -9,6 +9,7 @@
 #pragma once
 
 #include "sous_titres.h"
+#include "texte_efface.h"
 #include "titres.h"
 
 #include <QColor>
@@ -17,6 +18,7 @@
 #include <QMap>
 #include <QImage>
 #include <QObject>
+#include <QRectF>
 #include <QSize>
 #include <QString>
 #include <QVector>
@@ -82,10 +84,14 @@ struct Effets {
     double zoomFin = 100, xFin = 0, yFin = 0;
     double rotation = 0; // degrés
     bool detourer = false; // ne garder que la personne (masques calculés par l'IA, voir detourage.h)
+    // texte enlevé (IA, voir texte_efface.h) : zones choisies (fractions de l'image) ; mode 0 = les lettres,
+    // 1 = tout le bloc autour du texte, 2 = tout le rectangle
+    QVector<QRectF> zonesTexte;
+    int modeTexte = 0;
     bool couleurs() const;
     bool recadre() const;
     bool cadre() const;
-    bool neutres() const { return !couleurs() && !recadre() && !cadre() && !detourer; }
+    bool neutres() const { return !couleurs() && !recadre() && !cadre() && !detourer && zonesTexte.isEmpty(); }
     QJsonObject versJson() const;
     static Effets depuisJson(const QJsonObject &o);
     bool operator==(const Effets &e) const = default;
@@ -239,6 +245,7 @@ public:
     bool collerEffets(int id);
     // Fichiers dont un clip est détouré (pour lancer le calcul de leurs masques).
     QStringList fichiersDetoures() const;
+    QVector<texteefface::Travail> textesAEnlever() const; // calculs nécessaires aux clips dont un texte est enlevé
     // Voix et musique (IA) : le son du clip (ou de ses clips de son liés) joue sans la voix (« sans_voix »), la voix
     // seule (« voix ») ou d'origine (« »). Tant que la séparation n'est pas prête, le son d'origine est joué.
     bool separerSon(int id, const QString &mode);

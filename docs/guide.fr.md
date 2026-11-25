@@ -228,6 +228,35 @@ décor, une couleur, une autre vidéo) : on voit ce décor autour des personnes.
   posée, ou bouton des Préférences, ou case de l'installateur).
 - Fait pour les personnes (portraits, danseurs, présentateurs). Les objets et les animaux ne sont pas détourés.
 
+## Enlever un texte (IA)
+
+Pour enlever d'une vidéo un titre, un nom d'artiste ou un logo incrusté : clic droit sur le clip > **Enlever un texte
+(IA)…**. Une fenêtre montre une image du clip, avec les textes trouvés **encadrés** :
+
+- gardez les cadres des textes à enlever ; **clic droit** (ou Suppr) sur un cadre pour le retirer (par exemple une
+  enseigne qui fait partie du décor) ;
+- tracez vos propres rectangles avec la souris si un texte n'est pas trouvé ;
+- si le texte n'est pas encore là sur l'image montrée, choisissez une autre image avec la glissière, puis **Chercher
+  les textes sur cette image** ;
+- **À enlever** : **les lettres seulement** (titres, noms), **tout le bloc** autour du texte (logo avec un dessin) ou
+  **tout le rectangle**, même sans texte (logo d'une chaîne). Pour un logo (dessin, cadre, carré blanc…), choisissez
+  **tout le rectangle** : c'est le plus sûr.
+
+Seul ce qui est dans les cadres est enlevé, pendant tout le clip. Pour chaque endroit caché par le texte, Pixane Video
+va chercher le **vrai décor** dans les autres images de la vidéo (avant ou après, quand la caméra a bougé ou quand le
+texte n'est pas là), en pleine définition ; ce qui n'est visible dans aucune image est **inventé par l'IA** d'après ce
+qui l'entoure.
+
+- Le calcul se fait **en arrière-plan** (avancement « Texte à enlever » en bas de la fenêtre) ; le clip garde son
+  texte en attendant. Ordre d'idée : une minute par seconde de texte en 4K, beaucoup moins en HD.
+- **Votre fichier n'est pas modifié** : clic droit > **Remettre le texte d'origine** pour revenir en arrière (ou
+  Annuler). Le résultat est rangé dans le dossier de travail.
+- Meilleur résultat quand la caméra bouge ou quand le texte apparaît et disparaît : le vrai décor est alors visible
+  ailleurs. Sur un plan fixe avec un texte qui ne part jamais, le décor est entièrement inventé.
+- La première fois, deux modèles (licence Apache 2.0, 213 Mo en tout) sont téléchargés : **PP-OCRv4** pour trouver le
+  texte et **LaMa** pour refaire ce qui est caché (question posée, ou boutons des Préférences).
+- Enlevez seulement des textes sur des vidéos que vous avez le droit de modifier.
+
 ## Enlever ou garder la voix (IA)
 
 Pour une chanson : enlever la voix (garder la musique, pour un karaoké ou un fond musical) ou garder seulement la

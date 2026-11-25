@@ -100,6 +100,7 @@ french.GroupeIA=Intelligence artificielle (modifiable ensuite dans Édition > Pr
 french.ModeleIA=Télécharger le modèle des sous-titres automatiques (Whisper, 548 Mo, licence MIT, depuis Hugging Face)
 french.ModeleDetourage=Télécharger le modèle du détourage des personnes (MODNet, 25 Mo, licence Apache 2.0, depuis Hugging Face)
 french.ModeleVoix=Télécharger le modèle qui sépare la voix et la musique (HT-Demucs, 166 Mo, licence MIT, depuis Hugging Face)
+french.ModeleTexte=Télécharger les modèles pour enlever un texte d'une vidéo (PP-OCRv4 et LaMa, 213 Mo, licence Apache 2.0)
 french.EchecModele=Un modèle d'intelligence artificielle n'a pas pu être téléchargé :%n%1%n%nL'installation continue ; il pourra être téléchargé plus tard dans Édition > Préférences.
 french.DesinstReglages=Supprimer aussi les réglages de Pixane Video (langue, dossiers choisis, projets récents…), son dossier de travail et ses sauvegardes automatiques ?%n%nTes projets et tes vidéos exportées ne sont pas touchés.%n%nNon : les réglages resserviront si tu réinstalles Pixane Video.
 english.DossierProtege=Windows does not allow Pixane Video to write to "%1": it is a protected folder (like Program Files), and the installation is "for me only", without administrator rights.%n%nChoose another folder, for example:%n%2%n%nor run the installer again and choose "Install for all users".
@@ -115,6 +116,7 @@ english.GroupeIA=Artificial intelligence (can be changed later in Edit > Prefere
 english.ModeleIA=Download the automatic subtitles model (Whisper, 548 MB, MIT licence, from Hugging Face)
 english.ModeleDetourage=Download the person cutout model (MODNet, 25 MB, Apache 2.0 licence, from Hugging Face)
 english.ModeleVoix=Download the model that separates voice and music (HT-Demucs, 166 MB, MIT licence, from Hugging Face)
+english.ModeleTexte=Download the models to remove a text from a video (PP-OCRv4 and LaMa, 213 MB, Apache 2.0 licence)
 english.EchecModele=An artificial intelligence model could not be downloaded:%n%1%n%nInstallation continues; it can be downloaded later in Edit > Preferences.
 english.DesinstReglages=Also delete Pixane Video's settings (language, chosen folders, recent projects…), its work folder and its automatic backups?%n%nYour projects and exported videos are not touched.%n%nNo: the settings will be reused if you reinstall Pixane Video.
 
@@ -130,6 +132,7 @@ Name: "taille150"; Description: "{cm:Taille150}"; GroupDescription: "{cm:TailleI
 Name: "modeleia"; Description: "{cm:ModeleIA}"; GroupDescription: "{cm:GroupeIA}"; Flags: unchecked
 Name: "modeledetourage"; Description: "{cm:ModeleDetourage}"; GroupDescription: "{cm:GroupeIA}"; Flags: unchecked
 Name: "modelevoix"; Description: "{cm:ModeleVoix}"; GroupDescription: "{cm:GroupeIA}"; Flags: unchecked
+Name: "modeletexte"; Description: "{cm:ModeleTexte}"; GroupDescription: "{cm:GroupeIA}"; Flags: unchecked
 
 [InstallDelete]
 ; Mise à jour : les bibliothèques de l'ancienne version sont retirées avant de copier la nouvelle (les noms des DLL
@@ -188,13 +191,13 @@ const
 
 const
   { modèles d'IA (rangés dans le dossier commun de la Suite Pixane) : 0 = Whisper (sous-titres), 1 = MODNet (détourage),
-    2 = HT-Demucs (voix / musique) }
-  NombreModeles = 3;
+    2 = HT-Demucs (voix / musique), 3 et 4 = PP-OCRv4 det et LaMa (enlever un texte, une seule case) }
+  NombreModeles = 5;
 
 var
   SupprimerReglages: Boolean;
   PageTelechargement: TDownloadWizardPage;
-  ModeleTelecharge: array[0..2] of Boolean;
+  ModeleTelecharge: array[0..4] of Boolean;
 
 { ---------------------------------------------------------------- présentation (comme Pixane Photo) }
 procedure StyleBanner(Panel: TPanel; Bevel: TBevel; Logo: TBitmapImage; Title, Description: TNewStaticText);
@@ -302,6 +305,20 @@ begin
     Nom := 'modnet.onnx';
     Empreinte := '07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9';
     Taille := 25888640;
+  end else if I = 3 then
+  begin
+    Tache := 'modeletexte';
+    Url := 'https://huggingface.co/SWHL/RapidOCR/resolve/main/PP-OCRv4/ch_PP-OCRv4_det_infer.onnx';
+    Nom := 'pp-ocrv4-det.onnx';
+    Empreinte := 'd2a7720d45a54257208b1e13e36a8479894cb74155a5efe29462512d42f49da9';
+    Taille := 4745517;
+  end else if I = 4 then
+  begin
+    Tache := 'modeletexte';
+    Url := 'https://github.com/pixane-suite/video/releases/download/modeles-ia/lama-pixane.onnx';
+    Nom := 'lama-pixane.onnx';
+    Empreinte := '7a89f9a4dccccc56ea7facb06416a4b51609f853cc4f5e1d8ffa14649e545098';
+    Taille := 208153167;
   end else begin
     Tache := 'modelevoix';
     Url := 'https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/main/htdemucs_fp16weights.onnx';

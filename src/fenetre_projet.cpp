@@ -8,6 +8,7 @@
 #include <QProgressDialog>
 #include <QStorageInfo>
 #include "detourage.h"
+#include "texte_efface.h"
 #include "dossiers.h"
 
 #include "ligne_temps.h"
@@ -334,6 +335,7 @@ void Fenetre::preferences()
     // vider le dossier de travail efface aussi les copies allégées : arrêter celle en cours d'abord
     connect(&d, &DialoguePreferences::avantVider, m_proxys, &FileProxys::toutArreter);
     connect(&d, &DialoguePreferences::avantVider, m_detourage, &FileDetourage::toutArreter);
+    connect(&d, &DialoguePreferences::avantVider, m_textes, &FileTextes::toutArreter);
     connect(&d, &DialoguePreferences::travailVide, this, [this] {
         m_moteur->oublierTitres();
         reglerProxys();
@@ -379,8 +381,11 @@ void Fenetre::reglerProxys()
     // dossier de travail vidé ou changé : masques de détourage à refaire
     m_detourage->toutArreter();
     m_echecsDetourage.clear();
+    m_textes->toutArreter();
+    m_echecsTextes.clear();
     m_moteur->actualiser();
     verifierDetourages();
+    verifierTextes();
     m_proxys->toutArreter();
     m_moteur->oublierProxys();
     Ondes::instance().oublier(); // formes d'onde : relues ou refaites

@@ -219,6 +219,34 @@ video): that background shows around the people. With nothing below, the backgro
   or use the Preferences button, or the installer checkbox).
 - Made for people (portraits, dancers, presenters). Objects and animals are not cut out.
 
+## Removing a text (AI)
+
+To remove a title, an artist name or a burnt-in logo from a video: right-click the clip > **Remove a text (AI)…**. A
+window shows a frame of the clip, with the texts found **framed**:
+
+- keep the frames of the texts to remove; **right-click** (or Delete) a frame to remove it (for example a shop sign
+  that is part of the scene);
+- draw your own rectangles with the mouse if a text is not found;
+- if the text is not there yet on the frame shown, pick another frame with the slider, then **Find the texts on this
+  frame**;
+- **To remove**: **the letters only** (titles, names), **the whole block** around the text (logo with a drawing) or
+  **the whole rectangle**, even without text (channel logo). For a logo (drawing, frame, white square…), choose
+  **the whole rectangle**: it is the safest.
+
+Only what is inside the frames is removed, for the whole clip. For each spot hidden by the text, Pixane Video looks for
+the **real background** in the other frames of the video (before or after, when the camera has moved or when the text
+is not there), at full resolution; what is visible in no frame is **made up by the AI** from its surroundings.
+
+- The computation runs **in the background** (“Text removal” progress at the bottom of the window); the clip keeps its
+  text in the meantime. Rough idea: one minute per second of text in 4K, much less in HD.
+- **Your file is not modified**: right-click > **Put back the original text** to go back (or Undo). The result is
+  stored in the work folder.
+- Best result when the camera moves or when the text appears and disappears: the real background is then visible
+  elsewhere. On a still shot with a text that never leaves, the background is entirely made up.
+- The first time, two models (Apache 2.0 licence, 213 MB in all) are downloaded: **PP-OCRv4** to find the text and
+  **LaMa** to rebuild what is hidden (question asked, or buttons in the Preferences).
+- Only remove texts from videos you are allowed to modify.
+
 ## Removing or keeping the voice (AI)
 
 For a song: remove the voice (keep the music, for karaoke or background music) or keep only the voice.

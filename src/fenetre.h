@@ -13,6 +13,7 @@
 class FileExport;
 class FileProxys;
 class FileDetourage;
+class FileTextes;
 class PleinEcran;
 namespace modelesia {
 struct Modele;
@@ -60,6 +61,7 @@ private:
     void aPropos();
     void ajouterVisualiseur(int id); // pour ce clip (et son son lié), ou tout le son du montage
     void separerVoix(int id, const QString &mode); // voix / musique (IA) pour le son de ce clip
+    void enleverTexte(int id, bool enlever);         // texte enlevé (IA) : zones à choisir, ou texte remis
     void egaliserVolume(int id); // même volume perçu (EBU R128) : ce clip et ses liés, sinon tous les sons
     void baisserSousLaVoix();    // ducking : la musique baisse quand on entend la voix
     void verifierSeparations();                   // lance les séparations attendues par des clips
@@ -110,6 +112,10 @@ private:
     bool m_refusModeleDetourage = false; // modèle refusé : ne pas redemander à chaque modification
     bool m_verifDetourage = false;
     void verifierDetourages();
+    FileTextes *m_textes = nullptr;
+    class QLabel *m_etatTextes = nullptr;
+    QStringList m_echecsTextes; // résultats dont le calcul a échoué (pas relancé en boucle)
+    void verifierTextes();
     bool telechargerModele(const modelesia::Modele &modele, const QString &question);
     QAction *m_aProxys = nullptr;
     void reglerProxys(); // copies allégées : réglage changé ou dossier de travail vidé
