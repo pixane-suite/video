@@ -40,6 +40,7 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 
 - Option « ffmpeg.exe externe » fourni par l'utilisateur pour x264 / x265 (hors du logiciel, licence GPL).
 - Lecture Lottie (Bodymovin) avec ThorVG ou rlottie (MIT).
+- Préréglage « Partage Emby » (Christophe, 25/11/2026, « pas maintenant ») : H.264 NVENC (p7, 2 passes, lookahead, AQ), AAC 256 kb/s, MP4 faststart, débit = 1,5 × celui de la vidéo d'origine (plafonné) ; lu partout sans réencodage. Ses VP9 actuels : 4K ~150 Mo, 1080p < 100 Mo pour ~4 min.
 - Bouton « Page GitHub » dans À propos, le jour de la publication.
 - [x] Enlever la voix d'une chanson / garder seulement la voix (HT-Demucs, MIT) — demandé par Christophe, fait le 17/11/2026.
 - Séparation sur la carte graphique : il faudrait un modèle plus léger (le fp16 actuel manque de mémoire en DirectML sur 8 Go).
