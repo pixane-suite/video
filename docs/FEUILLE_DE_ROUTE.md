@@ -47,7 +47,15 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 - [x] Exportation complète comme DaVinci / Photoshop (format, codecs, calcul, taille, qualité, son, préréglages à soi)
 - [x] AC3, E-AC3, DTS, 5.1 et son d'origine recopié à l'exportation — demandé par Christophe, fait le 29/11/2026.
       Écartés : TrueHD / MLP (son faux à la sortie de l'encodeur), DTS 5.1 (graves trop faibles), AC-4 (pas
-      d'encodeur). Plus tard : niveau à six canaux, réglage du placement dans le 5.1.
+      d'encodeur).
+- **Vrai montage en 5.1 / 7.1** (Christophe, 29/11/2026, « plus tard » : le logiciel est pour tout le monde, certains
+  voudront des pistes 5.1, DTS…) :
+  - pistes et montage en stéréo, 5.1 ou 7.1 au choix du projet ; niveau à six / huit canaux ;
+  - placer chaque son dans l'espace (avant, centre, arrière, graves) ; aperçu sur des enceintes 5.1 ;
+  - DTS 5.1 : essayer l'ordre de canaux « 5.1(side) » et corriger les graves (0,08 au lieu de 0,25 aux essais) ; DTS en
+    MP4 / MOV ; TrueHD / MLP : trouver pourquoi l'encodeur de FFmpeg sort un canal droit faux ;
+  - plusieurs pistes de son dans le fichier exporté (langues, stéréo + 5.1), et choix de la piste à l'importation ;
+  - préréglages « Home cinéma » (AC3 / E-AC3 5.1).
 - [x] Enlever un texte d'une vidéo (titre, nom d'artiste, logo) par IA — demandé par Christophe, fait le 25/11/2026
       (vrais pixels des autres images + LaMa). À améliorer : vitesse (4K : ~1 min par seconde de texte).
   — demandé par Christophe, fait le 17/11/2026.
