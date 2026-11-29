@@ -79,13 +79,23 @@ QVector<Modele> animations();
 // Durée conseillée d'un nouveau titre (en images) ; pour le générique : le temps de tout faire défiler.
 int dureeConseillee(const Titre &t, QSize taille, double ips);
 
-// Un morceau du titre sur la ligne de temps : une image fixe qui dure « duree » images, ou une suite d'images
-// (générique qui défile) : fichiers « motif » numérotés de 0 à duree - 1.
+// Un morceau du titre sur la ligne de temps : une image fixe qui dure « duree » images.
 struct Morceau {
     QString fichier;
-    QString motif;   // non vide : suite d'images (ex. « …/g%05d.qoi »)
     int duree = 1;
 };
+// Générique et texte défilant : le texte est dessiné une seule fois, en entier, dans un fichier « .defile » (tuiles
+// compressées) ; le filtre pixane_defile le fait glisser à la lecture et à l'exportation.
+struct Defilement {
+    QString fichier;
+    bool horizontal = false;   // texte défilant (vers la gauche) ; sinon générique (vers le haut)
+    double depart = 0;         // place du texte à la première image (pixels)
+    double pas = 0;            // pixels par image
+    double bandeY = 0, bandeH = 0; // bandeau fixe sur toute la largeur (texte défilant avec fond), 0 = aucun
+    QColor bande;
+};
+bool defile(const Titre &t); // générique ou texte défilant
+Defilement preparerDefilement(const Titre &t, QSize taille, double ips);
 // Découpe un titre de « duree » images en images à montrer (entrée animée, image fixe, sortie animée…).
 // Les images manquantes sont dessinées et enregistrées dans le dossier de travail (les autres sont réutilisées).
 QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree);

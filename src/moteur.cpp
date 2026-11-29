@@ -894,12 +894,19 @@ bool Moteur::modifierTitre(int id, const Titre &titre)
     const int i = indexDe(id);
     if (i < 0 || !m_clips[i].estTitre || m_clips[i].titre == titre)
         return false;
-    const bool nouveauModele = m_clips[i].titre.modele != titre.modele;
+    const Titre ancien = m_clips[i].titre;
+    const bool nouveauModele = ancien.modele != titre.modele;
     m_clips[i].titre = titre;
     m_clips[i].nom = titres::nomModele(titre.modele);
-    if (nouveauModele && (titre.modele == QLatin1String("generique") || titre.modele == QLatin1String("defilant")))
-        // générique, texte défilant : assez long pour tout faire défiler
-        m_clips[i].sortie = m_clips[i].entree + titres::dureeConseillee(titre, tailleImage(), m_profil->fps()) - 1;
+    if (titres::defile(titre)
+        && (nouveauModele || m_clips[i].duree() == titres::dureeConseillee(ancien, tailleImage(), m_profil->fps()))) {
+        // générique, texte défilant : assez long pour tout faire défiler (la durée suit le texte tant qu'elle n'a pas
+        // été changée à la main), sans passer sur le clip suivant
+        int duree = titres::dureeConseillee(titre, tailleImage(), m_profil->fps());
+        if (const Clip *suivant = voisin(m_clips[i], false))
+            duree = std::clamp(duree, 1, std::max(1, suivant->debut - m_clips[i].debut));
+        m_clips[i].sortie = m_clips[i].entree + duree - 1;
+    }
     memoriser(tr("Modifier un titre"), QStringLiteral("titre:%1").arg(id));
     return true;
 }
@@ -1842,13 +1849,14 @@ std::shared_ptr<Mlt::Producer> Moteur::producteurTitre(const Clip &c, int avant,
 {
     const QSize taille = tailleImage();
     const QString cle = QString::fromUtf8(QJsonDocument(c.titre.versJson()).toJson(QJsonDocument::Compact))
-                        + QStringLiteral("|%1|%2|%3|%4x%5|%6")
+                        + QStringLiteral("|%1|%2|%3|%4x%5|%6|%7")
                               .arg(c.duree())
                               .arg(avant)
                               .arg(apres)
                               .arg(taille.width())
                               .arg(taille.height())
-                              .arg(m_profil->fps());
+                              .arg(m_profil->fps())
+                              .arg(c.entree - c.dureeSource / 2); // coupé ou rogné au début : pas la même image
     if (auto p = m_titresPrets.value(cle))
         return p;
     if (m_titresPrets.size() > 300) {
@@ -1857,6 +1865,29 @@ std::shared_ptr<Mlt::Producer> Moteur::producteurTitre(const Clip &c, int avant,
         m_titresPrets.clear();
     }
 
+    if (titres::defile(c.titre)) { // générique, texte défilant : image transparente où le filtre fait glisser le texte
+        const auto d = titres::preparerDefilement(c.titre, taille, m_profil->fps());
+        const int longueur = avant + c.duree() + apres;
+        auto p = std::make_shared<Mlt::Producer>(*m_profil, "color", "#00000000");
+        p->set("length", longueur);
+        p->set("out", longueur - 1);
+        Mlt::Filter f(*m_profil, "pixane_defile");
+        if (f.is_valid()) {
+            f.set("fichier", d.fichier.toUtf8().constData());
+            f.set("horizontal", d.horizontal ? 1 : 0);
+            f.set("depart", d.depart);
+            f.set("pas", d.pas);
+            f.set("decalage", c.entree - c.dureeSource / 2 - avant);
+            f.set("largeur", taille.width());
+            f.set("hauteur", taille.height());
+            f.set("bande_y", d.bandeY);
+            f.set("bande_h", d.bandeH);
+            f.set("bande", d.bande.name(QColor::HexArgb).toUtf8().constData());
+            p->attach(f);
+        }
+        m_titresPrets.insert(cle, p);
+        return p;
+    }
     const auto morceaux = titres::preparer(titres::decale(c.titre, c.entree - c.dureeSource / 2), taille,
                                            m_profil->fps(), c.duree());
     auto liste = std::make_shared<Mlt::Playlist>(*m_profil);
@@ -1872,22 +1903,14 @@ std::shared_ptr<Mlt::Producer> Moteur::producteurTitre(const Clip &c, int avant,
         }
         return p;
     };
-    if (!morceaux.isEmpty() && avant > 0 && morceaux.first().motif.isEmpty())
+    if (!morceaux.isEmpty() && avant > 0)
         liste->append(*image(morceaux.first().fichier), 0, avant - 1);
     else if (avant > 0)
         liste->blank(avant - 1);
     for (const auto &m : morceaux) {
-        if (!m.motif.isEmpty()) {
-            Mlt::Producer suite(*m_profil, "avformat", m.motif.toUtf8().constData());
-            if (suite.is_valid())
-                liste->append(suite, 0, m.duree - 1);
-            else
-                liste->blank(m.duree - 1);
-        } else {
-            liste->append(*image(m.fichier), 0, m.duree - 1);
-        }
+        liste->append(*image(m.fichier), 0, m.duree - 1);
     }
-    if (!morceaux.isEmpty() && apres > 0 && morceaux.last().motif.isEmpty())
+    if (!morceaux.isEmpty() && apres > 0)
         liste->append(*image(morceaux.last().fichier), 0, apres - 1);
     else if (apres > 0)
         liste->blank(apres - 1);
@@ -1917,6 +1940,7 @@ std::shared_ptr<Mlt::Producer> Moteur::producteurVisualiseur(const Clip &c, int 
     f.set("y", r.y);
     f.set("l", r.l);
     f.set("h", r.h);
+    f.set("cote", r.cote);
     f.set("barres", r.barres);
     f.set("gain", r.gain);
     const double ips = m_profil->fps();

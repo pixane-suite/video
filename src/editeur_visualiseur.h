@@ -35,10 +35,12 @@ protected:
 
 private:
     void lire();
+    void placer(); // à gauche ou à droite : moins large, sinon il n'y a pas de place pour bouger
     void majChamps();
     void dessinerApercu();
 
     Titre m_titre;
+    int m_largeurAvant = 0; // largeur à remettre au milieu (voir placer)
     bool m_maj = false;
     QComboBox *m_style, *m_piste;
     QPushButton *m_couleur, *m_couleur2;

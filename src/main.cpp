@@ -7,6 +7,10 @@
 #include "dialogue_texte.h"
 #include "editeur_titre.h"
 #include "editeur_visualiseur.h"
+#include <QElapsedTimer>
+#include <QPlainTextEdit>
+#include <QThread>
+#include <QAction>
 #include <QWheelEvent>
 #include <QMouseEvent>
 #include <QAbstractButton>
@@ -196,6 +200,35 @@ int main(int argc, char *argv[])
                     dc.show();
                     QApplication::processEvents();
                     dc.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-cadrage.png")));
+                }
+                // générique : taper dans la vraie case, plus long blocage de la fenêtre dans -frappe.txt
+                if (qEnvironmentVariableIsSet("PIXANE_FRAPPE")) {
+                    for (auto *m : f->findChildren<QAction *>())
+                        if (m->text() == titres::nomModele(QStringLiteral("generique"))) {
+                            m->trigger();
+                            break;
+                        }
+                    QElapsedTimer ch;
+                    ch.start();
+                    qint64 pire = 0, frappes = 0;
+                    QPlainTextEdit *texte = nullptr;
+                    for (auto *e : f->findChildren<QPlainTextEdit *>())
+                        if (e->isVisible() && !texte)
+                            texte = e;
+                    while (ch.elapsed() < 12000 && texte) {
+                        QElapsedTimer un;
+                        un.start();
+                        if (frappes % 6 < 4) // quatre lettres, puis une pause (le montage est refait)
+                            texte->insertPlainText(frappes % 12 == 0 ? QStringLiteral("\n") : QStringLiteral("a"));
+                        ++frappes;
+                        QApplication::processEvents();
+                        pire = std::max(pire, un.elapsed());
+                        QThread::msleep(frappes % 6 < 4 ? 60 : 250);
+                    }
+                    QFile fr(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-frappe.txt")));
+                    if (fr.open(QIODevice::WriteOnly))
+                        fr.write(QStringLiteral("case trouvee %1, %2 tours, plus long blocage %3 ms, %4 lettres\n")
+                                     .arg(texte != nullptr).arg(frappes).arg(pire).arg(texte ? texte->toPlainText().size() : 0).toUtf8());
                 }
                 // enlever un texte / un élément : PIXANE_ENLEVER=<vidéo> : -enlever-<n>.png (0 texte, 1 élément zoomé)
                 if (const QString fv = qEnvironmentVariable("PIXANE_ENLEVER"); !fv.isEmpty())

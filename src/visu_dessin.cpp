@@ -90,6 +90,7 @@ void zone(int position, double largeurPct, double hauteurPct, Reglages &r)
     const float marge = 0.04f;
     r.l = l;
     r.h = h;
+    r.cote = col - 1;
     r.x = col == 0 ? std::min(marge, 1 - l) : col == 1 ? (1 - l) / 2 : std::max(0.0f, 1 - l - marge);
     r.y = ligne == 0 ? std::min(marge, 1 - h) : ligne == 1 ? (1 - h) / 2 : std::max(0.0f, 1 - h - marge);
 }
@@ -214,8 +215,9 @@ void dessiner(uint8_t *rgba, int L, int H, const Reglages &r, const float *bande
             }
         }
     } else { // cercle : barres autour d'un rond, la moitié droite en miroir de la gauche
-        const float cx0 = X0 + W / 2, cy0 = Y0 + Hz / 2;
-        const float R = std::min(W, Hz) / 2, r0 = R * 0.45f, maxL = R - r0;
+        const float R = std::min(W, Hz) / 2;
+        const float cx0 = r.cote < 0 ? X0 + R : r.cote > 0 ? X0 + W - R : X0 + W / 2, cy0 = Y0 + Hz / 2;
+        const float r0 = R * 0.45f, maxL = R - r0;
         const int xmin = std::max(0, int(cx0 - R - 2)), xmax = std::min(L, int(cx0 + R + 2));
         const int ymin = std::max(0, int(cy0 - R - 2)), ymax = std::min(H, int(cy0 + R + 2));
         const int demi = std::max(2, n / 2);

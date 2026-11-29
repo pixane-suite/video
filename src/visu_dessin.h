@@ -23,6 +23,7 @@ struct Reglages {
     uint8_t c1[3] = {0xA7, 0x8B, 0xFA}; // couleur à gauche (violet de la Suite)
     uint8_t c2[3] = {0x4F, 0x7C, 0xFF}; // couleur à droite (bleu)
     float x = 0.05f, y = 0.6f, l = 0.9f, h = 0.35f; // zone, en fraction de l'image
+    int cote = 0; // cercle : contre la gauche (-1) ou la droite (1) de sa zone, 0 = au milieu
     int barres = 48;
     float gain = 1.0f;
 };

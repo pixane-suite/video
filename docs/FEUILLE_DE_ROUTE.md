@@ -38,6 +38,11 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 
 ## Idées notées en passant
 
+- **Tutoriels** (Christophe, 29/11/2026, à ne pas oublier) : un tutoriel pour l'utilisation de **chaque fonction** (pas à
+  pas, français et anglais).
+- Vitesse : superposer un titre sur une vidéo 4K est lent à l'exportation (2,6 images/s mesurées, mélange « affine » de
+  MLT) ; chercher plus rapide.
+- Suivi automatique d'un élément qui bouge (accord de Christophe, 29/11/2026 ; modèle à télécharger après son accord).
 - Option « ffmpeg.exe externe » fourni par l'utilisateur pour x264 / x265 (hors du logiciel, licence GPL).
 - Lecture Lottie (Bodymovin) avec ThorVG ou rlottie (MIT).
 - Préréglage « Partage Emby » (Christophe, 25/11/2026, « pas maintenant ») : H.264 NVENC (p7, 2 passes, lookahead, AQ), AAC 256 kb/s, MP4 faststart, débit = 1,5 × celui de la vidéo d'origine (plafonné) ; lu partout sans réencodage. Ses VP9 actuels : 4K ~150 Mo, 1080p < 100 Mo pour ~4 min.

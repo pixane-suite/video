@@ -25,6 +25,7 @@
 
 #include <Mlt.h>
 
+#include <QDateTime>
 #include <QDir>
 #include <QRegularExpression>
 #include <QFileInfo>
@@ -398,6 +399,120 @@ int main(int argc, char *argv[])
         verifier(idG != 0, "générique ajouté");
         const QImage gi = rendre(m, m.clip(idG).debut + 10);
         verifier(!gi.isNull(), "générique rendu");
+
+        // long générique : taper du texte ne bloque pas, il défile du bas vers le haut, coupé il continue
+        {
+            Moteur mg;
+            mg.ajouterALaFin(video);
+            Titre lg = titres::parDefaut(QStringLiteral("generique"));
+            lg.couleur = QColor(230, 20, 20);
+            lg.ombre = lg.contour = false;
+            QStringList texte;
+            for (int i = 0; i < 80; ++i)
+                texte << QStringLiteral("NOM NUMERO %1").arg(i);
+            lg.texte = texte.join(QLatin1Char('\n'));
+            const int id = mg.ajouterTitre(lg, 0);
+            QElapsedTimer ch;
+            qint64 pire = 0;
+            for (int i = 0; i < 5; ++i) { // comme en tapant
+                lg.texte += QStringLiteral(" mot%1-%2").arg(i).arg(QDateTime::currentMSecsSinceEpoch());
+                ch.restart();
+                mg.modifierTitre(id, lg);
+                pire = std::max(pire, ch.elapsed());
+            }
+            std::printf("        long générique (%d images) : retouche la plus longue %lld ms\n", mg.clip(id).duree(), pire);
+            verifier(pire < 400, "générique : taper du texte ne bloque pas");
+            verifier(mg.clip(id).duree() == titres::dureeConseillee(lg, mg.tailleImage(), mg.ips()),
+                     "générique : la durée suit le texte");
+            const int milieu = mg.clip(id).duree() / 2;
+            const double r0 = partRouge(rendre(mg, 0), QRectF(0, 0, 1, 1)), r1 = partRouge(rendre(mg, milieu), QRectF(0, 0, 1, 1));
+            const QImage avantCoupe = rendre(mg, milieu + 20);
+            // une image : le dessin direct de l'aperçu donne la même chose que le filtre
+            const QImage direct = titres::apercu(lg, mg.tailleImage(), mg.ips(), mg.clip(id).duree(), milieu + 20);
+            double ecartMax = 0;
+            int lignesRouges = 0;
+            for (int y = 0; y < direct.height(); ++y) {
+                double a = 0, b = 0;
+                for (int x = 0; x < direct.width(); ++x) {
+                    const QColor c = avantCoupe.pixelColor(x, y);
+                    a += c.red() > 150 && c.green() < 80 && c.blue() < 80;
+                    b += direct.pixelColor(x, y).alpha() > 150;
+                }
+                lignesRouges += b > 0;
+                ecartMax = std::max(ecartMax, std::abs(a - b));
+            }
+            std::printf("        générique : rouge %.3f au début, %.3f au milieu ; %d lignes de pixels, écart %.0f pixels\n", r0, r1,
+                        lignesRouges, ecartMax);
+            verifier(r0 < 0.001 && r1 > 0.01 && ecartMax < direct.width() * 0.12, "générique : défile, comme l'aperçu");
+            verifier(mg.couperA(milieu, id) && ecart(rendre(mg, milieu + 20), avantCoupe) < 0.5,
+                     "générique coupé : la suite continue au lieu de recommencer");
+            mg.pause();
+        }
+        // le même en 4K : PIXANE_ESSAI_GENERIQUE=<vidéo 4K> [PIXANE_ESSAI_SORTIE=<dossier> : image et montage .mlt]
+        if (const QString v4 = qEnvironmentVariable("PIXANE_ESSAI_GENERIQUE"); !v4.isEmpty()) {
+            Moteur mg;
+            mg.ajouterALaFin(v4);
+            for (const QString &modele : {QStringLiteral("generique"), QStringLiteral("defilant")}) {
+                Titre lg = titres::parDefaut(modele);
+                QStringList texte;
+                for (int i = 0; i < 150; ++i)
+                    texte << QStringLiteral("Prénom Nom numéro %1").arg(i);
+                lg.texte = texte.join(QLatin1Char('\n'));
+                const int id = mg.ajouterTitre(lg, 0);
+                QElapsedTimer ch;
+                qint64 pire = 0;
+                for (int i = 0; i < 4; ++i) {
+                    lg.texte += QStringLiteral(" %1").arg(QDateTime::currentMSecsSinceEpoch());
+                    ch.restart();
+                    mg.modifierTitre(id, lg);
+                    pire = std::max(pire, ch.elapsed());
+                }
+                std::printf("        %s de 150 lignes, %d x %d, %d images : %lld ms\n", qPrintable(modele),
+                            mg.tailleImage().width(), mg.tailleImage().height(), mg.clip(id).duree(), pire);
+                const QString dossier = qEnvironmentVariable("PIXANE_ESSAI_SORTIE");
+                if (!dossier.isEmpty()) {
+                    rendre(mg, mg.clip(id).debut + 300).save(dossier + "/" + modele + ".png");
+                    mg.enregistrerMontage(dossier + "/" + modele + ".mlt");
+                }
+                verifier(pire < 1500, "long générique en 4K");
+                mg.annuler();
+            }
+            mg.pause();
+        }
+        // visualiseur : chaque place est vraiment à sa place
+        {
+            auto centre = [](int style, int position, int largeur) {
+                visu::Reglages r;
+                r.style = style;
+                visu::zone(position, largeur, 30, r);
+                QImage im(640, 360, QImage::Format_RGBA8888);
+                im.fill(Qt::transparent);
+                float bandes[visu::BANDES];
+                for (float &b : bandes)
+                    b = 0.8f;
+                visu::dessiner(im.bits(), 640, 360, r, bandes);
+                double sx = 0, sy = 0, n = 0;
+                for (int y = 0; y < 360; ++y)
+                    for (int x = 0; x < 640; ++x)
+                        if (im.pixelColor(x, y).alpha() > 60) {
+                            sx += x;
+                            sy += y;
+                            ++n;
+                        }
+                return n ? QPointF(sx / n / 640, sy / n / 360) : QPointF(-1, -1);
+            };
+            for (int style : {int(visu::Barres), int(visu::Miroir), int(visu::Cercle), int(visu::Onde)}) {
+                bool juste = true;
+                for (int i = 0; i < 9; ++i) {
+                    const QPointF c = centre(style, i, style == visu::Cercle ? 90 : i % 3 == 1 ? 90 : 45);
+                    juste = juste && (i % 3 == 0 ? c.x() < 0.36 : i % 3 == 1 ? std::abs(c.x() - 0.5) < 0.02 : c.x() > 0.64)
+                            && (i / 3 == 0 ? c.y() < 0.36 : i / 3 == 1 ? std::abs(c.y() - 0.5) < 0.12 : c.y() > 0.64);
+                    std::printf(i ? " (%.2f %.2f)" : "        style : (%.2f %.2f)", c.x(), c.y());
+                }
+                std::printf("\n");
+                verifier(juste, "visualiseur : les neuf places");
+            }
+        }
 
         // texte défilant (bandeau) : entre par la droite, sort par la gauche
         {

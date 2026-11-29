@@ -60,6 +60,9 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
   débit limité à 256 kb/s.
 - Zoom, position et rotation d'un clip en hauteur : l'image restait enfermée dans sa bande au milieu.
 - Changer un effet d'un clip faisait revenir les textes enlevés par l'IA.
+- Générique et texte défilant : taper le texte bloquait le logiciel (des centaines d'images redessinées) ; la durée suit
+  maintenant le texte, et un générique coupé continue au lieu de recommencer.
+- Visualiseur audio : les places à gauche et à droite restaient au milieu.
 
 ## À mettre à jour le jour de la publication
 

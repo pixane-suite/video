@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <cstdio>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -654,6 +655,221 @@ mlt_filter texteInit(mlt_profile, mlt_service_type, const char *, const void *)
     return f;
 }
 
+// ---------- pixane_defile -------------------------------------------------------------------------------------
+// Générique ou texte défilant : fait glisser un texte dessiné une seule fois (fichier « .defile » de titres.cpp : tuiles
+// RGBA prémultipliées, compressées par zlib). Réglages : fichier, horizontal, depart (place du texte à l'image 0), pas
+// (pixels par image), decalage (image du texte à la position 0), largeur, hauteur (taille du dessin), bande_y, bande_h,
+// bande (#aarrggbb : bandeau fixe sur toute la largeur).
+
+struct Defile {
+    struct Tuile {
+        int32_t x = 0, y = 0, l = 0, h = 0;
+        uint64_t debut = 0;
+        uint32_t taille = 0;
+    };
+    FILE *f = nullptr;
+    std::vector<Tuile> tuiles;
+    std::map<size_t, std::shared_ptr<std::vector<uint8_t>>> pretes;
+    std::mutex verrou;
+    int x0 = 0, y0 = 0, x1 = 0, y1 = 0; // tout le texte
+
+    ~Defile()
+    {
+        if (f)
+            std::fclose(f);
+    }
+    bool ouvrir(const char *chemin)
+    {
+#ifdef _WIN32
+        const int n = MultiByteToWideChar(CP_UTF8, 0, chemin, -1, nullptr, 0);
+        std::wstring w(n > 0 ? n : 1, L'\0');
+        MultiByteToWideChar(CP_UTF8, 0, chemin, -1, w.data(), n);
+        f = _wfopen(w.c_str(), L"rb");
+#else
+        f = std::fopen(chemin, "rb");
+#endif
+        char marque[8];
+        uint32_t nombre = 0;
+        if (!f || std::fread(marque, 1, 8, f) != 8 || std::memcmp(marque, "PXDEFI01", 8) != 0
+            || std::fread(&nombre, 4, 1, f) != 1 || nombre > 1000000)
+            return false;
+        tuiles.resize(nombre);
+        for (Tuile &t : tuiles) {
+            if (std::fread(&t.x, 4, 1, f) != 1 || std::fread(&t.y, 4, 1, f) != 1 || std::fread(&t.l, 4, 1, f) != 1
+                || std::fread(&t.h, 4, 1, f) != 1 || std::fread(&t.debut, 8, 1, f) != 1 || std::fread(&t.taille, 4, 1, f) != 1
+                || t.l <= 0 || t.h <= 0 || int64_t(t.l) * t.h > 100000000)
+                return false;
+            const bool premiere = &t == &tuiles.front();
+            x0 = premiere ? t.x : std::min(x0, t.x);
+            y0 = premiere ? t.y : std::min(y0, t.y);
+            x1 = premiere ? t.x + t.l : std::max(x1, t.x + t.l);
+            y1 = premiere ? t.y + t.h : std::max(y1, t.y + t.h);
+        }
+        return true;
+    }
+    // Fenêtre (x, y, l, h) du texte, RGBA prémultiplié.
+    void fenetre(int x, int y, int l, int h, std::vector<uint8_t> &sortie)
+    {
+        sortie.assign(size_t(l) * h * 4, 0);
+        std::vector<std::pair<Tuile, std::shared_ptr<std::vector<uint8_t>>>> ici;
+        {
+            std::lock_guard<std::mutex> g(verrou);
+            for (size_t i = 0; i < tuiles.size(); ++i) {
+                const Tuile &t = tuiles[i];
+                if (t.x >= x + l + 1024 || t.x + t.l <= x - 1024 || t.y >= y + h + 1024 || t.y + t.h <= y - 1024) {
+                    pretes.erase(i); // loin : oubliée
+                    continue;
+                }
+                if (t.x >= x + l || t.x + t.l <= x || t.y >= y + h || t.y + t.h <= y)
+                    continue;
+                auto &p = pretes[i];
+                if (!p) {
+                    p = std::make_shared<std::vector<uint8_t>>(size_t(t.l) * t.h * 4, uint8_t(0));
+                    std::vector<uint8_t> z(t.taille);
+                    uLongf n = uLongf(p->size());
+                    if (_fseeki64(f, int64_t(t.debut), SEEK_SET) != 0 || std::fread(z.data(), 1, z.size(), f) != z.size()
+                        || uncompress(p->data(), &n, z.data(), uLong(z.size())) != Z_OK || n != p->size())
+                        std::fill(p->begin(), p->end(), uint8_t(0));
+                }
+                ici.emplace_back(t, p);
+            }
+        }
+        for (const auto &[t, p] : ici) {
+            const int a = std::max(x, t.x), b = std::min(x + l, t.x + t.l);
+            for (int yy = std::max(y, t.y); yy < std::min(y + h, t.y + t.h); ++yy)
+                std::memcpy(sortie.data() + (size_t(yy - y) * l + (a - x)) * 4,
+                            p->data() + (size_t(yy - t.y) * t.l + (a - t.x)) * 4, size_t(b - a) * 4);
+        }
+    }
+};
+void detruireDefile(void *d)
+{
+    delete static_cast<Defile *>(d);
+}
+
+int defileImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *largeur, int *hauteur, int ecriture)
+{
+    (void)ecriture;
+    auto filtre = static_cast<mlt_filter>(mlt_frame_pop_service(trame));
+    mlt_properties p = MLT_FILTER_PROPERTIES(filtre);
+    const mlt_position pos = mlt_filter_get_position(filtre, trame);
+
+    mlt_service_lock(MLT_FILTER_SERVICE(filtre));
+    auto *d = static_cast<Defile *>(mlt_properties_get_data(p, "_defile", nullptr));
+    if (!d && !mlt_properties_get_int(p, "_essaye")) {
+        mlt_properties_set_int(p, "_essaye", 1);
+        const char *chemin = mlt_properties_get(p, "fichier");
+        auto *nouveau = new Defile;
+        if (chemin && nouveau->ouvrir(chemin)) {
+            d = nouveau;
+            mlt_properties_set_data(p, "_defile", d, 0, detruireDefile, nullptr);
+        } else {
+            delete nouveau;
+        }
+    }
+    mlt_service_unlock(MLT_FILTER_SERVICE(filtre));
+
+    *format = mlt_image_rgba;
+    const int erreur = mlt_frame_get_image(trame, image, format, largeur, hauteur, 1);
+    if (erreur || !*image || *format != mlt_image_rgba || !d)
+        return erreur;
+    const int L = *largeur, H = *hauteur;
+    const int RL = std::max(1, mlt_properties_get_int(p, "largeur")), RH = std::max(1, mlt_properties_get_int(p, "hauteur"));
+    const bool horizontal = mlt_properties_get_int(p, "horizontal");
+    const double place = mlt_properties_get_double(p, "depart")
+                         - (double(pos) + mlt_properties_get_int(p, "decalage")) * mlt_properties_get_double(p, "pas");
+    // coin du cadre de l'image dans le texte : partie entière et reste
+    const double cx = horizontal ? -place : 0, cy = horizontal ? 0 : -place;
+    const int ex = int(std::floor(cx)), ey = int(std::floor(cy));
+    const double rx = cx - ex, ry = cy - ey;
+    const double sx = double(RL) / L, sy = double(RH) / H; // pixels du dessin par pixel de l'image
+
+    // bandeau fixe
+    const double by = mlt_properties_get_double(p, "bande_y"), bh = mlt_properties_get_double(p, "bande_h");
+    float bande[4] = {0, 0, 0, 0}; // prémultiplié
+    if (const char *c = mlt_properties_get(p, "bande"); bh > 0 && c && c[0] == '#' && std::strlen(c) == 9) {
+        const unsigned long v = std::strtoul(c + 1, nullptr, 16);
+        const float a = float((v >> 24) & 255);
+        bande[0] = float((v >> 16) & 255) * a / 255;
+        bande[1] = float((v >> 8) & 255) * a / 255;
+        bande[2] = float(v & 255) * a / 255;
+        bande[3] = a;
+    }
+
+    // partie du texte qui se voit (deux pixels de plus pour le lissage)
+    const int fx0 = std::max(ex, d->x0 - 1), fx1 = std::min(ex + RL + 2, d->x1 + 1);
+    const int fy0 = std::max(ey, d->y0 - 1), fy1 = std::min(ey + RH + 2, d->y1 + 1);
+    const bool visible = fx1 > fx0 && fy1 > fy0;
+    std::vector<uint8_t> f;
+    const int fl = std::max(0, fx1 - fx0), fh = std::max(0, fy1 - fy0);
+    if (visible)
+        d->fenetre(fx0, fy0, fl, fh, f);
+    auto point = [&](int x, int y) -> const uint8_t * { // dans la fenêtre, ou rien
+        static const uint8_t rien[4] = {0, 0, 0, 0};
+        return x < 0 || y < 0 || x >= fl || y >= fh ? rien : f.data() + (size_t(y) * fl + x) * 4;
+    };
+    const bool memeTaille = L == RL && H == RH;
+    // réduction (aperçu) : plusieurs points par pixel, pour ne pas hacher les lettres
+    const int nx = memeTaille ? 1 : std::clamp(int(std::ceil(sx)), 1, 4), ny = memeTaille ? 1 : std::clamp(int(std::ceil(sy)), 1, 4);
+    for (int y = 0; y < H; ++y) {
+        // part du bandeau sur cette ligne
+        const double ya = y * sy, yb = (y + 1) * sy;
+        const float part = bh > 0 ? float(std::clamp((std::min(yb, by + bh) - std::max(ya, by)) / sy, 0.0, 1.0)) : 0.0f;
+        const bool texteIci = visible && ya + ey + 2 >= fy0 - sy && ya + ey <= fy1 + sy;
+        if (part <= 0 && !texteIci)
+            continue;
+        uint8_t *ligne = *image + size_t(y) * L * 4;
+        int xa = 0, xb = L;
+        if (part <= 0) { // seulement les colonnes du texte
+            xa = std::clamp(int(std::floor((fx0 - cx) / sx)) - 1, 0, L);
+            xb = std::clamp(int(std::ceil((fx1 - cx) / sx)) + 1, 0, L);
+        }
+        for (int x = xa; x < xb; ++x) {
+            float s[4] = {0, 0, 0, 0};
+            if (texteIci) {
+                for (int j = 0; j < ny; ++j)
+                    for (int i = 0; i < nx; ++i) {
+                        // place dans la fenêtre du centre de ce point, moins un demi-pixel (interpolation)
+                        const double px = (x + (i + 0.5) / nx) * sx - 0.5 + rx + (ex - fx0);
+                        const double py = (y + (j + 0.5) / ny) * sy - 0.5 + ry + (ey - fy0);
+                        const int ix = int(std::floor(px)), iy = int(std::floor(py));
+                        const float ax = float(px - ix), ay = float(py - iy);
+                        const uint8_t *a = point(ix, iy), *b = point(ix + 1, iy), *c = point(ix, iy + 1), *e = point(ix + 1, iy + 1);
+                        for (int k = 0; k < 4; ++k)
+                            s[k] += (a[k] * (1 - ax) + b[k] * ax) * (1 - ay) + (c[k] * (1 - ax) + e[k] * ax) * ay;
+                    }
+                for (float &v : s)
+                    v /= float(nx * ny);
+            }
+            if (part > 0) // le texte sur le bandeau
+                for (int k = 0; k < 4; ++k)
+                    s[k] += bande[k] * part * (1 - s[3] / 255);
+            if (s[3] < 0.5f)
+                continue;
+            uint8_t *o = ligne + size_t(x) * 4;
+            for (int k = 0; k < 3; ++k)
+                o[k] = uint8_t(std::clamp(s[k] * 255 / s[3] + 0.5f, 0.0f, 255.0f));
+            o[3] = uint8_t(std::clamp(s[3] + 0.5f, 0.0f, 255.0f));
+        }
+    }
+    return 0;
+}
+
+mlt_frame defileProcess(mlt_filter filtre, mlt_frame trame)
+{
+    mlt_frame_push_service(trame, filtre);
+    mlt_frame_push_get_image(trame, defileImage);
+    return trame;
+}
+
+mlt_filter defileInit(mlt_profile, mlt_service_type, const char *, const void *)
+{
+    mlt_filter f = mlt_filter_new();
+    if (f)
+        f->process = defileProcess;
+    return f;
+}
+
 // ---------- pixane_visualiseur --------------------------------------------------------------------------------
 // Visualiseur audio : dessine les barres d'après le spectre des sons qui jouent au même moment (voir visu_dessin.h).
 // « segments » : une ligne par son, « debut;fin;seconde;vitesse;fichier » : de la position « debut » à « fin » (en
@@ -752,6 +968,7 @@ int visualiseurImage(mlt_frame trame, uint8_t **image, mlt_image_format *format,
         r.l = float(mlt_properties_get_double(p, "l"));
         r.h = float(mlt_properties_get_double(p, "h"));
     }
+    r.cote = mlt_properties_get_int(p, "cote");
     if (mlt_properties_get(p, "barres"))
         r.barres = mlt_properties_get_int(p, "barres");
     if (mlt_properties_get(p, "gain"))
@@ -795,4 +1012,5 @@ void enregistrerFiltresPixane(Mlt::Repository *depot)
     depot->register_service(mlt_service_filter_type, "pixane_texte", reinterpret_cast<mlt_register_callback>(texteInit));
     depot->register_service(mlt_service_filter_type, "pixane_visualiseur",
                             reinterpret_cast<mlt_register_callback>(visualiseurInit));
+    depot->register_service(mlt_service_filter_type, "pixane_defile", reinterpret_cast<mlt_register_callback>(defileInit));
 }

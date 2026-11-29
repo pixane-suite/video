@@ -317,6 +317,8 @@ For a song: remove the voice (keep the music, for karaoke or background music) o
   of text are put end to end).
 - Credits and scrolling text: the **speed** is set in pixels per second; when changing template, the title length
   is computed so that all the text scrolls by.
+  When the text gets longer or shorter, the length follows (unless it was changed by hand, and without going over the
+  next clip). Split in two, the scrolling goes on in the second piece.
 - The chosen title is set in **PROPERTIES**: text (several lines), subtitle, font, size, bold, italic, colour,
   outline, shadow, background (with transparency), position (grid of 9 places), **in** and **out** animation (none,
   fade, slide, zoom, zoom with bounce, from the left, right, top or bottom), speed of the credits, of the scrolling
@@ -344,6 +346,8 @@ Bars that move with the music, over the video or a picture (animated cover, musi
 - It is a clip like a title: it can be moved, trimmed, split, and can have a fade in or out. It always follows the
   sound playing at the same time: if the music is moved or split, the visualizer follows.
 - Bass is on the left, treble on the right (bass at the top of the circle, treble at the bottom).
+- **Left or right position**: the width becomes 45% (otherwise there would be no room to move) and comes back in the
+  middle; it stays adjustable. The circle keeps its size.
 
 ## Subtitles
 

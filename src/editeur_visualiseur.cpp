@@ -1,5 +1,7 @@
 #include "editeur_visualiseur.h"
 
+#include <QSignalBlocker>
+
 #include "editeur_titre.h"
 #include "visu_dessin.h"
 
@@ -86,7 +88,10 @@ EditeurVisualiseur::EditeurVisualiseur(QWidget *parent)
         b->setToolTip(noms[i]);
         grille->addWidget(b, i / 3, i % 3);
         m_positions[i] = b;
-        connect(b, &QToolButton::clicked, this, &EditeurVisualiseur::lire);
+        connect(b, &QToolButton::clicked, this, [this] {
+            placer();
+            lire();
+        });
     }
     grille->setColumnStretch(3, 1);
     f->addRow(tr("Place"), grilleW);
@@ -98,7 +103,10 @@ EditeurVisualiseur::EditeurVisualiseur(QWidget *parent)
     note->setWordWrap(true);
     f->addRow(note);
 
-    connect(m_style, &QComboBox::activated, this, &EditeurVisualiseur::lire);
+    connect(m_style, &QComboBox::activated, this, [this] {
+        placer();
+        lire();
+    });
     connect(m_piste, &QComboBox::activated, this, &EditeurVisualiseur::lire);
     connect(m_barres, &QSpinBox::valueChanged, this, &EditeurVisualiseur::lire);
     for (auto *s : {m_largeur, m_hauteur, m_gain})
@@ -135,9 +143,29 @@ void EditeurVisualiseur::setPistes(const QVector<QPair<int, QString>> &pistes)
     m_maj = false;
 }
 
+void EditeurVisualiseur::placer()
+{
+    constexpr int COTE = 45; // % : un peu moins de la moitié de l'image
+    int colonne = 1;
+    for (int i = 0; i < 9; ++i)
+        if (m_positions[i]->isChecked())
+            colonne = i % 3;
+    const QSignalBlocker bloque(m_largeur);
+    const bool cercle = m_style->currentData().toString() == QLatin1String("cercle"); // bouge dans sa zone
+    if (colonne != 1 && !cercle && m_largeur->value() > 50) {
+        m_largeurAvant = m_largeur->value();
+        m_largeur->setValue(COTE);
+    } else if ((colonne == 1 || cercle) && m_largeurAvant > 0) { // de retour au milieu : la largeur d'avant
+        if (m_largeur->value() == COTE)
+            m_largeur->setValue(m_largeurAvant);
+        m_largeurAvant = 0;
+    }
+}
+
 void EditeurVisualiseur::montrer(const Titre &titre)
 {
     m_titre = titre;
+    m_largeurAvant = 0;
     majChamps();
 }
 

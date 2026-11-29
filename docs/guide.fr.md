@@ -331,6 +331,8 @@ voix.
   continu ; plusieurs lignes du texte sont mises bout à bout).
 - Générique et texte défilant : la **vitesse** se règle en pixels par seconde ; en changeant de modèle, la durée du
   titre est calculée pour que tout le texte défile.
+  Quand le texte est rallongé ou raccourci, la durée le suit (tant qu'elle n'a pas été changée à la main, et sans passer
+  sur le clip suivant). Coupé en deux, le défilement continue dans le second morceau.
 - Le titre choisi se règle dans **PROPRIÉTÉS** : texte (plusieurs lignes), sous-titre, police, taille, gras,
   italique, couleur, contour, ombre, fond (avec transparence), position (grille de 9 places), animation d'**entrée**
   et de **sortie** (aucune, fondu, glissement, zoom, zoom avec rebond, par la gauche, la droite, le haut ou le
@@ -359,6 +361,8 @@ Des barres qui bougent avec la musique, par-dessus la vidéo ou une image (poche
 - C'est un clip comme un titre : il se déplace, se rogne, se coupe, et peut avoir un fondu d'ouverture ou de
   fermeture. Il suit toujours le son qui joue au même moment : si la musique est déplacée ou coupée, le
   visualiseur suit.
+- **Place à gauche ou à droite** : la largeur passe à 45 % (sinon il n'y aurait pas la place de bouger) et revient au
+  milieu ; elle reste réglable. Le cercle garde sa taille.
 - Les graves sont à gauche, les aigus à droite (en haut du cercle les graves, en bas les aigus).
 
 ## Sous-titres

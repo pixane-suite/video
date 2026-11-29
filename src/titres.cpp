@@ -18,7 +18,10 @@
 #include <QStandardPaths>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
+#include <thread>
+#include <vector>
 
 namespace titres {
 
@@ -538,33 +541,187 @@ QString dossierCache()
     return dossiers::travail(QStringLiteral("titres")); // réglable dans les Préférences
 }
 
+bool defile(const Titre &t)
+{
+    return t.modele == QLatin1String("generique") || defilant(t);
+}
+
+Defilement preparerDefilement(const Titre &t, QSize taille, double ips)
+{
+    Defilement d;
+    d.horizontal = defilant(t);
+    const double k = taille.height() / 1080.0;
+    d.pas = std::max(1, t.vitesse) * k / std::max(1.0, ips);
+    d.depart = d.horizontal ? taille.width() : taille.height();
+    const QVector<Ligne> l = lignes(t, k);
+    double largeurBloc = 0, hauteurBloc = 0;
+    for (const Ligne &x : l) {
+        largeurBloc = std::max(largeurBloc, x.largeur);
+        hauteurBloc += x.hauteur;
+    }
+    const double rembourrage = t.fond && !l.isEmpty() ? l.first().hauteur * 0.35 : 0;
+    const double margeY = taille.height() * 0.08;
+    const int rangee = t.position / 3;
+    // place du texte : dans le sens du défilement, 0 = son début
+    const double x0 = d.horizontal ? 0 : (taille.width() - largeurBloc) / 2;
+    const double y0 = !d.horizontal ? 0
+                      : rangee == 0 ? margeY + rembourrage
+                      : rangee == 1 ? (taille.height() - hauteurBloc) / 2
+                                    : taille.height() - margeY - rembourrage - hauteurBloc;
+    const QRectF cadre(x0 - rembourrage, y0 - rembourrage * 0.8, largeurBloc + 2 * rembourrage, hauteurBloc + 1.6 * rembourrage);
+    if (t.fond && d.horizontal && !l.isEmpty()) {
+        d.bandeY = cadre.top();
+        d.bandeH = cadre.height();
+        d.bande = t.couleurFond;
+    }
+
+    // la vitesse ne change pas le dessin : pas dans la clé
+    Titre sansVitesse = t;
+    sansVitesse.vitesse = 100;
+    const QByteArray donnees = QJsonDocument(sansVitesse.versJson()).toJson(QJsonDocument::Compact) + "|defile1|"
+                               + QByteArray::number(taille.width()) + 'x' + QByteArray::number(taille.height());
+    d.fichier = dossierCache() + QLatin1Char('/') + cle(donnees) + QStringLiteral(".defile");
+    if (QFileInfo::exists(d.fichier))
+        return d;
+
+    // tout ce qui est dessiné : texte, ombre, contour (les lettres dépassent un peu de leur ligne), fond
+    const double ombre = std::max(1.5, 4 * k);
+    const double autour = std::ceil((t.contour ? t.epaisseurContour * k : 0) + ombre * 1.5 + t.taille * k * 0.35 + 2);
+    QRectF tout(x0, y0, largeurBloc, hauteurBloc);
+    tout.adjust(-autour, -autour, autour, autour);
+    if (t.fond && !d.horizontal)
+        tout |= cadre.adjusted(-1, -1, 1, 1);
+    QRect r = tout.toAlignedRect();
+    // en travers du défilement : seulement ce qui se voit
+    r = d.horizontal ? QRect(r.left(), std::max(0, r.top()), r.width(), std::min(taille.height(), r.bottom() + 1) - std::max(0, r.top()))
+                     : QRect(std::max(0, r.left()), r.top(), std::min(taille.width(), r.right() + 1) - std::max(0, r.left()), r.height());
+
+    struct Trace {
+        QPainterPath chemin;
+        QRectF cadre;
+    };
+    QVector<Trace> traces;
+    double y = y0;
+    for (const Ligne &x : l) {
+        const double dx = d.horizontal ? 0 : (largeurBloc - x.largeur) / 2;
+        // par groupes de mots : une très longue ligne (texte défilant) n'est pas redessinée en entier dans chaque tuile
+        QFontMetricsF fm(x.police);
+        double avance = 0;
+        for (qsizetype i = 0; i < x.texte.size();) {
+            qsizetype j = std::min<qsizetype>(i + 60, x.texte.size());
+            while (j < x.texte.size() && x.texte[j - 1] != QLatin1Char(' ') && j < i + 400)
+                ++j;
+            const QString groupe = x.texte.mid(i, j - i);
+            if (!groupe.trimmed().isEmpty()) {
+                Trace tr;
+                tr.chemin.addText(QPointF(x0 + dx + avance, y + x.montee + (x.hauteur - x.hauteur / 1.12) / 2), x.police, groupe);
+                tr.cadre = tr.chemin.boundingRect().adjusted(-autour, -autour, autour, autour);
+                traces << tr;
+            }
+            avance += fm.horizontalAdvance(groupe);
+            i = j;
+        }
+        y += x.hauteur;
+    }
+
+    // tuiles de 256 pixels dans le sens du défilement, dessinées et compressées sur plusieurs cœurs
+    struct Tuile {
+        QRect r;
+        QByteArray z;
+    };
+    QVector<Tuile> tuiles;
+    if (!l.isEmpty() && r.width() > 0 && r.height() > 0) {
+        const int longueur = d.horizontal ? r.width() : r.height();
+        for (int i = 0; i < longueur; i += 256) {
+            const int n = std::min(256, longueur - i);
+            tuiles << Tuile{d.horizontal ? QRect(r.left() + i, r.top(), n, r.height()) : QRect(r.left(), r.top() + i, r.width(), n), {}};
+        }
+    }
+    auto dessinerTuile = [&](Tuile &tu) {
+        QImage im(tu.r.size(), QImage::Format_RGBA8888_Premultiplied);
+        im.fill(Qt::transparent);
+        QPainter p(&im);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.translate(-tu.r.topLeft());
+        bool rien = true;
+        if (t.fond && !d.horizontal) {
+            QPainterPath forme;
+            forme.addRoundedRect(cadre, 14 * k, 14 * k);
+            p.fillPath(forme, t.couleurFond);
+            rien = false;
+        }
+        QVector<const Trace *> ici;
+        for (const Trace &x : std::as_const(traces))
+            if (x.cadre.intersects(QRectF(tu.r)))
+                ici << &x;
+        if (t.ombre)
+            for (int i = 3; i >= 1; --i)
+                for (const Trace *x : std::as_const(ici))
+                    p.fillPath(x->chemin.translated(ombre * i / 2.0, ombre * i / 2.0), QColor(0, 0, 0, 55));
+        if (t.contour && t.epaisseurContour > 0)
+            for (const Trace *x : std::as_const(ici))
+                p.strokePath(x->chemin, QPen(t.couleurContour, t.epaisseurContour * k * 2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        for (const Trace *x : std::as_const(ici))
+            p.fillPath(x->chemin, t.couleur);
+        p.end();
+        if (rien && ici.isEmpty())
+            return; // tuile vide
+        QByteArray brut;
+        brut.reserve(qsizetype(im.width()) * im.height() * 4);
+        for (int y = 0; y < im.height(); ++y)
+            brut.append(reinterpret_cast<const char *>(im.constScanLine(y)), im.width() * 4);
+        tu.z = qCompress(brut, 1).mid(4); // sans la taille ajoutée par Qt : zlib tout simple
+    };
+    {
+        std::atomic<int> suivante{0};
+        auto travail = [&] {
+            for (int i; (i = suivante++) < tuiles.size();)
+                dessinerTuile(tuiles[i]);
+        };
+        tuiles.detach();
+        const int n = std::min<int>(int(std::clamp(std::thread::hardware_concurrency(), 1u, 8u)), int(tuiles.size()));
+        std::vector<std::thread> fils;
+        for (int i = 1; i < n; ++i)
+            fils.emplace_back(travail);
+        travail();
+        for (auto &f : fils)
+            f.join();
+    }
+    // « PXDEFI01 », nombre, puis x, y, l, h, début, taille de chaque tuile, puis les tuiles
+    QByteArray o("PXDEFI01", 8);
+    auto ajouter = [&o](auto v) { o.append(reinterpret_cast<const char *>(&v), sizeof v); };
+    quint32 nombre = 0;
+    for (const Tuile &x : std::as_const(tuiles))
+        nombre += !x.z.isEmpty();
+    ajouter(nombre);
+    quint64 debut = 12 + quint64(nombre) * 28;
+    for (const Tuile &x : std::as_const(tuiles)) {
+        if (x.z.isEmpty())
+            continue;
+        ajouter(qint32(x.r.x()));
+        ajouter(qint32(x.r.y()));
+        ajouter(qint32(x.r.width()));
+        ajouter(qint32(x.r.height()));
+        ajouter(debut);
+        ajouter(quint32(x.z.size()));
+        debut += quint64(x.z.size());
+    }
+    QDir().mkpath(dossierCache());
+    QFile f(d.fichier + QStringLiteral(".tmp"));
+    if (f.open(QIODevice::WriteOnly)) {
+        f.write(o);
+        for (const Tuile &x : std::as_const(tuiles))
+            f.write(x.z);
+        f.close();
+        QFile::rename(f.fileName(), d.fichier);
+    }
+    return d;
+}
+
 QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree)
 {
     QVector<Morceau> m;
     duree = std::max(1, duree);
-    if (t.modele == QLatin1String("generique") || defilant(t)) {
-        // une image par image de montage : le texte monte (ou glisse vers la gauche) à vitesse constante
-        // (images réutilisées si on rallonge)
-        const QByteArray donnees = QJsonDocument(t.versJson()).toJson(QJsonDocument::Compact) + '|'
-                                   + QByteArray::number(taille.width()) + 'x' + QByteArray::number(taille.height())
-                                   + '|' + QByteArray::number(ips, 'f', 4);
-        const QString dossier = dossierCache() + QStringLiteral("/g") + cle(donnees);
-        QDir().mkpath(dossier);
-        const double k = taille.height() / 1080.0;
-        const double pixelsParImage = std::max(1, t.vitesse) * k / ips;
-        for (int i = 0; i < duree; ++i) {
-            const QString chemin = dossier + QStringLiteral("/%1.qoi").arg(i, 5, 10, QLatin1Char('0'));
-            if (!QFileInfo::exists(chemin)) {
-                Etat e;
-                e.haut = taille.height() - i * pixelsParImage;
-                e.gauche = taille.width() - i * pixelsParImage;
-                ecrireQoi(dessiner(t, taille, e), chemin);
-            }
-        }
-        m << Morceau{QString(), dossier + QStringLiteral("/%05d.qoi"), duree};
-        return m;
-    }
-
     const bool bandeau = t.modele == QLatin1String("bandeau");
     int nEntree = t.entree == QLatin1String("aucune") ? 0 : imagesAnimation(ips);
     int nSortie = t.sortie == QLatin1String("aucune") ? 0 : imagesAnimation(ips);
@@ -578,7 +735,7 @@ QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree)
     for (int i = 0; i < nEntree; ++i) {
         const double a = double(i + 1) / (nEntree + 1);
         const Etat e = etatAnimation(t.entree, a, taille, bandeau);
-        m << Morceau{fichierImage(t, taille, "e" + t.entree.toUtf8() + QByteArray::number(a, 'f', 5), e), {}, 1};
+        m << Morceau{fichierImage(t, taille, "e" + t.entree.toUtf8() + QByteArray::number(a, 'f', 5), e), 1};
     }
     int milieu = duree - nEntree - nSortie;
     if (t.modele == QLatin1String("machine")) {
@@ -593,7 +750,7 @@ QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree)
             const int dd = std::min(d, milieu - 1 - utilise);
             Etat e;
             e.caracteres = c;
-            m << Morceau{fichierImage(t, taille, "m" + QByteArray::number(c), e), {}, dd};
+            m << Morceau{fichierImage(t, taille, "m" + QByteArray::number(c), e), dd};
             utilise += dd;
         }
         milieu -= utilise;
@@ -609,20 +766,20 @@ QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree)
                 ++j;
             Etat e;
             e.chantes = c;
-            m << Morceau{fichierImage(t, taille, "k" + QByteArray::number(c, 'f', 2), e), {}, j - i};
+            m << Morceau{fichierImage(t, taille, "k" + QByteArray::number(c, 'f', 2), e), j - i};
             i = j;
         }
         milieu = 0;
     }
     if (milieu > 0)
-        m << Morceau{fichierImage(t, taille, "fixe", Etat{}), {}, milieu};
+        m << Morceau{fichierImage(t, taille, "fixe", Etat{}), milieu};
     for (int i = 0; i < nSortie; ++i) {
         const double a = 1.0 - double(i + 1) / (nSortie + 1);
         Etat e = etatAnimation(t.sortie, a, taille, bandeau);
         if (t.karaoke)
             e.chantes = 1e9; // tout est dit
         m << Morceau{fichierImage(t, taille, "s" + t.sortie.toUtf8() + QByteArray::number(a, 'f', 5)
-                                                 + (t.karaoke ? "k" : ""), e), {}, 1};
+                                                 + (t.karaoke ? "k" : ""), e), 1};
     }
     return m;
 }
