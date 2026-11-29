@@ -49,7 +49,7 @@ protected:
 QString Medias::filtreFichiers()
 {
     return QObject::tr("Médias (*.mp4 *.mkv *.mov *.avi *.webm *.m4v *.mts *.m2ts *.ts *.mpg *.mpeg *.wmv *.flv "
-                       "*.3gp *.ogv *.mxf *.mp3 *.wav *.flac *.m4a *.aac *.ogg *.opus *.wma *.aif *.aiff *.ac3 "
+                       "*.3gp *.ogv *.mxf *.mp3 *.wav *.flac *.m4a *.aac *.ogg *.opus *.wma *.aif *.aiff *.ac3 *.eac3 *.dts "
                        "*.jpg *.jpeg *.png *.bmp *.tif *.tiff *.webp *.gif);;Tous les fichiers (*.*)");
 }
 

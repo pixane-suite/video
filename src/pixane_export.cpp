@@ -1,12 +1,15 @@
 // pixane-export.exe : calcule un montage (fichier MLT XML écrit par Pixane Video) vers un fichier vidéo.
 // Lancé par la file d'exportation de Pixane Video dans un processus séparé : si l'export plante, le logiciel ne
-// plante pas. N'utilise que la bibliothèque MLT (LGPL).
+// plante pas. N'utilise que les bibliothèques MLT et FFmpeg (LGPL).
 //
 // Usage : pixane-export <montage.mlt> <fichier de sortie> [propriété=valeur ...]
 //   les propriétés sont celles du « consumer » avformat de MLT (vcodec, acodec, vb, ab, f…).
+//   copier_son=<fichier> copier_entree= copier_duree= copier_debut= (secondes) : le son de ce fichier est recopié sans
+//   être réencodé (voir copie_son.h).
 // Sortie standard : « progression <image> <total> » plusieurs fois par seconde, puis « fini » ou « erreur ».
 // Code de retour : 0 = fichier écrit, 1 = mauvais appel, 2 = montage illisible, 3 = encodage impossible.
 
+#include "copie_son.h"
 #include "filtres_pixane.h"
 
 #include <Mlt.h>
@@ -51,6 +54,22 @@ int wmain(int argc, wchar_t **argv)
     }
     const std::string montage = utf8(argv[1]);
     const std::string sortie = utf8(argv[2]);
+    // son recopié : l'image est d'abord encodée seule, dans un fichier à côté
+    std::string copier;
+    MorceauSon morceau;
+    for (int i = 3; i < argc; ++i) {
+        const std::string arg = utf8(argv[i]);
+        if (arg.rfind("copier_son=", 0) == 0)
+            copier = arg.substr(11);
+        else if (arg.rfind("copier_entree=", 0) == 0)
+            morceau.entree = std::atof(arg.c_str() + 14);
+        else if (arg.rfind("copier_duree=", 0) == 0)
+            morceau.duree = std::atof(arg.c_str() + 13);
+        else if (arg.rfind("copier_debut=", 0) == 0)
+            morceau.debut = std::atof(arg.c_str() + 13);
+    }
+    const std::wstring cible = std::wstring(argv[2]) + (copier.empty() ? L"" : L".image.part");
+    const std::string cibleUtf8 = utf8(cible.c_str());
 
     // MLT cherche ses modules dans « lib\mlt » et ses données dans « share\mlt » à côté du programme
     _putenv_s("MLT_AVFORMAT_PRODUCER_CACHE", "200"); // comme dans le logiciel (voir moteur.cpp)
@@ -72,7 +91,7 @@ int wmain(int argc, wchar_t **argv)
         }
         const int total = montageMlt.get_playtime();
 
-        Mlt::Consumer encodeur(profil, "avformat", sortie.c_str());
+        Mlt::Consumer encodeur(profil, "avformat", cibleUtf8.c_str());
         if (!encodeur.is_valid()) {
             std::printf("erreur encodeur\n");
             Mlt::Factory::close();
@@ -87,7 +106,7 @@ int wmain(int argc, wchar_t **argv)
         for (int i = 3; i < argc; ++i) {
             const std::string arg = utf8(argv[i]);
             const auto egal = arg.find('=');
-            if (egal != std::string::npos && egal > 0)
+            if (egal != std::string::npos && egal > 0 && arg.rfind("copier_", 0) != 0)
                 encodeur.set(arg.substr(0, egal).c_str(), arg.substr(egal + 1).c_str());
         }
 
@@ -113,7 +132,7 @@ int wmain(int argc, wchar_t **argv)
             encodeur.stop();
             // l'encodeur s'arrête aussi s'il n'a pas pu ouvrir le codec : vérifier qu'il est allé au bout
             std::error_code ec;
-            std::wstring chemin = argv[2];
+            std::wstring chemin = cible;
             const auto modele = chemin.find(L"%05d"); // suite d'images : la première doit exister
             if (modele != std::wstring::npos)
                 chemin.replace(modele, 4, L"00001");
@@ -122,7 +141,33 @@ int wmain(int argc, wchar_t **argv)
                 code = 3;
             else
                 std::printf("progression %d %d\n", total, total);
+            // l'encodeur de MLT continue sans le son s'il n'a pas pu l'ouvrir : ce n'est pas un export réussi
+            if (code == 0 && copier.empty() && !encodeur.get_int("an") && modele == std::wstring::npos) {
+                encodeur.disconnect_all_producers();
+                if (!aDuSon(sortie)) {
+                    std::fprintf(stderr, "Le son n'a pas pu etre encode avec ces reglages.\n");
+                    code = 3;
+                }
+            }
         }
+    }
+    if (!copier.empty()) {
+        std::error_code ec;
+        if (code == 0) {
+            std::string format, movflags, erreur;
+            for (int i = 3; i < argc; ++i) {
+                const std::string arg = utf8(argv[i]);
+                if (arg.rfind("f=", 0) == 0)
+                    format = arg.substr(2);
+                else if (arg.rfind("movflags=", 0) == 0)
+                    movflags = arg.substr(9);
+            }
+            if (!copierSon(cibleUtf8, copier, morceau, sortie, format, movflags, erreur)) {
+                std::fprintf(stderr, "Copie du son : %s\n", erreur.c_str());
+                code = 3;
+            }
+        }
+        std::filesystem::remove(std::filesystem::path(cible), ec);
     }
     std::printf(code == 0 ? "fini\n" : "erreur encodage\n");
     Mlt::Factory::close();

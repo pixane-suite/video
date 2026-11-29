@@ -14,7 +14,11 @@
 #include <QProcess>
 #include <QSettings>
 
+#include <Mlt.h>
+
 #include <clocale>
+#include <cmath>
+#include <memory>
 #include <cstdio>
 
 namespace {
@@ -36,6 +40,322 @@ int exporter(const QString &montage, const QString &sortie, const QStringList &p
     journal = QString::fromUtf8(p.readAllStandardError()).right(600);
     return p.exitStatus() == QProcess::NormalExit ? p.exitCode() : -1;
 }
+
+// Son d'essai : une note par canal (6 canaux : avant gauche, avant droite, centre, graves, arrière gauche, droite).
+const int NOTES[6] = {300, 500, 1000, 50, 1700, 2300};
+
+void ecrireWav(const QString &chemin, int canaux, double secondes)
+{
+    const int n = int(48000 * secondes);
+    QByteArray d;
+    auto u16 = [&](int v) { d.append(char(v & 255)).append(char((v >> 8) & 255)); };
+    auto u32 = [&](unsigned v) { u16(int(v & 0xffff)); u16(int(v >> 16)); };
+    const unsigned octets = unsigned(n * canaux * 2);
+    d.append("RIFF");
+    u32(octets + 60);
+    d.append("WAVEfmt ");
+    u32(40);
+    u16(0xfffe); // WAVE_FORMAT_EXTENSIBLE
+    u16(canaux);
+    u32(48000);
+    u32(48000u * canaux * 2);
+    u16(canaux * 2);
+    u16(16);
+    u16(22);
+    u16(16);
+    u32(canaux == 6 ? 0x3f : 3);
+    u16(1);
+    u16(0);
+    d.append("\x00\x00\x10\x00\x80\x00\x00\xaa\x00\x38\x9b\x71", 12);
+    d.append("data");
+    u32(octets);
+    for (int i = 0; i < n; ++i)
+        for (int c = 0; c < canaux; ++c)
+            u16(int(std::lround(8000 * std::sin(2 * 3.14159265358979 * NOTES[c] * i / 48000.0))));
+    QFile f(chemin);
+    if (f.open(QIODevice::WriteOnly))
+        f.write(d);
+}
+
+// Force (0 à 1) de chaque note dans chaque canal, pendant 0,4 s à partir de « secondes » (moyenne de morceaux de
+// 40 ms : les temps arrondis du MKV et du MP3 décalent un peu chaque lecture).
+QVector<QVector<double>> notes(const QString &fichier, int canaux, double secondes)
+{
+    Mlt::Profile profil;
+    profil.set_frame_rate(25, 1);
+    Mlt::Producer p(profil, "avformat-novalidate", fichier.toUtf8().constData());
+    QVector<QVector<double>> r(canaux, QVector<double>(6, 0));
+    QVector<QVector<float>> x(canaux);
+    for (int k = 0; k < 10 && p.is_valid(); ++k) {
+        p.seek(int(secondes * 25) + k);
+        std::unique_ptr<Mlt::Frame> t(p.get_frame());
+        mlt_audio_format f = mlt_audio_f32le;
+        int hz = 48000, c = canaux, n = 1920;
+        const void *s = t->get_audio(f, hz, c, n);
+        if (!s || c != canaux)
+            return {};
+        for (int i = 0; i < n; ++i)
+            for (int j = 0; j < c; ++j) {
+                double v = 0;
+                if (f == mlt_audio_f32le)
+                    v = static_cast<const float *>(s)[i * c + j];
+                else if (f == mlt_audio_float)
+                    v = static_cast<const float *>(s)[j * n + i];
+                else if (f == mlt_audio_s16)
+                    v = static_cast<const int16_t *>(s)[i * c + j] / 32768.0;
+                else if (f == mlt_audio_s32)
+                    v = static_cast<const int32_t *>(s)[j * n + i] / 2147483648.0;
+                else if (f == mlt_audio_s32le)
+                    v = static_cast<const int32_t *>(s)[i * c + j] / 2147483648.0;
+                else
+                    return {};
+                x[j] << float(v);
+            }
+    }
+    for (int j = 0; j < canaux; ++j)
+        for (int m = 0; m < 6; ++m) {
+            for (int d = 0; d + 1920 <= x[j].size(); d += 1920) {
+                double re = 0, im = 0;
+                for (int i = 0; i < 1920; ++i) {
+                    re += x[j][d + i] * std::cos(2 * 3.14159265358979 * NOTES[m] * i / 48000.0);
+                    im += x[j][d + i] * std::sin(2 * 3.14159265358979 * NOTES[m] * i / 48000.0);
+                }
+                r[j][m] += 2 * std::hypot(re, im) / 1920 / 10;
+            }
+        }
+    return r;
+}
+
+QString montrer(const QVector<QVector<double>> &v)
+{
+    QStringList l;
+    for (const auto &c : v) {
+        QStringList n;
+        for (int m = 0; m < 6; ++m)
+            if (c[m] > 0.02)
+                n << QStringLiteral("%1:%2").arg(NOTES[m]).arg(c[m], 0, 'f', 3);
+        l << (n.isEmpty() ? QStringLiteral("-") : n.join(QLatin1Char(' ')));
+    }
+    return l.join(QStringLiteral(" | "));
+}
+
+// Chaque canal contient sa note, et elle seule, avec la force voulue ?
+bool bons(const QVector<QVector<double>> &v, const QVector<double> &voulu, double marge = 0.03)
+{
+    if (v.size() < voulu.size())
+        return false;
+    for (int j = 0; j < voulu.size(); ++j)
+        for (int m = 0; m < 6; ++m)
+            if (std::abs(v[j][m] - (m == j ? voulu[j] : 0)) > marge)
+                return false;
+    return true;
+}
+
+void sansSon(Moteur &m)
+{
+    for (const ClipPose &c : m.clips())
+        if (c.estSon) {
+            m.delier(c.id);
+            m.supprimer(c.id, false);
+        }
+}
+
+// Codecs du son, 5.1 et son recopié, avec de vrais montages (image, volume, mélange).
+void essaiSons(const QString &video, const QDir &dossier)
+{
+    const QString s51 = dossier.filePath("notes51.wav"), s2 = dossier.filePath("notes2.wav");
+    ecrireWav(s51, 6, 6);
+    ecrireWav(s2, 2, 6);
+    auto lancer = [&](Moteur &m, const QString &nom, exportation::Reglages r, const QStringList &plus, QString &sortie) {
+        r = exportation::Reglages::depuis(r.json());
+        r.cote = r.video.isEmpty() ? 0 : 480;
+        const QSize taille = exportation::tailleExport(m.tailleImage(), m.rapportAffichage(), r);
+        const QString montage = dossier.filePath(nom + ".mlt");
+        sortie = dossier.filePath(nom + "." + exportation::extension(r));
+        QFile::remove(sortie);
+        QString journal;
+        m.enregistrerMontage(montage);
+        exportation::adapterTaille(montage, taille);
+        const int code = exporter(montage, sortie, exportation::proprietes(r, taille, m.ips()) + plus, journal);
+        QFile::remove(montage);
+        if (code)
+            std::printf("        %s\n", qPrintable(journal.trimmed()));
+        return code;
+    };
+    const double V = 8000 / 32768.0;
+    {
+        Moteur m;
+        m.poser(video, 0, m.pisteVideo(0));
+        sansSon(m);
+        m.poser(s51, 0, m.pisteAudio(0));
+        for (const auto &f : exportation::formats())
+            for (const QString &s : f.sons) {
+                for (int canaux : {2, 6}) {
+                    if (canaux == 6 && !exportation::accepte51(s))
+                        continue;
+                    exportation::Reglages r;
+                    r.format = f.cle;
+                    r.video = f.videos.value(0);
+                    r.son = s;
+                    r.canaux = canaux;
+                    r.debitSon = 448;
+                    QString sortie;
+                    const int code = lancer(m, QStringLiteral("son-%1-%2-%3").arg(f.cle, s).arg(canaux), r, {}, sortie);
+                    const auto n = notes(sortie, canaux, 2);
+                    // stéréo : centre et arrières mélangés à l'avant (graves oubliés)
+                    const bool ok = canaux == 6 ? bons(n, QVector<double>(6, V))
+                                                : n.size() == 2 && std::abs(n[0][0] - V) < 0.05
+                                                      && std::abs(n[1][1] - V) < 0.05 && n[0][1] < 0.03 && n[0][2] > 0.1
+                                                      && n[1][2] > 0.1 && n[0][4] > 0.1 && n[1][5] > 0.1;
+                    verifier(code == 0 && ok, QStringLiteral("son %1 / %2, %3 canaux : code %4, %5")
+                                                  .arg(f.cle, s).arg(canaux).arg(code).arg(montrer(n)));
+                }
+            }
+        // débits proposés : tous acceptés par l'encodeur
+        for (const QString &s : QStringList{"aac", "mp3", "opus", "ac3", "eac3", "dts"})
+            for (int canaux : {1, 2, 6}) {
+                if (qEnvironmentVariableIsSet("PIXANE_ESSAI_RAPIDE") || (canaux == 6 && !exportation::accepte51(s)))
+                    continue;
+                for (int d : exportation::debitsSon(s, canaux)) {
+                    exportation::Reglages r;
+                    r.format = "mkv";
+                    r.son = s;
+                    r.canaux = canaux;
+                    r.debitSon = d;
+                    QString sortie;
+                    const int code = lancer(m, "debit", r, {}, sortie);
+                    verifier(code == 0 && !m.analyser(sortie).codecAudio.isEmpty(),
+                             QStringLiteral("débit %1 %2 kb/s, %3 canaux").arg(s).arg(d).arg(canaux));
+                }
+            }
+        // encodeur qui refuse ses réglages : erreur, pas un fichier muet
+        exportation::Reglages r;
+        r.format = "mkv";
+        QString sortie;
+        const int code = lancer(m, "refus", r, {"acodec=dca", "astrict=experimental", "ab=192k"}, sortie);
+        verifier(code == 3, QStringLiteral("son impossible à encoder : code %1 (3 attendu)").arg(code));
+    }
+    {
+        // vrai montage : 5.1 à -6 dB, puis avec de la stéréo sur une autre piste
+        Moteur m;
+        m.poser(video, 0, m.pisteVideo(0));
+        sansSon(m);
+        const int x = m.poser(s51, 0, m.pisteAudio(0));
+        m.reglerVolume(x, -6.0206, {});
+        int a2 = m.pisteAudio(1);
+        if (!a2)
+            a2 = m.ajouterPiste(false);
+        exportation::Reglages r;
+        r.format = "mkv";
+        r.son = "ac3";
+        r.canaux = 6;
+        r.debitSon = 640;
+        QString sortie;
+        int code = lancer(m, "volume51", r, {}, sortie);
+        auto n = notes(sortie, 6, 2);
+        verifier(code == 0 && bons(n, QVector<double>(6, V / 2)), "5.1 à -6 dB : " + montrer(n));
+        m.poser(s2, 0, a2);
+        code = lancer(m, "melange51", r, {}, sortie);
+        n = notes(sortie, 6, 2);
+        verifier(code == 0 && n.size() == 6 && std::abs(n[0][0] - 1.5 * V) < 0.04 && std::abs(n[1][1] - 1.5 * V) < 0.04
+                     && std::abs(n[2][2] - V / 2) < 0.03 && std::abs(n[4][4] - V / 2) < 0.03
+                     && std::abs(n[5][5] - V / 2) < 0.03,
+                 "5.1 à -6 dB + stéréo : " + montrer(n));
+    }
+    {
+        // fondu croisé au milieu, fondu de fermeture, ralenti : les six canaux suivent
+        Moteur m;
+        const int a1 = m.pisteAudio(0);
+        const int x = m.poser(s51, 0, a1);
+        m.rogner(x, false, 100);
+        const int y = m.poser(s51, 100, a1);
+        m.rogner(y, false, 200);
+        const int t = m.ajouterTransition(x, y, QStringLiteral("fondu"), 20);
+        Fondu f;
+        f.duree = 50;
+        m.reglerFondu(y, false, f);
+        exportation::Reglages r;
+        r.format = "wav";
+        r.video.clear();
+        r.son = "pcm24";
+        r.canaux = 6;
+        QString sortie;
+        int code = lancer(m, "fondus51", r, {}, sortie);
+        auto n = notes(sortie, 6, 1);
+        verifier(t && code == 0 && bons(n, QVector<double>(6, V)), "5.1, avant le fondu croisé : " + montrer(n));
+        n = notes(sortie, 6, 150 / m.ips() + 25 / m.ips() - 0.2);
+        bool egaux = n.size() == 6;
+        for (int j = 0; j < 6 && egaux; ++j)
+            egaux = std::abs(n[j][j] - n[0][0]) < 0.02 && n[j][j] > 0.05 && n[j][j] < 0.2;
+        verifier(egaux, "5.1, milieu du fondu de fermeture : " + montrer(n));
+        m.reglerVitesse(x, 0.5, false);
+        code = lancer(m, "ralenti51", r, {}, sortie);
+        n = notes(sortie, 6, 1);
+        std::printf("        ralenti 5.1 : code %d, %s\n", code, qPrintable(montrer(n)));
+        verifier(code == 0 && n.size() == 6, "5.1 ralenti : exporté");
+    }
+    // son recopié
+    QString source;
+    {
+        Moteur m;
+        m.poser(video, 0, m.pisteVideo(0));
+        sansSon(m);
+        m.poser(s51, 0, m.pisteAudio(0));
+        exportation::Reglages r;
+        r.format = "mkv";
+        r.son = "eac3";
+        r.canaux = 6;
+        r.debitSon = 640;
+        verifier(lancer(m, "source-eac3", r, {}, source) == 0, "fichier d'origine E-AC3 5.1");
+    }
+    Moteur m;
+    const int id = m.poser(source, 25, m.pisteVideo(0));
+    auto c = m.sonCopiable();
+    verifier(c.possible && c.codec == "eac3" && std::abs(c.debut - 25 / m.ips()) < 0.01 && c.entree == 0,
+             QStringLiteral("son recopiable : %1 %2").arg(c.possible).arg(c.codec));
+    for (const QString &f : QStringList{"mkv", "mp4", "mov"}) {
+        verifier(exportation::copiePossible(f, c.codec), "copie possible en " + f);
+        exportation::Reglages r;
+        r.format = f;
+        r.video = "h264";
+        r.son = "copie";
+        QString sortie;
+        const int code = lancer(m, "copie-" + f, r, exportation::proprietesCopie(c.fichier, c.entree, c.duree, c.debut), sortie);
+        const auto i = m.analyser(sortie);
+        const auto n = notes(sortie, 6, 3);
+        verifier(code == 0 && i.codecAudio == c.codec && bons(n, QVector<double>(6, V)),
+                 QStringLiteral("copie %1 : code %2, %3 ; %4").arg(f).arg(code).arg(i.codecAudio, montrer(n)));
+        verifier(!QFile::exists(sortie + ".image.part"), "fichier temporaire effacé");
+    }
+    verifier(!exportation::copiePossible("webm", c.codec), "pas de copie E-AC3 en WebM");
+    // coupé au milieu (rien d'enlevé) : encore recopiable ; modifié : non
+    m.couperA(25 + 50, id);
+    verifier(m.clips().size() > 2 && m.sonCopiable().possible, "clip coupé sans rien enlever : recopiable");
+    m.annuler();
+    for (const ClipPose &k : m.clips())
+        if (k.estSon)
+            m.reglerVolume(k.id, -3, {});
+    verifier(!m.sonCopiable().possible, "volume changé : pas recopiable");
+    m.annuler();
+    verifier(m.sonCopiable().possible, "volume remis : recopiable");
+    Effets e;
+    e.zoom = 110;
+    m.reglerEffets(id, e);
+    verifier(m.sonCopiable().possible, "effet sur l'image seule : recopiable");
+    m.rogner(id, true, 25 + 30);
+    c = m.sonCopiable();
+    verifier(c.possible && std::abs(c.entree - 30 / m.ips()) < 0.01,
+             QStringLiteral("rogné au début : entrée %1 s").arg(c.entree));
+    {
+        Moteur t;
+        t.poser(video, 0, t.pisteVideo(0));
+        sansSon(t);
+        exportation::Reglages r;
+        QString sortie;
+        verifier(lancer(t, "muet", r, {}, sortie) == 0, "montage sans son : exporté");
+        verifier(!t.sonCopiable().possible, "montage sans son : rien à recopier");
+    }
+}
 } // namespace
 
 int main(int argc, char *argv[])
@@ -56,6 +376,13 @@ int main(int argc, char *argv[])
     QDir().mkpath(dossier.absolutePath());
     const bool nvidia = exportation::nvencDisponible();
     std::printf("        carte NVIDIA (NVENC) : %s\n", nvidia ? "oui" : "non");
+    if (qEnvironmentVariableIsSet("PIXANE_ESSAI_SONS")) { // seulement le son (AC3, 5.1, copie)
+        essaiSons(video, dossier);
+        QSettings().clear();
+        Moteur::arreter();
+        std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);
+        return g_erreurs ? 1 : 0;
+    }
     {
         Moteur m;
         // montage : clip entier, puis un morceau de 50 images après un espace de 25 images (fond noir)
@@ -208,6 +535,7 @@ int main(int argc, char *argv[])
         }
         court.pause();
         m.pause();
+        essaiSons(video, dossier);
     }
     QSettings().clear();
     Moteur::arreter();

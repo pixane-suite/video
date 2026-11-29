@@ -178,7 +178,7 @@ bool aUneImage(const QString &chemin)
     static QHash<QString, bool> deja;
     if (auto it = deja.constFind(chemin); it != deja.cend())
         return *it;
-    static const QStringList sons{"mp3", "wav", "flac", "aac", "m4a", "ogg", "oga", "opus", "wma", "aif", "aiff"};
+    static const QStringList sons{"mp3", "wav", "flac", "aac", "m4a", "ogg", "oga", "opus", "wma", "aif", "aiff", "ac3", "eac3", "dts"};
     bool image = false;
     if (!sons.contains(QFileInfo(chemin).suffix().toLower())) {
         Mlt::Profile profil;

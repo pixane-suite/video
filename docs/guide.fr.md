@@ -431,14 +431,22 @@ montage et l'écrit en sous-titres.
   - **Son seul (MP3)** et **Son seul (WAV)** : le son du montage sans l'image.
 - À droite, **tous les réglages**, modifiables (le préréglage devient alors **Personnalisé**) :
   - **Fichier** : nom, dossier (retenu pour la fois suivante) et **format** : MP4, MOV, MKV, WebM, GIF, suite PNG, ou
-    son seul (WAV, MP3, FLAC, M4A, Opus) ;
+    son seul (WAV, MP3, FLAC, M4A, Opus, AC3, E-AC3, DTS) ;
   - **Vidéo** : le **codec** (seuls ceux que le format accepte sont proposés : H.264, H.265, AV1, VP9, ProRes, FFV1,
     UT Video, Animation…), le **calcul** (automatique, carte NVIDIA, Intel Quick Sync ou processeur), la **taille de
     l'image** (celle du montage, 4K, 1440p, 1080p, 720p, 480p, vertical 9:16, carré 1:1 ou taille personnalisée) et
     la **qualité** : curseur de **qualité constante** (conseillé) ou **débit fixe** en Mb/s ; pour ProRes, la
     **variante** (Proxy, LT, 422, 422 HQ, 4444) ;
-  - **Son** : le codec (AAC, MP3, Opus, FLAC, PCM 16 ou 24 bits, ou pas de son), le débit, la fréquence (48 kHz pour
-    la vidéo, 44,1 kHz pour la musique) et stéréo ou mono.
+  - **Son** : le codec (AAC, MP3, Opus, AC3, E-AC3, DTS, FLAC, PCM 16 ou 24 bits, ou pas de son), le débit, la
+    fréquence (48 kHz pour la vidéo, 44,1 kHz pour la musique) et les canaux : stéréo, mono ou **5.1**.
+- **AC3, E-AC3 et DTS** : sons de home cinéma, pour un ampli ou une télé (la plupart des navigateurs ne les lisent
+  pas). AC3 et E-AC3 : MP4, MOV, MKV ou son seul. DTS : MKV ou son seul, en stéréo.
+- **5.1** (AAC, Opus, AC3, E-AC3, FLAC, PCM) : les sons 5.1 du montage gardent leurs six canaux (avec le volume, les
+  fondus et le mélange des pistes) ; un son stéréo reste à l'avant. L'aperçu et le niveau restent en stéréo. Exporté
+  en stéréo, un son 5.1 est mélangé (la voix du centre est gardée).
+- **Son d'origine, recopié sans perte** : proposé quand le son du montage vient d'un seul fichier et n'a pas été
+  modifié (ni volume, ni fondu, ni vitesse, ni morceau enlevé au milieu, une seule piste de son) et que le format
+  choisi accepte ce son. Le son n'est pas réencodé ; l'image, elle, peut être modifiée (titres, effets…).
 - Le **résumé** en bas donne le fichier produit, les codecs, la taille de l'image et une **estimation de la taille du
   fichier**.
 - **Enregistrer…** garde les réglages comme préréglage à vous (rubrique **MES PRÉRÉGLAGES**) ; **Supprimer** l'efface.

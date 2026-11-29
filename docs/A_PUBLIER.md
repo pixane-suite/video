@@ -42,6 +42,8 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
   après l'autre, les textes déjà enlevés restent enlevés), avec des rectangles ou au pinceau ; textes trouvés
   encadrés, à garder ou retirer, rectangles à tracer soi-même ; le vrai décor caché est cherché dans les autres images
   (mouvement de la caméra suivi), le reste inventé par LaMa ; calcul en arrière-plan, fichier jamais modifié.
+- Exportation du son en AC3, E-AC3 et DTS (stéréo), en 5.1 (AAC, Opus, AC3, E-AC3, FLAC, PCM) et « Son d'origine,
+  recopié sans perte » (son non modifié, jamais réencodé) ; fichiers .eac3 et .dts à l'importation.
 - Aide comme Pixane Photo : fenêtre Guide (chapitres, recherche), F1 Raccourcis, recherche de mise à jour (sur
   demande ou au démarrage), À propos avec Licence et Éléments tiers.
 
@@ -49,9 +51,13 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
 
 - Sous-titres automatiques beaucoup plus rapides sur les longues vidéos : le son était préparé en décodant aussi
   toutes les images (3 min 30 de vidéo 1080p : 11 minutes, maintenant 23 secondes).
+- Exportation : un son impossible à encoder donne une erreur (avant : « fini », avec un fichier muet). Opus mono :
+  débit limité à 256 kb/s.
 
 ## À mettre à jour le jour de la publication
 
+- [ ] Vérifier les brevets E-AC3 et DTS (AC3 : expirés) avant de livrer ces encodeurs ; ne pas utiliser les marques ni
+      les logos Dolby / DTS dans les textes de présentation.
 - [ ] Numéro de version (`CMakeLists.txt`, ligne `project(PixaneVideo VERSION …)`, et la ligne en tête des guides)
       selon la règle A.B.C.
 - [ ] Créer le dépôt **pixane-suite/video** (même présentation que pixane-suite/photo : README français / anglais,

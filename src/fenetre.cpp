@@ -1583,7 +1583,9 @@ void Fenetre::exporter()
     exportation::nvencDisponible();
     exportation::qsvDisponible();
     QApplication::restoreOverrideCursor();
-    DialogueExport d(m_moteur->tailleImage(), m_moteur->rapportAffichage(), m_moteur->duree(), m_moteur->ips(), this);
+    const auto copiable = m_moteur->sonCopiable();
+    DialogueExport d(m_moteur->tailleImage(), m_moteur->rapportAffichage(), m_moteur->duree(), m_moteur->ips(),
+                     copiable.possible ? copiable.codec : QString(), this);
     if (d.exec() != QDialog::Accepted)
         return;
 
@@ -1596,7 +1598,10 @@ void Fenetre::exporter()
         QMessageBox::warning(this, tr("Exporter le montage"), tr("Impossible de préparer l'exportation."));
         return;
     }
-    m_exports->ajouter(d.fichier(), montage, d.proprietes(), d.nomExport());
+    QStringList proprietes = d.proprietes();
+    if (d.reglages().son == QLatin1String("copie"))
+        proprietes += exportation::proprietesCopie(copiable.fichier, copiable.entree, copiable.duree, copiable.debut);
+    m_exports->ajouter(d.fichier(), montage, proprietes, d.nomExport());
     if (auto *dock = findChild<QDockWidget *>("dock_exports")) {
         dock->show();
         dock->raise();

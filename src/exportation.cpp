@@ -99,9 +99,9 @@ Reglages Reglages::depuis(const QJsonObject &o)
     r.debit = std::clamp(o.value("debit").toDouble(0), 0.0, 1000.0);
     r.variante = std::clamp(o.value("variante").toInt(r.variante), 0, 4);
     r.son = o.value("son").toString(r.son);
-    r.debitSon = std::clamp(o.value("debitSon").toInt(r.debitSon), 32, 512);
+    r.debitSon = std::clamp(o.value("debitSon").toInt(r.debitSon), 32, 1536);
     r.frequence = o.value("frequence").toInt(r.frequence) == 44100 ? 44100 : 48000;
-    r.canaux = o.value("canaux").toInt(2) == 1 ? 1 : 2;
+    r.canaux = o.value("canaux").toInt(2);
     r.cote = o.value("cote").toInt(0);
     r.perso = QSize(pair(std::clamp(o.value("largeur").toInt(1920), 16, 8192)),
                     pair(std::clamp(o.value("hauteur").toInt(1080), 16, 8192)));
@@ -112,22 +112,35 @@ Reglages Reglages::depuis(const QJsonObject &o)
         r.video.clear();
     else if (!f.videos.contains(r.video))
         r.video = f.videos.first();
-    if (!r.son.isEmpty() && !f.sons.contains(r.son))
+    // « copie » : seulement avec une image (le fichier d'origine existe déjà, sinon)
+    if (!r.son.isEmpty() && !f.sons.contains(r.son)
+        && !(r.son == QLatin1String("copie") && !f.videos.isEmpty() && !f.sons.isEmpty()))
         r.son = f.sons.value(0);
     if (f.videos.isEmpty() && r.son.isEmpty())
         r.son = f.sons.value(0);
+    if (r.canaux != 1 && !(r.canaux == 6 && accepte51(r.son)))
+        r.canaux = 2;
+    // débit : le plus proche de ceux que ce codec accepte
+    if (sonCompresse(r.son)) {
+        const auto l = debitsSon(r.son, r.canaux);
+        int proche = l.first();
+        for (int d : l)
+            if (std::abs(d - r.debitSon) < std::abs(proche - r.debitSon))
+                proche = d;
+        r.debitSon = proche;
+    }
     return r;
 }
 
 QVector<Format> formats()
 {
     return {
-        {"mp4", tr("MP4 (le plus courant)"), "mp4", {"h264", "h265", "av1"}, {"aac", "mp3"}},
-        {"mov", tr("MOV (QuickTime)"), "mov", {"prores", "h264", "h265", "qtrle"}, {"pcm24", "pcm16", "aac"}},
+        {"mp4", tr("MP4 (le plus courant)"), "mp4", {"h264", "h265", "av1"}, {"aac", "mp3", "ac3", "eac3"}},
+        {"mov", tr("MOV (QuickTime)"), "mov", {"prores", "h264", "h265", "qtrle"}, {"pcm24", "pcm16", "aac", "ac3", "eac3"}},
         {"mkv", tr("MKV (Matroska)"),
          "mkv",
          {"h264", "h265", "av1", "vp9", "prores", "ffv1", "utvideo"},
-         {"aac", "opus", "flac", "mp3", "pcm24", "pcm16"}},
+         {"aac", "opus", "flac", "mp3", "ac3", "eac3", "dts", "pcm24", "pcm16"}},
         {"webm", tr("WebM (web ouvert)"), "webm", {"vp9", "av1"}, {"opus"}},
         {"gif", tr("GIF animé"), "gif", {"gif"}, {}},
         {"png", tr("Suite d'images PNG"), "png", {"png"}, {}},
@@ -136,6 +149,9 @@ QVector<Format> formats()
         {"flac", tr("Son seul : FLAC (sans perte)"), "flac", {}, {"flac"}},
         {"m4a", tr("Son seul : M4A (AAC)"), "m4a", {}, {"aac"}},
         {"opus", tr("Son seul : Opus"), "opus", {}, {"opus"}},
+        {"ac3", tr("Son seul : AC3"), "ac3", {}, {"ac3"}},
+        {"eac3", tr("Son seul : E-AC3"), "eac3", {}, {"eac3"}},
+        {"dts", tr("Son seul : DTS"), "dts", {}, {"dts"}},
     };
 }
 
@@ -167,9 +183,56 @@ QVector<Choix> codecsSon()
     return {{"aac", tr("AAC")},
             {"mp3", tr("MP3")},
             {"opus", tr("Opus")},
+            {"ac3", tr("AC3 (home cinéma, DVD)")},
+            {"eac3", tr("E-AC3 (home cinéma, TV)")},
+            {"dts", tr("DTS (home cinéma)")},
             {"flac", tr("FLAC (sans perte)")},
             {"pcm24", tr("PCM 24 bits (non compressé)")},
-            {"pcm16", tr("PCM 16 bits (non compressé)")}};
+            {"pcm16", tr("PCM 16 bits (non compressé)")},
+            {"copie", tr("Son d'origine, recopié sans perte")}};
+}
+
+bool sonCompresse(const QString &son)
+{
+    static const QStringList l{"aac", "mp3", "opus", "ac3", "eac3", "dts"};
+    return l.contains(son);
+}
+
+bool accepte51(const QString &son)
+{
+    // MP3 : stéréo au plus ; DTS : l'encodeur de FFmpeg baisse les graves en 5.1 (essais du 29/11/2026)
+    static const QStringList l{"aac", "opus", "ac3", "eac3", "flac", "pcm16", "pcm24"};
+    return l.contains(son);
+}
+
+QVector<int> debitsSon(const QString &son, int canaux)
+{
+    if (son == QLatin1String("dts"))
+        return {448, 512, 640, 768, 1509};
+    if (son == QLatin1String("ac3"))
+        return canaux == 6 ? QVector<int>{384, 448, 640} : QVector<int>{128, 160, 192, 224, 256, 320, 384, 448, 640};
+    if (son == QLatin1String("eac3"))
+        return canaux == 6 ? QVector<int>{256, 320, 384, 448, 640, 768} : QVector<int>{96, 128, 160, 192, 224, 256, 320, 384, 448};
+    if (canaux == 6) // AAC, Opus
+        return {256, 320, 384, 448, 512};
+    if (canaux == 1 && son == QLatin1String("opus"))
+        return {96, 128, 160, 192, 256}; // 256 kb/s par canal au plus
+    return {96, 128, 160, 192, 256, 320};
+}
+
+bool copiePossible(const QString &f, const QString &c)
+{
+    if (c.isEmpty())
+        return false;
+    if (f == QLatin1String("mkv"))
+        return true;
+    if (f == QLatin1String("mp4"))
+        return QStringList{"aac", "mp3", "ac3", "eac3", "alac", "flac", "opus"}.contains(c);
+    if (f == QLatin1String("mov"))
+        return QStringList{"aac", "mp3", "ac3", "eac3", "alac", "pcm_s16le", "pcm_s24le"}.contains(c);
+    if (f == QLatin1String("webm"))
+        return QStringList{"opus", "vorbis"}.contains(c);
+    return false;
 }
 
 QString nomCodec(const QString &cle)
@@ -272,7 +335,7 @@ QStringList proprietes(const Reglages &r, QSize taille, double ips)
     else if (f == QLatin1String("opus"))
         p << "f=ogg";
     else
-        p << QStringLiteral("f=%1").arg(f); // wav, mp3, flac
+        p << QStringLiteral("f=%1").arg(f); // wav, mp3, flac, ac3, eac3, dts
 
     // vidéo
     const QString v = videoUtilisee(r);
@@ -334,8 +397,8 @@ QStringList proprietes(const Reglages &r, QSize taille, double ips)
 
     // son
     const QString s = r.son;
-    if (s.isEmpty()) {
-        p << "an=1";
+    if (s.isEmpty() || s == QLatin1String("copie")) {
+        p << "an=1"; // « copie » : ajouté après l'encodage (proprietesCopie)
     } else {
         const QString ab = QStringLiteral("ab=%1k").arg(r.debitSon);
         if (s == QLatin1String("aac"))
@@ -344,6 +407,12 @@ QStringList proprietes(const Reglages &r, QSize taille, double ips)
             p << "acodec=libmp3lame" << ab;
         else if (s == QLatin1String("opus"))
             p << "acodec=libopus" << ab;
+        else if (s == QLatin1String("ac3"))
+            p << "acodec=ac3" << ab;
+        else if (s == QLatin1String("eac3"))
+            p << "acodec=eac3" << ab;
+        else if (s == QLatin1String("dts"))
+            p << "acodec=dca" << ab << "astrict=experimental"; // encodeur « expérimental » de FFmpeg
         else if (s == QLatin1String("flac"))
             p << "acodec=flac";
         else if (s == QLatin1String("pcm24"))
@@ -355,6 +424,13 @@ QStringList proprietes(const Reglages &r, QSize taille, double ips)
           << QStringLiteral("channels=%1").arg(r.canaux);
     }
     return p;
+}
+
+QStringList proprietesCopie(const QString &fichier, double entree, double duree, double debut)
+{
+    return {QStringLiteral("copier_son=") + fichier, QStringLiteral("copier_entree=%1").arg(entree, 0, 'f', 6),
+            QStringLiteral("copier_duree=%1").arg(duree, 0, 'f', 6),
+            QStringLiteral("copier_debut=%1").arg(debut, 0, 'f', 6)};
 }
 
 QString resume(const Reglages &r)
@@ -375,8 +451,10 @@ QString resume(const Reglages &r)
     }
     if (!r.son.isEmpty()) {
         QString s = nomCodec(r.son).section(QLatin1String(" ("), 0, 0);
-        if (r.son == QLatin1String("aac") || r.son == QLatin1String("mp3") || r.son == QLatin1String("opus"))
+        if (sonCompresse(r.son))
             s += QStringLiteral(" %1 kb/s").arg(r.debitSon);
+        if (r.canaux == 6)
+            s += QStringLiteral(" 5.1");
         l << s;
     } else if (!r.video.isEmpty() && !format(r.format).sons.isEmpty()) {
         l << tr("sans son");
@@ -717,6 +795,7 @@ void FileExport::termine(int code)
         t->dureeMs = m_horloge.elapsed() - t->debutMs;
         if (t->etat == Etat::Annule) {
             QFile::remove(t->fichier); // fichier commencé : inutilisable
+            QFile::remove(t->fichier + QStringLiteral(".image.part")); // son recopié : image encodée d'abord
         } else if (code == 0) {
             t->etat = Etat::Fini;
             t->image = t->total;
@@ -727,6 +806,7 @@ void FileExport::termine(int code)
                 lignes.removeFirst();
             t->erreur = lignes.join(QLatin1Char('\n')).trimmed();
             QFile::remove(t->fichier);
+            QFile::remove(t->fichier + QStringLiteral(".image.part"));
         }
         emit tacheChangee(t->id);
     }

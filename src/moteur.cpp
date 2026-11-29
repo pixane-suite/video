@@ -38,7 +38,7 @@ bool estImageFixe(const QString &chemin)
 bool estFichierSon(const QString &chemin)
 {
     static const QSet<QString> extensions = {"mp3", "wav", "flac", "m4a", "aac", "ogg", "oga", "opus", "wma",
-                                             "aif", "aiff", "ac3", "eac3", "mka", "alac", "ape", "wv"};
+                                             "aif", "aiff", "ac3", "eac3", "dts", "mka", "alac", "ape", "wv"};
     return extensions.contains(QFileInfo(chemin).suffix().toLower());
 }
 
@@ -768,6 +768,57 @@ QStringList Moteur::fichiersDetoures() const
         if (c.effets.detourer && !c.chemin.isEmpty() && !f.contains(c.chemin))
             f << c.chemin;
     return f;
+}
+
+Moteur::SonCopiable Moteur::sonCopiable() const
+{
+    SonCopiable r;
+    const double ips = m_profil && m_profil->fps() > 0 ? m_profil->fps() : 25.0;
+    QVector<const Clip *> sons;
+    for (const Clip &c : m_clips)
+        if (c.estSon && !piste(c.piste).muette)
+            sons << &c;
+    if (sons.isEmpty())
+        return r;
+    std::sort(sons.begin(), sons.end(), [](const Clip *a, const Clip *b) { return a->debut < b->debut; });
+    for (int i = 0; i < sons.size(); ++i) {
+        const Clip &c = *sons[i];
+        if (c.chemin.isEmpty() || c.vitesse != 1 || c.inverse || c.figee >= 0 || c.volumeDb != 0
+            || !c.pointsVolume.isEmpty() || !c.separation.isEmpty() || c.ouverture.duree > 0 || c.fermeture.duree > 0)
+            return r;
+        // le fondu de l'image liée s'applique aussi au son
+        for (const Clip &l : m_clips)
+            if (c.lien && l.lien == c.lien
+                && ((l.ouverture.duree > 0 && l.ouverture.son) || (l.fermeture.duree > 0 && l.fermeture.son)))
+                return r;
+        // plusieurs morceaux : seulement s'ils se suivent exactement (clip coupé, rien d'enlevé)
+        if (i > 0) {
+            const Clip &p = *sons[i - 1];
+            if (p.chemin != c.chemin || p.fin() != c.debut || p.sortie + 1 != c.entree)
+                return r;
+        }
+    }
+    for (const TransitionPose &t : calculerTransitions())
+        for (const Clip *c : std::as_const(sons))
+            if (t.gauche == c->id || t.droite == c->id)
+                return r;
+    r.fichier = sons.first()->chemin;
+    r.entree = sons.first()->entree / ips;
+    r.debut = sons.first()->debut / ips;
+    r.duree = (sons.last()->sortie + 1 - sons.first()->entree) / ips;
+    if (sons.first()->source) { // codec : celui du premier flux de son du fichier
+        Mlt::Profile profil; // à part : Mlt::Profile ferme le profil qu'on lui donne
+        Mlt::Producer p(profil, "avformat-novalidate", r.fichier.toUtf8().constData());
+        p.probe();
+        const int n = p.get_int("meta.media.nb_streams");
+        for (int i = 0; i < n && r.codec.isEmpty(); ++i)
+            if (QString::fromUtf8(p.get(QStringLiteral("meta.media.%1.stream.type").arg(i).toUtf8().constData()))
+                == QLatin1String("audio"))
+                r.codec = QString::fromUtf8(
+                    p.get(QStringLiteral("meta.media.%1.codec.name").arg(i).toUtf8().constData()));
+    }
+    r.possible = !r.codec.isEmpty();
+    return r;
 }
 
 QVector<texteefface::Travail> Moteur::textesAEnlever() const

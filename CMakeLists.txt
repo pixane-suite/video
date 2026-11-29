@@ -104,16 +104,17 @@ target_include_directories(essai_montage PRIVATE "${PIXANE_VCPKG}/include")
 target_link_libraries(essai_montage PRIVATE Qt6::Gui Qt6::Network Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/ebur128.lib")
 add_dependencies(essai_montage pixane_export)
 
-# Programme d'exportation, lancé par la file d'exportation dans un processus séparé (n'utilise que MLT, LGPL)
+# Programme d'exportation, lancé par la file d'exportation dans un processus séparé (n'utilise que MLT et FFmpeg, LGPL)
 add_executable(pixane_export src/pixane_export.cpp src/filtres_pixane.cpp src/filtres_pixane.h
-    src/visu_dessin.cpp src/visu_dessin.h)
+    src/visu_dessin.cpp src/visu_dessin.h src/copie_son.cpp src/copie_son.h)
 set_target_properties(pixane_export PROPERTIES OUTPUT_NAME "pixane-export")
 target_compile_definitions(pixane_export PRIVATE NOMINMAX UNICODE _UNICODE)
 if(MSVC)
     target_compile_options(pixane_export PRIVATE /utf-8 /W3)
 endif()
 target_include_directories(pixane_export PRIVATE "${PIXANE_VCPKG}/include")
-target_link_libraries(pixane_export PRIVATE Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib")
+target_link_libraries(pixane_export PRIVATE Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib"
+    "${PIXANE_VCPKG}/lib/avformat.lib" "${PIXANE_VCPKG}/lib/avcodec.lib" "${PIXANE_VCPKG}/lib/avutil.lib")
 add_dependencies(PixaneVideo pixane_export)
 
 # Essai automatique de l'exportation : build\essai_export.exe <vidéo de test> <dossier de sortie>

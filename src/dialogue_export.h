@@ -22,7 +22,9 @@ class DialogueExport : public QDialog
 {
     Q_OBJECT
 public:
-    DialogueExport(QSize tailleMontage, double rapport, int dureeImages, double ips, QWidget *parent = nullptr);
+    // codecSon : codec (FFmpeg) du son d'origine s'il peut être recopié tel quel, vide sinon
+    DialogueExport(QSize tailleMontage, double rapport, int dureeImages, double ips, const QString &codecSon,
+                   QWidget *parent = nullptr);
 
     QString fichier() const;      // chemin complet du fichier à produire (suite d'images : modèle avec %05d)
     exportation::Reglages reglages() const;
@@ -48,6 +50,7 @@ private:
     double m_rapport;
     int m_duree;
     double m_ips;
+    QString m_codecSon;
     bool m_chargement = false;
 
     QListWidget *m_liste;
@@ -80,6 +83,7 @@ private:
     QComboBox *m_debitSon;
     QComboBox *m_frequence;
     QComboBox *m_canaux;
+    QLabel *m_noteSon;
 
     QLabel *m_resume;
 };

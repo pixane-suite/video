@@ -244,6 +244,13 @@ public:
     bool collerEffets(int id);
     // Fichiers dont un clip est détouré (pour lancer le calcul de leurs masques).
     QStringList fichiersDetoures() const;
+    // Le son du montage peut-il être recopié tel quel (un seul fichier, une seule partie, rien de modifié) ?
+    struct SonCopiable {
+        bool possible = false;
+        QString fichier, codec;               // codec : nom FFmpeg (aac, ac3, eac3…)
+        double entree = 0, duree = 0, debut = 0; // secondes : dans le fichier, longueur, dans le montage
+    };
+    SonCopiable sonCopiable() const;
     QVector<texteefface::Travail> textesAEnlever() const; // calculs nécessaires aux clips dont un texte est enlevé
     // Voix et musique (IA) : le son du clip (ou de ses clips de son liés) joue sans la voix (« sans_voix »), la voix
     // seule (« voix ») ou d'origine (« »). Tant que la séparation n'est pas prête, le son d'origine est joué.

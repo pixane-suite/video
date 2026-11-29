@@ -65,9 +65,11 @@ const QString PERSONNALISE = QStringLiteral("perso");
 
 } // namespace
 
-DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeImages, double ips, QWidget *parent)
+DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeImages, double ips,
+                               const QString &codecSon, QWidget *parent)
     : QDialog(parent)
     , m_tailleMontage(tailleMontage)
+    , m_codecSon(codecSon)
     , m_rapport(rapport)
     , m_duree(dureeImages)
     , m_ips(ips > 0 ? ips : 25)
@@ -234,18 +236,21 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
     m_formSon = formulaire(formeSon);
     m_son = new QComboBox(formeSon);
     m_debitSon = new QComboBox(formeSon);
-    for (int d : {96, 128, 160, 192, 256, 320})
-        m_debitSon->addItem(tr("%1 kb/s").arg(d), d);
     m_frequence = new QComboBox(formeSon);
     m_frequence->addItem(tr("48 kHz (vidéo)"), 48000);
     m_frequence->addItem(tr("44,1 kHz (CD, musique)"), 44100);
     m_canaux = new QComboBox(formeSon);
     m_canaux->addItem(tr("Stéréo"), 2);
     m_canaux->addItem(tr("Mono"), 1);
+    m_canaux->addItem(tr("5.1 (home cinéma)"), 6);
+    m_noteSon = new QLabel(formeSon);
+    m_noteSon->setObjectName("discret");
+    m_noteSon->setWordWrap(true);
     m_formSon->addRow(tr("Codec"), m_son);
     m_formSon->addRow(tr("Débit"), m_debitSon);
     m_formSon->addRow(tr("Fréquence"), m_frequence);
     m_formSon->addRow(tr("Canaux"), m_canaux);
+    m_formSon->addRow(QString(), m_noteSon);
     vs->addWidget(formeSon);
     droite->addWidget(m_blocSon);
 
@@ -397,9 +402,10 @@ void DialogueExport::charger(const Reglages &r)
     m_qualite->setValue(r.qualite);
     choisir(m_variante, r.variante);
     choisir(m_son, r.son);
-    choisir(m_debitSon, r.debitSon);
     choisir(m_frequence, r.frequence);
     choisir(m_canaux, r.canaux);
+    majCodec(); // débits du codec choisi
+    choisir(m_debitSon, r.debitSon);
     majCodec();
     m_chargement = false;
 }
@@ -418,8 +424,11 @@ void DialogueExport::majFormat()
     m_son->clear();
     for (const QString &c : f.sons)
         m_son->addItem(exportation::nomCodec(c), c);
-    if (!f.videos.isEmpty() && !f.sons.isEmpty())
+    if (!f.videos.isEmpty() && !f.sons.isEmpty()) {
+        if (exportation::copiePossible(f.cle, m_codecSon))
+            m_son->addItem(exportation::nomCodec(QStringLiteral("copie")), QStringLiteral("copie"));
         m_son->addItem(tr("Pas de son"), QString());
+    }
     choisir(m_son, son);
     m_blocVideo->setVisible(!f.videos.isEmpty());
     m_blocSon->setVisible(!f.sons.isEmpty());
@@ -453,10 +462,36 @@ void DialogueExport::majCodec()
     m_notePerte->setText(note);
     m_formVideo->setRowVisible(m_notePerte, !note.isEmpty());
     const QString s = m_son->currentData().toString();
-    const bool compresse = s == QLatin1String("aac") || s == QLatin1String("mp3") || s == QLatin1String("opus");
-    m_formSon->setRowVisible(m_debitSon, compresse);
-    m_formSon->setRowVisible(m_frequence, !s.isEmpty() && s != QLatin1String("opus"));
-    m_formSon->setRowVisible(m_canaux, !s.isEmpty());
+    const bool copie = s == QLatin1String("copie");
+    {
+        const QSignalBlocker b1(m_canaux), b2(m_debitSon);
+        activer(m_canaux, 2, exportation::accepte51(s)); // MP3, DTS : pas de 5.1
+        if (m_canaux->currentData().toInt() == 6 && !exportation::accepte51(s))
+            m_canaux->setCurrentIndex(0);
+        // débits acceptés par ce codec : le plus proche du débit choisi
+        const int voulu = m_debitSon->count() ? m_debitSon->currentData().toInt() : 320;
+        const auto l = exportation::debitsSon(s, m_canaux->currentData().toInt());
+        m_debitSon->clear();
+        int proche = 0;
+        for (int i = 0; i < l.size(); ++i) {
+            m_debitSon->addItem(tr("%1 kb/s").arg(l[i]), l[i]);
+            if (std::abs(l[i] - voulu) < std::abs(l[proche] - voulu))
+                proche = i;
+        }
+        m_debitSon->setCurrentIndex(proche);
+    }
+    m_formSon->setRowVisible(m_debitSon, exportation::sonCompresse(s));
+    m_formSon->setRowVisible(m_frequence, !s.isEmpty() && s != QLatin1String("opus") && !copie);
+    m_formSon->setRowVisible(m_canaux, !s.isEmpty() && !copie);
+    QString noteSon;
+    if (copie)
+        noteSon = tr("Le son du fichier d'origine (%1) est gardé tel quel, sans être réencodé.").arg(m_codecSon.toUpper());
+    else if (s == QLatin1String("ac3") || s == QLatin1String("eac3") || s == QLatin1String("dts"))
+        noteSon = tr("Pour un ampli ou une télé : la plupart des navigateurs ne lisent pas ce son.");
+    else if (m_canaux->currentData().toInt() == 6)
+        noteSon = tr("Utile si le montage contient des sons 5.1 : un son stéréo reste à l'avant, à gauche et à droite.");
+    m_noteSon->setText(noteSon);
+    m_formSon->setRowVisible(m_noteSon, !noteSon.isEmpty());
 }
 
 Reglages DialogueExport::reglages() const

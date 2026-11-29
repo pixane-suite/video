@@ -17,6 +17,7 @@
 #include <QListWidget>
 #include <QTimer>
 #include <QApplication>
+#include <QComboBox>
 #include <QMessageBox>
 #include <QSettings>
 
@@ -185,7 +186,7 @@ int main(int argc, char *argv[])
                 image(&licence, 3);
                 // fenêtre d'exportation : YouTube, ProRes, son seul (MP3) : -export-<n>.png
                 {
-                    DialogueExport de(QSize(1920, 1080), 16.0 / 9.0, 2250, 25, f);
+                    DialogueExport de(QSize(1920, 1080), 16.0 / 9.0, 2250, 25, QStringLiteral("ac3"), f);
                     de.show();
                     auto *liste = de.findChild<QListWidget *>();
                     const QStringList cles{QStringLiteral("youtube"), QStringLiteral("prores"), QStringLiteral("mp3")};
@@ -197,6 +198,19 @@ int main(int argc, char *argv[])
                         de.grab().save(QString(capture).replace(QStringLiteral(".png"),
                                                                 QStringLiteral("-export-%1.png").arg(n)));
                     }
+                    // AC3 5.1, puis son d'origine recopié : -export-3.png, -export-4.png
+                    auto poser = [&de](const QVariant &v) {
+                        for (auto *c : de.findChildren<QComboBox *>())
+                            if (const int i = c->findData(v); i >= 0 && (v == "mkv" || c->findData("mkv") < 0))
+                                c->setCurrentIndex(i);
+                        QApplication::processEvents();
+                    };
+                    poser("mkv");
+                    poser("ac3");
+                    poser(6);
+                    de.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-export-3.png")));
+                    poser("copie");
+                    de.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-export-4.png")));
                     de.close();
                 }
                 // éditeur du visualiseur audio, et chaque style dessiné (musique d'exemple) : -visu-<n>.png

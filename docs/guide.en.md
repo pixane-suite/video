@@ -415,14 +415,22 @@ and writes it as subtitles.
   - **Sound only (MP3)** and **Sound only (WAV)**: the sound of the edit without the picture.
 - On the right, **all the settings**, which can be changed (the preset then becomes **Custom**):
   - **File**: name, folder (remembered for next time) and **format**: MP4, MOV, MKV, WebM, GIF, PNG sequence, or sound
-    only (WAV, MP3, FLAC, M4A, Opus);
+    only (WAV, MP3, FLAC, M4A, Opus, AC3, E-AC3, DTS);
   - **Video**: the **codec** (only those the format accepts are offered: H.264, H.265, AV1, VP9, ProRes, FFV1, UT
     Video, Animation…), the **encoding** (automatic, NVIDIA card, Intel Quick Sync or processor), the **picture size**
     (same as the edit, 4K, 1440p, 1080p, 720p, 480p, vertical 9:16, square 1:1 or a custom size) and the **quality**:
     **constant quality** slider (recommended) or **fixed bitrate** in Mb/s; for ProRes, the **variant** (Proxy, LT,
     422, 422 HQ, 4444);
-  - **Sound**: the codec (AAC, MP3, Opus, FLAC, 16 or 24-bit PCM, or no sound), the bitrate, the sample rate (48 kHz
-    for video, 44.1 kHz for music) and stereo or mono.
+  - **Sound**: the codec (AAC, MP3, Opus, AC3, E-AC3, DTS, FLAC, 16 or 24-bit PCM, or no sound), the bitrate, the
+    sample rate (48 kHz for video, 44.1 kHz for music) and the channels: stereo, mono or **5.1**.
+- **AC3, E-AC3 and DTS**: home cinema sound, for an amplifier or a TV (most web browsers cannot play them). AC3 and
+  E-AC3: MP4, MOV, MKV or sound only. DTS: MKV or sound only, in stereo.
+- **5.1** (AAC, Opus, AC3, E-AC3, FLAC, PCM): the 5.1 sounds of the edit keep their six channels (with volume, fades
+  and track mixing); stereo sound stays at the front. The preview and the level meter remain stereo. Exported in
+  stereo, a 5.1 sound is mixed down (the centre voice is kept).
+- **Original sound, copied without loss**: offered when the sound of the edit comes from a single file and has not
+  been changed (no volume, fade or speed change, nothing removed in the middle, a single sound track) and the chosen
+  format accepts that sound. The sound is not re-encoded; the picture can be changed (titles, effects…).
 - The **summary** at the bottom gives the file produced, the codecs, the picture size and an **estimate of the file
   size**.
 - **Save…** keeps the settings as a preset of your own (**MY PRESETS** section); **Delete** removes it. The last

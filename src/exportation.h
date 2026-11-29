@@ -22,10 +22,10 @@ struct Reglages {
     int qualite = 75;                        // 0 (fichier léger) à 100 (qualité maximale)
     double debit = 0;                        // Mb/s ; 0 = qualité constante (curseur)
     int variante = 3;                        // ProRes : 0 Proxy, 1 LT, 2 422, 3 422 HQ, 4 4444
-    QString son = QStringLiteral("aac");     // aac mp3 opus flac pcm16 pcm24 ; vide = pas de son
+    QString son = QStringLiteral("aac");     // aac mp3 opus ac3 eac3 dts flac pcm16 pcm24 copie ; vide = pas de son
     int debitSon = 320;                      // kb/s (sons compressés)
     int frequence = 48000;
-    int canaux = 2;
+    int canaux = 2;                          // 1, 2, ou 6 (5.1)
     int cote = 0;                            // 0 = comme le montage ; > 0 = petit côté ; -1 vertical ; -2 carré ;
                                              // -3 = taille personnalisée
     QSize perso = QSize(1920, 1080);
@@ -52,6 +52,11 @@ QVector<Choix> codecsVideo();
 QVector<Choix> codecsSon();
 QString nomCodec(const QString &cle);
 QVector<Choix> variantesProres();
+bool sonCompresse(const QString &son);   // sons réglés par un débit
+QVector<int> debitsSon(const QString &son, int canaux); // débits proposés (kb/s)
+bool accepte51(const QString &son);
+// Codec FFmpeg (aac, ac3…) recopiable tel quel dans ce format de fichier ?
+bool copiePossible(const QString &format, const QString &codecFfmpeg);
 bool sansPerte(const QString &video);    // FFV1, UT Video, Animation, PNG : pas de réglage de qualité
 bool avecQualite(const QString &video);  // curseur de qualité ou débit
 
@@ -64,6 +69,8 @@ bool qsvDisponible();    // Intel Quick Sync, même essai
 
 // Propriétés passées à pixane-export.exe.
 QStringList proprietes(const Reglages &r, QSize taille, double ips);
+// Son « copie » : à ajouter aux propriétés (secondes : dans le fichier d'origine, longueur, dans le montage).
+QStringList proprietesCopie(const QString &fichier, double entree, double duree, double debut);
 QString resume(const Reglages &r);                       // « MP4 · H.264 (carte NVIDIA) · AAC 320 kb/s »
 double tailleEstimee(const Reglages &r, QSize taille, double ips, double secondes); // octets, environ
 QString extension(const Reglages &r);
