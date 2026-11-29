@@ -3,3 +3,4 @@
 
 int reperer(int argc, wchar_t **argv);
 int enleverTexte(int argc, wchar_t **argv);
+int suivreElement(int argc, wchar_t **argv);

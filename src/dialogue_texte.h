@@ -6,11 +6,15 @@
 #include "texte_efface.h"
 
 #include <QDialog>
+
+#include <functional>
 #include <QStringList>
 
 class BarrePartie;
+class QCheckBox;
 class QComboBox;
 class QLabel;
+class QProcess;
 class QPushButton;
 class QSlider;
 class VueZones;
@@ -27,6 +31,8 @@ public:
                   const QVector<texteefface::Couche> &deja, const QStringList &couches, bool element,
                   const texteefface::Couche &garde, double depart, QWidget *parent = nullptr);
 
+    ~DialogueTexte() override;
+    std::function<bool(QWidget *)> demanderSuivi; // modèle du suivi : le télécharger si besoin ; faux = refusé
     texteefface::Couche choix() const;
     bool suite() const { return m_suite; } // « Enlever et passer à la partie suivante »
     QWidget *vue() const; // l'image (essais)
@@ -34,6 +40,9 @@ public:
 private:
     void charger(bool chercher);
     void majPartie();
+    void majSuivi(); // bouton, texte, masque montré
+    void voirSuivi();
+    void oublierSuivi(); // le choix a changé : le suivi montré n'est plus le bon
     double temps(int image) const { return m_t0 + image / m_ips; }
     static QString heure(double seconde);
 
@@ -51,4 +60,10 @@ private:
     QLabel *m_etat = nullptr;
     QComboBox *m_mode = nullptr;
     QPushButton *m_suivante = nullptr;
+    QCheckBox *m_suivre = nullptr;
+    QPushButton *m_voir = nullptr;
+    QProcess *m_calcul = nullptr;
+    texteefface::Suivi m_suivi; // masques montrés (vide : rien)
+    int m_reference = -1;       // image où l'élément est montré (depuis t0), -1 : pas encore
+    bool m_autreImage = false;  // des zones tracées sur plusieurs images
 };

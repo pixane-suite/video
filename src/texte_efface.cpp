@@ -11,6 +11,7 @@
 #include <QFileInfo>
 #include <QProcess>
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 
@@ -120,15 +121,96 @@ QString chemin(const QString &source, const QVector<Couche> &couches, int rang)
                  + zonesTexte(couches[i].zones) + empreintePinceau(couches[i].pinceau);
         if (couches[i].debut >= 0 || couches[i].fin >= 0) // partie choisie : un autre résultat
             texte += QStringLiteral("|t%1-%2").arg(couches[i].debut, 0, 'f', 3).arg(couches[i].fin, 0, 'f', 3);
+        if (couches[i].suivi >= 0)
+            texte += QStringLiteral("|s%1").arg(couches[i].suivi, 0, 'f', 3);
     }
     // les parties suivantes de la série comptent aussi (rien n'y est pris comme décor)
     for (const Couche &c : partiesSuivantes(couches, rang))
         texte += QStringLiteral("+") + zonesTexte(c.zones) + empreintePinceau(c.pinceau)
-                 + QStringLiteral("|t%1-%2").arg(c.debut, 0, 'f', 3).arg(c.fin, 0, 'f', 3);
+                 + QStringLiteral("|t%1-%2").arg(c.debut, 0, 'f', 3).arg(c.fin, 0, 'f', 3)
+                 + (c.suivi >= 0 ? QStringLiteral("|s%1").arg(c.suivi, 0, 'f', 3) : QString());
     const QByteArray cle = texte.toUtf8();
     const QString h = QString::fromLatin1(QCryptographicHash::hash(cle, QCryptographicHash::Sha1).toHex().left(12));
     return dossiers::travail(QStringLiteral("texte")) + QLatin1Char('/') + dossiers::empreinte(source) + QLatin1Char('-')
            + h + QStringLiteral(".texte");
+}
+
+QString cheminMasques(const QString &source, const Couche &c)
+{
+    const QString texte = QStringLiteral("suivi1|") + zonesTexte(c.zones) + empreintePinceau(c.pinceau)
+                          + QStringLiteral("|%1|%2|%3").arg(c.suivi, 0, 'f', 3).arg(c.debut, 0, 'f', 3).arg(c.fin, 0, 'f', 3);
+    const QString h = QString::fromLatin1(QCryptographicHash::hash(texte.toUtf8(), QCryptographicHash::Sha1).toHex().left(12));
+    return dossiers::travail(QStringLiteral("texte")) + QLatin1Char('/') + dossiers::empreinte(source) + QLatin1Char('-')
+           + h + QStringLiteral(".masques");
+}
+
+QStringList commandeSuivi(const QString &source, const Couche &c, double t0, double t1, const QStringList &avant)
+{
+    const QString fichier = cheminMasques(source, c);
+    QDir().mkpath(QFileInfo(fichier).path());
+    QStringList a{QStringLiteral("suivre"), source, modelesia::dossier(), fichier, QString::number(t0, 'f', 3),
+                  QString::number(t1, 'f', 3), QString::number(c.suivi, 'f', 3), zonesTexte(c.zones)};
+    if (!c.pinceau.isNull()) {
+        const QString pgm = fichier + QStringLiteral(".pgm");
+        c.pinceau.convertToFormat(QImage::Format_Grayscale8).save(pgm, "PGM");
+        a << QStringLiteral("pinceau=") + pgm;
+    }
+    return a + avant;
+}
+
+bool Suivi::ouvrir(const QString &fichier)
+{
+    z.clear();
+    QFile f(fichier);
+    if (!f.open(QIODevice::ReadOnly))
+        return false;
+    const QByteArray b = f.readAll();
+    auto u32 = [&b](qsizetype o) {
+        quint32 v = 0;
+        if (o + 4 <= b.size())
+            std::memcpy(&v, b.constData() + o, 4);
+        return v;
+    };
+    if (b.size() < 32 || !b.startsWith("PXMASQ01"))
+        return false;
+    taille = QSize(int(u32(8)), int(u32(12)));
+    std::memcpy(&ips, b.constData() + 16, 8);
+    premiere = int(u32(24));
+    const quint32 n = u32(28);
+    if (taille.width() <= 0 || taille.height() <= 0 || taille.width() > 8192 || taille.height() > 8192 || ips <= 0)
+        return false;
+    qsizetype o = 32;
+    for (quint32 i = 0; i < n; ++i) {
+        const qsizetype t = u32(o);
+        if (o + 4 + t > b.size())
+            return false;
+        z << b.mid(o + 4, t);
+        o += 4 + t;
+    }
+    return true;
+}
+
+QImage Suivi::masque(double seconde) const
+{
+    const int i = int(std::lround(seconde * ips)) - premiere;
+    if (i < 0 || i >= z.size() || z[i].isEmpty())
+        return {};
+    // qUncompress attend la taille (grand-boutien) devant les données zlib
+    const quint32 n = quint32(taille.width()) * quint32(taille.height());
+    QByteArray d;
+    for (int k = 3; k >= 0; --k)
+        d += char((n >> (8 * k)) & 255);
+    d = qUncompress(d + z[i]);
+    if (quint32(d.size()) != n)
+        return {};
+    return QImage(reinterpret_cast<const uchar *>(d.constData()), taille.width(), taille.height(), taille.width(),
+                  QImage::Format_Grayscale8)
+        .copy();
+}
+
+int Suivi::absents() const
+{
+    return int(std::count_if(z.begin(), z.end(), [](const QByteArray &x) { return x.isEmpty(); }));
 }
 
 bool pret(const QString &fichier, double t0, double t1)
@@ -241,6 +323,12 @@ void FileTextes::suivante()
         m_actuel.pinceau.convertToFormat(QImage::Format_Grayscale8).save(png, "PGM");
         arguments.prepend(QStringLiteral("pinceau=") + png);
     }
+    if (m_actuel.suivi >= 0) {
+        const texteefface::Couche c{m_actuel.zones, 2, m_actuel.pinceau, m_actuel.debut, m_actuel.fin, false, m_actuel.suivi};
+        arguments.prepend(QStringLiteral("suivre=%1|%2|%3")
+                              .arg(modelesia::dossier(), QString::number(m_actuel.suivi, 'f', 3),
+                                   texteefface::cheminMasques(m_actuel.source, c)));
+    }
     if (m_actuel.debut >= 0)
         arguments.prepend(QStringLiteral("debut=%1").arg(m_actuel.debut, 0, 'f', 3));
     if (m_actuel.fin >= 0)
@@ -248,7 +336,9 @@ void FileTextes::suivante()
     for (int i = 0; i < m_actuel.interdits.size(); ++i) {
         const auto &c = m_actuel.interdits[i];
         QString pgm;
-        if (!c.pinceau.isNull()) {
+        if (c.suivi >= 0) {
+            pgm = texteefface::cheminMasques(m_actuel.source, c);
+        } else if (!c.pinceau.isNull()) {
             pgm = m_actuel.fichier + QStringLiteral(".pinceau%1.pgm").arg(i + 1);
             c.pinceau.convertToFormat(QImage::Format_Grayscale8).save(pgm, "PGM");
         }

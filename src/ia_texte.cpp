@@ -8,7 +8,13 @@
 //     « pinceau=<image.pgm> » (parmi les couches) : zone peinte à la main (blanc = zone), ajoutée aux rectangles.
 //     « debut=<s> », « fin=<s> » : partie choisie par l'utilisateur (secondes du fichier) ; avant et après, l'endroit
 //     est propre et peut servir de décor. Sans eux, le texte ou l'élément est supposé là dans tout le fichier.
-//     « interdit=<t0>|<t1>|<zones>|<image.pgm ou rien> » : autre partie du même élément, plus tard : pas de décor là.
+//     « interdit=<t0>|<t1>|<zones>|<image.pgm, .masques ou rien> » : autre partie du même élément, plus tard : pas de
+//     décor là (.masques pas encore calculé : pas de décor du tout dans ces images).
+//     « suivre=<dossier des modèles>|<seconde>|<fichier .masques> » : l'élément qui bouge, montré à cette seconde par les
+//     zones, est suivi image par image (voir ia_suivi.h) ; les masques déjà calculés sont relus.
+//   pixane-ia suivre <vidéo> <dossier des modèles> <sortie.masques> <t0> <t1> <seconde> <zones> [pinceau=…] [couches…]
+//     Le suivi seul : fichier .masques : « PXMASQ01 », largeur, hauteur (u32), images par seconde (f64), première image
+//     (i32), nombre (u32), puis pour chaque image : taille (u32, 0 = rien) et masque compressé par zlib.
 //     Couches : textes déjà enlevés (fichiers .texte précédents), recollés sur chaque image lue : le texte suivant est
 //     enlevé d'une image déjà nettoyée (jamais l'ancien texte repris comme décor).
 //     Refait les images de t0 à t1 (secondes du fichier) sans le texte. mode : lettres (le texte seul), bloc (tout le
@@ -33,6 +39,7 @@
 //   pour finir : position de la table (u64), premiere (i32), nombre (u32), « PXTEXT01 ».
 // Image n° i = image du fichier au temps i / ips.
 
+#include "ia_suivi.h"
 #include "ia_texte.h"
 
 #include <onnxruntime_cxx_api.h>
@@ -64,6 +71,7 @@ extern "C" {
 #include <filesystem>
 #include <cstring>
 #include <fstream>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -512,6 +520,72 @@ std::vector<cv::Rect2d> lireZones(const std::string &texte)
     return res;
 }
 
+// ---------- suivi d'un élément ---------------------------------------------------------------------------------------
+
+struct MasquesSuivi {
+    Masques m;
+    int premiere = 0;
+    double ips = 25;
+
+    bool couvre(int a, int b) const { return m.nombre() > 0 && premiere <= a && premiere + m.nombre() - 1 >= b; }
+    cv::Mat lire(int numero, cv::Size t) const
+    {
+        cv::Mat x = cv::Mat::zeros(m.h, m.l, CV_8U);
+        const int i = numero - premiere;
+        if (!m.vide(i))
+            x = m.lire(i);
+        if (x.size() != t) {
+            cv::resize(x, x, t, 0, 0, cv::INTER_LINEAR);
+            x = x > 127;
+        }
+        return x;
+    }
+    bool ouvrir(const std::filesystem::path &chemin)
+    {
+        std::ifstream f(chemin, std::ios::binary);
+        char marque[8];
+        uint32_t l = 0, h = 0, n = 0;
+        int32_t p = 0;
+        auto lit = [&f](auto &v) { return bool(f.read(reinterpret_cast<char *>(&v), sizeof v)); };
+        if (!f.read(marque, 8) || std::memcmp(marque, "PXMASQ01", 8) != 0 || !lit(l) || !lit(h) || !lit(ips) || !lit(p)
+            || !lit(n) || l == 0 || h == 0 || l > 8192 || h > 8192 || n > 10000000)
+            return false;
+        m.l = int(l);
+        m.h = int(h);
+        premiere = p;
+        for (uint32_t i = 0; i < n; ++i) {
+            uint32_t taille = 0;
+            if (!lit(taille) || taille > 100000000)
+                return false;
+            m.z.emplace_back(taille);
+            if (taille && !f.read(reinterpret_cast<char *>(m.z.back().data()), taille))
+                return false;
+        }
+        return true;
+    }
+    bool ecrire(const std::filesystem::path &chemin) const
+    {
+        const std::filesystem::path partiel = chemin.wstring() + L".part";
+        std::ofstream f(partiel, std::ios::binary | std::ios::trunc);
+        auto met = [&f](auto v) { f.write(reinterpret_cast<const char *>(&v), sizeof v); };
+        f.write("PXMASQ01", 8);
+        met(uint32_t(m.l));
+        met(uint32_t(m.h));
+        met(ips);
+        met(int32_t(premiere));
+        met(uint32_t(m.nombre()));
+        for (const auto &z : m.z) {
+            met(uint32_t(z.size()));
+            f.write(reinterpret_cast<const char *>(z.data()), std::streamsize(z.size()));
+        }
+        f.close();
+        std::error_code ec;
+        std::filesystem::remove(chemin, ec);
+        std::filesystem::rename(partiel, chemin, ec);
+        return !f.fail() && !ec;
+    }
+};
+
 cv::Size tailleReperage(int L, int H)
 {
     const double k = std::min(1.0, double(LARGEUR_REPERAGE) / L);
@@ -583,6 +657,126 @@ std::unique_ptr<Reperage> chargerReperage(Ort::Env &env, const std::filesystem::
     r->entree = r->s->GetInputNameAllocated(0, a).get();
     r->sortie = r->s->GetOutputNameAllocated(0, a).get();
     return r;
+}
+
+// Zone peinte, lue par la mémoire (chemins avec des accents) ; vide si impossible.
+cv::Mat lirePinceau(const std::filesystem::path &chemin)
+{
+    std::ifstream fp(chemin, std::ios::binary);
+    const std::vector<uint8_t> octets((std::istreambuf_iterator<char>(fp)), std::istreambuf_iterator<char>());
+    return octets.empty() ? cv::Mat() : cv::imdecode(octets, cv::IMREAD_GRAYSCALE);
+}
+
+// Suit les éléments montrés à l'image « reference » par les zones (un cadre = un élément) et les taches peintes (des
+// points dedans), de l'image a à l'image b. progres : 0 à 1.
+MasquesSuivi calculerSuivi(Ort::Env &env, const std::filesystem::path &modeles, Lecteur &v, int a, int b, int reference,
+                           const std::vector<cv::Rect2d> &zones, const cv::Mat &pinceau, bool &carte,
+                           const std::function<void(double)> &progres)
+{
+    reference = std::clamp(reference, a, b);
+    Suiveur s;
+    s.vision = session(env, modeles / L"suivi-vision.onnx", carte);
+    s.decodeur = session(env, modeles / L"suivi-decodeur.onnx", carte);
+    s.attention = session(env, modeles / L"suivi-attention.onnx", carte);
+    s.memoire = session(env, modeles / L"suivi-memoire.onnx", carte);
+    std::printf(carte ? "materiel carte\n" : "materiel processeur\n");
+
+    std::vector<Suiveur::Element> elements;
+    for (const cv::Rect2d &z : zones) {
+        Suiveur::Element e;
+        e.points = {cv::Point2f(float(z.x), float(z.y)), cv::Point2f(float(z.x + z.width), float(z.y + z.height))};
+        e.marques = {2, 3};
+        elements.push_back(std::move(e));
+    }
+    if (!pinceau.empty()) { // chaque tache : les points les plus éloignés de son bord (et entre eux)
+        cv::Mat lab, stats, centres;
+        const cv::Mat p = pinceau > 127;
+        const int n = cv::connectedComponentsWithStats(p, lab, stats, centres, 8, CV_32S);
+        for (int i = 1; i < n && elements.size() < 8; ++i) {
+            if (stats.at<int>(i, cv::CC_STAT_AREA) < 20)
+                continue;
+            cv::Mat tache = lab == i, loin;
+            Suiveur::Element e;
+            for (int k = 0; k < 4; ++k) {
+                cv::copyMakeBorder(tache, loin, 1, 1, 1, 1, cv::BORDER_CONSTANT, cv::Scalar(0));
+                cv::distanceTransform(loin, loin, cv::DIST_L2, 3);
+                double mieux = 0;
+                cv::Point ou;
+                cv::minMaxLoc(loin, nullptr, &mieux, nullptr, &ou);
+                if (mieux < 2 && k > 0)
+                    break;
+                e.points.emplace_back(float(ou.x - 0.5) / p.cols, float(ou.y - 0.5) / p.rows);
+                e.marques.push_back(1);
+                cv::circle(tache, ou - cv::Point(1, 1), std::max(2, int(mieux)), cv::Scalar(0), -1);
+            }
+            elements.push_back(std::move(e));
+        }
+    }
+
+    MasquesSuivi res;
+    const cv::Size t = tailleReperage(v.L, v.H);
+    res.m.l = t.width;
+    res.m.h = t.height;
+    res.premiere = a;
+    res.ips = v.ips;
+    res.m.z.resize(size_t(b - a + 1));
+    auto poser = [&](int numero, const cv::Mat &m1024) {
+        cv::Mat m;
+        cv::resize(m1024, m, t, 0, 0, cv::INTER_AREA);
+        m = m > 100;
+        Masques un;
+        un.ajouter(m);
+        res.m.z[size_t(numero - a)] = std::move(un.z.front());
+    };
+    int faites = 0;
+    auto une = [&](int numero, const cv::Mat &petite, int sens) {
+        auto vue = s.voir(petite);
+        cv::Mat somme = cv::Mat::zeros(Suiveur::COTE, Suiveur::COTE, CV_8U);
+        for (auto &e : elements)
+            somme |= numero == reference ? s.commencer(e, numero, vue) : s.suivre(e, numero, vue, sens);
+        poser(numero, somme);
+        progres(double(++faites) / (b - a + 1));
+    };
+    // avant l'image montrée : gardées (JPEG), suivies ensuite à reculons
+    std::map<int, std::vector<uint8_t>> gardees;
+    cv::Mat image, petite;
+    int numero = -1, dernier = a - 1;
+    bool montre = false;
+    v.aller(double(a) / v.ips - 1.0);
+    while (v.suivante(image, numero)) {
+        if (numero < a)
+            continue;
+        if (numero > b)
+            break;
+        cv::resize(image, petite, cv::Size(Suiveur::COTE, Suiveur::COTE), 0, 0, cv::INTER_AREA);
+        if (numero < reference) {
+            cv::imencode(".jpg", petite, gardees[numero], {cv::IMWRITE_JPEG_QUALITY, 95});
+        } else {
+            if (!montre)
+                reference = numero;
+            montre = true;
+            une(numero, petite, 1);
+        }
+        dernier = numero;
+    }
+    if (!montre && !gardees.empty()) { // l'image montrée n'existe pas : la dernière lue
+        reference = gardees.rbegin()->first;
+        auto vue = s.voir(cv::imdecode(gardees.rbegin()->second, cv::IMREAD_COLOR));
+        cv::Mat somme = cv::Mat::zeros(Suiveur::COTE, Suiveur::COTE, CV_8U);
+        for (auto &e : elements)
+            somme |= s.commencer(e, reference, vue);
+        poser(reference, somme);
+        gardees.erase(reference);
+    }
+    for (auto &e : elements)
+        e.recents.clear();
+    for (auto it = gardees.rbegin(); it != gardees.rend(); ++it)
+        une(it->first, cv::imdecode(it->second, cv::IMREAD_COLOR), -1);
+    // images manquantes dans le fichier : le masque d'avant
+    for (int i = a + 1; i <= std::min(b, dernier); ++i)
+        if (res.m.vide(i - a) && !gardees.count(i) && i < reference)
+            res.m.z[size_t(i - a)] = res.m.z[size_t(i - a - 1)];
+    return res;
 }
 
 } // namespace
@@ -738,6 +932,49 @@ static std::vector<cv::Rect> petitesParties(const cv::Mat &masque, double f)
     return res;
 }
 
+int suivreElement(int argc, wchar_t **argv)
+{
+    if (argc < 9) {
+        std::fprintf(stderr, "Usage : pixane-ia suivre <video> <dossier modeles> <sortie.masques> <t0> <t1> <seconde> "
+                             "<zones>\n");
+        return 1;
+    }
+    Lecteur v;
+    if (!v.ouvrir(argv[2])) {
+        std::printf("erreur video\n");
+        return 2;
+    }
+    cv::Mat pinceau;
+    for (int i = 9; i < argc; ++i) {
+        const std::wstring a = argv[i];
+        if (a.rfind(L"pinceau=", 0) == 0)
+            pinceau = lirePinceau(a.substr(8));
+        else if (!v.ajouterCouche(argv[i])) {
+            std::printf("erreur couche\n");
+            return 2;
+        }
+    }
+    const int a = std::max(0, int(std::lround(_wtof(argv[5]) * v.ips)));
+    const int b = std::max(a, int(std::lround(_wtof(argv[6]) * v.ips)));
+    Ort::Env env(ORT_LOGGING_LEVEL_FATAL, "pixane");
+    try {
+        bool carte = false;
+        const auto m = calculerSuivi(env, argv[3], v, a, b, int(std::lround(_wtof(argv[7]) * v.ips)),
+                                     lireZones(utf8(argv[8])), pinceau, carte, [](double x) {
+                                         std::printf("progression %d\n", std::clamp(int(100 * x), 0, 99));
+                                     });
+        if (!m.ecrire(argv[4])) {
+            std::printf("erreur ecriture\n");
+            return 4;
+        }
+    } catch (const Ort::Exception &e) {
+        std::printf("erreur modele %s\n", e.what());
+        return 3;
+    }
+    std::printf("progression 100\nfini\n");
+    return 0;
+}
+
 int enleverTexte(int argc, wchar_t **argv)
 {
     if (argc < 10) {
@@ -765,7 +1002,10 @@ int enleverTexte(int argc, wchar_t **argv)
         std::vector<cv::Rect2d> zones;
         std::filesystem::path pgm;
         cv::Mat masque; // taille de repérage
+        std::shared_ptr<MasquesSuivi> suivi; // élément suivi
     };
+    std::filesystem::path modelesSuivi, fichierSuivi;
+    double secondeSuivi = 0;
     std::vector<Autre> autres;
     for (int i = 10; i < argc; ++i) {
         const std::wstring a = argv[i];
@@ -780,6 +1020,17 @@ int enleverTexte(int argc, wchar_t **argv)
                 m.push_back(x);
             m.resize(4);
             autres.push_back({_wtof(m[0].c_str()), _wtof(m[1].c_str()), lireZones(utf8(m[2])), m[3], {}});
+            continue;
+        }
+        if (a.rfind(L"suivre=", 0) == 0) {
+            std::vector<std::wstring> m;
+            std::wstringstream flot(a.substr(7));
+            for (std::wstring x; std::getline(flot, x, L'|');)
+                m.push_back(x);
+            m.resize(3);
+            modelesSuivi = m[0];
+            secondeSuivi = _wtof(m[1].c_str());
+            fichierSuivi = m[2];
             continue;
         }
         if (a.rfind(L"debut=", 0) == 0) {
@@ -829,11 +1080,14 @@ int enleverTexte(int argc, wchar_t **argv)
     cv::Mat peintBrut;
     for (Autre &x : autres) {
         cv::Mat p;
-        if (!x.pgm.empty()) {
-            std::ifstream fp(x.pgm, std::ios::binary);
-            const std::vector<uint8_t> octets((std::istreambuf_iterator<char>(fp)), std::istreambuf_iterator<char>());
-            if (!octets.empty())
-                p = cv::imdecode(octets, cv::IMREAD_GRAYSCALE);
+        if (x.pgm.extension() == L".masques") {
+            auto s = std::make_shared<MasquesSuivi>();
+            if (s->ouvrir(x.pgm))
+                x.suivi = std::move(s);
+            else
+                x.zones = {cv::Rect2d(0, 0, 1, 1)};
+        } else if (!x.pgm.empty()) {
+            p = lirePinceau(x.pgm);
             if (p.empty()) {
                 std::printf("erreur pinceau\n");
                 return 2;
@@ -845,10 +1099,7 @@ int enleverTexte(int argc, wchar_t **argv)
         x.masque = masqueZones(t, zonesEnPixels(x.zones, t.width, t.height), p);
     }
     if (!cheminPeint.empty()) {
-        std::ifstream fp(cheminPeint, std::ios::binary);
-        const std::vector<uint8_t> octets((std::istreambuf_iterator<char>(fp)), std::istreambuf_iterator<char>());
-        if (!octets.empty())
-            peintBrut = cv::imdecode(octets, cv::IMREAD_GRAYSCALE);
+        peintBrut = lirePinceau(cheminPeint);
         if (peintBrut.empty()) {
             std::printf("erreur pinceau\n");
             return 2;
@@ -861,7 +1112,20 @@ int enleverTexte(int argc, wchar_t **argv)
     bool carte = false, carteLama = false;
     std::unique_ptr<Reperage> rep;
     Lama lama;
+    const bool suivi = rectangle && !fichierSuivi.empty();
+    MasquesSuivi suivis;
     try {
+        if (suivi) { // avant les autres modèles : la carte graphique n'a pas tout en même temps
+            const int a = std::max(premiere, presentDe), b = std::max(a, std::min(derniere, presentA));
+            if (!suivis.ouvrir(fichierSuivi) || !suivis.couvre(a, b)) {
+                bool c = false;
+                suivis = calculerSuivi(env, modelesSuivi, v, a, b, int(std::lround(secondeSuivi * ips)), zonesFrac,
+                                       peintBrut, c, [](double x) {
+                                           std::printf("progression %d\n", std::clamp(int(30 * x), 0, 30));
+                                       });
+                suivis.ecrire(fichierSuivi);
+            }
+        }
         if (!rectangle)
             rep = chargerReperage(env, modeleDet, carte);
         lama.s = session(env, modeleLama, carteLama);
@@ -885,8 +1149,9 @@ int enleverTexte(int argc, wchar_t **argv)
         cv::resize(peintBrut, peint, tr, 0, 0, cv::INTER_LINEAR);
         peint = peint > 127;
     }
-    const int debutLecture = std::max(0, premiere - portee);
-    const int finLecture = derniere + portee;
+    // élément suivi sans début (ou fin) choisi : on ne sait pas où il est hors du clip, rien n'y est pris
+    const int debutLecture = suivi && debutChoisi < 0 ? premiere : std::max(0, premiere - portee);
+    const int finLecture = suivi && finChoisie < 0 ? derniere : derniere + portee;
     Masques bruts, ailleurs; // ailleurs : autres parties du même élément
     bruts.l = ailleurs.l = l;
     bruts.h = ailleurs.h = h;
@@ -917,14 +1182,14 @@ int enleverTexte(int argc, wchar_t **argv)
         if (rectangle) {
             m = cv::Mat::zeros(tr, CV_8U);
             if (numero >= presentDe && numero <= presentA)
-                m = masqueZones(tr, zones, peint);
+                m = suivi ? suivis.lire(numero, tr) : masqueZones(tr, zones, peint);
         } else {
             m = masqueTexte(rep->probabilite(petite), zones, bloc, peint);
         }
         cv::Mat autre = cv::Mat::zeros(tr, CV_8U);
         for (const Autre &x : autres)
             if ((x.t0 < 0 || numero >= std::lround(x.t0 * ips)) && (x.t1 < 0 || numero <= std::lround(x.t1 * ips)))
-                autre |= x.masque;
+                autre |= x.suivi ? x.suivi->lire(numero, tr) : x.masque;
         // mouvement de la caméra (points hors du texte)
         cv::cvtColor(petite, gris, cv::COLOR_BGR2GRAY);
         cv::Mat hors;
@@ -974,6 +1239,7 @@ int enleverTexte(int argc, wchar_t **argv)
 
     // gardé s'il est stable (6 images sur 9), puis prolongé de 4 images, élargi autour des lettres
     const cv::Mat noyau3 = cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(3, 3));
+    const cv::Mat noyau11 = cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(11, 11)); // suivi : flou de bougé, bords
     Masques stables = rectangle ? bruts : fenetre(bruts, 4, 6, true);
     Masques etendus = rectangle ? bruts : fenetre(stables, 4, 1, false);
     {
@@ -983,7 +1249,7 @@ int enleverTexte(int argc, wchar_t **argv)
         for (int i = 0; i < N; ++i) {
             cv::Mat m = etendus.lire(i);
             if (!etendus.vide(i))
-                cv::dilate(m, m, rectangle ? noyau3 : noyau9); // rectangle : ce qui est tracé, presque sans marge
+                cv::dilate(m, m, suivi ? noyau11 : rectangle ? noyau3 : noyau9); // rectangle : ce qui est tracé, presque sans marge
             // seulement dans la partie demandée
             const int num = base + i;
             if (num < premiere || num > derniere)
@@ -996,12 +1262,13 @@ int enleverTexte(int argc, wchar_t **argv)
     // le texte est là sans être repéré), aussi hors de la partie demandée
     const Masques interdits = [&] {
         Masques tous = rectangle ? bruts : fenetre(stables, 4, 1, false);
-        Masques u = fenetre(tous, std::max(1, int(std::lround(ips))), 1, false);
+        // élément suivi : sa place est connue à chaque image, l'endroit est libre dès qu'il est parti
+        Masques u = fenetre(tous, suivi ? 1 : std::max(1, int(std::lround(ips))), 1, false);
         Masques d;
         d.l = l;
         d.h = h;
         // un peu plus large que ce qui est refait (élargi de 9 × 9) : jamais de bord de lettre pris comme décor
-        const cv::Mat k = cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(13, 13));
+        const cv::Mat k = cv::getStructuringElement(cv::MORPH_ELLIPSE, suivi ? cv::Size(17, 17) : cv::Size(13, 13));
         for (int i = 0; i < N; ++i) {
             cv::Mat m = u.lire(i);
             if (!u.vide(i))
@@ -1103,6 +1370,39 @@ int enleverTexte(int argc, wchar_t **argv)
             return m;
         };
 
+        // élément suivi : endroits libres de chaque image (taille des cartes), points repérés des images déjà vues
+        std::vector<cv::Mat> libres(suivi ? size_t(w1 - w0 + 1) : 0);
+        auto libreCarte = [&](int i) -> const cv::Mat & {
+            cv::Mat &c = libres[size_t(i - w0)];
+            if (c.empty()) {
+                cv::Mat x = interdits.lire(i) == 0;
+                cv::erode(x, x, noyauBord);
+                cv::resize(x, c, tc, 0, 0, cv::INTER_NEAREST);
+            }
+            return c;
+        };
+        struct Points {
+            std::vector<cv::KeyPoint> k;
+            cv::Mat d;
+        };
+        std::map<int, Points> pointsVus;
+        auto points = [&](int i, const cv::Mat &pleineImage) -> const Points & {
+            auto it = pointsVus.find(i);
+            if (it == pointsVus.end()) {
+                if (pointsVus.size() > 400)
+                    pointsVus.clear();
+                cv::Mat p, g;
+                cv::resize(pleineImage, p, tr, 0, 0, cv::INTER_AREA);
+                cv::cvtColor(p, g, cv::COLOR_BGR2GRAY);
+                cv::Mat dehors = interdits.lire(i) == 0;
+                dehors &= g > 18;
+                Points x;
+                orb->detectAndCompute(g, dehors, x.k, x.d);
+                it = pointsVus.emplace(i, std::move(x)).first;
+            }
+            return it->second;
+        };
+
         // carte « image source la plus proche avant » (taille des cartes), puis la même vers l'arrière en refaisant
         std::vector<cv::Mat> avant(size_t(w1 - w0 + 1));
         for (int i = w0; i <= w1; ++i) {
@@ -1180,26 +1480,50 @@ int enleverTexte(int argc, wchar_t **argv)
             cv::Mat anneauBase;
             cv::dilate(m, anneauBase, noyauAnneau);
             anneauBase &= (m == 0);
-            for (int s : ordre) {
-                if (cv::countNonZero(reste) == 0)
-                    break;
+            // décor de l'image s posé dans t (partout : tout ce qui reste ; sinon là où s est choisie)
+            auto poser = [&](int s, bool partout) {
                 if (s < w0 || s > w1 || s == t)
-                    continue;
+                    return;
                 const auto hst = homographie(s, t);
                 if (!hst)
-                    continue;
-                const cv::Matx33d Hc = T * E * *hst * Ei; // pleine image s -> cadre de t
+                    return;
                 const cv::Mat ps = pleine(s);
                 if (ps.empty())
-                    continue;
+                    return;
+                cv::Matx33d Hst = *hst;
+                if (suivi) { // recalée directement : le mouvement d'image en image dérive un peu à la longue
+                    const Points q = points(s, ps), p = points(t, plein); // copies : la réserve peut être vidée
+                    if (!q.d.empty() && !p.d.empty()) {
+                        std::vector<cv::DMatch> ap;
+                        apparieur.match(q.d, p.d, ap);
+                        std::vector<cv::Point2f> x, y;
+                        for (const cv::DMatch &d : ap) { // seulement les points d'accord avec ce mouvement
+                            const cv::Point2f u = q.k[d.queryIdx].pt, w = p.k[d.trainIdx].pt;
+                            const cv::Vec3d g = Hst * cv::Vec3d(u.x, u.y, 1);
+                            if (std::abs(g[2]) > 1e-9 && std::hypot(g[0] / g[2] - w.x, g[1] / g[2] - w.y) < 12) {
+                                x.push_back(u);
+                                y.push_back(w);
+                            }
+                        }
+                        cv::Mat bons;
+                        if (x.size() >= 40) {
+                            const cv::Mat hm = cv::findHomography(x, y, cv::RANSAC, 1.5, bons, 4000);
+                            if (!hm.empty() && cv::countNonZero(bons) >= 30)
+                                Hst = cv::Matx33d(hm);
+                        }
+                    }
+                }
+                const cv::Matx33d Hc = T * E * Hst * Ei; // pleine image s -> cadre de t
                 cv::Mat src, ok;
                 cv::warpPerspective(ps, src, cv::Mat(Hc), cadre.size(), cv::INTER_LINEAR, cv::BORDER_CONSTANT);
                 cv::Mat libre = interdits.lire(s) == 0;
                 cv::warpPerspective(libre, ok, cv::Mat(Hc * E), cadre.size(), cv::INTER_NEAREST, cv::BORDER_CONSTANT);
                 cv::erode(ok, ok, noyauBord); // loin des bords du texte de s et de l'image
-                cv::Mat prendre = (reste > 0) & (ok > 0) & (cv::abs(choixG - float(s)) < 0.5f);
+                cv::Mat prendre = (reste > 0) & (ok > 0);
+                if (!partout)
+                    prendre &= cv::abs(choixG - float(s)) < 0.5f;
                 if (cv::countNonZero(prendre) == 0)
-                    continue;
+                    return;
                 // même lumière : petite correction de couleur mesurée autour du texte
                 cv::Scalar corr(0, 0, 0);
                 cv::Mat anneau = anneauBase & (ok > 0);
@@ -1221,10 +1545,57 @@ int enleverTexte(int argc, wchar_t **argv)
                     if (std::getenv("PIXANE_DIAG"))
                         std::fprintf(stderr, "anneau %d %d %.1f\n", t, s, (e[0] + e[1] + e[2]) / 3);
                     if ((e[0] + e[1] + e[2]) / 3 > 18)
-                        continue;
+                        return;
                 }
                 srcF.copyTo(rempli, prendre);
                 reste.setTo(0, prendre);
+            };
+            if (suivi) {
+                // élément qui bouge : le moins d'images possible (chacune couvre beaucoup d'un coup), pas une fine bande de
+                // chaque image voisine ; une image proche est préférée à une lointaine
+                cv::Mat manque;
+                cv::resize(m, manque, cv::Size(cv::saturate_cast<int>(cadre.width / f * kc) + 1, cv::saturate_cast<int>(cadre.height / f * kc) + 1), 0, 0, cv::INTER_AREA);
+                const cv::Matx33d reduit(double(manque.cols) / cadre.width, 0, 0, 0, double(manque.rows) / cadre.height, 0, 0, 0, 1);
+                manque = manque > 0;
+                const int total = std::max(1, cv::countNonZero(manque));
+                std::set<int> vues;
+                for (int tour = 0; tour < 10; ++tour) {
+                    if (cv::countNonZero(reste) == 0 || cv::countNonZero(manque) < std::max(3, total / 300))
+                        break;
+                    int choisie = -1;
+                    double mieux = 0;
+                    cv::Mat couvre, meilleur;
+                    for (int dt = 1; dt <= portee; dt += dt < int(ips) ? 1 : 3)
+                        for (int s : {t - dt, t + dt}) {
+                            if (s < w0 || s > w1 || vues.count(s))
+                                continue;
+                            const auto hst = homographie(s, t);
+                            if (!hst)
+                                continue;
+                            cv::warpPerspective(libreCarte(s), couvre, cv::Mat(reduit * T * E * *hst * Di), manque.size(),
+                                                cv::INTER_NEAREST, cv::BORDER_CONSTANT);
+                            couvre &= manque;
+                            const double note = cv::countNonZero(couvre) / (1.0 + dt / (2.0 * ips));
+                            if (note > mieux) {
+                                mieux = note;
+                                choisie = s;
+                                meilleur = couvre.clone();
+                            }
+                        }
+                    if (choisie < 0 || mieux < total / 400.0)
+                        break;
+                    vues.insert(choisie);
+                    const int avantPose = cv::countNonZero(reste);
+                    poser(choisie, true);
+                    if (cv::countNonZero(reste) < avantPose)
+                        manque.setTo(0, meilleur);
+                }
+            } else {
+                for (int s : ordre) {
+                    if (cv::countNonZero(reste) == 0)
+                        break;
+                    poser(s, false);
+                }
             }
             cv::Mat refait;
             rempli.convertTo(refait, CV_8UC3);

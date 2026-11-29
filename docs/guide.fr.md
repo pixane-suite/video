@@ -277,7 +277,12 @@ même fenêtre, sans recherche de texte : peignez l'élément (ombre et reflet c
 choisissez le **début** et la **fin**.
 
 - L'élément **ne bouge pas** dans l'image : une seule partie, tout le temps où il est là.
-- L'élément **bouge** : travaillez par **petites parties** (une demi-seconde à deux secondes). Peignez tout l'endroit où
+- L'élément **bouge** : cochez **Suivre l'élément qui bouge (IA)**. Choisissez une image où il se voit bien et montrez-le
+  **sur cette seule image** : un cadre par élément (un autour de la personne, **un autre autour de son ombre** : elle
+  n'est pas comprise d'office), ou un peu de peinture dessus. **Voir le suivi** calcule et montre en rouge ce qui sera
+  enlevé ; déplacez la glissière pour vérifier. S'il en manque, ajoutez un cadre sur la même image. Puis **Enlever
+  l'élément**. Les bords très flous ou une ombre très fine peuvent laisser un petit reste.
+- **Sans le suivi**, ou s'il n'y arrive pas (élément très flou, très petit) : travaillez par **petites parties** (une demi-seconde à deux secondes). Peignez tout l'endroit où
   il passe pendant cette partie, **Fin ici**, puis **Enlever et passer à la partie suivante** : déplacez le cadre (ou
   repeignez), choisissez la fin, et ainsi de suite. Plus la partie est courte, plus la zone est petite et meilleur est
   le résultat. Les parties d'une série se connaissent : aucune ne reprend l'élément comme décor, et **Remettre le
@@ -297,7 +302,8 @@ qui l'entoure, petit morceau par petit morceau pour rester net.
 - Meilleur résultat quand la caméra bouge ou quand le texte apparaît et disparaît : le vrai décor est alors visible
   ailleurs. Sur un plan fixe avec un texte qui ne part jamais, le décor est entièrement inventé.
 - La première fois, deux modèles (licence Apache 2.0, 213 Mo en tout) sont téléchargés : **PP-OCRv4** pour trouver le
-  texte et **LaMa** pour refaire ce qui est caché (question posée, ou boutons des Préférences).
+  texte et **LaMa** pour refaire ce qui est caché (question posée, ou boutons des Préférences). Pour suivre un élément,
+  le modèle **SAM 2.1** (Meta, licence Apache 2.0, 165 Mo) est téléchargé en plus, de la même façon.
 - Enlevez seulement des textes sur des vidéos que vous avez le droit de modifier.
 
 ## Enlever ou garder la voix (IA)
@@ -524,7 +530,10 @@ Menu **Aide** (comme dans Pixane Photo) :
   dans le guide** (Ctrl+F) garde les chapitres qui contiennent le mot (sans tenir compte des accents) et le surligne.
 - **Raccourcis** (**F1**) : le guide, ouvert sur la liste des raccourcis.
 - **Rechercher une mise à jour…** : demande à GitHub s'il existe une version plus récente et montre ce qui change
-  (nouveautés, corrections), avec un bouton **Télécharger**. Rien d'autre n'est envoyé.
+  (nouveautés, corrections). **Télécharger et installer** : la nouvelle version est téléchargée et vérifiée (empreinte),
+  Pixane Video demande d'enregistrer votre montage, se ferme, l'installe sans questions en gardant vos réglages, puis
+  se rouvre. Pour une copie qui n'a pas été installée par l'installateur : **Télécharger** ouvre la page de la version.
+  Rien d'autre n'est envoyé.
 - **Vérifier les mises à jour au démarrage** : la même recherche, quelques secondes après le démarrage ; rien n'est
   montré si Pixane Video est à jour (décoché au départ).
 - **À propos de Pixane Video** : version, auteur et licence, avec les boutons **Licence** (texte complet de la

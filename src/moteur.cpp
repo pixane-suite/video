@@ -846,6 +846,7 @@ QVector<texteefface::Travail> Moteur::textesAEnlever() const
             t.t1 = std::max(a, b);
             t.debut = c.effets.textes[k].debut;
             t.fin = c.effets.textes[k].fin;
+            t.suivi = c.effets.textes[k].suivi;
             if (!c.effets.textes[k].limiter(t.t0, t.t1))
                 continue; // partie choisie hors de ce clip (coupé depuis) : rien à calculer
             t.avant = avant;
@@ -2308,6 +2309,8 @@ QJsonObject Effets::versJson() const
                 co.insert("fin", c.fin);
             if (c.suite)
                 co.insert("suite", true);
+            if (c.suivi >= 0)
+                co.insert("suivi", c.suivi);
             couches.append(co);
         }
         o.insert("textes", couches);
@@ -2363,6 +2366,7 @@ Effets Effets::depuisJson(const QJsonObject &o)
         c.debut = tx.value("debut").toDouble(-1);
         c.fin = tx.value("fin").toDouble(-1);
         c.suite = tx.value("suite").toBool() && !e.textes.isEmpty();
+        c.suivi = c.mode == 2 ? tx.value("suivi").toDouble(-1) : -1;
         if (!c.vide())
             e.textes << c;
     }

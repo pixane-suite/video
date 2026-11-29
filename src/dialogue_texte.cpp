@@ -2,6 +2,9 @@
 
 #include <QApplication>
 #include <QButtonGroup>
+#include <QCheckBox>
+#include <QCoreApplication>
+#include <QProcess>
 #include <QToolButton>
 #include <QWheelEvent>
 
@@ -47,6 +50,9 @@ public:
     QImage peint;
     std::function<void()> emit_taille = [] {}; // la taille a changé (Ctrl + molette)
     std::function<void()> emit_zoom = [] {};
+    std::function<void()> emit_choix = [] {}; // cadres ou peinture changés
+    QImage suivi;             // masque de l'élément suivi (rouge)
+    bool sansChoix = false;   // autre image que celle où l'élément est montré : cadres et peinture cachés
 
     // ---- zoom : 1 = toute l'image dans la vue
     double zoom() const { return m_zoom; }
@@ -225,7 +231,9 @@ protected:
         p.setRenderHint(QPainter::SmoothPixmapTransform, false);
         for (const QImage &d : std::as_const(dejaPeint))
             p.drawImage(cadreImage(), d);
-        if (!peint.isNull()) {
+        if (!suivi.isNull())
+            p.drawImage(cadreImage(), suivi);
+        if (!peint.isNull() && !sansChoix) {
             QImage couleur = peint;
             {
                 QPainter q(&couleur);
@@ -242,7 +250,7 @@ protected:
             p.setPen(QPen(QColor(160, 160, 160), 1.5, Qt::DashLine));
             p.drawRect(r);
         }
-        for (int i = 0; i < zones.size(); ++i) {
+        for (int i = 0; i < zones.size() && !sansChoix; ++i) {
             const QRectF r = versEcran(zones[i]);
             QColor fond = accent;
             fond.setAlpha(i == choisie ? 90 : 50);
@@ -280,6 +288,7 @@ protected:
             if (z >= 0) {
                 zones.removeAt(z);
                 choisie = -1;
+                emit_choix();
                 update();
             }
             return;
@@ -358,18 +367,23 @@ protected:
         }
         if (e->button() != Qt::LeftButton)
             return;
+        if (m_deplace)
+            emit_choix();
         m_deplace = false;
         m_coin = -1;
         if (!m_trace)
             return;
         m_trace = false;
-        if (outil != Rectangle)
+        if (outil != Rectangle) {
+            emit_choix();
             return;
+        }
         const QRectF r = QRectF(versFraction(m_depart), versFraction(e->position())).normalized();
         const QRectF ecran = versEcran(r);
         if (ecran.width() >= 4 && ecran.height() >= 4 && r.width() > 0.001 && r.height() > 0.001) {
             zones << r;
             choisie = int(zones.size()) - 1;
+            emit_choix();
         }
         update();
     }
@@ -414,6 +428,7 @@ protected:
         if ((e->key() == Qt::Key_Delete || e->key() == Qt::Key_Backspace) && choisie >= 0 && choisie < zones.size()) {
             zones.removeAt(choisie);
             choisie = -1;
+            emit_choix();
             update();
             return;
         }
@@ -507,8 +522,8 @@ DialogueTexte::DialogueTexte(const QString &source, double t0, double t1, double
         suite     ? tr("Partie suivante : les cadres et la peinture sont gardés. Déplacez-les si besoin, puis choisissez la "
                          "fin de cette partie.")
         : element ? tr("Peignez l'élément à enlever (objet, tache, logo…) ou tracez un rectangle autour, avec un peu de "
-                       "marge (ombre comprise), puis choisissez le début et la fin. S'il bouge, travaillez par petites "
-                       "parties : une fin proche, tout l'endroit où il passe, puis « Partie suivante ».")
+                       "marge (ombre comprise), puis choisissez le début et la fin. S'il bouge, cochez « Suivre l'élément » : "
+                       "un cadre autour de lui, un autre autour de son ombre, sur une seule image.")
                   : tr("Les textes trouvés sur cette image sont encadrés. Gardez ceux à enlever : un clic droit (ou Suppr) "
                        "retire un cadre ; vous pouvez tracer vos propres rectangles ou peindre sur le texte. Seul ce qui "
                        "est dans les cadres et la peinture est enlevé, du début à la fin choisis."),
@@ -664,6 +679,45 @@ DialogueTexte::DialogueTexte(const QString &source, double t0, double t1, double
     connect(avant, &QToolButton::clicked, this, [this] { m_temps->setValue(m_temps->value() - 1); });
     connect(apres, &QToolButton::clicked, this, [this] { m_temps->setValue(m_temps->value() + 1); });
 
+    // élément qui bouge : montré sur une image, suivi sur les autres
+    auto *ligneSuivi = new QHBoxLayout;
+    m_suivre = new QCheckBox(tr("Suivre l'élément qui bouge (IA)"), this);
+    m_suivre->setToolTip(tr("Montrez l'élément sur une seule image (un cadre par élément, ou un peu de peinture dessus) : il "
+                            "est retrouvé sur toutes les autres images de la partie"));
+    m_voir = new QPushButton(tr("Voir le suivi"), this);
+    m_voir->setToolTip(tr("Calcule le suivi et le montre en rouge : déplacez la glissière pour le vérifier"));
+    ligneSuivi->addWidget(m_suivre);
+    ligneSuivi->addWidget(m_voir);
+    ligneSuivi->addStretch(1);
+    m_suivre->setVisible(element);
+    m_voir->setVisible(element);
+    v->addLayout(ligneSuivi);
+    connect(m_suivre, &QCheckBox::toggled, this, [this](bool coche) {
+        if (coche && demanderSuivi && !demanderSuivi(this)) {
+            m_suivre->setChecked(false);
+            return;
+        }
+        if (coche && m_reference < 0 && !choix().vide())
+            m_reference = m_temps->value();
+        oublierSuivi();
+    });
+    connect(m_voir, &QPushButton::clicked, this, &DialogueTexte::voirSuivi);
+    m_vue->emit_choix = [this] {
+        if (m_vue->zones.isEmpty() && m_vue->rienDePeint()) {
+            m_reference = -1;
+            m_autreImage = false;
+        } else if (m_reference >= 0 && m_reference != m_temps->value()) {
+            m_autreImage = true;
+        }
+        if (!m_vue->zones.isEmpty() || !m_vue->rienDePeint())
+            m_reference = m_temps->value();
+        oublierSuivi();
+    };
+    if (suite) {
+        m_reference = m_debut;
+        m_suivre->setChecked(garde.suivi >= 0);
+    }
+
     auto *f = new QFormLayout;
     m_mode = new QComboBox(this);
     m_mode->addItem(tr("Les lettres seulement (titres, noms)"));
@@ -704,6 +758,11 @@ DialogueTexte::DialogueTexte(const QString &source, double t0, double t1, double
             m_etat->setText(tr("Rien n'est choisi : tracez un rectangle ou peignez ce qui est à enlever."));
             return;
         }
+        if (m_suivre->isChecked() && (m_reference < m_debut || m_reference > m_fin)) {
+            m_etat->setText(tr("L'élément est montré à %1, hors de la partie à traiter : changez la partie, ou montrez-le sur "
+                               "une image de la partie.").arg(heure(temps(m_reference))));
+            return;
+        }
         m_suite = suivante;
         accept();
     };
@@ -715,6 +774,7 @@ DialogueTexte::DialogueTexte(const QString &source, double t0, double t1, double
         m_vue->choisie = -1;
         m_vue->peint = QImage();
         m_vue->preparerPeinture();
+        m_vue->emit_choix();
         m_vue->update();
     });
     // l'image suit la glissière (après un court repos, pour ne pas lire chaque image traversée)
@@ -754,11 +814,94 @@ void DialogueTexte::majPartie()
                           .arg(heure(temps(m_debut)), heure(temps(m_fin)),
                                QLocale().toString((m_fin - m_debut + 1) / m_ips, 'f', 2)));
     m_suivante->setEnabled(m_fin < m_temps->maximum());
+    if (m_suivre)
+        oublierSuivi();
+}
+
+DialogueTexte::~DialogueTexte()
+{
+    if (m_calcul) {
+        m_calcul->disconnect(this);
+        m_calcul->kill();
+        m_calcul->waitForFinished(3000);
+    }
+}
+
+void DialogueTexte::oublierSuivi()
+{
+    if (m_calcul)
+        m_calcul->kill();
+    m_suivi.z.clear();
+    if (m_etat && m_suivre->isChecked())
+        m_etat->setText(m_autreImage ? tr("Attention : tout doit être montré sur la même image. Celle qui compte est la "
+                                              "dernière touchée, à %1.").arg(heure(temps(m_reference)))
+                        : m_reference >= 0 ? tr("Élément montré à l'image %1.").arg(heure(temps(m_reference)))
+                                           : QString());
+    majSuivi();
+}
+
+void DialogueTexte::majSuivi()
+{
+    m_voir->setEnabled(m_suivre->isChecked());
+    m_voir->setText(m_calcul ? tr("Arrêter") : tr("Voir le suivi"));
+    const bool vu = m_suivre->isChecked() && !m_suivi.z.isEmpty();
+    const QImage m = vu ? m_suivi.masque(temps(m_temps->value())) : QImage();
+    m_vue->suivi = m.isNull() ? QImage() : VueZones::teinte(m, QColor(255, 40, 40, 130), true);
+    m_vue->sansChoix = vu;
+    m_vue->update();
+}
+
+void DialogueTexte::voirSuivi()
+{
+    if (m_calcul) {
+        m_calcul->kill();
+        return;
+    }
+    const auto c = choix();
+    if (c.vide()) {
+        m_etat->setText(tr("Rien n'est choisi : tracez un rectangle ou peignez ce qui est à enlever."));
+        return;
+    }
+    if (m_reference < m_debut || m_reference > m_fin) {
+        m_etat->setText(tr("L'élément est montré à %1, hors de la partie à traiter : changez la partie, ou montrez-le sur "
+                           "une image de la partie.").arg(heure(temps(m_reference))));
+        return;
+    }
+    m_calcul = new QProcess(this);
+    m_calcul->setProcessChannelMode(QProcess::MergedChannels);
+    const QString fichier = texteefface::cheminMasques(m_source, c);
+    connect(m_calcul, &QProcess::readyReadStandardOutput, this, [this] {
+        while (m_calcul && m_calcul->canReadLine()) {
+            const QString l = QString::fromUtf8(m_calcul->readLine()).trimmed();
+            if (l.startsWith(QLatin1String("progression ")))
+                m_etat->setText(tr("Suivi de l'élément : %1 %").arg(l.mid(12).toInt()));
+        }
+    });
+    connect(m_calcul, &QProcess::finished, this, [this, fichier](int code, QProcess::ExitStatus fin) {
+        m_calcul->deleteLater();
+        m_calcul = nullptr;
+        if (fin != QProcess::NormalExit) { // arrêté
+            m_etat->clear();
+        } else if (code != 0 || !m_suivi.ouvrir(fichier)) {
+            m_etat->setText(tr("Le suivi n'a pas pu être calculé."));
+        } else {
+            m_etat->setText(tr("En rouge : l'élément suivi. Déplacez la glissière pour vérifier ; s'il en manque, ajoutez un "
+                               "cadre sur la même image, ou finissez la partie plus tôt.")
+                            + (m_suivi.absents() ? QStringLiteral(" ") + tr("Pas trouvé sur %n image(s).", nullptr, m_suivi.absents())
+                                                 : QString()));
+        }
+        majSuivi();
+    });
+    m_calcul->start(QCoreApplication::applicationDirPath() + QStringLiteral("/pixane-ia.exe"),
+                    texteefface::commandeSuivi(m_source, c, temps(m_debut), temps(m_fin), m_couches));
+    m_etat->setText(tr("Suivi de l'élément : %1 %").arg(0));
+    majSuivi();
 }
 
 void DialogueTexte::charger(bool ajouterTrouves)
 {
     const double seconde = temps(m_temps->value());
+    const QString etat = m_etat->text();
     m_etat->setText(tr("Lecture de l'image…"));
     QApplication::setOverrideCursor(Qt::WaitCursor);
     QApplication::processEvents();
@@ -773,6 +916,7 @@ void DialogueTexte::charger(bool ajouterTrouves)
     m_vue->image = QImage(image);
     m_vue->preparerPeinture();
     m_vue->emit_zoom();
+    majSuivi();
     // en gris : ce qui est déjà enlevé sur cette image-là
     m_vue->deja.clear();
     m_vue->dejaPeint.clear();
@@ -803,6 +947,8 @@ void DialogueTexte::charger(bool ajouterTrouves)
         m_etat->setText(ajoutes ? tr("%n texte(s) trouvé(s) et encadré(s).", nullptr, ajoutes)
                                 : tr("Aucun nouveau texte trouvé sur cette image : tracez un rectangle autour du texte, ou "
                                      "choisissez une autre image."));
+    else if (!m_suivi.z.isEmpty() || m_calcul)
+        m_etat->setText(etat);
     else
         m_etat->clear();
 }
@@ -815,6 +961,8 @@ texteefface::Couche DialogueTexte::choix() const
         c.debut = temps(m_debut);
     if (m_fin < m_temps->maximum())
         c.fin = temps(m_fin);
+    if (m_element && m_suivre->isChecked())
+        c.suivi = temps(std::max(0, m_reference));
     return c;
 }
 

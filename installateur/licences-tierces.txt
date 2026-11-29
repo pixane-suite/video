@@ -38,7 +38,10 @@ Pixane Video uses the following libraries, unmodified except MLT (see below). Th
   BSD-3, zlib : jpeg62.dll) — libjpeg-turbo.txt.
   Les modèles pour enlever un texte ne sont pas livrés : téléchargés à la demande / the models to remove a text are
   not shipped: downloaded on request. PP-OCRv4 det (PaddleOCR, Apache-2.0 ; version ONNX RapidOCR, Apache-2.0) depuis
-  https://huggingface.co/SWHL/RapidOCR ; LaMa (Samsung AI Center, Apache-2.0 ; version ONNX
+  https://huggingface.co/SWHL/RapidOCR ; SAM 2.1 « tiny » (Meta, Apache-2.0 ; version ONNX
+  https://huggingface.co/jax-image-tools/sam21-tiny-video-onnx, Apache-2.0), pour suivre un élément / to track an object
+  (trois petites constantes du modèle, 70 Ko, sont livrées dans pixane-ia.exe / three small constants are shipped) ;
+  LaMa (Samsung AI Center, Apache-2.0 ; version ONNX
   https://huggingface.co/Carve/LaMa-ONNX, Apache-2.0), MODIFIÉ par Pixane : taille d'image fixée à 512 × 512 et
   produits de matrices à 5 dimensions des transformées de Fourier réécrits en 4 dimensions, pour la carte graphique
   (DirectML) ; même calcul / MODIFIED by Pixane: image size fixed at 512 × 512 and the 5-dimension matrix products of

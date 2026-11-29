@@ -101,6 +101,7 @@ french.ModeleIA=Télécharger le modèle des sous-titres automatiques (Whisper, 
 french.ModeleDetourage=Télécharger le modèle du détourage des personnes (MODNet, 25 Mo, licence Apache 2.0, depuis Hugging Face)
 french.ModeleVoix=Télécharger le modèle qui sépare la voix et la musique (HT-Demucs, 166 Mo, licence MIT, depuis Hugging Face)
 french.ModeleTexte=Télécharger les modèles pour enlever un texte d'une vidéo (PP-OCRv4 et LaMa, 213 Mo, licence Apache 2.0)
+french.ModeleSuivi=Télécharger le modèle qui suit un élément en mouvement, pour l'enlever (SAM 2.1, 165 Mo, licence Apache 2.0, depuis Hugging Face)
 french.EchecModele=Un modèle d'intelligence artificielle n'a pas pu être téléchargé :%n%1%n%nL'installation continue ; il pourra être téléchargé plus tard dans Édition > Préférences.
 french.DesinstReglages=Supprimer aussi les réglages de Pixane Video (langue, dossiers choisis, projets récents…), son dossier de travail et ses sauvegardes automatiques ?%n%nTes projets et tes vidéos exportées ne sont pas touchés.%n%nNon : les réglages resserviront si tu réinstalles Pixane Video.
 english.DossierProtege=Windows does not allow Pixane Video to write to "%1": it is a protected folder (like Program Files), and the installation is "for me only", without administrator rights.%n%nChoose another folder, for example:%n%2%n%nor run the installer again and choose "Install for all users".
@@ -117,6 +118,7 @@ english.ModeleIA=Download the automatic subtitles model (Whisper, 548 MB, MIT li
 english.ModeleDetourage=Download the person cutout model (MODNet, 25 MB, Apache 2.0 licence, from Hugging Face)
 english.ModeleVoix=Download the model that separates voice and music (HT-Demucs, 166 MB, MIT licence, from Hugging Face)
 english.ModeleTexte=Download the models to remove a text from a video (PP-OCRv4 and LaMa, 213 MB, Apache 2.0 licence)
+english.ModeleSuivi=Download the model that tracks a moving object, to remove it (SAM 2.1, 165 MB, Apache 2.0 licence, from Hugging Face)
 english.EchecModele=An artificial intelligence model could not be downloaded:%n%1%n%nInstallation continues; it can be downloaded later in Edit > Preferences.
 english.DesinstReglages=Also delete Pixane Video's settings (language, chosen folders, recent projects…), its work folder and its automatic backups?%n%nYour projects and exported videos are not touched.%n%nNo: the settings will be reused if you reinstall Pixane Video.
 
@@ -133,6 +135,7 @@ Name: "modeleia"; Description: "{cm:ModeleIA}"; GroupDescription: "{cm:GroupeIA}
 Name: "modeledetourage"; Description: "{cm:ModeleDetourage}"; GroupDescription: "{cm:GroupeIA}"; Flags: unchecked
 Name: "modelevoix"; Description: "{cm:ModeleVoix}"; GroupDescription: "{cm:GroupeIA}"; Flags: unchecked
 Name: "modeletexte"; Description: "{cm:ModeleTexte}"; GroupDescription: "{cm:GroupeIA}"; Flags: unchecked
+Name: "modelesuivi"; Description: "{cm:ModeleSuivi}"; GroupDescription: "{cm:GroupeIA}"; Flags: unchecked
 
 [InstallDelete]
 ; Mise à jour : les bibliothèques de l'ancienne version sont retirées avant de copier la nouvelle (les noms des DLL
@@ -159,8 +162,8 @@ Source: "images\accueil-en-*.png"; Flags: dontcopy
 
 [Registry]
 ; Langue choisie dans l'installateur = langue de Pixane Video (modifiable ensuite dans Affichage > Langue).
-Root: HKCU; Subkey: "{#CleReglages}"; ValueType: string; ValueName: "langue"; ValueData: "fr"; Languages: french
-Root: HKCU; Subkey: "{#CleReglages}"; ValueType: string; ValueName: "langue"; ValueData: "en"; Languages: english
+Root: HKCU; Subkey: "{#CleReglages}"; ValueType: string; ValueName: "langue"; ValueData: "fr"; Languages: french; Check: not MiseAJour
+Root: HKCU; Subkey: "{#CleReglages}"; ValueType: string; ValueName: "langue"; ValueData: "en"; Languages: english; Check: not MiseAJour
 ; Option « Taille de l'interface » : seulement si Pixane Video n'en a pas déjà une (choisie dans Affichage).
 Root: HKCU; Subkey: "{#CleReglages}"; ValueType: string; ValueName: "echelle_interface"; ValueData: "100"; Flags: createvalueifdoesntexist; Tasks: taille100
 Root: HKCU; Subkey: "{#CleReglages}"; ValueType: string; ValueName: "echelle_interface"; ValueData: "85"; Flags: createvalueifdoesntexist; Tasks: taille85
@@ -181,6 +184,8 @@ Name: "{autodesktop}\{#NomRaccourci}"; Filename: "{app}\Pixane Video.exe"; Worki
 
 [Run]
 Filename: "{app}\Pixane Video.exe"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,Pixane Video}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+; Mise à jour lancée par Pixane Video (« Télécharger et installer », /MISEAJOUR, sans questions) : il se rouvre.
+Filename: "{app}\Pixane Video.exe"; WorkingDir: "{app}"; Check: MiseAJour; Flags: nowait runasoriginaluser
 
 [Code]
 const
@@ -191,13 +196,27 @@ const
 
 const
   { modèles d'IA (rangés dans le dossier commun de la Suite Pixane) : 0 = Whisper (sous-titres), 1 = MODNet (détourage),
-    2 = HT-Demucs (voix / musique), 3 et 4 = PP-OCRv4 det et LaMa (enlever un texte, une seule case) }
-  NombreModeles = 5;
+    2 = HT-Demucs (voix / musique), 3 et 4 = PP-OCRv4 det et LaMa (enlever un texte, une seule case), 5 à 8 = SAM 2.1
+    (suivre un élément, une seule case) }
+  NombreModeles = 9;
 
 var
   SupprimerReglages: Boolean;
   PageTelechargement: TDownloadWizardPage;
-  ModeleTelecharge: array[0..4] of Boolean;
+  ModeleTelecharge: array[0..8] of Boolean;
+
+{ /MISEAJOUR : mise à jour lancée par Pixane Video lui-même (Aide > Rechercher une mise à jour > Télécharger et
+  installer), sans questions (/SILENT). La langue choisie depuis n'est pas remise, aucun modèle n'est téléchargé, et
+  Pixane Video se rouvre à la fin. }
+function MiseAJour: Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), '/MISEAJOUR') = 0 then
+      Result := True;
+end;
 
 { ---------------------------------------------------------------- présentation (comme Pixane Photo) }
 procedure StyleBanner(Panel: TPanel; Bevel: TBevel; Logo: TBitmapImage; Title, Description: TNewStaticText);
@@ -319,6 +338,35 @@ begin
     Nom := 'lama-pixane.onnx';
     Empreinte := '7a89f9a4dccccc56ea7facb06416a4b51609f853cc4f5e1d8ffa14649e545098';
     Taille := 208153167;
+  end else if I >= 5 then
+  begin
+    { SAM 2.1 : quatre fichiers, version précise du dépôt }
+    Tache := 'modelesuivi';
+    Url := 'https://huggingface.co/jax-image-tools/sam21-tiny-video-onnx/resolve/3cb090d9d0b4c897281fdcac7765c0f3a888c49f/';
+    if I = 5 then
+    begin
+      Url := Url + 'vision_encoder.onnx';
+      Nom := 'suivi-vision.onnx';
+      Empreinte := '98311f41182f40c57cac2522180fff34b53931ce981412ddd8643ec27fb830e3';
+      Taille := 109497134;
+    end else if I = 6 then
+    begin
+      Url := Url + 'memory_attention.onnx';
+      Nom := 'suivi-attention.onnx';
+      Empreinte := 'afd5045a8fe48628d4da49a82b77351a43f7554f1f101a5052ab74aae69e3737';
+      Taille := 32364264;
+    end else if I = 7 then
+    begin
+      Url := Url + 'mask_decoder.onnx';
+      Nom := 'suivi-decodeur.onnx';
+      Empreinte := '6e75023b52586314ab1dcf5a49fb9731a983ffe2b7b2a419bd42cd2b2e77effa';
+      Taille := 17800545;
+    end else begin
+      Url := Url + 'memory_encoder.onnx';
+      Nom := 'suivi-memoire.onnx';
+      Empreinte := '3a97e8ba25180b39e938ab52a0c4d085007b25f3e919f5672d4ecbcdd2ab9ee3';
+      Taille := 5586836;
+    end;
   end else begin
     Tache := 'modelevoix';
     Url := 'https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/main/htdemucs_fp16weights.onnx';
@@ -353,7 +401,7 @@ begin
     for I := 0 to NombreModeles - 1 do
     begin
       InfosModele(I, Tache, Url, Nom, Empreinte, Taille);
-      if WizardIsTaskSelected(Tache) and not ModeleDejaLa(Nom, Taille) then
+      if WizardIsTaskSelected(Tache) and not MiseAJour and not ModeleDejaLa(Nom, Taille) then
       begin
         PageTelechargement.Clear;
         PageTelechargement.Add(Url, Nom, Empreinte);

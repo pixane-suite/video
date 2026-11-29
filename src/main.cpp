@@ -9,6 +9,7 @@
 #include "editeur_visualiseur.h"
 #include <QElapsedTimer>
 #include <QPlainTextEdit>
+#include <QProcess>
 #include <QThread>
 #include <QAction>
 #include <QWheelEvent>
@@ -293,6 +294,53 @@ int main(int argc, char *argv[])
                         bouton(DialogueTexte::tr("Tout le clip"));
                         note("tout le clip");
                     }
+                // suivi d'un élément : PIXANE_SUIVI=<vidéo>|x0,y0,x1,y1|seconde|fin : -suivi-<n>.png
+                if (const QStringList s = qEnvironmentVariable("PIXANE_SUIVI").split(QLatin1Char('|')); s.size() == 4) {
+                    const QStringList z = s[1].split(QLatin1Char(','));
+                    const double fin = s[3].toDouble();
+                    DialogueTexte dt(s[0], 0, fin, s[2].toDouble(), 24, {}, {}, true, {}, -1, f);
+                    dt.show();
+                    QApplication::processEvents();
+                    auto bouton = [&](const QString &texte) {
+                        for (auto *b : dt.findChildren<QAbstractButton *>())
+                            if (b->text() == texte)
+                                b->click();
+                    };
+                    bouton(DialogueTexte::tr("Rectangle"));
+                    QWidget *w = dt.vue();
+                    const QSizeF t = QSizeF(1920, 768).scaled(w->size(), Qt::KeepAspectRatio);
+                    auto point = [&](int i) {
+                        return QPointF((w->width() - t.width()) / 2 + z[i].toDouble() * t.width(),
+                                       (w->height() - t.height()) / 2 + z[i + 1].toDouble() * t.height());
+                    };
+                    for (int k = 0; k < 3; ++k) {
+                        const QPointF p = point(k == 0 ? 0 : 2);
+                        QMouseEvent e(k == 0 ? QEvent::MouseButtonPress : k == 2 ? QEvent::MouseButtonRelease : QEvent::MouseMove, p,
+                                      w->mapToGlobal(p), k == 1 ? Qt::NoButton : Qt::LeftButton,
+                                      k == 2 ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
+                        QApplication::sendEvent(w, &e);
+                    }
+                    bouton(DialogueTexte::tr("Suivre l'élément qui bouge (IA)"));
+                    dt.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-suivi-0.png")));
+                    bouton(DialogueTexte::tr("Voir le suivi"));
+                    QElapsedTimer ch;
+                    ch.start();
+                    auto *glissiere = dt.findChildren<QSlider *>().last();
+                    while (ch.elapsed() < 90000 && dt.findChild<QProcess *>()) {
+                        QApplication::processEvents(QEventLoop::WaitForMoreEvents, 100);
+                        QApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+                    }
+                    for (int n = 1; n < 3; ++n) {
+                        glissiere->setValue(n == 1 ? 3 : glissiere->maximum() - 3);
+                        ch.restart();
+                        while (ch.elapsed() < 2500)
+                            QApplication::processEvents(QEventLoop::AllEvents, 50);
+                        dt.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-suivi-%1.png").arg(n)));
+                    }
+                    QFile fr(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-suivi.txt")));
+                    if (fr.open(QIODevice::WriteOnly))
+                        fr.write(QStringLiteral("zones %1 suivi %2 fin %3").arg(dt.choix().zones.size()).arg(dt.choix().suivi).arg(dt.choix().fin).toUtf8());
+                }
                 // fenêtre d'exportation : YouTube, ProRes, son seul (MP3) : -export-<n>.png
                 {
                     DialogueExport de(QSize(1920, 1080), 16.0 / 9.0, 2250, 25, QStringLiteral("ac3"), f);
@@ -374,5 +422,6 @@ int main(int argc, char *argv[])
         code = app.exec();
     } // la fenêtre (et la lecture) s'arrête avant MLT
     Moteur::arreter();
+    aide::MisesAJour::installerSiPrete();
     return code;
 }

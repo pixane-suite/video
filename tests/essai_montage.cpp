@@ -1397,6 +1397,11 @@ int main(int argc, char *argv[])
             p2.fin = 4;
             p2.suite = true;
             p2.zones = {QRectF(0.3, 0.1, 0.2, 0.2)};
+            Couche sv = p1;
+            sv.suivi = p1.debut + 0.2;
+            verifier(texteefface::chemin(video, {sv}, 0) != texteefface::chemin(video, {p1}, 0)
+                         && texteefface::cheminMasques(video, sv) != texteefface::cheminMasques(video, entier),
+                     "suivi : un autre résultat");
             verifier(texteefface::chemin(video, {entier}, 0) != texteefface::chemin(video, {p1}, 0)
                          && texteefface::chemin(video, {p1}, 0) != texteefface::chemin(video, {p1, p2}, 0),
                      "parties : chacune son résultat, qui dépend de la suite de la série");
@@ -1437,6 +1442,60 @@ int main(int argc, char *argv[])
         m.pause();
     } else {
         std::printf("        (texte enlevé non essayé : PIXANE_ESSAI_TEXTE ou modèles absents)\n");
+    }
+
+    // --- suivre un élément (IA) : PIXANE_ESSAI_SUIVI=<vidéo>|x,y,l,h|seconde|fin
+    if (const QStringList s = qEnvironmentVariable("PIXANE_ESSAI_SUIVI").split(QLatin1Char('|'));
+        s.size() == 4 && modelesia::installes(modelesia::suivi())) {
+        Moteur m;
+        const int ips = 25;
+        const int n = int(s[3].toDouble() * ips);
+        const int id = m.poserMorceau(s[0], 0, m.pisteVideo(0), 0, n);
+        verifier(id != 0, "suivi : clip posé");
+        const QStringList z = s[1].split(QLatin1Char(','));
+        Effets e;
+        texteefface::Couche c{{QRectF(z.value(0).toDouble(), z.value(1).toDouble(), z.value(2).toDouble(), z.value(3).toDouble())}, 2};
+        c.suivi = s[2].toDouble();
+        e.textes << c;
+        verifier(Effets::depuisJson(e.versJson()).textes == e.textes, "suivi : gardé dans le projet");
+        verifier(m.reglerEffets(id, e) && m.textesAEnlever().size() == 1 && m.textesAEnlever()[0].suivi == c.suivi,
+                 "suivi : posé sur le clip");
+        const auto t = m.textesAEnlever().value(0);
+        QFile::remove(t.fichier);
+        QFile::remove(texteefface::cheminMasques(s[0], c));
+        m.actualiser();
+        QVector<QImage> avant;
+        for (int i = 2; i < n; i += 8)
+            avant << rendre(m, i);
+        FileTextes file;
+        QEventLoop boucle;
+        bool fini = false;
+        QString erreur;
+        QObject::connect(&file, &FileTextes::pret, &boucle, [&] {
+            fini = true;
+            boucle.quit();
+        });
+        QObject::connect(&file, &FileTextes::echec, &boucle, [&](const QString &, const QString &er) {
+            erreur = er;
+            boucle.quit();
+        });
+        file.demander(t);
+        boucle.exec();
+        std::printf("        suivi : %s\n", qPrintable(erreur));
+        texteefface::Suivi masques;
+        verifier(fini && texteefface::pret(t.fichier, t.t0, t.t1), "suivi : calcul en arrière-plan");
+        verifier(masques.ouvrir(texteefface::cheminMasques(s[0], c)) && masques.absents() == 0
+                     && !masques.masque(c.suivi).isNull(),
+                 "suivi : élément trouvé sur toutes les images");
+        m.actualiser();
+        double moins = 255;
+        for (int i = 2, k = 0; i < n; i += 8, ++k)
+            moins = std::min(moins, ecart(rendre(m, i), avant[k]));
+        std::printf("        suivi : plus petit changement %.3f\n", moins);
+        verifier(moins > 0.05, "suivi : élément enlevé sur toutes les images");
+        m.pause();
+    } else {
+        std::printf("        (suivi non essayé : PIXANE_ESSAI_SUIVI ou modèles absents)\n");
     }
 
     // --- sous-titres : fichiers .srt, piste de sous-titres, reconnaissance de la parole

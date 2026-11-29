@@ -5,11 +5,13 @@
 //   - HT-Demucs (Meta, MIT ; version ONNX de StemSplitio, MIT) : séparation de la voix et de la musique ;
 //   - PP-OCRv4 det (PaddleOCR, Apache-2.0 ; version ONNX de RapidOCR, Apache-2.0) : repérage du texte ;
 //   - LaMa (Samsung AI, Apache-2.0 ; version ONNX de Carve, Apache-2.0, adaptée par Pixane pour DirectML) : enlever
-//     un texte (remplir ce qui n'est visible dans aucune image).
+//     un texte (remplir ce qui n'est visible dans aucune image) ;
+//   - SAM 2.1 « tiny » (Meta, Apache-2.0 ; version ONNX de jax-image-tools, Apache-2.0) : suivre un élément qui bouge.
 #pragma once
 
 #include <QObject>
 #include <QString>
+#include <QVector>
 
 class QCryptographicHash;
 class QFile;
@@ -34,6 +36,9 @@ Modele modnet();
 Modele demucs();
 Modele reperageTexte();
 Modele lama();
+QVector<Modele> suivi(); // SAM 2.1 : les quatre fichiers
+bool installes(const QVector<Modele> &m);
+qint64 taille(const QVector<Modele> &m);
 
 } // namespace modelesia
 

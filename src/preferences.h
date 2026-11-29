@@ -37,7 +37,7 @@ signals:
 private:
     QWidget *ligneDossier(dossiers::Genre g, const QString &titreChoix);
     void majPlace();
-    QWidget *ligneModele(const modelesia::Modele &modele, const QString &nom);
+    QWidget *ligneModele(const QVector<modelesia::Modele> &modeles, const QString &nom); // un ou plusieurs fichiers
 
     QHash<int, QLineEdit *> m_champs; // par genre de dossier
     QComboBox *m_minutes;

@@ -281,7 +281,8 @@ bool Fenetre::telechargerModele(const modelesia::Modele &modele, const QString &
 {
     if (modelesia::installe(modele))
         return true;
-    if (QMessageBox::question(this, tr("Intelligence artificielle"), question) != QMessageBox::Yes)
+    if (!question.isEmpty() // vide : déjà demandé (plusieurs fichiers)
+        && QMessageBox::question(this, tr("Intelligence artificielle"), question) != QMessageBox::Yes)
         return false;
     TelechargementModele telechargement(modele);
     QProgressDialog avancement(tr("Téléchargement du modèle…"), tr("Annuler"), 0, 1000, this);
@@ -344,6 +345,8 @@ void Fenetre::verifierTextes()
     for (const auto &t : travaux) {
         if (texteefface::pret(t.fichier, t.t0, t.t1) || m_textes->attendu(t.fichier) || m_echecsTextes.contains(t.fichier))
             continue;
+        if (t.suivi >= 0 && !modelesia::installes(modelesia::suivi()))
+            continue; // projet d'un autre ordinateur : boutons des Préférences
         // une couche attend que les précédentes soient faites (elle est calculée sur l'image déjà nettoyée)
         bool precedentes = true;
         for (const QString &a : t.avant)
@@ -407,6 +410,22 @@ void Fenetre::enleverTexte(int id, int action)
         if (depart < 0) // par défaut, le dernier choix fait sur ce clip
             garde.mode = element ? 2 : e.textes.isEmpty() ? 0 : e.textes.last().mode;
         DialogueTexte d(c.chemin, a, b, depart >= 0 ? depart : seconde, ips, e.textes, faites, element, garde, depart, this);
+        d.demanderSuivi = [this](QWidget *parent) {
+            const auto modeles = modelesia::suivi();
+            if (modelesia::installes(modeles))
+                return true;
+            if (QMessageBox::question(parent, tr("Intelligence artificielle"),
+                                      tr("Suivre un élément demande le modèle SAM 2.1 (Meta, %1, licence Apache 2.0), "
+                                         "téléchargé une seule fois depuis Hugging Face. Ensuite, le calcul se fait sur "
+                                         "cet ordinateur. Télécharger maintenant ?")
+                                          .arg(QLocale().formattedDataSize(modelesia::taille(modeles), 0)))
+                != QMessageBox::Yes)
+                return false;
+            for (const auto &m : modeles)
+                if (!telechargerModele(m, QString()))
+                    return false;
+            return true;
+        };
         if (d.exec() != QDialog::Accepted)
             break; // les parties déjà choisies sont gardées
         garde = d.choix();

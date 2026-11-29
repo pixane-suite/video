@@ -3,8 +3,10 @@
 #include "langue.h"
 
 #include <QApplication>
+#include <QCryptographicHash>
 #include <QDesktopServices>
 #include <QDir>
+#include <QEventLoop>
 #include <QDialogButtonBox>
 #include <QFile>
 #include <QFileInfo>
@@ -15,15 +17,19 @@
 #include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
+#include <QLocale>
 #include <QListWidget>
 #include <QMessageBox>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QPlainTextEdit>
+#include <QProcess>
+#include <QProgressDialog>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QScreen>
+#include <QSettings>
 #include <QShortcut>
 #include <QSplitter>
 #include <QTextBrowser>
@@ -440,6 +446,7 @@ FenetreTiers::FenetreTiers(QWidget *parent)
     const QList<Composant> telecharges = {
         {"Whisper large-v3-turbo", "https://github.com/openai/whisper", tr("Sous-titres automatiques"), "MIT"},
         {"MODNet", "https://github.com/ZHKKKe/MODNet", tr("Détourage des personnes"), "Apache-2.0"},
+        {"SAM 2.1", "https://github.com/facebookresearch/sam2", tr("Suivre un élément qui bouge"), "Apache-2.0"},
         {"HT-Demucs", "https://github.com/facebookresearch/demucs", tr("Voix et musique"), "MIT"},
     };
     auto tableau = [&](const QList<Composant> &items) {
@@ -589,6 +596,42 @@ QList<int> numeros(const QString &v)
     return r;
 }
 
+// Identifiant de l'installateur (AppId, installateur\PixaneVideo.iss) ; essais avec des réglages à part : un autre.
+QString identifiant()
+{
+    const QString essai = qEnvironmentVariable("PIXANE_ESSAI_APPID");
+    return !essai.isEmpty() && qEnvironmentVariableIsSet("PIXANE_REGLAGES")
+               ? essai
+               : QStringLiteral("{D6D96532-2AA7-496C-BD94-E5C0C1F19C2D}");
+}
+
+QString g_prete; // installateur vérifié, lancé à la fermeture
+
+// Le fichier Pixane-Video-Setup-x.y.z-64bits.exe d'une version publiée, avec son empreinte ; rien sans empreinte.
+MisesAJour::Installateur installateurDe(const QJsonArray &fichiers)
+{
+    static const QRegularExpression nomAttendu(QStringLiteral("^Pixane-Video-Setup-[0-9.]+-64bits\\.exe$"));
+    for (const QJsonValue &x : fichiers) {
+        const QJsonObject f = x.toObject();
+        const QString nom = f.value("name").toString(), empreinte = f.value("digest").toString();
+        const QString url = f.value("browser_download_url").toString();
+        const qint64 taille = qint64(f.value("size").toDouble());
+        if (nomAttendu.match(nom).hasMatch() && empreinte.startsWith(QLatin1String("sha256:")) && empreinte.size() == 71
+            && !url.isEmpty() && taille > 0)
+            return {nom, url, empreinte.mid(7).toLower(), taille};
+    }
+    return {};
+}
+
+bool bonFichier(const QString &chemin, const MisesAJour::Installateur &i)
+{
+    QFile f(chemin);
+    if (f.size() != i.taille || !f.open(QIODevice::ReadOnly))
+        return false;
+    QCryptographicHash h(QCryptographicHash::Sha256);
+    return h.addData(&f) && QString::fromLatin1(h.result().toHex()) == i.empreinte;
+}
+
 // Notes de plusieurs versions en un seul texte Markdown (titres des notes descendus d'un cran).
 QString texteNouveautes(const QList<MisesAJour::Version> &versions)
 {
@@ -626,7 +669,8 @@ QList<MisesAJour::Version> MisesAJour::plusRecentes(const QByteArray &json, cons
             v.remove(0, 1);
         if (!v.isEmpty() && plusRecente(v, locale)) {
             const QString page = d.value("html_url").toString();
-            r << Version{v, d.value("body").toString().trimmed(), page.isEmpty() ? pageDefaut : page};
+            r << Version{v, d.value("body").toString().trimmed(), page.isEmpty() ? pageDefaut : page,
+                         installateurDe(d.value("assets").toArray())};
         }
     }
     std::sort(r.begin(), r.end(), [](const Version &a, const Version &b) {
@@ -634,6 +678,103 @@ QList<MisesAJour::Version> MisesAJour::plusRecentes(const QByteArray &json, cons
         return std::lexicographical_compare(y.begin(), y.end(), x.begin(), x.end());
     });
     return r;
+}
+
+QString MisesAJour::portee()
+{
+    const QString ici = QDir::cleanPath(QCoreApplication::applicationDirPath());
+    if (!QFileInfo::exists(ici + QStringLiteral("/unins000.exe")))
+        return {};
+    const QString cle = QStringLiteral("\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\%1_is1").arg(identifiant());
+    for (const auto &[racine, option] : {std::pair{"HKEY_CURRENT_USER", "/CURRENTUSER"}, std::pair{"HKEY_LOCAL_MACHINE", "/ALLUSERS"}}) {
+        const QSettings s(QLatin1String(racine) + cle, QSettings::NativeFormat);
+        const QString d = QDir::cleanPath(QDir::fromNativeSeparators(s.value("Inno Setup: App Path").toString()));
+        if (!d.isEmpty() && d.compare(ici, Qt::CaseInsensitive) == 0)
+            return QLatin1String(option);
+    }
+    return {};
+}
+
+void MisesAJour::installerSiPrete()
+{
+    if (g_prete.isEmpty())
+        return;
+    // sans questions, dans le dossier actuel, à la même portée ; /MISEAJOUR : réglages gardés, Pixane Video rouvert
+    QProcess p;
+    p.setProgram(g_prete);
+    p.setNativeArguments(QStringLiteral("/SILENT /SUPPRESSMSGBOXES /NORESTART /MISEAJOUR /DIR=\"%1\" %2 /LANG=%3")
+                             .arg(QDir::toNativeSeparators(QDir::cleanPath(QCoreApplication::applicationDirPath())), portee(),
+                                  anglais() ? QStringLiteral("english") : QStringLiteral("french")));
+    p.startDetached();
+}
+
+void MisesAJour::installer(const Version &v)
+{
+    QWidget *f = m_fenetre;
+    if (!f || v.installateur.nom.isEmpty() || portee().isEmpty())
+        return;
+    const QString titre = tr("Mise à jour");
+    const QString dossier = QDir::tempPath() + QStringLiteral("/Pixane-Video-mise-a-jour");
+    QDir().mkpath(dossier);
+    const QString fini = dossier + QLatin1Char('/') + v.installateur.nom, partiel = fini + QStringLiteral(".part");
+    if (!bonFichier(fini, v.installateur)) { // sinon : déjà téléchargé
+        QFile sortie(partiel);
+        if (!sortie.open(QIODevice::WriteOnly)) {
+            QMessageBox::warning(f, titre, tr("Impossible d'écrire dans le dossier temporaire."));
+            return;
+        }
+        QProgressDialog avance(tr("Téléchargement de Pixane Video %1…").arg(v.numero), tr("Annuler"), 0, 1000, f);
+        avance.setWindowTitle(titre);
+        avance.setWindowModality(Qt::WindowModal);
+        avance.setMinimumDuration(0);
+        avance.setAutoClose(false);
+        avance.setAutoReset(false);
+        QNetworkRequest demande{QUrl(v.installateur.url)};
+        demande.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("PixaneVideo/" PIXANE_VERSION));
+        demande.setTransferTimeout(30000);
+        QNetworkReply *r = m_reseau->get(demande);
+        connect(r, &QNetworkReply::readyRead, &sortie, [&sortie, r] { sortie.write(r->readAll()); });
+        connect(r, &QNetworkReply::downloadProgress, &avance, [&](qint64 recu, qint64) {
+            const QLocale l;
+            avance.setValue(int(std::min<qint64>(1000, recu * 1000 / v.installateur.taille)));
+            avance.setLabelText(tr("Téléchargement de Pixane Video %1…").arg(v.numero) + QLatin1Char('\n')
+                                + tr("%1 sur %2").arg(l.formattedDataSize(recu, 0), l.formattedDataSize(v.installateur.taille, 0)));
+        });
+        connect(&avance, &QProgressDialog::canceled, r, &QNetworkReply::abort);
+        QEventLoop boucle;
+        connect(r, &QNetworkReply::finished, &boucle, &QEventLoop::quit);
+        if (!r->isFinished())
+            boucle.exec();
+        sortie.write(r->readAll());
+        sortie.close();
+        const auto erreur = r->error();
+        r->deleteLater();
+        avance.hide();
+        if (erreur != QNetworkReply::NoError || !bonFichier(partiel, v.installateur)) {
+            QFile::remove(partiel);
+            if (erreur != QNetworkReply::OperationCanceledError)
+                QMessageBox::warning(f, titre,
+                                     erreur != QNetworkReply::NoError
+                                         ? tr("Le téléchargement a été coupé (connexion à Internet ?). Réessayez plus tard.")
+                                         : tr("Le fichier téléchargé n'est pas complet ou pas le bon (vérification de "
+                                              "l'empreinte) : rien n'a été installé. Réessayez plus tard."));
+            return;
+        }
+        QFile::remove(fini);
+        QFile::rename(partiel, fini);
+    }
+    const bool essai = qEnvironmentVariableIsSet("PIXANE_ESSAI_MAJ") && qEnvironmentVariableIsSet("PIXANE_REGLAGES");
+    if (!essai
+        && QMessageBox::question(f, titre,
+                                 tr("Pixane Video %1 est téléchargé et vérifié.\n\nPixane Video va se fermer, installer la "
+                                    "mise à jour (une petite fenêtre montre l'avancement), puis se rouvrir.")
+                                     .arg(v.numero),
+                                 QMessageBox::Ok | QMessageBox::Cancel, QMessageBox::Ok)
+               != QMessageBox::Ok)
+        return;
+    g_prete = fini;
+    if (!f->close())
+        g_prete.clear(); // fermeture refusée (montage pas enregistré, exportation en cours) : rien
 }
 
 MisesAJour::MisesAJour(QWidget *fenetre)
@@ -648,12 +789,16 @@ void MisesAJour::chercher(bool silencieux)
     if (m_enCours)
         return;
     m_enCours = true;
-    QNetworkRequest demande(QUrl(QStringLiteral("https://api.github.com/repos/%1/releases?per_page=50").arg(DEPOT)));
+    QString adresse = QStringLiteral("https://api.github.com/repos/%1/releases?per_page=50").arg(DEPOT);
+    const bool essai = qEnvironmentVariableIsSet("PIXANE_ESSAI_MAJ") && qEnvironmentVariableIsSet("PIXANE_REGLAGES");
+    if (essai) // essais : une fausse liste de versions, installée sans questions
+        adresse = qEnvironmentVariable("PIXANE_ESSAI_MAJ");
+    QNetworkRequest demande{QUrl(adresse)};
     demande.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("PixaneVideo/" PIXANE_VERSION));
     demande.setRawHeader("Accept", "application/vnd.github+json");
     demande.setTransferTimeout(10000);
     QNetworkReply *reponse = m_reseau->get(demande);
-    connect(reponse, &QNetworkReply::finished, this, [this, reponse, silencieux] {
+    connect(reponse, &QNetworkReply::finished, this, [this, reponse, silencieux, essai] {
         reponse->deleteLater();
         m_enCours = false;
         QWidget *f = m_fenetre;
@@ -680,6 +825,10 @@ void MisesAJour::chercher(bool silencieux)
                 QMessageBox::information(f, tr("Mise à jour"), tr("Pixane Video est à jour."));
             return;
         }
+        if (essai) {
+            installer(versions.first());
+            return;
+        }
         // nouvelle version : ce qui change dans toutes les versions pas encore installées
         QDialog d(f);
         d.setWindowTitle(tr("Mise à jour"));
@@ -699,13 +848,30 @@ void MisesAJour::chercher(bool silencieux)
         notes->setMarkdown(texteNouveautes(versions));
         lay->addWidget(notes, 1);
         auto *boutons = new QDialogButtonBox(&d);
-        QPushButton *telecharger = boutons->addButton(tr("Télécharger"), QDialogButtonBox::AcceptRole);
+        // « Télécharger et installer » : logiciel installé, et version avec un installateur vérifiable ; sinon la page
+        const bool automatique = !versions.first().installateur.nom.isEmpty() && !portee().isEmpty();
+        QPushButton *telecharger = boutons->addButton(automatique ? tr("Télécharger et installer") : tr("Télécharger"),
+                                                      QDialogButtonBox::AcceptRole);
         telecharger->setDefault(true);
+        if (automatique) {
+            telecharger->setToolTip(tr("Pixane Video télécharge la nouvelle version (%1), la vérifie, se ferme, l'installe sans "
+                                       "questions puis se rouvre.")
+                                        .arg(QLocale().formattedDataSize(versions.first().installateur.taille, 0)));
+            auto *page = boutons->addButton(tr("Voir sur GitHub"), QDialogButtonBox::ActionRole);
+            connect(page, &QPushButton::clicked, &d, [&d, &versions] {
+                QDesktopServices::openUrl(QUrl(versions.first().page));
+                d.reject();
+            });
+        }
         boutons->addButton(tr("Plus tard"), QDialogButtonBox::RejectRole);
         connect(boutons, &QDialogButtonBox::accepted, &d, &QDialog::accept);
         connect(boutons, &QDialogButtonBox::rejected, &d, &QDialog::reject);
         lay->addWidget(boutons);
-        if (d.exec() == QDialog::Accepted)
+        if (d.exec() != QDialog::Accepted)
+            return;
+        if (automatique)
+            installer(versions.first());
+        else
             QDesktopServices::openUrl(QUrl(versions.first().page));
     });
 }

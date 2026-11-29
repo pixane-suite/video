@@ -45,6 +45,10 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
 - Enlever un élément (IA) : objet, tache, logo, passant… ; pour les textes et les éléments, début et fin de la partie à
   traiter, parties successives pour ce qui bouge, zoom dans la fenêtre, cadres à déplacer et à agrandir ; décor inventé
   par petits morceaux (plus net) et peinture plus précise.
+- Suivre l'élément qui bouge (IA, SAM 2.1) : montré sur une seule image, il est retrouvé sur toutes les autres puis
+  enlevé ; « Voir le suivi » pour vérifier ; case dans l'installateur et bouton dans les Préférences.
+- Mise à jour automatique : « Télécharger et installer » (fichier vérifié par son empreinte, installation sans
+  questions, réglages gardés, Pixane Video rouvert).
 - Exportation du son en AC3, E-AC3 et DTS (stéréo), en 5.1 (AAC, Opus, AC3, E-AC3, FLAC, PCM) et « Son d'origine,
   recopié sans perte » (son non modifié, jamais réencodé) ; fichiers .eac3 et .dts à l'importation.
 - Vidéo ou image d'une autre taille que le montage : question en la posant (ajuster, remplir, taille d'origine), « Ne

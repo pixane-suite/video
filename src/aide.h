@@ -87,9 +87,21 @@ public:
     explicit MisesAJour(QWidget *fenetre);
     void chercher(bool silencieux);
 
+    // Installateur d'une version publiée, vérifiable (empreinte SHA-256 donnée par GitHub) ; nom vide = aucun.
+    struct Installateur {
+        QString nom, url, empreinte;
+        qint64 taille = 0;
+    };
     struct Version {
         QString numero, notes, page;
+        Installateur installateur;
     };
+    // Installation faite par l'installateur (inscrite dans Windows, dans ce dossier-ci) : « /CURRENTUSER » ou
+    // « /ALLUSERS » ; vide pour une version de travail ou une copie : pas de mise à jour automatique.
+    static QString portee();
+    // Après la fermeture du logiciel : installe la mise à jour téléchargée, s'il y en a une (dernière ligne de main).
+    static void installerSiPrete();
+    void installer(const Version &v);
     // Versions publiées plus récentes que « locale », de la plus récente à la plus ancienne.
     static QList<Version> plusRecentes(const QByteArray &json, const QString &locale);
     static bool plusRecente(const QString &distante, const QString &locale);

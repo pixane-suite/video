@@ -267,7 +267,12 @@ same window, without the text search: paint the object (shadow and reflection in
 then choose the **start** and the **end**.
 
 - The object **does not move** in the picture: a single part, all the time it is there.
-- The object **moves**: work in **small parts** (half a second to two seconds). Paint the whole spot it goes through
+- The object **moves**: tick **Track the moving object (AI)**. Choose a picture where it is clearly visible and show it
+  **on that single picture**: one frame per object (one around the person, **another around their shadow**: it is not
+  included automatically), or a little paint on it. **See the tracking** computes and shows in red what will be
+  removed; move the slider to check. If something is missing, add a frame on the same picture. Then **Remove the
+  object**. Very blurred edges or a very thin shadow may leave a small trace.
+- **Without tracking**, or if it fails (very blurred or very small object): work in **small parts** (half a second to two seconds). Paint the whole spot it goes through
   during this part, **End here**, then **Remove and go to the next part**: move the frame (or paint again), choose the
   end, and so on. The shorter the part, the smaller the area and the better the result. The parts of a series know
   each other: none takes the object back as background, and **Put back the last** takes them back together.
@@ -286,7 +291,8 @@ surroundings, small piece by small piece to stay sharp.
 - Best result when the camera moves or when the text appears and disappears: the real background is then visible
   elsewhere. On a still shot with a text that never leaves, the background is entirely made up.
 - The first time, two models (Apache 2.0 licence, 213 MB in all) are downloaded: **PP-OCRv4** to find the text and
-  **LaMa** to rebuild what is hidden (question asked, or buttons in the Preferences).
+  **LaMa** to rebuild what is hidden (question asked, or buttons in the Preferences). To track an object, the
+  **SAM 2.1** model (Meta, Apache 2.0 licence, 165 MB) is also downloaded, in the same way.
 - Only remove texts from videos you are allowed to modify.
 
 ## Removing or keeping the voice (AI)
@@ -508,7 +514,9 @@ language is used the next time Pixane Video starts.
   (Ctrl+F) keeps the chapters that contain the word (ignoring accents) and highlights it.
 - **Shortcuts** (**F1**): the guide, opened on the list of shortcuts.
 - **Check for updates…**: asks GitHub whether a newer version exists and shows what changes (new features, fixes),
-  with a **Download** button. Nothing else is sent.
+  with **Download and install**: the new version is downloaded and checked (hash), Pixane Video asks to save your edit,
+  closes, installs it without questions while keeping your settings, then reopens. For a copy that was not installed by
+  the installer: **Download** opens the page of the version. Nothing else is sent.
 - **Check for updates at startup**: the same check, a few seconds after startup; nothing is shown if Pixane Video
   is up to date (unchecked at first).
 - **About Pixane Video**: version, author and licence, with the buttons **Licence** (full text of the Pixane

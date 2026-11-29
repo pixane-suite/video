@@ -12,6 +12,7 @@
 //   pixane-ia separer <son.wav> <modèle.onnx> <voix.wav> <musique.wav> : voix / musique (ia_separation.cpp)
 //   pixane-ia reperer <vidéo> <seconde> <det.onnx> <image.jpg> : textes trouvés sur une image (ia_texte.cpp)
 //   pixane-ia texte <vidéo> <det.onnx> <lama.onnx> <sortie.texte> <t0> <t1> <mode> <zones> : enlever un texte
+//   pixane-ia suivre <vidéo> <modèles> <sortie.masques> <t0> <t1> <seconde> <zones> : suivre un élément
 //   pixane-ia materiel   : liste des moyens de calcul trouvés (carte graphique, processeur)
 // Sortie standard : « materiel <nom> », « langue <code> », « progression <0-100> », puis « fini » ou « erreur … ».
 // Code de retour : 0 = fini, 1 = mauvais appel, 2 = son illisible, 3 = modèle illisible, 4 = calcul impossible.
@@ -223,6 +224,8 @@ int wmain(int argc, wchar_t **argv)
         return separer(argc, argv);
     if (commande == "reperer")
         return reperer(argc, argv);
+    if (commande == "suivre")
+        return suivreElement(argc, argv);
     if (commande == "texte")
         return enleverTexte(argc, argv);
     whisper_log_set(taire, nullptr);

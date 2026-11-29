@@ -42,7 +42,9 @@ les guides docs/guide.fr.md et docs/guide.en.md).
   pas, français et anglais).
 - Vitesse : superposer un titre sur une vidéo 4K est lent à l'exportation (2,6 images/s mesurées, mélange « affine » de
   MLT) ; chercher plus rapide.
-- Suivi automatique d'un élément qui bouge (accord de Christophe, 29/11/2026 ; modèle à télécharger après son accord).
+- [x] Suivi automatique d'un élément qui bouge (SAM 2.1 tiny, fait le 29/11/2026). Améliorable : restes d'ombre fine.
+- [x] Mise à jour automatique comme Pixane Photo (fait le 29/11/2026). Plus tard, comme Photo : fenêtre « Nouvelles
+  options disponibles » après une mise à jour sans questions (dès qu'une version publiée en ajoute une).
 - Option « ffmpeg.exe externe » fourni par l'utilisateur pour x264 / x265 (hors du logiciel, licence GPL).
 - Lecture Lottie (Bodymovin) avec ThorVG ou rlottie (MIT).
 - Préréglage « Partage Emby » (Christophe, 25/11/2026, « pas maintenant ») : H.264 NVENC (p7, 2 passes, lookahead, AQ), AAC 256 kb/s, MP4 faststart, débit = 1,5 × celui de la vidéo d'origine (plafonné) ; lu partout sans réencodage. Ses VP9 actuels : 4K ~150 Mo, 1080p < 100 Mo pour ~4 min.

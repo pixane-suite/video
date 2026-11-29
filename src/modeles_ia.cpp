@@ -10,6 +10,8 @@
 #include <QNetworkRequest>
 #include <QStandardPaths>
 
+#include <algorithm>
+
 #ifndef PIXANE_VERSION
 #define PIXANE_VERSION "essai"
 #endif
@@ -72,6 +74,32 @@ Modele lama()
     return {QStringLiteral("lama-pixane.onnx"),
             QStringLiteral("https://github.com/pixane-suite/video/releases/download/modeles-ia/lama-pixane.onnx"), 208153167,
             QStringLiteral("7a89f9a4dccccc56ea7facb06416a4b51609f853cc4f5e1d8ffa14649e545098")};
+}
+
+QVector<Modele> suivi()
+{
+    const QString u = QStringLiteral("https://huggingface.co/jax-image-tools/sam21-tiny-video-onnx/resolve/3cb090d9d0b4c897281fdcac7765c0f3a888c49f/");
+    return {{QStringLiteral("suivi-vision.onnx"), u + QStringLiteral("vision_encoder.onnx"), 109497134,
+             QStringLiteral("98311f41182f40c57cac2522180fff34b53931ce981412ddd8643ec27fb830e3")},
+            {QStringLiteral("suivi-attention.onnx"), u + QStringLiteral("memory_attention.onnx"), 32364264,
+             QStringLiteral("afd5045a8fe48628d4da49a82b77351a43f7554f1f101a5052ab74aae69e3737")},
+            {QStringLiteral("suivi-decodeur.onnx"), u + QStringLiteral("mask_decoder.onnx"), 17800545,
+             QStringLiteral("6e75023b52586314ab1dcf5a49fb9731a983ffe2b7b2a419bd42cd2b2e77effa")},
+            {QStringLiteral("suivi-memoire.onnx"), u + QStringLiteral("memory_encoder.onnx"), 5586836,
+             QStringLiteral("3a97e8ba25180b39e938ab52a0c4d085007b25f3e919f5672d4ecbcdd2ab9ee3")}};
+}
+
+bool installes(const QVector<Modele> &m)
+{
+    return std::all_of(m.begin(), m.end(), installe);
+}
+
+qint64 taille(const QVector<Modele> &m)
+{
+    qint64 t = 0;
+    for (const Modele &x : m)
+        t += x.taille;
+    return t;
 }
 
 } // namespace modelesia

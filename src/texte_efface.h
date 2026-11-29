@@ -7,6 +7,7 @@
 #include <QImage>
 #include <QObject>
 #include <QRectF>
+#include <QSize>
 #include <QString>
 #include <QStringList>
 #include <QVector>
@@ -24,6 +25,7 @@ struct Couche {
     double debut = -1;     // partie à traiter (secondes du fichier) ; -1 : depuis le début / jusqu'à la fin du clip
     double fin = -1;
     bool suite = false; // partie suivante de la couche d'avant (même élément, un peu plus tard) : elles se connaissent
+    double suivi = -1; // élément qui bouge, suivi image par image : montré à cette seconde du fichier ; -1 : pas suivi
     // Partie a – b du fichier réduite à celle de la couche ; false s'il n'en reste rien.
     bool limiter(double &a, double &b) const;
     bool operator==(const Couche &) const = default;
@@ -40,6 +42,7 @@ struct Travail {
     QImage pinceau;    // zone peinte (voir Couche)
     QStringList avant; // résultats des couches précédentes (recollés avant le calcul)
     double debut = -1, fin = -1; // partie choisie (voir Couche)
+    double suivi = -1;
     QVector<Couche> interdits;   // parties suivantes de la série : rien n'y est pris comme décor
 };
 
@@ -50,6 +53,19 @@ QImage pinceauDepuisTexte(const QString &texte); // « lettres », « bloc », �
 QString chemin(const QString &source, const QVector<QRectF> &zones, int mode); // qu'il existe ou non (1re couche)
 // Résultat de la couche n° « rang » (dépend aussi des couches d'avant).
 QString chemin(const QString &source, const QVector<Couche> &couches, int rang);
+// Élément suivi : fichier de ses masques (calculé ou non), et de quoi le demander à pixane-ia.
+QString cheminMasques(const QString &source, const Couche &c);
+QStringList commandeSuivi(const QString &source, const Couche &c, double t0, double t1, const QStringList &avant);
+// Masque de l'élément suivi à une seconde du fichier (gris, blanc = élément) ; vide si pas calculé.
+struct Suivi {
+    int premiere = 0;
+    double ips = 25;
+    QSize taille;
+    QVector<QByteArray> z;
+    bool ouvrir(const QString &fichier);
+    QImage masque(double seconde) const;
+    int absents() const; // images où il n'est pas trouvé
+};
 // Parties qui suivent la couche n° « rang » dans la même série.
 QVector<Couche> partiesSuivantes(const QVector<Couche> &couches, int rang);
 // Le fichier existe et contient toutes les images de t0 à t1.

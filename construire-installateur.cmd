@@ -23,6 +23,8 @@ goto :eof
 
 :work
 echo === Compilation ===
+rem Tout recompile a neuf : un fichier perime (en-tete change) ne doit jamais etre livre.
+del /s /q build\CMakeFiles\*.obj >nul 2>nul
 call "%~dp0compiler.cmd"
 if errorlevel 1 (
   echo ECHEC de la compilation.

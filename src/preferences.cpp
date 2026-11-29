@@ -241,12 +241,13 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
         f->addRow(tr("Langue parlée des vidéos"), m_langueParlee);
         f->addRow(QString(), note(tr("Choix de départ pour les sous-titres automatiques (modifiable à chaque fois).")));
         f->addRow(tr("Sous-titres automatiques"),
-                   ligneModele(modelesia::whisper(), QStringLiteral("Whisper large-v3-turbo (OpenAI, MIT)")));
-        f->addRow(tr("Détourage des personnes"), ligneModele(modelesia::modnet(), QStringLiteral("MODNet (Apache-2.0)")));
-        f->addRow(tr("Voix et musique"), ligneModele(modelesia::demucs(), QStringLiteral("HT-Demucs (Meta, MIT)")));
+                   ligneModele({modelesia::whisper()}, QStringLiteral("Whisper large-v3-turbo (OpenAI, MIT)")));
+        f->addRow(tr("Détourage des personnes"), ligneModele({modelesia::modnet()}, QStringLiteral("MODNet (Apache-2.0)")));
+        f->addRow(tr("Voix et musique"), ligneModele({modelesia::demucs()}, QStringLiteral("HT-Demucs (Meta, MIT)")));
         f->addRow(tr("Enlever un texte : repérage"),
-                  ligneModele(modelesia::reperageTexte(), QStringLiteral("PP-OCRv4 det (PaddleOCR, Apache-2.0)")));
-        f->addRow(tr("Enlever un texte : décor inventé"), ligneModele(modelesia::lama(), QStringLiteral("LaMa (Apache-2.0)")));
+                  ligneModele({modelesia::reperageTexte()}, QStringLiteral("PP-OCRv4 det (PaddleOCR, Apache-2.0)")));
+        f->addRow(tr("Enlever un texte : décor inventé"), ligneModele({modelesia::lama()}, QStringLiteral("LaMa (Apache-2.0)")));
+        f->addRow(tr("Suivre un élément qui bouge"), ligneModele(modelesia::suivi(), QStringLiteral("SAM 2.1 (Meta, Apache-2.0)")));
         auto *note4 = new QLabel(tr("Modèles rangés dans %1 et partagés par les logiciels de la Suite Pixane. Le calcul se "
                                     "fait sur cet ordinateur, par la carte graphique si possible : rien n'est envoyé sur "
                                     "Internet.")
@@ -287,7 +288,7 @@ int DialoguePreferences::hauteurPistes() const
     return m_hauteur->currentData().toInt();
 }
 
-QWidget *DialoguePreferences::ligneModele(const modelesia::Modele &modele, const QString &nom)
+QWidget *DialoguePreferences::ligneModele(const QVector<modelesia::Modele> &modeles, const QString &nom)
 {
     auto *w = new QWidget(this);
     auto *h = new QHBoxLayout(w);
@@ -297,41 +298,66 @@ QWidget *DialoguePreferences::ligneModele(const modelesia::Modele &modele, const
     auto *bouton = new QPushButton(w);
     h->addWidget(etat, 1);
     h->addWidget(bouton);
-    auto *telechargement = new TelechargementModele(modele, w);
+    QVector<TelechargementModele *> telechargements;
+    for (const auto &m : modeles)
+        telechargements << new TelechargementModele(m, w);
+    const qint64 taille = modelesia::taille(modeles);
+    auto enCours = [=]() -> TelechargementModele * {
+        for (auto *t : telechargements)
+            if (t->enCours())
+                return t;
+        return nullptr;
+    };
+    auto suivant = [=] { // le premier fichier qui manque
+        for (auto *t : telechargements)
+            if (!modelesia::installe(t->modele())) {
+                t->demarrer();
+                return;
+            }
+    };
     auto maj = [=] {
         const QLocale l;
-        if (telechargement->enCours()) {
+        if (enCours()) {
             bouton->setText(tr("Arrêter le téléchargement"));
-        } else if (modelesia::installe(modele)) {
-            etat->setText(tr("%1 : installé (%2)").arg(nom, l.formattedDataSize(modele.taille, 0)));
+        } else if (modelesia::installes(modeles)) {
+            etat->setText(tr("%1 : installé (%2)").arg(nom, l.formattedDataSize(taille, 0)));
             bouton->setText(tr("Supprimer"));
         } else {
             etat->setText(tr("%1 : pas installé").arg(nom));
-            bouton->setText(tr("Télécharger (%1)").arg(l.formattedDataSize(modele.taille, 0)));
+            bouton->setText(tr("Télécharger (%1)").arg(l.formattedDataSize(taille, 0)));
         }
     };
     connect(bouton, &QPushButton::clicked, this, [=] {
-        if (telechargement->enCours()) {
-            telechargement->annuler();
-        } else if (modelesia::installe(modele)) {
+        if (auto *t = enCours()) {
+            t->annuler();
+        } else if (modelesia::installes(modeles)) {
             if (QMessageBox::question(this, tr("Préférences"),
                                       tr("Supprimer le modèle « %1 » ? Il pourra être retéléchargé plus tard.").arg(nom))
                 == QMessageBox::Yes)
-                QFile::remove(modelesia::chemin(modele));
+                for (const auto &m : modeles)
+                    QFile::remove(modelesia::chemin(m));
         } else {
-            telechargement->demarrer();
+            suivant();
         }
         maj();
     });
-    connect(telechargement, &TelechargementModele::progression, etat, [=](qint64 recu, qint64 total) {
-        const QLocale l;
-        etat->setText(tr("Téléchargement : %1 sur %2").arg(l.formattedDataSize(recu, 0), l.formattedDataSize(total, 0)));
-    });
-    connect(telechargement, &TelechargementModele::fini, this, [=](bool reussi, const QString &erreur) {
-        maj();
-        if (!reussi && !erreur.isEmpty())
-            QMessageBox::warning(this, tr("Préférences"), tr("Le téléchargement a échoué :") + QStringLiteral("\n") + erreur);
-    });
+    for (auto *t : telechargements) {
+        connect(t, &TelechargementModele::progression, etat, [=](qint64 recu, qint64) {
+            const QLocale l;
+            qint64 fait = recu;
+            for (const auto &m : modeles)
+                if (m.fichier != t->modele().fichier && modelesia::installe(m))
+                    fait += m.taille;
+            etat->setText(tr("Téléchargement : %1 sur %2").arg(l.formattedDataSize(fait, 0), l.formattedDataSize(taille, 0)));
+        });
+        connect(t, &TelechargementModele::fini, this, [=](bool reussi, const QString &erreur) {
+            if (reussi)
+                suivant();
+            maj();
+            if (!reussi && !erreur.isEmpty())
+                QMessageBox::warning(this, tr("Préférences"), tr("Le téléchargement a échoué :") + QStringLiteral("\n") + erreur);
+        });
+    }
     maj();
     return w;
 }

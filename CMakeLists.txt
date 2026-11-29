@@ -143,7 +143,8 @@ add_dependencies(essai_proxys PixaneVideo)
 # Programme d'intelligence artificielle (sous-titres automatiques), lancé dans un processus séparé.
 # whisper.cpp et ggml (MIT) ; moteurs de calcul (Vulkan, processeur) chargés à la demande, à côté du programme.
 add_executable(pixane_ia src/pixane_ia.cpp src/ia_detourage.cpp src/ia_detourage.h src/ia_separation.cpp
-    src/ia_separation.h src/ia_texte.cpp src/ia_texte.h)
+    src/ia_separation.h src/ia_texte.cpp src/ia_texte.h
+    src/ia_suivi.cpp src/ia_suivi.h src/suivi_constantes.inc)
 set_target_properties(pixane_ia PROPERTIES OUTPUT_NAME "pixane-ia")
 target_compile_definitions(pixane_ia PRIVATE NOMINMAX UNICODE _UNICODE)
 if(MSVC)
