@@ -38,7 +38,7 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 
 ## Idées notées en passant
 
-- **Tutoriels** (Christophe, 29/11/2026, à ne pas oublier) : un tutoriel pour l'utilisation de **chaque fonction** (pas à
+- **Tutoriels : PROCHAIN TRAVAIL** (Christophe, 29/11/2026) : un tutoriel pour l'utilisation de **chaque fonction** (pas à
   pas, français et anglais).
 - Vitesse : superposer un titre sur une vidéo 4K est lent à l'exportation (2,6 images/s mesurées, mélange « affine » de
   MLT) ; chercher plus rapide.
