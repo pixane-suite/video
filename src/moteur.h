@@ -83,6 +83,7 @@ struct Effets {
     bool anime = false;
     double zoomFin = 100, xFin = 0, yFin = 0;
     double rotation = 0; // degrés
+    QString cadrage;     // taille dans le montage : « » = ajustée, « remplir », « origine » (voir cadrage.h)
     bool detourer = false; // ne garder que la personne (masques calculés par l'IA, voir detourage.h)
     // textes enlevés (IA, voir texte_efface.h), une couche par texte, dans l'ordre : zones choisies (fractions de
     // l'image) ; mode 0 = les lettres, 1 = tout le bloc autour du texte, 2 = tout le rectangle
@@ -90,7 +91,7 @@ struct Effets {
     bool couleurs() const;
     bool recadre() const;
     bool cadre() const;
-    bool neutres() const { return !couleurs() && !recadre() && !cadre() && !detourer && textes.isEmpty(); }
+    bool neutres() const { return !couleurs() && !recadre() && !cadre() && !detourer && textes.isEmpty() && cadrage.isEmpty(); }
     QJsonObject versJson() const;
     static Effets depuisJson(const QJsonObject &o);
     bool operator==(const Effets &e) const = default;
@@ -179,8 +180,8 @@ public:
     // --- montage. Chaque modification peut être annulée.
     // Pose un fichier à « position » sur la piste « piste » (vidéo ou audio) : l'image sur une piste vidéo, le son
     // sur la piste audio de même rang (clips liés). Renvoie l'id du clip posé sur « piste », 0 si illisible.
-    int poser(const QString &chemin, int position, int piste);
-    int ajouterALaFin(const QString &chemin);           // à la fin de V1 / A1
+    int poser(const QString &chemin, int position, int piste, const QString &cadrage = QString());
+    int ajouterALaFin(const QString &chemin, const QString &cadrage = QString());           // à la fin de V1 / A1
     int ajouterTitre(const Titre &titre, int position); // sur V2 (créée au besoin), à la position donnée
     bool modifierTitre(int id, const Titre &titre);     // les retouches rapprochées comptent pour une seule étape
     bool deplacer(int id, int debut, int piste = -1);   // avec ses clips liés ; écrase ce qui se trouve à la place
@@ -294,6 +295,11 @@ public:
     QString descriptionProfil() const;
     double rapportAffichage() const; // largeur / hauteur de l'image affichée
     bool enLecture() const;
+    QSizeF tailleAffichee(const QString &chemin) const; // taille d'un fichier (pixels carrés, rotation comprise)
+    bool tailleDifferente(const QString &chemin) const; // autre taille que le montage (déjà fixé)
+    // agrandissement par rapport à « ajuster » (1) pour ce cadrage
+    double facteurCadrage(const QString &cadrage, const QString &chemin) const;
+    bool reglerCadrage(int id, const QString &cadrage);
     QSize tailleImage() const;  // taille de l'image du montage (largeur × hauteur)
 
     // Enregistre le montage dans un fichier MLT XML (lu par pixane-export.exe pour l'exportation).
@@ -401,7 +407,7 @@ private:
     std::shared_ptr<Mlt::Producer> producteurVisualiseur(const Clip &c, int avant, int apres);
     std::shared_ptr<Mlt::Producer> imageFigee(const Clip &c, int image); // une image du fichier, répétée
     std::shared_ptr<Mlt::Producer> creerSource(const Clip &c);
-    void appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int duree); // filtres des effets  // lecteur selon la vitesse / l'image figée
+    void appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int duree, const QString &chemin); // filtres des effets  // lecteur selon la vitesse / l'image figée
     QHash<int, int> couper(int position, int idPrefere);         // sans mémoriser ; ancien id -> morceau de droite
     int imagesEnPlus(const Clip &c, bool avant) const; // images disponibles avant l'entrée / après la sortie
     static ClipPose versPose(const Clip &c);
@@ -418,6 +424,7 @@ private:
     std::unique_ptr<Mlt::Consumer> m_sortie;
     std::unique_ptr<Mlt::Filter> m_mesureNiveau; // niveau du son, posé sur le tracteur
     std::unique_ptr<Mlt::Event> m_ecoute;
+    mutable QHash<QString, QSizeF> m_tailles; // voir tailleAffichee
     bool m_profilFixe = false;
     int m_position = 0;
     qint64 m_derniereFusion = 0;

@@ -57,7 +57,8 @@ private:
     void ajouterTitre(const QString &modele);
     void poserTransition(const QString &genre); // sur la coupe la plus proche de la tête de lecture
     void supprimerChoix();
-    void ajouterALaLigneDeTemps(const QString &chemin);
+    void ajouterALaLigneDeTemps(const QStringList &chemins);
+    void poserMedia(const QString &chemin, int debut, int piste);
     void aPropos();
     void ajouterVisualiseur(int id); // pour ce clip (et son son lié), ou tout le son du montage
     void separerVoix(int id, const QString &mode); // voix / musique (IA) pour le son de ce clip

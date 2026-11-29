@@ -44,6 +44,8 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
   (mouvement de la caméra suivi), le reste inventé par LaMa ; calcul en arrière-plan, fichier jamais modifié.
 - Exportation du son en AC3, E-AC3 et DTS (stéréo), en 5.1 (AAC, Opus, AC3, E-AC3, FLAC, PCM) et « Son d'origine,
   recopié sans perte » (son non modifié, jamais réencodé) ; fichiers .eac3 et .dts à l'importation.
+- Vidéo ou image d'une autre taille que le montage : question en la posant (ajuster, remplir, taille d'origine), « Ne
+  plus demander », clic droit > Taille dans le montage, réglage dans Préférences > Montage.
 - Aide comme Pixane Photo : fenêtre Guide (chapitres, recherche), F1 Raccourcis, recherche de mise à jour (sur
   demande ou au démarrage), À propos avec Licence et Éléments tiers.
 
@@ -53,6 +55,8 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
   toutes les images (3 min 30 de vidéo 1080p : 11 minutes, maintenant 23 secondes).
 - Exportation : un son impossible à encoder donne une erreur (avant : « fini », avec un fichier muet). Opus mono :
   débit limité à 256 kb/s.
+- Zoom, position et rotation d'un clip en hauteur : l'image restait enfermée dans sa bande au milieu.
+- Changer un effet d'un clip faisait revenir les textes enlevés par l'IA.
 
 ## À mettre à jour le jour de la publication
 

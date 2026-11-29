@@ -45,6 +45,7 @@ Each panel can be hidden or shown again from the **View** menu.
 - **Preview**: the **enlarged preview** (F11, double-click on the preview) in **full screen** or **in a separate
   window** (movable and resizable, it keeps its place and size from one time to the next); the **screen** where it
   opens (automatic: the second screen if there is one); the **light copies** (see below).
+- **Edit**: what to do with a video or picture of another size than the edit (ask, fit, fill, original size).
 - **Folders**: projects (`Documents\Pixane Video`), exports (`Videos`, or the last folder chosen when exporting),
   automatic backups and **work folder** (`%LOCALAPPDATA%\Pixane\Pixane Video\travail`). **Browse…** to choose
   another one, the arrow to go back to the default folder. The work folder holds files that are remade
@@ -70,6 +71,16 @@ Each panel can be hidden or shown again from the **View** menu.
   the media goes to the end of track V1 (a sound: to the end of A1).
 - A still picture lasts 5 seconds.
 - The **first video clip** sets the edit's picture size and frame rate (shown at the bottom right).
+- A video or picture **of another size** than the edit: Pixane Video asks what to do (only once if several files are
+  placed together):
+  - **Fit to frame**: enlarged or shrunk to be seen whole; bars if the proportions differ;
+  - **Fill the frame**: no bars, the edges that stick out are cut off;
+  - **Original size**: one pixel of the file = one pixel of the edit (a small video stays small, a large one sticks out).
+
+  **Don't ask again** keeps the answer (can be changed in **Preferences > Edit**). For a clip already placed:
+  **right-click > Size in the edit**, or **Size** in the properties. The file is never modified and zooming always
+  starts from the original picture (a 4K video zoomed in a 1080p edit stays sharp); a video smaller than the edit is
+  slightly less sharp once enlarged.
 
 ## Playing and moving around
 
@@ -202,7 +213,7 @@ Select a video clip or a photo, then PROPERTIES > EFFECTS (a clip with effects s
   goes outside the frame is transparent.
 - **Motion (Ken Burns)**: the zoom and position above are those at the **start** of the clip; set those at the
   **end**: the picture moves smoothly from one to the other (great for bringing photos to life).
-- **Remove effects** resets everything. Successive changes to the same clip are undone in one go.
+- **Remove effects** resets everything (except the size in the edit). Successive changes to the same clip are undone in one go.
 
 ## Cutting out a person (AI)
 

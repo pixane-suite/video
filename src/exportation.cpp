@@ -659,7 +659,41 @@ bool adapterTaille(const QString &cheminMontage, QSize taille)
     regler("sample_aspect_den", 1);
     regler("display_aspect_num", taille.width());
     regler("display_aspect_den", taille.height());
+    // clips qui « remplissent » l'image : agrandissement refait pour les nouvelles proportions
+    static const QRegularExpression an(QStringLiteral("display_aspect_num=\"(\\d+)\"")),
+        ad(QStringLiteral("display_aspect_den=\"(\\d+)\""));
+    const double ancien = an.match(m.captured(0)).captured(1).toDouble()
+                          / std::max(1.0, ad.match(m.captured(0)).captured(1).toDouble());
+    const double nouveau = double(taille.width()) / taille.height();
     xml.replace(m.capturedStart(0), m.capturedLength(0), profil);
+    if (ancien > 0 && std::abs(ancien / nouveau - 1) > 1e-3) {
+        static const QRegularExpression rempli(QStringLiteral(
+            "(name=\"pixane\\.rapport\">)([^<]+)(</property>\\s*<property name=\"transition\\.rect\">)([^<]+)<"));
+        static const QRegularExpression rect(QStringLiteral("(-?[\\d.]+)% (-?[\\d.]+)% ([\\d.]+)% ([\\d.]+)%"));
+        qsizetype depuis = 0;
+        for (auto f = rempli.match(xml, depuis); f.hasMatch(); f = rempli.match(xml, depuis)) {
+            const double r = f.captured(2).toDouble();
+            const double k = r > 0 ? std::max(r / nouveau, nouveau / r) / std::max(r / ancien, ancien / r) : 1;
+            const QString valeurs = f.captured(4);
+            QString refait;
+            qsizetype fin = 0;
+            for (auto it = rect.globalMatch(valeurs); it.hasNext();) {
+                const auto x = it.next();
+                const double zoom = x.captured(3).toDouble();
+                const double dx = x.captured(1).toDouble() - (100 - zoom) / 2, dy = x.captured(2).toDouble() - (100 - zoom) / 2;
+                refait += valeurs.mid(fin, x.capturedStart(0) - fin);
+                auto net = [](double v) { return std::abs(v) < 5e-4 ? 0.0 : v; };
+                refait += QStringLiteral("%1% %2% %3% %3%")
+                              .arg(net((100 - zoom * k) / 2 + dx), 0, 'f', 3)
+                              .arg(net((100 - zoom * k) / 2 + dy), 0, 'f', 3)
+                              .arg(zoom * k, 0, 'f', 3);
+                fin = x.capturedEnd(0);
+            }
+            refait += valeurs.mid(fin);
+            depuis = f.capturedStart(4) + refait.size();
+            xml.replace(f.capturedStart(4), f.capturedLength(4), refait);
+        }
+    }
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate))
         return false;
     f.write(xml.toUtf8());

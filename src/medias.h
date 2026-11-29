@@ -29,7 +29,7 @@ public:
     static QString filtreFichiers();
 
 signals:
-    void ajouterDemande(const QString &chemin);
+    void ajouterDemande(const QStringList &chemins);
     void selection(const InfosMedia &infos);
     void message(const QString &texte);
     void importe(const InfosMedia &infos);  // un fichier vient d'être importé

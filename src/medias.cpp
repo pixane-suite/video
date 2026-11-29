@@ -108,12 +108,15 @@ Medias::Medias(Moteur *moteur, QWidget *parent)
 
     connect(m_importer, &QPushButton::clicked, this, &Medias::choisirFichiers);
     auto ajouterChoisis = [this] {
+        QStringList l;
         for (auto *item : m_liste->selectedItems())
-            emit ajouterDemande(item->data(Qt::UserRole).toString());
+            l << item->data(Qt::UserRole).toString();
+        if (!l.isEmpty())
+            emit ajouterDemande(l);
     };
     connect(m_ajouter, &QPushButton::clicked, this, ajouterChoisis);
     connect(m_liste, &QListWidget::itemDoubleClicked, this,
-            [this](QListWidgetItem *item) { emit ajouterDemande(item->data(Qt::UserRole).toString()); });
+            [this](QListWidgetItem *item) { emit ajouterDemande({item->data(Qt::UserRole).toString()}); });
     connect(m_liste, &QListWidget::itemSelectionChanged, this, [this] {
         const auto choisis = m_liste->selectedItems();
         m_ajouter->setEnabled(!choisis.isEmpty());

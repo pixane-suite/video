@@ -55,6 +55,7 @@ add_executable(PixaneVideo WIN32
     src/ligne_temps.cpp src/ligne_temps.h
     src/fenetre.cpp src/fenetre_projet.cpp src/fenetre.h
     src/preferences.cpp src/preferences.h
+    src/cadrage.cpp src/cadrage.h
     src/aide.cpp src/aide.h
     src/proxys.cpp src/proxys.h
     src/ondes.cpp src/ondes.h src/vignettes.cpp src/vignettes.h
@@ -95,7 +96,8 @@ add_custom_command(TARGET PixaneVideo POST_BUILD
     VERBATIM)
 
 # Essai automatique du moteur de montage (sans fenêtre) : build\essai_montage.exe <vidéo de test>
-add_executable(essai_montage tests/essai_montage.cpp ${PIXANE_MOTEUR} src/ondes.cpp src/ondes.h src/vignettes.cpp src/vignettes.h)
+add_executable(essai_montage tests/essai_montage.cpp ${PIXANE_MOTEUR} src/ondes.cpp src/ondes.h src/vignettes.cpp src/vignettes.h
+    src/exportation.cpp src/exportation.h)
 target_compile_definitions(essai_montage PRIVATE NOMINMAX UNICODE _UNICODE)
 if(MSVC)
     target_compile_options(essai_montage PRIVATE /utf-8)

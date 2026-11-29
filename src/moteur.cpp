@@ -317,7 +317,7 @@ bool Moteur::reglerPiste(int id, bool masquee, bool muette)
 // ---------------------------------------------------------------------------------------------------------------
 // Montage
 
-int Moteur::poser(const QString &chemin, int position, int pisteVisee)
+int Moteur::poser(const QString &chemin, int position, int pisteVisee, const QString &cadrage)
 {
     if (indexPiste(pisteVisee) < 0)
         return 0;
@@ -388,6 +388,7 @@ int Moteur::poser(const QString &chemin, int position, int pisteVisee)
         c.id = m_prochainId++;
         c.source = p;
         c.piste = pisteV;
+        c.effets.cadrage = cadrage;
         m_clips << c;
         nouveaux << c.id;
         if (pisteV == pisteVisee || !idVise)
@@ -419,7 +420,7 @@ int Moteur::poser(const QString &chemin, int position, int pisteVisee)
     return idVise;
 }
 
-int Moteur::ajouterALaFin(const QString &chemin)
+int Moteur::ajouterALaFin(const QString &chemin, const QString &cadrage)
 {
     // une vidéo ou une image : à la fin de V1 ; un son : à la fin de A1
     const bool son = estFichierSon(chemin);
@@ -428,7 +429,7 @@ int Moteur::ajouterALaFin(const QString &chemin)
     for (const Clip &x : std::as_const(m_clips))
         if (x.piste == pisteId)
             fin = std::max(fin, x.fin());
-    return poser(chemin, fin, pisteId);
+    return poser(chemin, fin, pisteId, cadrage);
 }
 
 int Moteur::ajouterTitre(const Titre &titre, int position)
@@ -724,7 +725,9 @@ bool Moteur::collerEffets(int id)
             cible.volumeDb = source.volumeDb;
             cible.pointsVolume.clear(); // les points tiennent à la durée du clip copié : pas repris
         } else {
+            const QString cadrage = cible.effets.cadrage; // tient au fichier du clip : pas repris
             cible.effets = source.effets;
+            cible.effets.cadrage = cadrage;
         }
         cible.ouverture = source.ouverture;
         cible.fermeture = source.fermeture;
@@ -1244,7 +1247,7 @@ bool Moteur::reglerVitesse(int id, double vitesse, bool inverse)
     return true;
 }
 
-void Moteur::appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int duree)
+void Moteur::appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int duree, const QString &chemin)
 {
     if (e.couleurs()) {
         Mlt::Filter f(*m_profil, "pixane_couleur");
@@ -1262,25 +1265,35 @@ void Moteur::appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int d
         f.set("bas", e.bas);
         p.attach(f);
     }
-    if (e.cadre()) {
+    const double k = facteurCadrage(e.cadrage, chemin); // remplir, taille d'origine
+    if (e.cadre() || std::abs(k - 1) > 1e-4) {
         // filtre « affine » (module plus de MLT, LGPL) : l'image est posée dans un rectangle, le reste transparent
         Mlt::Filter f(*m_profil, "affine");
         if (!f.is_valid())
             return;
         // en % de l'image : juste aussi pour une exportation dans une autre taille
-        auto rect = [](double zoom, double x, double y) {
-            auto pc = [](double v) { return QByteArray::number(v, 'f', 3) + '%'; };
+        auto rect = [k](double zoom, double x, double y) {
+            zoom *= k;
+            auto pc = [](double v) { return QByteArray::number(std::abs(v) < 5e-4 ? 0.0 : v, 'f', 3) + '%'; };
             return pc((100 - zoom) / 2 + x) + ' ' + pc((100 - zoom) / 2 + y) + ' ' + pc(zoom) + ' ' + pc(zoom) + " 1";
         };
         QByteArray valeur = rect(e.zoom, e.x, e.y);
         if (e.anime && duree > 1)
             valeur = QByteArray::number(debut) + '=' + valeur + ';' + QByteArray::number(debut + duree - 1) + '='
                      + rect(e.zoomFin, e.xFin, e.yFin);
+        // « remplir » : recalculé par exportation::adapterTaille si l'export a d'autres proportions
+        if (e.cadrage == QLatin1String("remplir")) {
+            const QSizeF t = tailleAffichee(chemin);
+            if (!t.isEmpty())
+                f.set("pixane.rapport", t.width() / t.height());
+        }
         f.set("transition.rect", valeur.constData());
         f.set("transition.fill", 1);
         f.set("transition.distort", 0);
         f.set("transition.fix_rotate_x", e.rotation);
         f.set("background", "colour:0");
+        // dessiné sur toute l'image du montage : sinon un clip en hauteur agrandi reste enfermé dans sa bande
+        f.set("use_normalized", 1);
         p.attach(f);
     }
 }
@@ -2057,7 +2070,7 @@ void Moteur::reconstruire()
                     f.set("ips", m_profil->fps());
                     enveloppe->attach(f);
                 }
-                appliquerEffets(*enveloppe, c.effets, avant, c.duree());
+                appliquerEffets(*enveloppe, c.effets, avant, c.duree(), c.chemin);
                 liste.append(*enveloppe, 0, avant + c.duree() + apres - 1);
             }
             indexListe[c.id] = liste.count() - 1;
@@ -2244,6 +2257,8 @@ QJsonObject Effets::versJson() const
         o.insert("y_fin", yFin);
     }
     mettre("rotation", rotation, 0);
+    if (!cadrage.isEmpty())
+        o.insert("cadrage", cadrage);
     if (detourer)
         o.insert("detourer", true);
     if (!textes.isEmpty()) {
@@ -2284,6 +2299,9 @@ Effets Effets::depuisJson(const QJsonObject &o)
     e.xFin = lire("x_fin", 0, -200, 200);
     e.yFin = lire("y_fin", 0, -200, 200);
     e.rotation = lire("rotation", 0, -360, 360);
+    e.cadrage = o.value("cadrage").toString();
+    if (e.cadrage != QLatin1String("remplir") && e.cadrage != QLatin1String("origine"))
+        e.cadrage.clear();
     e.detourer = o.value("detourer").toBool();
     // « textes » : une couche par texte enlevé ; « texte » : une seule couche (projets du début)
     QJsonArray couches = o.value("textes").toArray();
@@ -2402,6 +2420,62 @@ double Moteur::rapportAffichage() const
 {
     const double r = m_profil->dar();
     return r > 0 ? r : 16.0 / 9.0;
+}
+
+QSizeF Moteur::tailleAffichee(const QString &chemin) const
+{
+    if (chemin.isEmpty() || estFichierSon(chemin))
+        return {};
+    if (const auto it = m_tailles.constFind(chemin); it != m_tailles.cend())
+        return *it;
+    QSizeF t;
+    Mlt::Profile profil; // à part : ne change rien au montage
+    Mlt::Producer p(profil, chemin.toUtf8().constData());
+    if (p.is_valid() && QString::fromUtf8(p.get("mlt_service")) != QLatin1String("color")) {
+        p.probe(); // la rotation des vidéos de téléphone est comprise dans meta.media.width / height
+        const int l = p.get_int("meta.media.width"), h = p.get_int("meta.media.height");
+        const double sn = p.get_double("meta.media.sample_aspect_num"), sd = p.get_double("meta.media.sample_aspect_den");
+        const double aspect = sn > 0 && sd > 0 ? sn / sd : 1;
+        if (l > 0 && h > 0)
+            t = QSizeF(l * aspect, h);
+    }
+    if (!t.isEmpty()) // fichier absent : essayé de nouveau plus tard
+        m_tailles.insert(chemin, t);
+    return t;
+}
+
+bool Moteur::tailleDifferente(const QString &chemin) const
+{
+    // le premier clip vidéo donne sa taille au montage
+    if (estFichierSon(chemin) || (!m_profilFixe && !estImageFixe(chemin)))
+        return false;
+    const QSizeF t = tailleAffichee(chemin);
+    if (t.isEmpty())
+        return false;
+    const double h = m_profil->height(), l = h * rapportAffichage();
+    return std::abs(t.width() / l - 1) > 0.01 || std::abs(t.height() / h - 1) > 0.01;
+}
+
+double Moteur::facteurCadrage(const QString &cadrage, const QString &chemin) const
+{
+    if (cadrage.isEmpty())
+        return 1;
+    const QSizeF t = tailleAffichee(chemin);
+    if (t.isEmpty())
+        return 1;
+    const double h = m_profil->height(), l = h * rapportAffichage();
+    const double x = l / t.width(), y = h / t.height();
+    return cadrage == QLatin1String("remplir") ? std::max(x, y) / std::min(x, y) : 1 / std::min(x, y);
+}
+
+bool Moteur::reglerCadrage(int id, const QString &cadrage)
+{
+    const int i = indexDe(id);
+    if (i < 0 || m_clips[i].estSon || m_clips[i].estTitre || m_clips[i].effets.cadrage == cadrage)
+        return false;
+    m_clips[i].effets.cadrage = cadrage;
+    memoriser(tr("Taille dans le montage"));
+    return true;
 }
 
 QSize Moteur::tailleImage() const

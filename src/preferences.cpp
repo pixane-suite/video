@@ -1,5 +1,6 @@
 #include "preferences.h"
 
+#include "cadrage.h"
 #include "icones.h"
 #include "proxys.h"
 #include "modeles_ia.h"
@@ -148,6 +149,20 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
         note3->setObjectName("discret");
         note3->setWordWrap(true);
         f->addRow(QString(), note3);
+    }
+
+    // --- montage
+    {
+        QFormLayout *f = page(tr("Montage"));
+        m_cadrage = new QComboBox(this);
+        m_cadrage->addItem(tr("Demander"), "demander");
+        for (const auto &c : cadrage::choix())
+            m_cadrage->addItem(c.nom, c.cle.isEmpty() ? QStringLiteral("ajuster") : c.cle);
+        m_cadrage->setCurrentIndex(std::max(0, m_cadrage->findData(cadrage::reglage())));
+        f->addRow(tr("Vidéo ou image d'une autre taille"), m_cadrage);
+        f->addRow(QString(), note(tr("Quand on la pose sur la ligne de temps. Ajuster : toute l'image, bandes si besoin ; "
+                                     "remplir : pas de bandes, bords coupés ; taille d'origine : un pixel = un pixel. Les "
+                                     "clips déjà posés ne changent pas (clic droit > Taille dans le montage).")));
     }
 
     // --- dossiers
@@ -375,6 +390,7 @@ void DialoguePreferences::appliquer()
     }
     QSettings().setValue("projets/sauvegarde_minutes", m_minutes->currentData().toInt());
     proxys::setMode(m_proxys->currentData().toString());
+    cadrage::setReglage(m_cadrage->currentData().toString());
     QSettings r;
     r.setValue("apercu/agrandi", m_agrandi->currentData());
     r.setValue("apercu/ecran", m_ecran->currentData());

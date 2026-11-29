@@ -3,6 +3,7 @@
 // Vérifie aussi les titres, les fondus et les transitions sur des images rendues par MLT.
 // Renvoie 0 si tout est juste ; affiche chaque vérification.
 
+#include "../src/exportation.h"
 #include "../src/moteur.h"
 #include "../src/dossiers.h"
 #include "../src/import_montage.h"
@@ -25,6 +26,7 @@
 #include <Mlt.h>
 
 #include <QDir>
+#include <QRegularExpression>
 #include <QFileInfo>
 #include <QTimer>
 #include <QPainter>
@@ -1692,6 +1694,110 @@ int main(int argc, char *argv[])
         Moteur m2;
         verifier(m2.depuisJson(proj, QDir::tempPath()) && m2.clip(v).titre == m.clip(v).titre, "visualiseur relu depuis le projet");
         Spectres::instance().arreter();
+    }
+
+    // --- taille dans le montage : ajuster, remplir, taille d'origine
+    {
+        auto image = [](const QString &nom, int l, int h, bool rayures) {
+            QImage i(l, h, QImage::Format_RGB32);
+            i.fill(Qt::white);
+            if (rayures) // colonnes noires ou blanches au hasard, d'un pixel : perdues si l'image est rétrécie
+                for (int y = 0; y < h; ++y) {
+                    auto *o = reinterpret_cast<QRgb *>(i.scanLine(y));
+                    for (int x = 0; x < l; ++x)
+                        if ((unsigned(x) * 2654435761u >> 16) & 1)
+                            o[x] = qRgb(0, 0, 0);
+                }
+            const QString f = QDir::temp().filePath(nom);
+            i.save(f);
+            return f;
+        };
+        const QString petite = image("pixane-petite.png", 480, 270, false);
+        const QString haute = image("pixane-haute.png", 1080, 1920, false);
+        const QString grande = image("pixane-grande.png", 3840, 2160, true);
+        Moteur m;
+        verifier(!m.tailleDifferente(video), "le premier clip vidéo ne pose pas de question");
+        m.ajouterALaFin(video);
+        const QSize taille = m.tailleImage();
+        std::printf("        montage : %d x %d\n", taille.width(), taille.height());
+        verifier(!m.tailleDifferente(video), "même taille que le montage : pas de question");
+        verifier(m.tailleDifferente(petite) && m.tailleDifferente(haute) && m.tailleDifferente(grande),
+                 "autre taille : question");
+        verifier(m.tailleAffichee(haute) == QSizeF(1080, 1920), "taille d'un fichier en hauteur");
+        const int id = m.poser(petite, m.duree(), m.pisteVideo(0), QStringLiteral("origine"));
+        const int pos = m.clip(id).debut + 10;
+        // largeur et hauteur blanches, en parts de l'image
+        auto blanc = [&](const QImage &i) {
+            int l = 0, h = 0;
+            for (int x = 0; x < i.width(); ++x)
+                l += i.pixelColor(x, i.height() / 2).red() > 128;
+            for (int y = 0; y < i.height(); ++y)
+                h += i.pixelColor(i.width() / 2, y).red() > 128;
+            std::printf("        blanc : %d x %d\n", l, h);
+            return QSize(l, h);
+        };
+        auto proche = [](QSize a, double l, double h) { return std::abs(a.width() - l) <= 3 && std::abs(a.height() - h) <= 3; };
+        verifier(proche(blanc(rendre(m, pos)), 480, 270), "taille d'origine : 480 x 270 au milieu");
+        verifier(m.reglerCadrage(id, QString()) && proche(blanc(rendre(m, pos)), taille.width(), taille.height()),
+                 "ajuster : toute l'image");
+        verifier(m.annuler() && m.clip(id).effets.cadrage == "origine", "annuler remet la taille d'origine");
+        const QJsonObject proj = m.versJson(QDir::tempPath());
+        Moteur m2;
+        verifier(m2.depuisJson(proj, QDir::tempPath()) && m2.clip(id).effets.cadrage == "origine", "cadrage relu depuis le projet");
+        const int iv = m.poser(haute, m.duree(), m.pisteVideo(0));
+        const int pv = m.clip(iv).debut + 10;
+        const double largeurHaute = taille.height() * 1080.0 / 1920;
+        verifier(proche(blanc(rendre(m, pv)), largeurHaute, taille.height()), "en hauteur, ajustée : bandes sur les côtés");
+        m.reglerCadrage(iv, QStringLiteral("remplir"));
+        verifier(proche(blanc(rendre(m, pv)), taille.width(), taille.height()), "en hauteur, remplir : plus de bandes");
+        Effets e = m.clip(iv).effets;
+        e.zoom = 50;
+        m.reglerEffets(iv, e);
+        const double voulu = 0.5 * taille.width();
+        verifier(std::abs(blanc(rendre(m, pv)).width() - voulu) <= 3, "remplir + zoom 50 % : moitié de la largeur");
+        // export dans d'autres proportions : « remplir » est refait
+        e.zoom = 100;
+        m.reglerEffets(iv, e);
+        const QString fichier = QDir::temp().filePath("pixane-essai-cadrage.mlt");
+        m.enregistrerMontage(fichier);
+        exportation::adapterTaille(fichier, QSize(720, 1280));
+        QFile f(fichier);
+        f.open(QIODevice::ReadOnly);
+        const QString xml = QString::fromUtf8(f.readAll());
+        f.close();
+        const auto r = QRegularExpression("pixane\\.rapport\">[^<]*</property>\\s*<property name=\"transition\\.rect\">([^<]*)<")
+                           .match(xml);
+        verifier(r.hasMatch() && r.captured(1).startsWith("0.000% 0.000% 100.000%"),
+                 "export en hauteur : l'image en hauteur remplit sans agrandir");
+        // netteté du zoom : les vrais pixels du fichier 4K
+        const int ig = m.poser(grande, m.duree(), m.pisteVideo(0));
+        const int pg = m.clip(ig).debut + 10;
+        // part (en %) des colonnes du milieu identiques à celles du fichier, montrées à un pixel pour un pixel
+        auto contraste = [](const QImage &i) {
+            int n = 0, justes = 0;
+            for (int x = 0; x < i.width(); ++x, ++n) {
+                const unsigned s = unsigned(x + (3840 - i.width()) / 2);
+                justes += (i.pixelColor(x, i.height() / 2).red() < 128) == bool((s * 2654435761u >> 16) & 1);
+            }
+            return n ? 100 * justes / n : 0;
+        };
+        const int flou = contraste(rendre(m, pg));
+        e = m.clip(ig).effets;
+        e.zoom = 100.0 * 3840 / taille.width();
+        m.reglerEffets(ig, e);
+        const int net = contraste(rendre(m, pg));
+        e.zoom = 100;
+        m.reglerEffets(ig, e);
+        m.reglerCadrage(ig, QStringLiteral("origine"));
+        const int origine = contraste(rendre(m, pg));
+        std::printf("        colonnes exactes (%%) : ajustée %d, zoom %d, taille d'origine %d\n", flou, net, origine);
+        verifier(net > 95 && origine > 95 && flou < 80, "le zoom utilise les vrais pixels du fichier");
+        // coller les effets garde la taille du clip
+        m.copier(id);
+        m.collerEffets(ig);
+        verifier(m.clip(ig).effets.cadrage == "origine", "coller les effets garde la taille dans le montage");
+        for (const QString &x : {petite, haute, grande, fichier})
+            QFile::remove(x);
     }
 
     // --- forme d'onde : calculée dans un fil à part, puis gardée dans le dossier de travail

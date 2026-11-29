@@ -32,6 +32,7 @@
 #include <QProgressDialog>
 #include "sous_titres.h"
 
+#include "cadrage.h"
 #include "dialogue_export.h"
 #include "exportation.h"
 #include "icones.h"
@@ -1369,6 +1370,8 @@ void Fenetre::creerPanneaux()
     connect(m_ligneTemps, &LigneTemps::rythmeDemande, this, &Fenetre::marqueursRythme);
     connect(m_ligneTemps, &LigneTemps::visualiseurDemande, this, &Fenetre::ajouterVisualiseur);
     connect(m_ligneTemps, &LigneTemps::separationDemandee, this, &Fenetre::separerVoix);
+    // après la fin du glisser-déposer : une question peut être posée
+    connect(m_ligneTemps, &LigneTemps::mediaDepose, this, &Fenetre::poserMedia, Qt::QueuedConnection);
     connect(m_ligneTemps, &LigneTemps::texteDemande, this, &Fenetre::enleverTexte);
     connect(m_ligneTemps, &LigneTemps::volumeEgaliseDemande, this, &Fenetre::egaliserVolume);
     connect(m_moteur, &Moteur::montageChange, this, &Fenetre::verifierSeparations);
@@ -1503,10 +1506,27 @@ void Fenetre::supprimerChoix()
         m_moteur->supprimer(m_ligneTemps->selection(), false);
 }
 
-void Fenetre::ajouterALaLigneDeTemps(const QString &chemin)
+void Fenetre::ajouterALaLigneDeTemps(const QStringList &chemins)
 {
-    if (!m_moteur->ajouterALaFin(chemin))
-        QMessageBox::warning(this, tr("Ligne de temps"), tr("Impossible de lire ce fichier :\n%1").arg(chemin));
+    QString deja; // une seule question pour tous les fichiers posés ensemble
+    for (const QString &chemin : chemins) {
+        QString cle;
+        if (!cadrage::pour(*m_moteur, chemin, this, cle, &deja))
+            return;
+        if (!m_moteur->ajouterALaFin(chemin, cle))
+            QMessageBox::warning(this, tr("Ligne de temps"), tr("Impossible de lire ce fichier :\n%1").arg(chemin));
+    }
+}
+
+void Fenetre::poserMedia(const QString &chemin, int debut, int piste)
+{
+    QString cle;
+    if (!cadrage::pour(*m_moteur, chemin, this, cle))
+        return;
+    if (const int id = m_moteur->poser(chemin, debut, piste, cle))
+        m_ligneTemps->choisir(id);
+    else
+        statusBar()->showMessage(tr("Impossible de lire ce fichier."), 5000);
 }
 
 void Fenetre::aPropos()

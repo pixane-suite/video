@@ -3,6 +3,7 @@
 #include "editeur_visualiseur.h"
 
 #include "editeur_titre.h"
+#include "cadrage.h"
 #include "detourage.h"
 #include "moteur.h"
 #include "temps.h"
@@ -223,6 +224,13 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
                                        {tr("D"), caseEffet(m_blocEffets, &Effets::droite, 0, 100, tr(" %"), false)}}));
     fe->addRow(QString(), rangee({{tr("H"), caseEffet(m_blocEffets, &Effets::haut, 0, 100, tr(" %"), false)},
                                   {tr("B"), caseEffet(m_blocEffets, &Effets::bas, 0, 100, tr(" %"), false)}}));
+    m_cadrage = new QComboBox(m_blocEffets);
+    for (const auto &c : cadrage::choix()) {
+        m_cadrage->addItem(c.nom, c.cle);
+        m_cadrage->setItemData(m_cadrage->count() - 1, c.explication, Qt::ToolTipRole);
+    }
+    connect(m_cadrage, &QComboBox::currentIndexChanged, this, &ProprietesClip::envoyerEffets);
+    fe->addRow(tr("Taille"), m_cadrage);
     fe->addRow(tr("Zoom"), caseEffet(m_blocEffets, &Effets::zoom, 10, 1000, tr(" %"), true));
     fe->addRow(tr("Position"), rangee({{tr("X"), caseEffet(m_blocEffets, &Effets::x, -200, 200, tr(" %"), false)},
                                        {tr("Y"), caseEffet(m_blocEffets, &Effets::y, -200, 200, tr(" %"), false)}}));
@@ -254,8 +262,11 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     connect(m_detourer, &QCheckBox::toggled, this, &ProprietesClip::envoyerEffets);
     auto *remise = new QPushButton(tr("Retirer les effets"), m_blocEffets);
     connect(remise, &QPushButton::clicked, this, [this] {
-        if (m_clip)
-            m_moteur->reglerEffets(m_clip, Effets{});
+        if (!m_clip)
+            return;
+        Effets e; // la taille dans le montage n'est pas un effet : gardée
+        e.cadrage = m_moteur->clip(m_clip).effets.cadrage;
+        m_moteur->reglerEffets(m_clip, e);
     });
     fe->addRow(remise);
     vc->addWidget(m_blocEffets);
@@ -358,11 +369,12 @@ void ProprietesClip::envoyerEffets()
 {
     if (m_maj || !m_clip)
         return;
-    Effets e;
+    Effets e = m_moteur->clip(m_clip).effets; // garde ce qui n'est pas dans ces cases (textes enlevés)
     for (const auto &[s, champ] : m_casesEffets)
         e.*champ = s->value();
     e.anime = m_anime->isChecked();
     e.detourer = m_detourer->isChecked();
+    e.cadrage = m_cadrage->currentData().toString();
     m_moteur->reglerEffets(m_clip, e);
 }
 
@@ -466,6 +478,7 @@ void ProprietesClip::majClip()
         m_anime->setChecked(c.effets.anime);
         m_blocFin->setVisible(c.effets.anime);
         m_detourer->setChecked(c.effets.detourer);
+        m_cadrage->setCurrentIndex(std::max(0, m_cadrage->findData(c.effets.cadrage)));
         m_noteDetourage->setVisible(c.effets.detourer && !detourage::pret(c.chemin));
         m_noteDetourage->setText(tr("Calcul du détourage en arrière-plan (avancement en bas de la fenêtre) ; la "
                                     "découpe apparaît quand il est fini."));

@@ -45,6 +45,8 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 - [x] Enlever la voix d'une chanson / garder seulement la voix (HT-Demucs, MIT) — demandé par Christophe, fait le 17/11/2026.
 - Séparation sur la carte graphique : il faudrait un modèle plus léger (le fp16 actuel manque de mémoire en DirectML sur 8 Go).
 - [x] Exportation complète comme DaVinci / Photoshop (format, codecs, calcul, taille, qualité, son, préréglages à soi)
+- [x] Taille différente du montage : question en posant le clip (ajuster, remplir, taille d'origine) — demandé par
+      Christophe, fait le 29/11/2026.
 - [x] AC3, E-AC3, DTS, 5.1 et son d'origine recopié à l'exportation — demandé par Christophe, fait le 29/11/2026.
       Écartés : TrueHD / MLP (son faux à la sortie de l'encodeur), DTS 5.1 (graves trop faibles), AC-4 (pas
       d'encodeur).

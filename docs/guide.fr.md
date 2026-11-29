@@ -47,6 +47,8 @@ Chaque panneau peut être caché ou remis par le menu **Affichage**.
 - **Aperçu** : l'**aperçu agrandi** (F11, double-clic sur l'aperçu) en **plein écran** ou **dans une fenêtre à
   part** (déplaçable et redimensionnable, elle garde sa place et sa taille d'une fois à l'autre) ; l'**écran** où il
   s'ouvre (automatique : le 2e écran s'il y en a un) ; les **copies allégées** (voir plus bas).
+- **Montage** : que faire d'une vidéo ou d'une image d'une autre taille que le montage (demander, ajuster, remplir,
+  taille d'origine).
 - **Dossiers** : projets (`Documents\Pixane Video`), exportations (`Vidéos`, ou le dernier dossier choisi en
   exportant), sauvegardes automatiques et **dossier de travail** (`%LOCALAPPDATA%\Pixane\Pixane Video\travail`).
   **Parcourir…** pour en choisir un autre, la flèche pour revenir au dossier de base. Le dossier de travail contient
@@ -74,6 +76,16 @@ Chaque panneau peut être caché ou remis par le menu **Affichage**.
   de temps** : le média se place à la fin de la piste V1 (un son : à la fin de A1).
 - Une image fixe dure 5 secondes.
 - Le **premier clip vidéo** décide de la taille de l'image et de la cadence du montage (affichées en bas à droite).
+- Une vidéo ou une image **d'une autre taille** que le montage : Pixane Video demande quoi faire (une seule fois si
+  plusieurs fichiers sont posés ensemble) :
+  - **Ajuster à l'image** : agrandie ou rétrécie pour être vue en entier ; bandes si les proportions sont différentes ;
+  - **Remplir l'image** : pas de bandes, les bords qui dépassent sont coupés ;
+  - **Taille d'origine** : un pixel du fichier = un pixel du montage (une petite vidéo reste petite, une grande dépasse).
+
+  **Ne plus demander** garde la réponse (modifiable dans **Préférences > Montage**). Pour un clip déjà posé : **clic
+  droit > Taille dans le montage**, ou **Taille** dans les propriétés. Le fichier n'est jamais modifié et le zoom
+  repart toujours de l'image d'origine (une vidéo 4K zoomée dans un montage 1080p reste nette) ; une vidéo plus petite
+  que le montage, agrandie, est un peu moins nette.
 
 ## Lire et se déplacer
 
@@ -211,7 +223,7 @@ Choisir un clip vidéo ou une photo, puis PROPRIÉTÉS > EFFETS (un clip avec de
   sort du cadre est transparent.
 - **Mouvement (Ken Burns)** : le zoom et la position ci-dessus sont ceux du **début** du clip ; régler ceux de la
   **fin** : l'image glisse doucement de l'un à l'autre (idéal pour animer des photos).
-- **Retirer les effets** remet tout à zéro. Les retouches successives d'un même clip s'annulent en une fois.
+- **Retirer les effets** remet tout à zéro (sauf la taille dans le montage). Les retouches successives d'un même clip s'annulent en une fois.
 
 ## Détourer une personne (IA)
 

@@ -1,5 +1,6 @@
 #include "ligne_temps.h"
 
+#include "cadrage.h"
 #include "icones.h"
 #include "ondes.h"
 #include "separation.h"
@@ -1293,6 +1294,16 @@ void LigneTemps::contextMenuEvent(QContextMenuEvent *e)
             if (!v->effets.textes.isEmpty())
                 menu.addAction(tr("Remettre le texte d'origine"), this, [this, id = t.id] { emit texteDemande(id, 0); });
         }
+        if (const ClipPose *v = clip(t.id); v && !v->estTitre && !v->estSon && !v->chemin.isEmpty()) {
+            auto *sm = menu.addMenu(tr("Taille dans le montage"));
+            sm->setToolTipsVisible(true);
+            for (const auto &c : cadrage::choix()) {
+                QAction *a = sm->addAction(c.nom, this, [this, id = t.id, cle = c.cle] { m_moteur->reglerCadrage(id, cle); });
+                a->setCheckable(true);
+                a->setChecked(v->effets.cadrage == c.cle);
+                a->setToolTip(c.explication);
+            }
+        }
         if (const ClipPose *v = clip(t.id); v && !v->estTitre && !v->estImage)
         {
             menu.addAction(tr("Marqueurs sur le rythme de la musique…"), this,
@@ -1469,11 +1480,7 @@ void LigneTemps::dropEvent(QDropEvent *e)
         const Depot d = m_depot;
         m_depot = Depot{};
         m_repere = -1;
-        const int id = m_moteur->poser(d.chemin, d.debut, d.piste);
-        if (id)
-            choisir(id);
-        else
-            emit message(tr("Impossible de lire ce fichier."));
+        emit mediaDepose(d.chemin, d.debut, d.piste);
         e->acceptProposedAction();
         update();
         return;

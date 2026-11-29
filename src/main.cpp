@@ -2,6 +2,7 @@
 // Licence Pixane 1.3 (voir LICENSE).
 
 #include "aide.h"
+#include "cadrage.h"
 #include "dialogue_export.h"
 #include "editeur_titre.h"
 #include "editeur_visualiseur.h"
@@ -184,6 +185,14 @@ int main(int argc, char *argv[])
                 image(&tiers, 2);
                 aide::FenetreLicence licence(f);
                 image(&licence, 3);
+                // question sur la taille : PIXANE_CADRAGE=<image ou vidéo> : -cadrage.png
+                if (const QString fc = qEnvironmentVariable("PIXANE_CADRAGE"); !fc.isEmpty()) {
+                    Moteur mc;
+                    DialogueCadrage dc(mc, fc, f);
+                    dc.show();
+                    QApplication::processEvents();
+                    dc.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-cadrage.png")));
+                }
                 // fenêtre d'exportation : YouTube, ProRes, son seul (MP3) : -export-<n>.png
                 {
                     DialogueExport de(QSize(1920, 1080), 16.0 / 9.0, 2250, 25, QStringLiteral("ac3"), f);
