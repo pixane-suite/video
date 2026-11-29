@@ -4,8 +4,12 @@
 #include "aide.h"
 #include "cadrage.h"
 #include "dialogue_export.h"
+#include "dialogue_texte.h"
 #include "editeur_titre.h"
 #include "editeur_visualiseur.h"
+#include <QWheelEvent>
+#include <QMouseEvent>
+#include <QAbstractButton>
 #include <QPainter>
 #include <QFile>
 #include "preferences.h"
@@ -193,6 +197,69 @@ int main(int argc, char *argv[])
                     QApplication::processEvents();
                     dc.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-cadrage.png")));
                 }
+                // enlever un texte / un élément : PIXANE_ENLEVER=<vidéo> : -enlever-<n>.png (0 texte, 1 élément zoomé)
+                if (const QString fv = qEnvironmentVariable("PIXANE_ENLEVER"); !fv.isEmpty())
+                    for (int n = 0; n < 2; ++n) {
+                        texteefface::Couche deja, garde;
+                        deja.zones << QRectF(0.02, 0.02, 0.3, 0.12);
+                        garde.zones << QRectF(0.4, 0.4, 0.2, 0.2);
+                        garde.mode = 2;
+                        DialogueTexte dt(fv, 0, 1.8, 0.5, 25, {deja}, {}, n == 1, garde, n == 1 ? 0.4 : -1, f);
+                        dt.show();
+                        QApplication::processEvents();
+                        if (n == 1) {
+                            auto *vue = dt.vue();
+                            QWheelEvent w(vue->rect().center(), vue->mapToGlobal(QPointF(vue->rect().center())), {}, {0, 480},
+                                          Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+                            QApplication::sendEvent(vue, &w);
+                        }
+                        QApplication::processEvents();
+                        dt.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-enlever-%1.png").arg(n)));
+                        // la souris : tracer, déplacer, agrandir, peindre (résultats dans -enlever-<n>.txt)
+                        QFile fr(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-enlever-%1.txt").arg(n)));
+                        fr.open(QIODevice::WriteOnly);
+                        auto note = [&](const char *quoi) {
+                            const auto c = dt.choix();
+                            fr.write(QByteArray(quoi) + " : " + QByteArray::number(c.zones.size()) + " zone(s)");
+                            if (!c.zones.isEmpty()) {
+                                const QRectF z = c.zones.last();
+                                fr.write(QStringLiteral(" [%1 %2 %3 %4]").arg(z.left()).arg(z.top()).arg(z.right()).arg(z.bottom()).toUtf8());
+                            }
+                            fr.write(QStringLiteral(" peint %1 debut %2 fin %3\n").arg(c.pinceau.width()).arg(c.debut).arg(c.fin).toUtf8());
+                        };
+                        auto glisser = [&](QPointF a, QPointF b) {
+                            QWidget *w = dt.vue();
+                            for (int k = 0; k < 4; ++k) {
+                                const QPointF p = k == 0 ? a : k == 1 ? (a + b) / 2 : b;
+                                QMouseEvent e(k == 0 ? QEvent::MouseButtonPress : k == 3 ? QEvent::MouseButtonRelease : QEvent::MouseMove,
+                                              p, w->mapToGlobal(p), k == 1 || k == 2 ? Qt::NoButton : Qt::LeftButton,
+                                              k == 3 ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
+                                QApplication::sendEvent(w, &e);
+                            }
+                        };
+                        auto bouton = [&](const QString &texte) {
+                            for (auto *b : dt.findChildren<QAbstractButton *>())
+                                if (b->text() == texte)
+                                    b->click();
+                        };
+                        note("depart");
+                        bouton(DialogueTexte::tr("Tout retirer (cadres et peinture)"));
+                        bouton(DialogueTexte::tr("Rectangle"));
+                        glisser({300, 200}, {400, 260});
+                        note("trace");
+                        glisser({350, 230}, {380, 240});
+                        note("deplace de 30, 10");
+                        glisser({430, 270}, {450, 280});
+                        note("coin tire de 20, 10");
+                        bouton(DialogueTexte::tr("Pinceau"));
+                        glisser({100, 100}, {160, 100});
+                        note("peint");
+                        bouton(QStringLiteral("▶"));
+                        bouton(DialogueTexte::tr("Fin ici"));
+                        note("fin ici (une image plus loin)");
+                        bouton(DialogueTexte::tr("Tout le clip"));
+                        note("tout le clip");
+                    }
                 // fenêtre d'exportation : YouTube, ProRes, son seul (MP3) : -export-<n>.png
                 {
                     DialogueExport de(QSize(1920, 1080), 16.0 / 9.0, 2250, 25, QStringLiteral("ac3"), f);

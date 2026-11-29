@@ -42,6 +42,9 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
   après l'autre, les textes déjà enlevés restent enlevés), avec des rectangles ou au pinceau ; textes trouvés
   encadrés, à garder ou retirer, rectangles à tracer soi-même ; le vrai décor caché est cherché dans les autres images
   (mouvement de la caméra suivi), le reste inventé par LaMa ; calcul en arrière-plan, fichier jamais modifié.
+- Enlever un élément (IA) : objet, tache, logo, passant… ; pour les textes et les éléments, début et fin de la partie à
+  traiter, parties successives pour ce qui bouge, zoom dans la fenêtre, cadres à déplacer et à agrandir ; décor inventé
+  par petits morceaux (plus net) et peinture plus précise.
 - Exportation du son en AC3, E-AC3 et DTS (stéréo), en 5.1 (AAC, Opus, AC3, E-AC3, FLAC, PCM) et « Son d'origine,
   recopié sans perte » (son non modifié, jamais réencodé) ; fichiers .eac3 et .dts à l'importation.
 - Vidéo ou image d'une autre taille que le montage : question en la posant (ajuster, remplir, taille d'origine), « Ne

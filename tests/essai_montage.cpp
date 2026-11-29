@@ -1271,6 +1271,54 @@ int main(int argc, char *argv[])
                          && !texteefface::Couche{{}, 2, peint}.vide() && texteefface::Couche{{}, 2, QImage()}.vide(),
                      "texte : une autre peinture donne un autre résultat");
         }
+        // début et fin, parties d'une série
+        {
+            using texteefface::Couche;
+            const Couche entier{{QRectF(0.1, 0.1, 0.2, 0.2)}, 2};
+            Couche p1 = entier, p2 = entier;
+            p1.debut = 2;
+            p1.fin = 2.96;
+            p2.debut = 3;
+            p2.fin = 4;
+            p2.suite = true;
+            p2.zones = {QRectF(0.3, 0.1, 0.2, 0.2)};
+            verifier(texteefface::chemin(video, {entier}, 0) != texteefface::chemin(video, {p1}, 0)
+                         && texteefface::chemin(video, {p1}, 0) != texteefface::chemin(video, {p1, p2}, 0),
+                     "parties : chacune son résultat, qui dépend de la suite de la série");
+            Effets ep;
+            ep.textes = {p1, p2};
+            verifier(Effets::depuisJson(ep.versJson()).textes == ep.textes, "parties : gardées dans le projet");
+            verifier(m.reglerEffets(id, ep), "parties : posées sur le clip");
+            const auto tv = m.textesAEnlever();
+            verifier(tv.size() == 2 && std::abs(tv[0].t0 - 2) < 1e-6 && std::abs(tv[0].t1 - 2.96) < 1e-6
+                         && tv[0].interdits.size() == 1 && tv[1].interdits.isEmpty() && tv[1].avant == QStringList{tv[0].fichier},
+                     "parties : seule la partie choisie est calculée");
+            const QImage a15 = rendre(m, int(1.5 * ips)), a25 = rendre(m, int(2.5 * ips)), a35 = rendre(m, int(3.5 * ips));
+            for (const auto &t : tv) {
+                QFile::remove(t.fichier);
+                fini = false;
+                file.demander(t);
+                if (!fini)
+                    boucle.exec();
+                verifier(fini && texteefface::pret(t.fichier, t.t0, t.t1), "parties : calcul");
+            }
+            m.actualiser();
+            verifier(ecart(rendre(m, int(1.5 * ips)), a15) < 0.5, "parties : image d'avant le début inchangée");
+            const QImage b25 = rendre(m, int(2.5 * ips)), b35 = rendre(m, int(3.5 * ips));
+            const double d1 = ecartZone(a25, b25, p1.zones, true), h1 = ecartZone(a25, b25, p1.zones, false);
+            const double d2 = ecartZone(a35, b35, p2.zones, true), h2 = ecartZone(a35, b35, p2.zones, false);
+            std::printf("        partie 1 : %.2f dedans, %.2f ailleurs ; partie 2 : %.2f, %.2f\n", d1, h1, d2, h2);
+            verifier(d1 > 0.2 && h1 < 0.5 && d2 > 0.2 && h2 < 0.5, "parties : chacune à son moment et à son endroit");
+            // clip coupé avant la partie : plus rien à calculer
+            m.couperA(2 * ips - 5, id);
+            int reste = 0;
+            for (const auto &c : m.clips())
+                if (c.id == id)
+                    reste = c.duree();
+            verifier(reste > 0 && m.textesAEnlever().size() == 2, "parties : clip coupé, calculées une seule fois");
+            for (const auto &t : tv)
+                QFile::remove(t.fichier);
+        }
         m.pause();
     } else {
         std::printf("        (texte enlevé non essayé : PIXANE_ESSAI_TEXTE ou modèles absents)\n");

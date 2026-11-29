@@ -240,7 +240,7 @@ décor, une couleur, une autre vidéo) : on voit ce décor autour des personnes.
   posée, ou bouton des Préférences, ou case de l'installateur).
 - Fait pour les personnes (portraits, danseurs, présentateurs). Les objets et les animaux ne sont pas détourés.
 
-## Enlever un texte (IA)
+## Enlever un texte ou un élément (IA)
 
 Pour enlever d'une vidéo un titre, un nom d'artiste ou un logo incrusté : clic droit sur le clip > **Enlever un texte
 (IA)…**. Une fenêtre montre une image du clip, avec les textes trouvés **encadrés** :
@@ -249,9 +249,18 @@ Pour enlever d'une vidéo un titre, un nom d'artiste ou un logo incrusté : clic
   enseigne qui fait partie du décor) ;
 - tracez vos propres rectangles avec la souris si un texte n'est pas trouvé ;
 - ou choisissez l'outil **Pinceau** et peignez sur le texte (forme libre : logo arrondi, texte en biais) ; la
-  **Gomme** efface une partie de la peinture ; la **taille** se règle avec la glissière ou la molette de la souris.
+  **Gomme** efface une partie de la peinture ; la **taille** se règle avec la glissière ou **Ctrl + molette**.
   Avec **tout le rectangle**, exactement ce qui est peint est enlevé ; avec **les lettres seulement**, l'IA cherche les
   lettres dans la peinture ; avec **tout le bloc**, chaque tache peinte où il y a du texte est enlevée en entier ;
+- **zoom** : la **molette** agrandit l'image sous la souris (ou **−**, **+**, **100 %**, **Toute l'image**) ; bouton du
+  milieu, ou **Espace** + glisser, pour se déplacer dans l'image ;
+- un cadre se **déplace** en le glissant et s'**agrandit** par ses coins ;
+- **début et fin** : amenez la glissière sur la première image du texte, **Début ici**, puis sur la dernière, **Fin
+  ici** (flèches ◀ ▶ : image par image), ou tirez les bouts de la bande **Partie**. Seule cette partie est refaite :
+  utile quand plusieurs textes se suivent. **Tout le clip** revient à tout. Le texte qui apparaît en fondu : prenez le
+  fondu entier ;
+- **Enlever et passer à la partie suivante** : la fenêtre revient à l'image qui suit, avec les mêmes cadres, pour le
+  texte d'après ;
 - si le texte n'est pas encore là sur l'image montrée, choisissez une autre image avec la glissière, puis **Chercher
   les textes sur cette image** ;
 - **À enlever** : **les lettres seulement** (titres, noms), **tout le bloc** autour du texte (logo avec un dessin) ou
@@ -261,16 +270,29 @@ Pour enlever d'une vidéo un titre, un nom d'artiste ou un logo incrusté : clic
 **Petit à petit** : après un premier texte, clic droit > **Enlever un autre texte (IA)…** pour en ajouter un autre
 (une ligne, puis une autre…). Les textes déjà enlevés **restent enlevés** : ils sont montrés en gris dans la fenêtre,
 et le nouveau texte est calculé sur l'image déjà nettoyée. **Remettre le dernier texte enlevé** retire seulement le
-dernier ; **Remettre le texte d'origine** les retire tous.
+dernier ; **Remettre l'image d'origine** les retire tous.
 
-Seul ce qui est dans les cadres est enlevé, pendant tout le clip. Pour chaque endroit caché par le texte, Pixane Video
+**Enlever un élément** (objet, tache, logo, passant…) : clic droit sur le clip > **Enlever un élément (IA)…**. C'est la
+même fenêtre, sans recherche de texte : peignez l'élément (ombre et reflet compris) ou tracez un rectangle autour, puis
+choisissez le **début** et la **fin**.
+
+- L'élément **ne bouge pas** dans l'image : une seule partie, tout le temps où il est là.
+- L'élément **bouge** : travaillez par **petites parties** (une demi-seconde à deux secondes). Peignez tout l'endroit où
+  il passe pendant cette partie, **Fin ici**, puis **Enlever et passer à la partie suivante** : déplacez le cadre (ou
+  repeignez), choisissez la fin, et ainsi de suite. Plus la partie est courte, plus la zone est petite et meilleur est
+  le résultat. Les parties d'une série se connaissent : aucune ne reprend l'élément comme décor, et **Remettre le
+  dernier** les retire ensemble.
+- Avant le début et après la fin, l'endroit doit être **libre** : Pixane Video y prend le vrai décor.
+- Un élément très grand, ou devant un décor qui bouge (foule, eau, feuillage), se voit davantage après le calcul.
+
+Seul ce qui est dans les cadres est enlevé, pendant la partie choisie. Pour chaque endroit caché par le texte, Pixane Video
 va chercher le **vrai décor** dans les autres images de la vidéo (avant ou après, quand la caméra a bougé ou quand le
 texte n'est pas là), en pleine définition ; ce qui n'est visible dans aucune image est **inventé par l'IA** d'après ce
-qui l'entoure.
+qui l'entoure, petit morceau par petit morceau pour rester net.
 
 - Le calcul se fait **en arrière-plan** (avancement « Texte à enlever » en bas de la fenêtre) ; le clip garde son
   texte en attendant. Ordre d'idée : une minute par seconde de texte en 4K, beaucoup moins en HD.
-- **Votre fichier n'est pas modifié** : clic droit > **Remettre le texte d'origine** pour revenir en arrière (ou
+- **Votre fichier n'est pas modifié** : clic droit > **Remettre l'image d'origine** pour revenir en arrière (ou
   Annuler). Le résultat est rangé dans le dossier de travail.
 - Meilleur résultat quand la caméra bouge ou quand le texte apparaît et disparaît : le vrai décor est alors visible
   ailleurs. Sur un plan fixe avec un texte qui ne part jamais, le décor est entièrement inventé.
@@ -537,3 +559,6 @@ Menu **Aide** (comme dans Pixane Photo) :
 | Aperçu agrandi ; Échap pour revenir | F11, double-clic sur l'aperçu |
 | Guide, sur les raccourcis | F1 |
 | Rechercher dans le guide | Ctrl+F |
+| Enlever un texte / un élément : zoom | Molette |
+| Enlever un texte / un élément : déplacer la vue | Bouton du milieu, ou Espace + glisser |
+| Enlever un texte / un élément : taille du pinceau | Ctrl + molette |

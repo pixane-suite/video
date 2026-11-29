@@ -230,7 +230,7 @@ video): that background shows around the people. With nothing below, the backgro
   or use the Preferences button, or the installer checkbox).
 - Made for people (portraits, dancers, presenters). Objects and animals are not cut out.
 
-## Removing a text (AI)
+## Removing a text or an object (AI)
 
 To remove a title, an artist name or a burnt-in logo from a video: right-click the clip > **Remove a text (AI)…**. A
 window shows a frame of the clip, with the texts found **framed**:
@@ -239,9 +239,18 @@ window shows a frame of the clip, with the texts found **framed**:
   that is part of the scene);
 - draw your own rectangles with the mouse if a text is not found;
 - or choose the **Brush** tool and paint over the text (free shape: rounded logo, slanted text); the **Eraser** removes
-  part of the paint; the **size** is set with the slider or the mouse wheel. With **the whole rectangle**, exactly what
+  part of the paint; the **size** is set with the slider or **Ctrl + wheel**. With **the whole rectangle**, exactly what
   is painted is removed; with **the letters only**, the AI looks for the letters inside the paint; with **the whole
   block**, each painted patch that holds text is removed entirely;
+- **zoom**: the **wheel** enlarges the picture under the mouse (or **−**, **+**, **100 %**, **Whole picture**); middle
+  button, or **Space** + drag, to move around in the picture;
+- a frame is **moved** by dragging it and **resized** by its corners;
+- **start and end**: bring the slider to the first frame of the text, **Start here**, then to the last one, **End here**
+  (arrows ◀ ▶: frame by frame), or drag the ends of the **Part** strip. Only this part is rebuilt: useful when several
+  texts follow one another. **Whole clip** goes back to everything. For a text that fades in or out, take the whole
+  fade;
+- **Remove and go to the next part**: the window comes back at the following frame, with the same frames, for the next
+  text;
 - if the text is not there yet on the frame shown, pick another frame with the slider, then **Find the texts on this
   frame**;
 - **To remove**: **the letters only** (titles, names), **the whole block** around the text (logo with a drawing) or
@@ -251,15 +260,28 @@ window shows a frame of the clip, with the texts found **framed**:
 **Little by little**: after a first text, right-click > **Remove another text (AI)…** to add another one (one line,
 then another…). The texts already removed **stay removed**: they are shown in grey in the window, and the new text is
 computed on the already cleaned picture. **Put back the last removed text** takes back only the last one; **Put back
-the original text** takes them all back.
+the original picture** takes them all back.
 
-Only what is inside the frames is removed, for the whole clip. For each spot hidden by the text, Pixane Video looks for
+**Removing an object** (thing, stain, logo, passer-by…): right-click the clip > **Remove an object (AI)…**. It is the
+same window, without the text search: paint the object (shadow and reflection included) or draw a rectangle around it,
+then choose the **start** and the **end**.
+
+- The object **does not move** in the picture: a single part, all the time it is there.
+- The object **moves**: work in **small parts** (half a second to two seconds). Paint the whole spot it goes through
+  during this part, **End here**, then **Remove and go to the next part**: move the frame (or paint again), choose the
+  end, and so on. The shorter the part, the smaller the area and the better the result. The parts of a series know
+  each other: none takes the object back as background, and **Put back the last** takes them back together.
+- Before the start and after the end, the spot must be **clear**: Pixane Video takes the real background there.
+- A very large object, or one in front of a moving background (crowd, water, leaves), shows more after the computing.
+
+Only what is inside the frames is removed, during the chosen part. For each spot hidden by the text, Pixane Video looks for
 the **real background** in the other frames of the video (before or after, when the camera has moved or when the text
-is not there), at full resolution; what is visible in no frame is **made up by the AI** from its surroundings.
+is not there), at full resolution; what is visible in no frame is **made up by the AI** from its
+surroundings, small piece by small piece to stay sharp.
 
 - The computation runs **in the background** (“Text removal” progress at the bottom of the window); the clip keeps its
   text in the meantime. Rough idea: one minute per second of text in 4K, much less in HD.
-- **Your file is not modified**: right-click > **Put back the original text** to go back (or Undo). The result is
+- **Your file is not modified**: right-click > **Put back the original picture** to go back (or Undo). The result is
   stored in the work folder.
 - Best result when the camera moves or when the text appears and disappears: the real background is then visible
   elsewhere. On a still shot with a text that never leaves, the background is entirely made up.
@@ -521,3 +543,6 @@ language is used the next time Pixane Video starts.
 | Enlarged preview; Esc to go back | F11, double-click on the preview |
 | Guide, on the shortcuts | F1 |
 | Search the guide | Ctrl+F |
+| Remove a text / an object: zoom | Wheel |
+| Remove a text / an object: move the view | Middle button, or Space + drag |
+| Remove a text / an object: brush size | Ctrl + wheel |

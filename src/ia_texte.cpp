@@ -1,10 +1,14 @@
 // Enlever un texte d'une vidéo (titre, nom d'artiste, logo) : pixane-ia reperer / texte.
 //
-//   pixane-ia reperer <vidéo> <seconde> <det.onnx> <image.jpg> [<couche.texte>…]
+//   pixane-ia reperer <vidéo> <seconde> <det.onnx> <image.jpg> [<couche.texte>…]   (« - » à la place du modèle :
+//     l'image seulement)
 //     Image de la vidéo à cette seconde (JPEG) et zones de texte trouvées : « zone x0 y0 x1 y1 » (fractions de
 //     l'image), puis « fini ».
 //   pixane-ia texte <vidéo> <det.onnx> <lama.onnx> <sortie.texte> <t0> <t1> <mode> <zones> [<couche.texte>…]
 //     « pinceau=<image.pgm> » (parmi les couches) : zone peinte à la main (blanc = zone), ajoutée aux rectangles.
+//     « debut=<s> », « fin=<s> » : partie choisie par l'utilisateur (secondes du fichier) ; avant et après, l'endroit
+//     est propre et peut servir de décor. Sans eux, le texte ou l'élément est supposé là dans tout le fichier.
+//     « interdit=<t0>|<t1>|<zones>|<image.pgm ou rien> » : autre partie du même élément, plus tard : pas de décor là.
 //     Couches : textes déjà enlevés (fichiers .texte précédents), recollés sur chaque image lue : le texte suivant est
 //     enlevé d'une image déjà nettoyée (jamais l'ancien texte repris comme décor).
 //     Refait les images de t0 à t1 (secondes du fichier) sans le texte. mode : lettres (le texte seul), bloc (tout le
@@ -17,7 +21,8 @@
 //   2. mouvement de la caméra d'une image à l'autre (points ORB hors du texte, homographie, OpenCV Apache-2.0) ;
 //   3. pour chaque pixel caché par le texte : la vraie image du décor, prise dans l'image la plus proche (avant ou
 //      après, jusqu'à 8 s) où cet endroit est visible, recalée sur le mouvement de la caméra, en pleine définition ;
-//   4. ce qui n'est visible nulle part : inventé par LaMa (Apache-2.0, en 512 × 512) d'après ce qui l'entoure.
+//   4. ce qui n'est visible nulle part : inventé par LaMa (Apache-2.0, en 512 × 512) d'après ce qui l'entoure, par
+//      petites parties (chaque texte à part, un long texte en morceaux) : moins réduit, donc plus net.
 // Sortie standard : « materiel … », « progression <0-100> », puis « fini » ou « erreur … ».
 //
 // Fichier .texte (lu par le filtre pixane_texte) : seulement ce qui change, sans perte :
@@ -52,6 +57,7 @@ extern "C" {
 
 #include <algorithm>
 #include <array>
+#include <climits>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -62,6 +68,7 @@ extern "C" {
 #include <memory>
 #include <optional>
 #include <set>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -69,6 +76,9 @@ namespace {
 
 constexpr int LARGEUR_REPERAGE = 960; // largeur des images pour le repérage et le mouvement
 constexpr double PORTEE = 8.0;        // secondes avant / après où chercher le décor
+constexpr double MORCEAU = 2.0;       // longueur d'une partie, en fois sa largeur (au moins LONGUEUR pixels)
+constexpr int LONGUEUR = 300;
+constexpr int RECOUVRE = 32;          // pixels communs à deux parties voisines (fondues l'une dans l'autre)
 constexpr double BLOC = 20.0;         // secondes de texte traitées d'un coup (mémoire)
 
 std::string utf8(const std::wstring &texte)
@@ -320,7 +330,10 @@ struct Lama {
     {
         cv::Mat x, m;
         cv::resize(bgr, x, cv::Size(512, 512), 0, 0, cv::INTER_AREA);
-        cv::resize(trous, m, cv::Size(512, 512), 0, 0, cv::INTER_NEAREST);
+        // tout point qui contient un peu du trou est dans le trou : le texte ne déborde jamais sur ce que l'IA voit
+        cv::resize(trous, m, cv::Size(512, 512), 0, 0, cv::INTER_AREA);
+        m = m > 0;
+        cv::dilate(m, m, cv::getStructuringElement(cv::MORPH_RECT, cv::Size(3, 3)));
         const size_t plan = 512 * 512;
         ti.resize(3 * plan);
         tm.resize(plan);
@@ -617,6 +630,10 @@ int reperer(int argc, wchar_t **argv)
             return 4;
         }
     }
+    if (std::wstring(argv[4]) == L"-") { // l'image seulement
+        std::printf("fini\n");
+        return 0;
+    }
     Ort::Env env(ORT_LOGGING_LEVEL_ERROR, "pixane");
     bool carte = false;
     std::unique_ptr<Reperage> rep;
@@ -681,6 +698,46 @@ static bool vraisemblable(const cv::Matx33d &h, cv::Size taille)
     return std::abs(n(0, 2)) < 0.25 * taille.width && std::abs(n(1, 2)) < 0.25 * taille.height;
 }
 
+// Masque d'un bloc d'images découpé en petites parties : chaque tache à part (taches proches réunies), une tache longue
+// en morceaux environ deux fois plus longs que larges. Rectangles en pixels de la taille de repérage (f : pixels du
+// fichier par pixel de repérage).
+static std::vector<cv::Rect> petitesParties(const cv::Mat &masque, double f)
+{
+    std::vector<cv::Rect> res;
+    cv::Mat large;
+    const int d = std::max(3, masque.cols / 40) | 1;
+    cv::dilate(masque, large, cv::getStructuringElement(cv::MORPH_RECT, cv::Size(d, d)));
+    cv::Mat lab, stats, centres;
+    const int n = cv::connectedComponentsWithStats(large, lab, stats, centres, 8, CV_32S);
+    std::vector<cv::Rect> taches;
+    for (int i = 1; i < n; ++i) {
+        const cv::Rect r = cv::boundingRect((lab == i) & (masque > 0));
+        if (r.area() > 0)
+            taches.push_back(r);
+    }
+    // rectangles qui se touchent : réunis
+    for (bool change = true; change;) {
+        change = false;
+        for (size_t a = 0; a < taches.size() && !change; ++a)
+            for (size_t b = a + 1; b < taches.size() && !change; ++b)
+                if ((taches[a] & taches[b]).area() > 0) {
+                    taches[a] |= taches[b];
+                    taches.erase(taches.begin() + std::ptrdiff_t(b));
+                    change = true;
+                }
+    }
+    for (const cv::Rect &r : taches) {
+        const bool couche = r.width >= r.height;
+        const int lon = couche ? r.width : r.height, lar = couche ? r.height : r.width;
+        const int k = std::clamp(int(std::lround(lon / std::max(double(LONGUEUR) / f, MORCEAU * lar))), 1, 8);
+        for (int i = 0; i < k; ++i) {
+            const int p0 = lon * i / k, p1 = lon * (i + 1) / k;
+            res.push_back(couche ? cv::Rect(r.x + p0, r.y, p1 - p0, r.height) : cv::Rect(r.x, r.y + p0, r.width, p1 - p0));
+        }
+    }
+    return res;
+}
+
 int enleverTexte(int argc, wchar_t **argv)
 {
     if (argc < 10) {
@@ -702,10 +759,35 @@ int enleverTexte(int argc, wchar_t **argv)
         return 2;
     }
     std::filesystem::path cheminPeint;
+    double debutChoisi = -1, finChoisie = -1;
+    struct Autre { // partie suivante du même élément : à ne pas prendre comme décor
+        double t0 = -1, t1 = -1;
+        std::vector<cv::Rect2d> zones;
+        std::filesystem::path pgm;
+        cv::Mat masque; // taille de repérage
+    };
+    std::vector<Autre> autres;
     for (int i = 10; i < argc; ++i) {
         const std::wstring a = argv[i];
         if (a.rfind(L"pinceau=", 0) == 0) {
             cheminPeint = a.substr(8);
+            continue;
+        }
+        if (a.rfind(L"interdit=", 0) == 0) {
+            std::vector<std::wstring> m;
+            std::wstringstream flot(a.substr(9));
+            for (std::wstring x; std::getline(flot, x, L'|');)
+                m.push_back(x);
+            m.resize(4);
+            autres.push_back({_wtof(m[0].c_str()), _wtof(m[1].c_str()), lireZones(utf8(m[2])), m[3], {}});
+            continue;
+        }
+        if (a.rfind(L"debut=", 0) == 0) {
+            debutChoisi = _wtof(a.c_str() + 6);
+            continue;
+        }
+        if (a.rfind(L"fin=", 0) == 0) {
+            finChoisie = _wtof(a.c_str() + 4);
             continue;
         }
         if (!v.ajouterCouche(argv[i])) {
@@ -717,6 +799,9 @@ int enleverTexte(int argc, wchar_t **argv)
     const double ips = v.ips;
     const int premiere = std::max(0, int(std::lround(t0 * ips))), derniere = std::max(premiere, int(std::lround(t1 * ips)));
     const int portee = int(std::lround(PORTEE * ips));
+    // images où le texte ou l'élément est là (mode rectangle, rien n'est repéré)
+    const int presentDe = debutChoisi >= 0 ? int(std::lround(debutChoisi * ips)) : 0;
+    const int presentA = finChoisie >= 0 ? int(std::lround(finChoisie * ips)) : INT_MAX;
 
     const std::filesystem::path partiel = sortie.wstring() + L".part";
     EcrivainTexte ecr;
@@ -742,6 +827,23 @@ int enleverTexte(int argc, wchar_t **argv)
     };
     // zone peinte (lue par la mémoire : chemins avec des accents)
     cv::Mat peintBrut;
+    for (Autre &x : autres) {
+        cv::Mat p;
+        if (!x.pgm.empty()) {
+            std::ifstream fp(x.pgm, std::ios::binary);
+            const std::vector<uint8_t> octets((std::istreambuf_iterator<char>(fp)), std::istreambuf_iterator<char>());
+            if (!octets.empty())
+                p = cv::imdecode(octets, cv::IMREAD_GRAYSCALE);
+            if (p.empty()) {
+                std::printf("erreur pinceau\n");
+                return 2;
+            }
+            cv::resize(p, p, tailleReperage(L, H), 0, 0, cv::INTER_LINEAR);
+            p = p > 127;
+        }
+        const cv::Size t = tailleReperage(L, H);
+        x.masque = masqueZones(t, zonesEnPixels(x.zones, t.width, t.height), p);
+    }
     if (!cheminPeint.empty()) {
         std::ifstream fp(cheminPeint, std::ios::binary);
         const std::vector<uint8_t> octets((std::istreambuf_iterator<char>(fp)), std::istreambuf_iterator<char>());
@@ -785,9 +887,9 @@ int enleverTexte(int argc, wchar_t **argv)
     }
     const int debutLecture = std::max(0, premiere - portee);
     const int finLecture = derniere + portee;
-    Masques bruts;
-    bruts.l = l;
-    bruts.h = h;
+    Masques bruts, ailleurs; // ailleurs : autres parties du même élément
+    bruts.l = ailleurs.l = l;
+    bruts.h = ailleurs.h = h;
     std::vector<std::optional<cv::Matx33d>> mouvements; // image i -> image i + 1 (taille de repérage)
     auto orb = cv::ORB::create(3000);
     cv::BFMatcher apparieur(cv::NORM_HAMMING, true);
@@ -814,15 +916,19 @@ int enleverTexte(int argc, wchar_t **argv)
         cv::Mat m;
         if (rectangle) {
             m = cv::Mat::zeros(tr, CV_8U);
-            if (numero >= premiere && numero <= derniere)
+            if (numero >= presentDe && numero <= presentA)
                 m = masqueZones(tr, zones, peint);
         } else {
             m = masqueTexte(rep->probabilite(petite), zones, bloc, peint);
         }
+        cv::Mat autre = cv::Mat::zeros(tr, CV_8U);
+        for (const Autre &x : autres)
+            if ((x.t0 < 0 || numero >= std::lround(x.t0 * ips)) && (x.t1 < 0 || numero <= std::lround(x.t1 * ips)))
+                autre |= x.masque;
         // mouvement de la caméra (points hors du texte)
         cv::cvtColor(petite, gris, cv::COLOR_BGR2GRAY);
         cv::Mat hors;
-        cv::dilate(m, hors, noyau9, cv::Point(-1, -1), 2);
+        cv::dilate(m | autre, hors, noyau9, cv::Point(-1, -1), 2);
         hors = hors == 0;
         hors &= gris > 18; // bandes noires et coins sombres immobiles : ils fausseraient le mouvement
         std::vector<cv::KeyPoint> pts;
@@ -849,12 +955,14 @@ int enleverTexte(int argc, wchar_t **argv)
         // images manquantes : la précédente répétée
         while (attendu < numero && bruts.nombre() > 0) {
             bruts.z.push_back(bruts.z.back());
+            ailleurs.z.push_back(ailleurs.z.back());
             mouvements.push_back(cv::Matx33d::eye());
             ++attendu;
         }
         if (bruts.nombre() > 0)
             mouvements.push_back(mv);
         bruts.ajouter(m);
+        ailleurs.ajouter(autre);
         attendu = numero + 1;
         ptsAvant = std::move(pts);
         descAvant = desc;
@@ -865,6 +973,7 @@ int enleverTexte(int argc, wchar_t **argv)
         return finir();
 
     // gardé s'il est stable (6 images sur 9), puis prolongé de 4 images, élargi autour des lettres
+    const cv::Mat noyau3 = cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(3, 3));
     Masques stables = rectangle ? bruts : fenetre(bruts, 4, 6, true);
     Masques etendus = rectangle ? bruts : fenetre(stables, 4, 1, false);
     {
@@ -874,7 +983,7 @@ int enleverTexte(int argc, wchar_t **argv)
         for (int i = 0; i < N; ++i) {
             cv::Mat m = etendus.lire(i);
             if (!etendus.vide(i))
-                cv::dilate(m, m, noyau9);
+                cv::dilate(m, m, rectangle ? noyau3 : noyau9); // rectangle : ce qui est tracé, presque sans marge
             // seulement dans la partie demandée
             const int num = base + i;
             if (num < premiere || num > derniere)
@@ -897,6 +1006,11 @@ int enleverTexte(int argc, wchar_t **argv)
             cv::Mat m = u.lire(i);
             if (!u.vide(i))
                 cv::dilate(m, m, k);
+            if (!ailleurs.vide(i)) {
+                cv::Mat x;
+                cv::dilate(ailleurs.lire(i), x, k);
+                m |= x;
+            }
             d.ajouter(m);
         }
         return d;
@@ -947,17 +1061,26 @@ int enleverTexte(int argc, wchar_t **argv)
     for (const auto &[b0, b1] : blocs) {
         const int w0 = std::max(0, b0 - portee), w1 = std::min(N - 1, b1 + portee);
         // cadre de travail : tout le texte du bloc + 35 % de marge (LaMa voit ce qui entoure)
-        cv::Rect cadreP;
+        cv::Mat reunion = cv::Mat::zeros(h, l, CV_8U);
         for (int i = b0; i <= b1; ++i)
-            if (!etendus.vide(i)) {
-                const cv::Rect r = cv::boundingRect(etendus.lire(i));
-                cadreP = cadreP.area() ? (cadreP | r) : r;
-            }
+            if (!etendus.vide(i))
+                reunion |= etendus.lire(i);
+        const cv::Rect cadreP = cv::boundingRect(reunion);
         const double marge = std::max(64.0, 0.35 * std::max(cadreP.width, cadreP.height) * f);
         const cv::Rect cadre = cv::Rect(int(cadreP.x * f - marge), int(cadreP.y * f - marge),
                                         int(cadreP.width * f + 2 * marge), int(cadreP.height * f + 2 * marge))
                                & cv::Rect(0, 0, L, H);
         const cv::Matx33d T(1, 0, -cadre.x, 0, 1, -cadre.y, 0, 0, 1);
+        // petites parties du bloc, les mêmes pour toutes ses images (sinon l'image scintillerait), en pixels du cadre
+        std::vector<cv::Rect> parties;
+        for (const cv::Rect &p : petitesParties(reunion, f)) {
+            const int x0 = int(std::floor(p.x * f)) - RECOUVRE / 2, y0 = int(std::floor(p.y * f)) - RECOUVRE / 2;
+            const int x1 = int(std::ceil((p.x + p.width) * f)) + RECOUVRE / 2;
+            const int y1 = int(std::ceil((p.y + p.height) * f)) + RECOUVRE / 2;
+            const cv::Rect r = (cv::Rect(x0, y0, x1 - x0, y1 - y0) - cadre.tl()) & cv::Rect(0, 0, cadre.width, cadre.height);
+            if (r.area() > 0)
+                parties.push_back(r);
+        }
 
         // images du bloc en pleine définition, gardées en JPEG (qualité 97) pour la mémoire
         std::vector<std::vector<uint8_t>> jpeg(size_t(w1 - w0 + 1));
@@ -1107,8 +1230,52 @@ int enleverTexte(int argc, wchar_t **argv)
             rempli.convertTo(refait, CV_8UC3);
             if (cv::countNonZero(reste) > 0) { // jamais visible : LaMa, d'après ce qui l'entoure
                 try {
-                    const cv::Mat invente = lama.remplir(refait, reste);
-                    invente.copyTo(refait, reste);
+                    // partie par partie, fondues là où elles se recouvrent
+                    cv::Mat somme = cv::Mat::zeros(reste.size(), CV_32FC3), poids = cv::Mat::zeros(reste.size(), CV_32F);
+                    for (const cv::Rect &p : parties) {
+                        if (cv::countNonZero(reste(p)) == 0)
+                            continue;
+                        // un carré autour, pour que l'IA voie assez de décor ; jamais agrandi (au moins 512 pixels)
+                        const int cote = std::max(p.width, p.height);
+                        const int c = std::max(512, cote + 2 * int(std::lround(0.35 * cote)));
+                        auto place = [c](int milieu, int total) { return std::clamp(milieu - c / 2, 0, std::max(0, total - c)); };
+                        const int cx = cadre.x + p.x + p.width / 2, cy = cadre.y + p.y + p.height / 2; // toute l'image
+                        const cv::Rect g = cv::Rect(place(cx, L), place(cy, H), c, c) & cv::Rect(0, 0, L, H);
+                        cv::Mat zone = plein(g).clone(), trous = cv::Mat::zeros(g.size(), CV_8U);
+                        const cv::Rect commun = g & cadre;
+                        refait(commun - cadre.tl()).copyTo(zone(commun - g.tl()));
+                        reste(commun - cadre.tl()).copyTo(trous(commun - g.tl()));
+                        const cv::Mat invente = lama.remplir(zone, trous);
+                        const cv::Rect pr = p + cadre.tl() - g.tl();
+                        cv::Mat part;
+                        invente(pr).convertTo(part, CV_32FC3);
+                        for (int y = 0; y < p.height; ++y) {
+                            const cv::Vec3f *src = part.ptr<cv::Vec3f>(y);
+                            cv::Vec3f *ds = somme.ptr<cv::Vec3f>(p.y + y) + p.x;
+                            float *dp = poids.ptr<float>(p.y + y) + p.x;
+                            const int by = std::min({y + 1, p.height - y, RECOUVRE});
+                            for (int x = 0; x < p.width; ++x) {
+                                const float k = float(by * std::min({x + 1, p.width - x, RECOUVRE}));
+                                ds[x] += src[x] * k;
+                                dp[x] += k;
+                            }
+                        }
+                    }
+                    for (int y = 0; y < reste.rows; ++y) {
+                        const uint8_t *pm = reste.ptr<uint8_t>(y);
+                        const cv::Vec3f *s = somme.ptr<cv::Vec3f>(y);
+                        const float *k = poids.ptr<float>(y);
+                        cv::Vec3b *d = refait.ptr<cv::Vec3b>(y);
+                        for (int x = 0; x < reste.cols; ++x)
+                            if (pm[x] && k[x] > 0)
+                                for (int n = 0; n < 3; ++n)
+                                    d[x][n] = cv::saturate_cast<uint8_t>(s[x][n] / k[x]);
+                    }
+                    cv::Mat oublie = (poids == 0) & reste; // bords oubliés par l'arrondi (aucun en principe)
+                    if (cv::countNonZero(oublie) > 0) {
+                        const cv::Mat invente = lama.remplir(refait, oublie);
+                        invente.copyTo(refait, oublie);
+                    }
                 } catch (const Ort::Exception &e) {
                     std::printf("erreur calcul %s\n", e.what());
                     return 4;

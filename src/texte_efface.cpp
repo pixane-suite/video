@@ -39,6 +39,15 @@ bool Couche::vide() const
     return true;
 }
 
+bool Couche::limiter(double &a, double &b) const
+{
+    if (debut >= 0)
+        a = std::max(a, debut);
+    if (fin >= 0)
+        b = std::min(b, fin);
+    return b >= a;
+}
+
 QString pinceauVersTexte(const QImage &pinceau)
 {
     if (pinceau.isNull())
@@ -89,6 +98,14 @@ static QString zonesTexte(const QVector<QRectF> &zones)
     return l.join(QLatin1Char(';'));
 }
 
+QVector<Couche> partiesSuivantes(const QVector<Couche> &couches, int rang)
+{
+    QVector<Couche> res;
+    for (int i = rang + 1; i < couches.size() && couches[i].suite; ++i)
+        res << couches[i];
+    return res;
+}
+
 QString chemin(const QString &source, const QVector<QRectF> &zones, int mode)
 {
     return chemin(source, QVector<Couche>{Couche{zones, mode}}, 0);
@@ -98,9 +115,16 @@ QString chemin(const QString &source, const QVector<Couche> &couches, int rang)
 {
     // la 1re couche garde la même clé qu'avant les couches (résultats déjà calculés toujours bons)
     QString texte;
-    for (int i = 0; i <= rang && i < couches.size(); ++i)
+    for (int i = 0; i <= rang && i < couches.size(); ++i) {
         texte += (i ? QStringLiteral("#") : QString()) + nomMode(couches[i].mode) + QLatin1Char('|')
                  + zonesTexte(couches[i].zones) + empreintePinceau(couches[i].pinceau);
+        if (couches[i].debut >= 0 || couches[i].fin >= 0) // partie choisie : un autre résultat
+            texte += QStringLiteral("|t%1-%2").arg(couches[i].debut, 0, 'f', 3).arg(couches[i].fin, 0, 'f', 3);
+    }
+    // les parties suivantes de la série comptent aussi (rien n'y est pris comme décor)
+    for (const Couche &c : partiesSuivantes(couches, rang))
+        texte += QStringLiteral("+") + zonesTexte(c.zones) + empreintePinceau(c.pinceau)
+                 + QStringLiteral("|t%1-%2").arg(c.debut, 0, 'f', 3).arg(c.fin, 0, 'f', 3);
     const QByteArray cle = texte.toUtf8();
     const QString h = QString::fromLatin1(QCryptographicHash::hash(cle, QCryptographicHash::Sha1).toHex().left(12));
     return dossiers::travail(QStringLiteral("texte")) + QLatin1Char('/') + dossiers::empreinte(source) + QLatin1Char('-')
@@ -132,7 +156,7 @@ bool pret(const QString &fichier, double t0, double t1)
 }
 
 bool reperer(const QString &source, double seconde, QString &image, QVector<QRectF> &zones, QString &erreur,
-             const QStringList &avant)
+             const QStringList &avant, bool chercher)
 {
     zones.clear();
     image = dossiers::travail(QStringLiteral("texte")) + QStringLiteral("/image-reperage.jpg");
@@ -142,7 +166,7 @@ bool reperer(const QString &source, double seconde, QString &image, QVector<QRec
     p.setProcessChannelMode(QProcess::MergedChannels);
     p.start(QCoreApplication::applicationDirPath() + QStringLiteral("/pixane-ia.exe"),
             QStringList{QStringLiteral("reperer"), source, QString::number(seconde, 'f', 3),
-                        modelesia::chemin(modelesia::reperageTexte()), image}
+                        chercher ? modelesia::chemin(modelesia::reperageTexte()) : QStringLiteral("-"), image}
                 + avant);
     if (!p.waitForFinished(120000)) {
         p.kill();
@@ -217,6 +241,21 @@ void FileTextes::suivante()
         m_actuel.pinceau.convertToFormat(QImage::Format_Grayscale8).save(png, "PGM");
         arguments.prepend(QStringLiteral("pinceau=") + png);
     }
+    if (m_actuel.debut >= 0)
+        arguments.prepend(QStringLiteral("debut=%1").arg(m_actuel.debut, 0, 'f', 3));
+    if (m_actuel.fin >= 0)
+        arguments.prepend(QStringLiteral("fin=%1").arg(m_actuel.fin, 0, 'f', 3));
+    for (int i = 0; i < m_actuel.interdits.size(); ++i) {
+        const auto &c = m_actuel.interdits[i];
+        QString pgm;
+        if (!c.pinceau.isNull()) {
+            pgm = m_actuel.fichier + QStringLiteral(".pinceau%1.pgm").arg(i + 1);
+            c.pinceau.convertToFormat(QImage::Format_Grayscale8).save(pgm, "PGM");
+        }
+        arguments.prepend(QStringLiteral("interdit=%1|%2|%3|%4")
+                              .arg(QString::number(c.debut, 'f', 3), QString::number(c.fin, 'f', 3),
+                                   texteefface::zonesTexte(c.zones), pgm));
+    }
     m_processus = new QProcess(this);
     m_processus->setProcessChannelMode(QProcess::MergedChannels);
     connect(m_processus, &QProcess::readyReadStandardOutput, this, [this] {
@@ -246,6 +285,9 @@ void FileTextes::termine(int code)
         m_processus->deleteLater();
         m_processus = nullptr;
     }
+    QFile::remove(t.fichier + QStringLiteral(".pinceau.pgm"));
+    for (int i = 0; i < t.interdits.size(); ++i)
+        QFile::remove(t.fichier + QStringLiteral(".pinceau%1.pgm").arg(i + 1));
     m_actuel = {};
     m_pourcent = 0;
     if (code == 0 && texteefface::pret(t.fichier, t.t0, t.t1))

@@ -1289,10 +1289,11 @@ void LigneTemps::contextMenuEvent(QContextMenuEvent *e)
         if (const ClipPose *v = clip(t.id); v && !v->estSon && !v->estTitre && !v->estImage && !v->chemin.isEmpty()) {
             menu.addAction(v->effets.textes.isEmpty() ? tr("Enlever un texte (IA)…") : tr("Enlever un autre texte (IA)…"),
                            this, [this, id = t.id] { emit texteDemande(id, 1); });
+            menu.addAction(tr("Enlever un élément (IA)…"), this, [this, id = t.id] { emit texteDemande(id, 3); });
             if (v->effets.textes.size() > 1)
-                menu.addAction(tr("Remettre le dernier texte enlevé"), this, [this, id = t.id] { emit texteDemande(id, 2); });
+                menu.addAction(tr("Remettre le dernier texte ou élément enlevé"), this, [this, id = t.id] { emit texteDemande(id, 2); });
             if (!v->effets.textes.isEmpty())
-                menu.addAction(tr("Remettre le texte d'origine"), this, [this, id = t.id] { emit texteDemande(id, 0); });
+                menu.addAction(tr("Remettre l'image d'origine (textes et éléments)"), this, [this, id = t.id] { emit texteDemande(id, 0); });
         }
         if (const ClipPose *v = clip(t.id); v && !v->estTitre && !v->estSon && !v->chemin.isEmpty()) {
             auto *sm = menu.addMenu(tr("Taille dans le montage"));

@@ -844,13 +844,21 @@ QVector<texteefface::Travail> Moteur::textesAEnlever() const
             t.fichier = texteefface::chemin(c.chemin, c.effets.textes, k);
             t.t0 = std::min(a, b);
             t.t1 = std::max(a, b);
+            t.debut = c.effets.textes[k].debut;
+            t.fin = c.effets.textes[k].fin;
+            if (!c.effets.textes[k].limiter(t.t0, t.t1))
+                continue; // partie choisie hors de ce clip (coupé depuis) : rien à calculer
             t.avant = avant;
+            t.interdits = texteefface::partiesSuivantes(c.effets.textes, k);
             avant << t.fichier;
             bool fusionne = false;
             for (auto &x : res)
                 if (x.fichier == t.fichier) {
                     x.t0 = std::min(x.t0, t.t0);
                     x.t1 = std::max(x.t1, t.t1);
+                    for (const QString &f : std::as_const(t.avant))
+                        if (!x.avant.contains(f))
+                            x.avant << f;
                     fusionne = true;
                 }
             if (!fusionne)
@@ -2270,6 +2278,12 @@ QJsonObject Effets::versJson() const
             QJsonObject co{{"mode", c.mode}, {"zones", z}};
             if (!c.pinceau.isNull())
                 co.insert("pinceau", texteefface::pinceauVersTexte(c.pinceau));
+            if (c.debut >= 0)
+                co.insert("debut", c.debut);
+            if (c.fin >= 0)
+                co.insert("fin", c.fin);
+            if (c.suite)
+                co.insert("suite", true);
             couches.append(co);
         }
         o.insert("textes", couches);
@@ -2322,6 +2336,9 @@ Effets Effets::depuisJson(const QJsonObject &o)
                 c.zones << r;
         }
         c.pinceau = texteefface::pinceauDepuisTexte(tx.value("pinceau").toString());
+        c.debut = tx.value("debut").toDouble(-1);
+        c.fin = tx.value("fin").toDouble(-1);
+        c.suite = tx.value("suite").toBool() && !e.textes.isEmpty();
         if (!c.vide())
             e.textes << c;
     }

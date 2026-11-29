@@ -21,6 +21,11 @@ struct Couche {
     QVector<QRectF> zones; // fractions de l'image
     int mode = 0;          // 0 = lettres, 1 = bloc, 2 = rectangle
     QImage pinceau;        // zone peinte à la main (gris, blanc = zone ; toute l'image, petite taille), ou vide
+    double debut = -1;     // partie à traiter (secondes du fichier) ; -1 : depuis le début / jusqu'à la fin du clip
+    double fin = -1;
+    bool suite = false; // partie suivante de la couche d'avant (même élément, un peu plus tard) : elles se connaissent
+    // Partie a – b du fichier réduite à celle de la couche ; false s'il n'en reste rien.
+    bool limiter(double &a, double &b) const;
     bool operator==(const Couche &) const = default;
     bool vide() const; // ni rectangle ni zone peinte
 };
@@ -34,6 +39,8 @@ struct Travail {
     double t0 = 0, t1 = 0;
     QImage pinceau;    // zone peinte (voir Couche)
     QStringList avant; // résultats des couches précédentes (recollés avant le calcul)
+    double debut = -1, fin = -1; // partie choisie (voir Couche)
+    QVector<Couche> interdits;   // parties suivantes de la série : rien n'y est pris comme décor
 };
 
 QString nomMode(int mode);
@@ -43,13 +50,16 @@ QImage pinceauDepuisTexte(const QString &texte); // « lettres », « bloc », �
 QString chemin(const QString &source, const QVector<QRectF> &zones, int mode); // qu'il existe ou non (1re couche)
 // Résultat de la couche n° « rang » (dépend aussi des couches d'avant).
 QString chemin(const QString &source, const QVector<Couche> &couches, int rang);
+// Parties qui suivent la couche n° « rang » dans la même série.
+QVector<Couche> partiesSuivantes(const QVector<Couche> &couches, int rang);
 // Le fichier existe et contient toutes les images de t0 à t1.
 bool pret(const QString &fichier, double t0, double t1);
 
 // Zones et image d'un fichier à une seconde (pixane-ia reperer) ; false si impossible (message dans « erreur »).
 // « avant » : couches déjà calculées, recollées sur l'image (les textes déjà enlevés ne sont plus vus).
+// « chercher » faux : l'image seulement (plus rapide).
 bool reperer(const QString &source, double seconde, QString &image, QVector<QRectF> &zones, QString &erreur,
-             const QStringList &avant = {});
+             const QStringList &avant = {}, bool chercher = true);
 
 } // namespace texteefface
 

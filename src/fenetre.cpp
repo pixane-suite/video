@@ -340,13 +340,16 @@ void Fenetre::verifierTextes()
 {
     if (!modelesia::installe(modelesia::reperageTexte()) || !modelesia::installe(modelesia::lama()))
         return; // demandés au moment de choisir les zones
-    for (const auto &t : m_moteur->textesAEnlever()) {
+    const auto travaux = m_moteur->textesAEnlever();
+    for (const auto &t : travaux) {
         if (texteefface::pret(t.fichier, t.t0, t.t1) || m_textes->attendu(t.fichier) || m_echecsTextes.contains(t.fichier))
             continue;
         // une couche attend que les précédentes soient faites (elle est calculée sur l'image déjà nettoyée)
         bool precedentes = true;
         for (const QString &a : t.avant)
-            precedentes = precedentes && texteefface::pret(a, t.t0, t.t1);
+            for (const auto &x : travaux) // chacune a sa propre partie du fichier
+                if (x.fichier == a)
+                    precedentes = precedentes && texteefface::pret(a, x.t0, x.t1);
         if (precedentes)
             m_textes->demander(t);
     }
@@ -358,9 +361,13 @@ void Fenetre::enleverTexte(int id, int action)
     if (!id || c.estSon || c.estTitre || c.estImage || c.chemin.isEmpty())
         return;
     Effets e = c.effets;
-    if (action != 1) { // 0 : tous les textes remis ; 2 : le dernier
-        if (action == 2 && !e.textes.isEmpty())
+    const bool element = action == 3;
+    if (action != 1 && !element) { // 0 : tous les textes remis ; 2 : le dernier
+        if (action == 2 && !e.textes.isEmpty()) { // toutes les parties de la dernière série
+            while (e.textes.size() > 1 && e.textes.last().suite)
+                e.textes.removeLast();
             e.textes.removeLast();
+        }
         else
             e.textes.clear();
         m_moteur->reglerEffets(id, e);
@@ -368,7 +375,7 @@ void Fenetre::enleverTexte(int id, int action)
     }
     const qint64 taille = modelesia::reperageTexte().taille + modelesia::lama().taille;
     for (const auto &m : {modelesia::reperageTexte(), modelesia::lama()})
-        if (!telechargerModele(m, tr("Enlever un texte demande deux modèles d'intelligence artificielle (%1 en tout, "
+        if (!telechargerModele(m, tr("Enlever un texte ou un élément demande deux modèles d'intelligence artificielle (%1 en tout, "
                                      "licence Apache 2.0) : PP-OCRv4 pour trouver le texte et LaMa pour refaire ce qui "
                                      "est caché. Ils sont téléchargés une seule fois ; ensuite, le calcul se fait sur "
                                      "cet ordinateur. Télécharger maintenant ?")
@@ -381,44 +388,42 @@ void Fenetre::enleverTexte(int id, int action)
     const int pos = m_moteur->position();
     const double seconde = pos >= c.debut && pos < c.fin() ? c.imageFichier(c.entree + pos - c.debut) / ips
                                                           : std::min(a, b) + std::min(1.0, std::abs(b - a) / 2);
-    // textes déjà enlevés : montés en gris, et recollés sur l'image (s'ils sont calculés) ; le nouveau texte s'y ajoute
-    QVector<QRectF> deja;
-    QImage dejaPeint; // zones peintes des textes déjà enlevés, réunies
-    QStringList faites;
-    bool toutesFaites = true;
-    for (int k = 0; k < e.textes.size(); ++k) {
-        deja += e.textes[k].zones;
-        if (!e.textes[k].pinceau.isNull()) {
-            const QImage p = e.textes[k].pinceau.convertToFormat(QImage::Format_Grayscale8);
-            if (dejaPeint.isNull()) {
-                dejaPeint = p;
-            } else {
-                const QImage q = p.scaled(dejaPeint.size());
-                for (int y = 0; y < q.height(); ++y) {
-                    const uchar *s = q.constScanLine(y);
-                    uchar *d = dejaPeint.scanLine(y);
-                    for (int x = 0; x < q.width(); ++x)
-                        d[x] = std::max(d[x], s[x]);
-                }
-            }
+    // une partie après l'autre (« Partie suivante ») : la fenêtre revient, les cadres gardés, à la suite
+    double depart = -1;
+    texteefface::Couche garde;
+    while (true) {
+        // déjà enlevés : montrés en gris, et recollés sur l'image (s'ils sont calculés) ; le nouveau s'y ajoute
+        QStringList faites;
+        bool toutesFaites = true;
+        for (int k = 0; k < e.textes.size(); ++k) {
+            double x = std::min(a, b), y = std::max(a, b);
+            if (!e.textes[k].limiter(x, y))
+                continue;
+            const QString f = texteefface::chemin(c.chemin, e.textes, k);
+            toutesFaites = toutesFaites && texteefface::pret(f, x, y);
+            if (toutesFaites)
+                faites << f;
         }
-        const QString f = texteefface::chemin(c.chemin, e.textes, k);
-        toutesFaites = toutesFaites && texteefface::pret(f, std::min(a, b), std::max(a, b));
-        if (toutesFaites)
-            faites << f;
+        if (depart < 0) // par défaut, le dernier choix fait sur ce clip
+            garde.mode = element ? 2 : e.textes.isEmpty() ? 0 : e.textes.last().mode;
+        DialogueTexte d(c.chemin, a, b, depart >= 0 ? depart : seconde, ips, e.textes, faites, element, garde, depart, this);
+        if (d.exec() != QDialog::Accepted)
+            break; // les parties déjà choisies sont gardées
+        garde = d.choix();
+        garde.suite = depart >= 0;
+        e.textes << garde;
+        if (!d.suite())
+            break;
+        depart = garde.fin + 1 / ips;
     }
-    DialogueTexte d(c.chemin, a, b, seconde, deja, dejaPeint, faites, e.textes.isEmpty() ? 0 : e.textes.last().mode, this);
-    if (d.exec() != QDialog::Accepted)
+    if (e == c.effets)
         return;
-    const texteefface::Couche nouvelle{d.zones(), d.mode(), d.pinceau()};
-    if (nouvelle.vide())
-        return;
-    e.textes << nouvelle;
     m_echecsTextes.clear(); // on réessaie
     m_moteur->reglerEffets(id, e);
-    if (!e.textes.isEmpty())
-        statusBar()->showMessage(tr("Le texte est enlevé en arrière-plan (avancement en bas à droite) ; le clip "
-                                    "garde son texte en attendant."),
+    statusBar()->showMessage(element ? tr("L'élément est enlevé en arrière-plan (avancement en bas à droite) ; le clip "
+                                              "le garde en attendant.")
+                                         : tr("Le texte est enlevé en arrière-plan (avancement en bas à droite) ; le clip "
+                                              "garde son texte en attendant."),
                                  8000);
     verifierTextes();
 }
