@@ -1,0 +1,28 @@
+[
+  {"taille": [1400, 900]},
+  {"panneau": "dock_proprietes", "a": 400},
+  {"panneau": "dock_ligne_temps", "a": 330},
+  {"importer": ["bateau.mp4", "voix.mp3", "musique.mp3"]},
+  {"pause": 2500},
+  {"poser": "bateau.mp4", "piste": "V1", "debut": 0},
+  {"rogner": "V1:0", "gauche": false, "a": 22},
+  {"poser": "voix.mp3", "piste": "A1", "debut": 4},
+  {"rogner": "A1:0", "gauche": false, "a": 16},
+  {"poser": "musique.mp3", "piste": "A2", "debut": 0},
+  {"rogner": "A2:0", "gauche": false, "a": 22},
+  {"zoom": "tout"},
+  {"tete": 8},
+  {"choisir": ""},
+  {"pause": 14000},
+  {"capture": "22-1", "marques": [{"cible": "clip:A1:0", "n": "1"}, {"cible": "clip:A2:0", "n": "2"}]},
+  {"action": "Baisser la musique sous la voix…"},
+  {"pause": 1500},
+  {"capture": "22-2", "marques": [
+    {"cible": "champ:QComboBox:0", "n": "1"}, {"cible": "champ:QComboBox:1", "n": "2"},
+    {"cible": "champ:QSpinBox:0", "n": "3"}, {"cible": "champ:QDoubleSpinBox:0", "n": "4"}]},
+  {"clic": "OK"},
+  {"pause": 8000},
+  {"choisir": "A2:0"},
+  {"pause": 3000},
+  {"capture": "22-3", "zone": ["dock:dock_ligne_temps"], "marge": 2, "marques": [{"cible": "clip:A2:0", "n": "1"}]}
+]

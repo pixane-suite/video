@@ -47,7 +47,7 @@ les guides docs/guide.fr.md et docs/guide.en.md).
   - Image : [x] 12 couleurs et recadrage ; [x] 13 zoom, position, rotation, Ken Burns ; [x] 14 vitesse, image figée ;
     [x] 15 fondus et transitions.
   - Titres : [x] 16 simple et animé ; [x] 17 générique ; [x] 18 karaoké ; [x] 19 visualiseur audio.
-  - Son : [x] 20 volume, points, niveau ; [ ] 21 volume normalisé ; [ ] 22 musique sous la voix.
+  - Son : [x] 20 volume, points, niveau ; [x] 21 volume normalisé ; [x] 22 musique sous la voix.
   - IA : [ ] 23 sous-titres et .srt ; [ ] 24 détourer ; [ ] 25 enlever un texte ou un objet fixe ; [ ] 26 élément qui
     bouge ; [ ] 27 voix.
   - Finir : [ ] 28 exporter, reprendre un montage Premiere.
