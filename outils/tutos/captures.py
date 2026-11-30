@@ -25,6 +25,8 @@ VIDEOS = {
     "musique.mp3": ("lo-fi-music-BLESKSOUND-640993-Pixabay.mp3", "Musique lo-fi.mp3", "Lo-fi music.mp3"),
     "chanson.mp3": (("vjgalaxy-french-indie-electropop-03-la-betise-humaine-481042.mp3",
                      "phillbuck-meet-you-again-219500.mp3"), "Chanson.mp3", "Song.mp3"),  # une par langue
+    "voix.mp3": (("freesound_community-french-canadian-woman-giving-instructions-01-27768.mp3",
+                  "freesound_community-shortfilm-voice-56795.mp3"), "Voix.mp3", "Voice.mp3"),  # une par langue
     "marcheur.mp4": ("Homem de dos2-Pavel Danilyuk.mp4", "Marcheur.mp4", "Hiker.mp4"),
 }
 

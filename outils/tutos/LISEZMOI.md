@@ -50,3 +50,5 @@ Auteurs : bateau = Los Muertos Crew, cote = Serg Alesenko, ville = Corentin Jacq
 marcheur = Pavel Danilyuk.
 Musique : « lo-fi music » de BLESKSOUND (Pixabay, n° 640993). Chansons (Pixabay) : français,
 « La bêtise humaine » de vjgalaxy (n° 481042) ; anglais, « Meet You Again » de phillbuck (n° 219500).
+Voix (Pixabay, freesound_community) : français, n° 27768 (14 s) ; anglais, n° 56795 (96 s, texte triste vers la
+fin : n'utiliser que les 12 premières secondes).
