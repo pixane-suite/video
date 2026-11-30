@@ -1,0 +1,32 @@
+[
+  {"taille": [1400, 900]},
+  {"panneau": "dock_proprietes", "a": 400},
+  {"panneau": "dock_ligne_temps", "a": 300},
+  {"importer": ["bateau.mp4"]},
+  {"pause": 2000},
+  {"poser": "bateau.mp4"},
+  {"zoom": "tout"},
+  {"pause": 3000},
+
+  {"menu": ["&Affichage"]},
+  {"capture": "04-1", "zone": ["menu:&Affichage", "element:MÉDIAS", "element:LIGNE DE TEMPS", "element:Voir tout le montage"], "marge": 40}
+,
+  {"menu": []},
+
+  {"action": "Clair"},
+  {"pause": 2000},
+  {"capture": "04-2"},
+  {"action": "Sombre"},
+  {"pause": 1500},
+
+  {"action": "Ctrl+,"},
+  {"pause": 1500},
+  {"capture": "04-3"},
+  {"page": "Dossiers"},
+  {"ecrire": {"fr": "D:\\Vidéos\\Projets", "en": "D:\\Videos\\Projects"}, "dans": "QLineEdit", "n": 0},
+  {"ecrire": {"fr": "D:\\Vidéos\\Exports", "en": "D:\\Videos\\Exports"}, "dans": "QLineEdit", "n": 1},
+  {"ecrire": {"fr": "D:\\Vidéos\\Sauvegardes", "en": "D:\\Videos\\Backups"}, "dans": "QLineEdit", "n": 2},
+  {"ecrire": {"fr": "D:\\Vidéos\\Travail", "en": "D:\\Videos\\Work"}, "dans": "QLineEdit", "n": 3},
+  {"capture": "04-4"},
+  {"fermer": true}
+]
