@@ -8,7 +8,7 @@
   {"rogner": "A1:0", "gauche": false, "a": 30},
   {"zoom": "tout"},
   {"choisir": "A1:0"},
-  {"pause": 6000},
+  {"pause": 12000},
   {"capture": "09-1", "zone": ["dock:dock_ligne_temps"], "marge": 2, "marques": [{"cible": "clip:A1:0"}]},
   {"action": "Marqueurs sur le rythme de la musique…"},
   {"pause": 1500},

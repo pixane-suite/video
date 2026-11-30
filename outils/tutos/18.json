@@ -1,0 +1,38 @@
+[
+  {"taille": [1400, 900]},
+  {"panneau": "dock_proprietes", "a": 400},
+  {"panneau": "dock_ligne_temps", "a": 320},
+  {"importer": ["voilier.mp4", "chanson.mp3"]},
+  {"pause": 2500},
+  {"poser": "chanson.mp3", "piste": "A1", "debut": 0},
+  {"rogner": "A1:0", "gauche": true, "a": 26},
+  {"deplacer": "A1:0", "a": 0},
+  {"rogner": "A1:0", "gauche": false, "a": 18},
+  {"poser": "voilier.mp4", "piste": "V1", "debut": 0},
+  {"zoom": "tout"},
+  {"tete": 4},
+  {"choisir": ""},
+  {"pause": 14000},
+  {"menu": ["&Sous-titres"]},
+  {"capture": "18-1", "marques": [{"cible": "element:Sous-titres &automatiques…", "n": "1"}]},
+  {"menu": []},
+
+  {"action": "Sous-titres &automatiques…"},
+  {"pause": 3000},
+  {"clic": "Karaoké : colorer chaque mot au moment où il est dit (chanson)"},
+  {"pause": 1000},
+  {"capture": "18-2", "marques": [
+    {"cible": "bouton:Karaoké : colorer chaque mot au moment où il est dit (chanson)", "n": "1"},
+    {"cible": "bouton:Créer les sous-titres", "n": "2"}]},
+  {"clic": "Créer les sous-titres"},
+  {"pause": 60000},
+  {"zoom": "tout"},
+  {"choisir": "V3:0"},
+  {"tete": 1.6},
+  {"pause": 4000},
+  {"capture": "18-3", "marques": [{"cible": "classe:EcranVideo", "n": "1"}, {"cible": "clip:V3:0", "n": "2"}]},
+
+  {"voir": "bouton:Karaoké", "marge": 120},
+  {"pause": 1500},
+  {"capture": "18-4", "marques": [{"cible": "bouton:Karaoké", "n": "1"}]}
+]
