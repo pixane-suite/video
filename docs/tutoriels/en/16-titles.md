@@ -13,7 +13,7 @@
 ![The title templates](images/16-1.webp)
 
 The templates: centred title, title and subtitle, lower third (name, place), boxed text, typewriter, rolling credits,
-scrolling text and subtitle (lyrics).
+scrolling text and subtitle (speech).
 
 ## Step 2: type the text
 

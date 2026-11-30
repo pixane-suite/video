@@ -1,0 +1,29 @@
+[
+  {"taille": [1400, 900]},
+  {"panneau": "dock_proprietes", "a": 400},
+  {"panneau": "dock_ligne_temps", "a": 260},
+  {"importer": ["voilier.mp4"]},
+  {"pause": 2000},
+  {"poser": "voilier.mp4"},
+  {"zoom": "tout"},
+  {"tete": 2},
+  {"pause": 6000},
+  {"action": "Générique qui défile"},
+  {"pause": 800},
+  {"ecrire": {"fr": "Merci d'avoir regardé\n\nRéalisation\nMarie Dubois\n\nImages\nPaul Martin\n\nMusique\nlo-fi music\n\nÀ bientôt", "en": "Thanks for watching\n\nDirected by\nMary Jones\n\nCamera\nPaul Smith\n\nMusic\nlo-fi music\n\nSee you soon"}},
+  {"zoom": "tout"},
+  {"choisir": "V2:0"},
+  {"tete": 8},
+  {"pause": 4000},
+  {"capture": "17-1", "marques": [{"cible": "champ:QPlainTextEdit:0", "n": "1"}, {"cible": "clip:V2:0", "n": "2"}]},
+
+  {"voir": "champ:QSpinBox:2", "marge": 80},
+  {"pause": 1500},
+  {"capture": "17-2", "marques": [{"cible": "champ:QSpinBox:2", "n": "1"}, {"cible": "clip:V2:0", "n": "2"}]},
+
+  {"ecrire": "180", "dans": "QSpinBox", "n": 2},
+  {"zoom": "tout"},
+  {"tete": 6},
+  {"pause": 5000},
+  {"capture": "17-3", "marques": [{"cible": "champ:QSpinBox:2", "n": "1"}, {"cible": "clip:V2:0", "n": "2"}]}
+]
