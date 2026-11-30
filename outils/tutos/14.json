@@ -1,0 +1,22 @@
+[
+  {"taille": [1400, 900]},
+  {"panneau": "dock_proprietes", "a": 540},
+  {"panneau": "dock_ligne_temps", "a": 250},
+  {"importer": ["bateau.mp4"]},
+  {"pause": 2000},
+  {"poser": "bateau.mp4"},
+  {"rogner": "V1:0", "gauche": false, "a": 10},
+  {"zoom": "tout"},
+  {"zoom": 0.45},
+  {"choisir": "V1:0"},
+  {"tete": 3},
+  {"pause": 5000},
+  {"capture": "14-1", "marques": [{"cible": "champ:QDoubleSpinBox:0", "n": "1"}, {"cible": "bouton:Marche arrière", "n": "2"}]},
+  {"ecrire": "50", "dans": "QDoubleSpinBox", "n": 0},
+  {"pause": 4000},
+  {"capture": "14-2", "zone": ["dock:dock_ligne_temps"], "marge": 2, "marques": [{"cible": "clip:V1:0"}]},
+  {"tete": 12},
+  {"action": "Shift+F"},
+  {"pause": 4000},
+  {"capture": "14-3", "zone": ["dock:dock_ligne_temps"], "marge": 2}
+]

@@ -43,9 +43,9 @@ les guides docs/guide.fr.md et docs/guide.en.md).
   interactif dans le logiciel : plus tard, quand tout sera fini. Liste :
   - Débuter : [x] 1 premier montage ; [x] 2 projets ; [x] 3 importer et ranger ; [x] 4 interface, dossiers, langue.
   - Monter : [x] 5 couper, déplacer, rogner ; [x] 6 pistes, image et son liés ; [x] 7 copier, coller, rassembler ;
-    [x] 8 marqueurs et chapitres ; [ ] 9 rythme ; [ ] 10 vidéo d'une autre taille ; [ ] 11 aperçu fluide, plein écran.
-  - Image : [ ] 12 couleurs et recadrage ; [ ] 13 zoom, position, rotation, Ken Burns ; [ ] 14 vitesse, image figée ;
-    [ ] 15 fondus et transitions.
+    [x] 8 marqueurs et chapitres ; [ ] 9 rythme ; [x] 10 vidéo d'une autre taille ; [x] 11 aperçu fluide, plein écran.
+  - Image : [x] 12 couleurs et recadrage ; [x] 13 zoom, position, rotation, Ken Burns ; [x] 14 vitesse, image figée ;
+    [x] 15 fondus et transitions.
   - Titres : [ ] 16 simple et animé ; [ ] 17 générique ; [ ] 18 karaoké ; [ ] 19 visualiseur audio.
   - Son : [ ] 20 volume, points, niveau ; [ ] 21 volume normalisé ; [ ] 22 musique sous la voix.
   - IA : [ ] 23 sous-titres et .srt ; [ ] 24 détourer ; [ ] 25 enlever un texte ou un objet fixe ; [ ] 26 élément qui
@@ -85,3 +85,11 @@ les guides docs/guide.fr.md et docs/guide.en.md).
   — demandé par Christophe, fait le 17/11/2026.
 - Exportation : garder la transparence (ProRes 4444, Animation, PNG avec couche alpha), n'exporter qu'une partie
   (entre deux marqueurs), changer le nombre d'images par seconde.
+
+### Défauts trouvés en faisant les tutoriels (30/11/2026), à corriger sur accord
+
+- [ ] Marqueurs sur le rythme : aucun marqueur posé (src/fenetre.cpp, marqueursRythme : wasCanceled() lu après
+  close(), qui compte comme une annulation). Bloque le tutoriel 9.
+- [ ] Plantage à la fermeture (qwindows.dll, 0xc0000005) quand un clip a été posé ; arrive après la fin de main()
+  (vu avec l'outil de captures, pas toujours ; pas essayé à la main).
+- [ ] PROPRIÉTÉS trop étroit : cases et boutons de vitesse (25 %, 50 %…) coupés à 420 px et moins.

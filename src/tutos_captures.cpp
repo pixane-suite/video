@@ -25,6 +25,7 @@
 #include <QMenuBar>
 #include <QPainter>
 #include <QPlainTextEdit>
+#include <QScrollArea>
 #include <QSpinBox>
 #include <QTabBar>
 #include <QTimer>
@@ -232,6 +233,20 @@ private:
             if (auto *it = ligneListe(o["ligne"].toString(), &l))
                 l->setCurrentItem(it);
             return 500;
+        }
+        if (o.contains("voir")) { // faire défiler le panneau jusqu'à une cible « champ: » ou « bouton: »
+            const QString c = o["voir"].toString();
+            const QString reste = c.section(QLatin1Char(':'), 1);
+            QWidget *w = c.startsWith(QLatin1String("champ:"))
+                             ? champ(reste.section(QLatin1Char(':'), 0, 0), reste.section(QLatin1Char(':'), 1).toInt())
+                             : static_cast<QWidget *>(bouton(reste));
+            for (QWidget *p = w ? w->parentWidget() : nullptr; p; p = p->parentWidget())
+                if (auto *zone = qobject_cast<QScrollArea *>(p)) {
+                    zone->ensureWidgetVisible(w, 0, o["marge"].toInt(40));
+                    return 500;
+                }
+            erreur(QStringLiteral("rien à faire défiler : ") + c);
+            return 0;
         }
         if (o.contains("ecrire")) { // texte à taper ; "dans" : classe du champ, "n" : rang parmi les champs visibles
             const QString t = texteDe(o["ecrire"]);

@@ -1,0 +1,26 @@
+[
+  {"taille": [1400, 900]},
+  {"panneau": "dock_proprietes", "a": 540},
+  {"panneau": "dock_ligne_temps", "a": 250},
+  {"importer": ["cote.mp4"]},
+  {"pause": 2000},
+  {"poser": "cote.mp4"},
+  {"zoom": "tout"},
+  {"choisir": "V1:0"},
+  {"tete": 6},
+  {"pause": 6000},
+  {"capture": "12-1", "marques": [{"cible": "dock:dock_proprietes"}]},
+  {"ecrire": "30", "dans": "QDoubleSpinBox", "n": 4},
+  {"ecrire": "140", "dans": "QDoubleSpinBox", "n": 3},
+  {"ecrire": "10", "dans": "QDoubleSpinBox", "n": 2},
+  {"pause": 3000},
+  {"capture": "12-2", "marques": [
+    {"cible": "champ:QDoubleSpinBox:2", "n": "1"}, {"cible": "champ:QDoubleSpinBox:3", "n": "2"}, {"cible": "champ:QDoubleSpinBox:4", "n": "3"}]},
+  {"ecrire": "12", "dans": "QDoubleSpinBox", "n": 7},
+  {"ecrire": "12", "dans": "QDoubleSpinBox", "n": 8},
+  {"voir": "champ:QDoubleSpinBox:8", "marge": 120},
+  {"pause": 3000},
+  {"capture": "12-3", "marques": [{"cible": "champ:QDoubleSpinBox:7"}, {"cible": "champ:QDoubleSpinBox:8"}]},
+  {"voir": "bouton:Retirer les effets"},
+  {"capture": "12-4", "zone": ["dock:dock_proprietes"], "marge": 2, "marques": [{"cible": "bouton:Retirer les effets"}]}
+]

@@ -1,0 +1,22 @@
+[
+  {"taille": [1400, 900]},
+  {"panneau": "dock_proprietes", "a": 540},
+  {"panneau": "dock_ligne_temps", "a": 300},
+  {"importer": ["bateau.mp4", "cote.mp4"]},
+  {"pause": 2000},
+  {"poser": "bateau.mp4"},
+  {"zoom": "tout"},
+  {"pause": 2000},
+  {"ligne": "cote.mp4"},
+  {"clic": "Sur la ligne de temps"},
+  {"pause": 1500},
+  {"capture": "10-1", "marques": [{"cible": "bouton:Ajuster à l'image", "n": "1"}, {"cible": "bouton:Poser le clip", "n": "2"}]},
+  {"clic": "Poser le clip"},
+  {"zoom": "tout"},
+  {"pause": 1500},
+  {"choisir": "V1:1"},
+  {"tete": 50},
+  {"voir": "champ:QDoubleSpinBox:9", "marge": 200},
+  {"pause": 6000},
+  {"capture": "10-2", "marques": [{"cible": "champ:QComboBox:0"}]}
+]

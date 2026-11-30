@@ -20,6 +20,7 @@ Il photographie seulement ses propres fenêtres, jamais l'écran.
 | `{"menu": ["&Montage", "Ajouter un titre"]}` | menus montrés dans les captures (`[]` : fermés) |
 | `{"onglet": "dock_transitions"}` | met un panneau devant |
 | `{"page": "Sauvegarde"}` | onglet de la fenêtre ouverte (Préférences) |
+| `{"voir": "champ:QDoubleSpinBox:9"}` | fait défiler le panneau jusqu'au champ ou au bouton |
 | `{"clic": "Importer…"}` / `{"ligne": "YouTube"}` | bouton / ligne d'une liste |
 | `{"ecrire": {"fr": "…", "en": "…"}, "dans": "QPlainTextEdit", "n": 0}` | remplit un champ |
 | `{"zoom": "tout"}`, `{"taille": [1400, 860]}`, `{"panneau": "dock_ligne_temps", "a": 260}` | présentation |
@@ -47,3 +48,4 @@ La version d'essai `build\Pixane Video.exe` doit être fermée pour compiler ; l
 Un défaut du logiciel trouvé en route : le signaler et demander avant de corriger.
 Auteurs : bateau = Los Muertos Crew, cote = Serg Alesenko, ville = Corentin Jacquemaire, voilier = Efrem Efre,
 marcheur = Pavel Danilyuk.
+Musique : « lo-fi music » de BLESKSOUND (Pixabay, n° 640993).

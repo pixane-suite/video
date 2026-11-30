@@ -1,6 +1,6 @@
 """Captures des tutoriels : rejoue les scénarios outils/tutos/*.json dans Pixane Video, en français et en anglais.
 Usage : python outils/tutos/captures.py [01 02 …] [fr|en]     (voir LISEZMOI.md)
-Vidéos (Pexels, hors du dépôt) : dossier PIXANE_TUTO_SOURCES ou « video test/video pour tuto »."""
+Vidéos (Pexels) et musique (Pixabay), hors du dépôt : dossier PIXANE_TUTO_SOURCES ou « video test/video pour tuto »."""
 import json
 import os
 import shutil
@@ -22,6 +22,7 @@ VIDEOS = {
     "ville.mp4": ("ville de nuit-Corentin Jacquemaire.mp4", "Ville de nuit.mp4", "City at night.mp4"),
     "bateau.mp4": ("bateau-Los Muertos Crew.mp4", "Bateau.mp4", "Boat.mp4"),
     "voilier.mp4": ("bateau2-Efrem Efre.mp4", "Voilier.mp4", "Sailboat.mp4"),
+    "musique.mp3": ("lo-fi-music-BLESKSOUND-640993-Pixabay.mp3", "Musique lo-fi.mp3", "Lo-fi music.mp3"),
     "marcheur.mp4": ("Homem de dos2-Pavel Danilyuk.mp4", "Marcheur.mp4", "Hiker.mp4"),
 }
 
