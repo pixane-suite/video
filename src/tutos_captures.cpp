@@ -402,6 +402,9 @@ private:
         } else if (genre == QLatin1String("champ")) {
             if (auto *w = champ(reste.section(QLatin1Char(':'), 0, 0), reste.section(QLatin1Char(':'), 1).toInt()))
                 return entier(w);
+        } else if (genre == QLatin1String("objet")) { // nom donné dans le code (setObjectName)
+            if (auto *w = r->findChild<QWidget *>(reste); w && w->isVisible())
+                return entier(w);
         } else if (genre == QLatin1String("classe")) {
             for (auto *w : r->findChildren<QWidget *>())
                 if (w->isVisible() && w->inherits(reste.toLatin1().constData()))

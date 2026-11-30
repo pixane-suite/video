@@ -1,0 +1,28 @@
+[
+  {"taille": [1400, 900]},
+  {"panneau": "dock_proprietes", "a": 400},
+  {"panneau": "dock_ligne_temps", "a": 300},
+  {"panneau": "dock_medias", "a": 420},
+  {"importer": ["bateau.mp4", "cote.mp4", "ville.mp4", "voilier.mp4"]},
+  {"pause": 3500},
+  {"capture": "03-1", "zone": ["dock:dock_medias"], "marge": 4, "marques": [
+    {"cible": "bouton:Importer…", "n": "1"}]},
+  {"ligne": "cote.mp4"},
+  {"pause": 800},
+  {"capture": "03-2", "marques": [
+    {"cible": "ligne:cote", "n": "1"}, {"cible": "dock:dock_proprietes", "n": "2"}]},
+  {"action": "Liste (texte)"},
+  {"pause": 1000},
+  {"capture": "03-3", "zone": ["dock:dock_medias"], "marge": 4, "marques": [
+    {"cible": "objet:affichage_medias"}]},
+  {"action": "Vignettes moyennes"},
+  {"ligne": "cote.mp4"},
+  {"pause": 800},
+  {"capture": "03-4", "zone": ["dock:dock_medias"], "marge": 4, "marques": [
+    {"cible": "bouton:Sur la ligne de temps"}]},
+  {"clic": "Sur la ligne de temps"},
+  {"pause": 800},
+  {"zoom": "tout"},
+  {"pause": 3000},
+  {"capture": "03-5", "zone": ["dock:dock_ligne_temps"], "marge": 2}
+]

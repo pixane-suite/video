@@ -76,6 +76,7 @@ Medias::Medias(Moteur *moteur, QWidget *parent)
     m_ajouter->setEnabled(false);
     // affichage : vignettes (3 tailles) ou liste en texte
     m_affichage = new QToolButton(this);
+    m_affichage->setObjectName("affichage_medias");
     m_affichage->setAutoRaise(true);
     m_affichage->setPopupMode(QToolButton::InstantPopup);
     m_affichage->setToolTip(tr("Affichage des médias : vignettes ou liste"));

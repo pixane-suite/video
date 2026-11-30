@@ -29,7 +29,7 @@ Il photographie seulement ses propres fenêtres, jamais l'écran.
 Marques : `{"cible": "action:Ctrl+I", "n": "1"}` ; flèches : `["ligne:Côte", "clip:V1:0"]`.
 
 Cibles : `dock:dock_medias`, `onglet:MÉDIAS`, `action:Ctrl+I` (bouton de la barre), `bouton:Importer…`,
-`ligne:…` (liste), `champ:QPlainTextEdit:0`, `classe:EcranVideo`, `clip:V1:0`, `coupe:V1:0` (fin du clip),
+`ligne:…` (liste), `champ:QPlainTextEdit:0`, `classe:EcranVideo`, `objet:affichage_medias`, `clip:V1:0`, `coupe:V1:0` (fin du clip),
 `transition:0`, `tete`, `menu:&Fichier`, `element:Exporter…` (menu ouvert). Textes en français : ils sont traduits.
 
 ## Faire un nouveau tutoriel (style validé sur le n° 1)
