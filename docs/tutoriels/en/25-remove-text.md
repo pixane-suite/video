@@ -7,7 +7,7 @@
 ## Step 1: choose the clip
 
 - Put the video on the timeline, and move the playhead to where the text is easy to see.
-- **Right-click** the clip (**1**) > **Remove text (AI)…**
+- **Right-click** the clip (**1**) > **Remove a text (AI)…**
 - The first time, accept the download of the two models (213 MB in all).
 
 ![A burnt-in title and logo](images/25-1.webp)
@@ -35,11 +35,11 @@
 
 ![The video without the texts](images/25-4.webp)
 
-Your file is **not changed**: **right-click** the clip and restore the original picture to go back.
+Your file is **not changed**: **right-click** > **Put back the original picture** to go back.
 
 ## An object that does not move
 
-- **Right-click** the clip > **Remove an element (AI)…**
+- **Right-click** the clip > **Remove an object (AI)…**
 - It is the same window: paint over the object (**shadow included**) or draw a rectangle around it, then choose the
   start and the end.
 - For a moving object, see tutorial 26.

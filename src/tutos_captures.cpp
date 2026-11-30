@@ -1,5 +1,6 @@
 #include "tutos_captures.h"
 
+#include "dialogue_texte.h"
 #include "exportation.h"
 #include "fenetre.h"
 #include "langue.h"
@@ -23,6 +24,7 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QMenuBar>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QPlainTextEdit>
 #include <QScrollArea>
@@ -181,6 +183,25 @@ private:
             const int id = clip(o["enlever"].toString()), mode = o["mode"].toInt(1);
             QTimer::singleShot(0, m_ligne, [ligne = m_ligne, id, mode] { emit ligne->texteDemande(id, mode); });
             return 900;
+        }
+        if (o.contains("tracer")) { // à la souris sur l'image de « Enlever » : [x0, y0, x1, y1] (parts de la zone)
+            auto *d = qobject_cast<DialogueTexte *>(dialogue());
+            QWidget *w = d ? static_cast<QWidget *>(d->vue()) : nullptr;
+            if (!w) {
+                erreur(QStringLiteral("pas de fenêtre « Enlever »"));
+                return 0;
+            }
+            const QJsonArray t = o["tracer"].toArray();
+            const QPointF a(t[0].toDouble() * w->width(), t[1].toDouble() * w->height());
+            const QPointF b(t[2].toDouble() * w->width(), t[3].toDouble() * w->height());
+            for (int k = 0; k < 4; ++k) {
+                const QPointF p = k == 0 ? a : k == 1 ? (a + b) / 2 : b;
+                QMouseEvent e(k == 0 ? QEvent::MouseButtonPress : k == 3 ? QEvent::MouseButtonRelease : QEvent::MouseMove,
+                              p, w->mapToGlobal(p), k == 1 || k == 2 ? Qt::NoButton : Qt::LeftButton,
+                              k == 3 ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
+                QApplication::sendEvent(w, &e);
+            }
+            return 800;
         }
         if (o.contains("action")) { // raccourci (« Ctrl+K ») ou texte français du menu
             QAction *a = action(o["action"].toString());

@@ -18,6 +18,7 @@ Il photographie seulement ses propres fenêtres, jamais l'écran.
 | `{"rogner": "V1:0", "gauche": false, "a": 6}` / `{"deplacer": "V2:0", "a": 1}` | comme à la souris |
 | `{"points_volume": "A1:0", "points": [[4, 0], [5, -12]]}` | points de volume (seconde du montage, dB) |
 | `{"enlever": "V1:0", "mode": 1}` | fenêtre « Enlever un texte » (`1`) ou « un élément » (`3`) ; vidéo `incruste.mp4` fabriquée |
+| `{"tracer": [0.4, 0.3, 0.6, 0.7]}` | rectangle tracé sur l'image de la fenêtre « Enlever » |
 | `{"action": "Ctrl+K"}` | un raccourci, ou le texte français du menu |
 | `{"menu": ["&Montage", "Ajouter un titre"]}` | menus montrés dans les captures (`[]` : fermés) |
 | `{"onglet": "dock_transitions"}` | met un panneau devant |
