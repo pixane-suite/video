@@ -68,6 +68,8 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
 - Générique et texte défilant : taper le texte bloquait le logiciel (des centaines d'images redessinées) ; la durée suit
   maintenant le texte, et un générique coupé continue au lieu de recommencer.
 - Visualiseur audio : les places à gauche et à droite restaient au milieu.
+- Supprimer et refermer l'espace : après un clip sans son, les images reculaient sans leur son (décalage) ; image et
+  son liés reculent maintenant toujours ensemble, sans rien écraser.
 
 ## À mettre à jour le jour de la publication
 

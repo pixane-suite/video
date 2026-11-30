@@ -114,7 +114,8 @@ Cliquer ou glisser sur la ligne de temps déplace la tête de lecture.
 - **Magnétisme** (bouton aimant, touche **N**) : en glissant, les bords s'aimantent au début du montage, à la tête
   de lecture et aux bords des autres clips (un trait pointillé montre le repère atteint).
 - **Supprimer** le clip choisi : **Suppr** (laisse un espace vide) ; **Maj+Suppr** : supprimer et refermer
-  l'espace (les clips suivants reculent).
+  l'espace (les clips suivants reculent, avec leur image ou leur son lié ; rien n'est écrasé : si un autre clip est
+  dans le chemin, l'espace n'est refermé qu'en partie).
 - **Copier / coller** : **Ctrl+C** copie le clip choisi (avec son image ou son son lié) ; **Ctrl+V** le colle à la
   tête de lecture, sur les mêmes pistes (il écrase ce qui s'y trouve).
 - **Coller les effets** (**Ctrl+Alt+V**, ou clic droit sur un clip) : le clip choisi reçoit les effets (couleurs,

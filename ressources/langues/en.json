@@ -633,6 +633,7 @@
   "Revenir au dossier de base": "Back to the default folder",
   "Rien trouvé dans le guide.": "Nothing found in the guide.",
   "Rien trouvé dans les tutoriels.": "Nothing found in the tutorials.",
+  "L'espace n'est pas entièrement refermé : un autre clip est dans le chemin (l'image et le son restent ensemble).": "The gap is not completely closed: another clip is in the way (picture and sound stay together).",
   "Les tutoriels sont introuvables : %1": "The tutorials cannot be found: %1",
   "Tutoriels": "Tutorials",
   "Tutoriels de Pixane Video": "Pixane Video tutorials",

@@ -188,7 +188,9 @@ public:
     bool rogner(int id, bool gauche, int position);     // bord gauche ou droit amené à « position » (et clips liés)
     int rognageAutorise(int id, bool gauche, int position) const; // position corrigée (source, voisins)
     bool couperA(int position, int idPrefere = 0);      // coupe le clip choisi (et ses liés), ou tous, à la position
-    bool supprimer(int id, bool refermer);              // avec ses clips liés ; refermer : les suivants reculent
+    // avec ses clips liés ; refermer : les suivants reculent, toujours avec leur image ou leur son lié, sans rien
+    // écraser (reste : images d'espace qui n'ont pas pu être refermées)
+    bool supprimer(int id, bool refermer, int *reste = nullptr);
     bool delier(int id);                                // sépare l'image et le son
     QVector<int> lies(int id) const;                    // le clip et ses clips liés
     bool reglerFondu(int id, bool ouverture, const Fondu &fondu);

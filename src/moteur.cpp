@@ -1384,19 +1384,52 @@ std::shared_ptr<Mlt::Producer> Moteur::creerSource(const Clip &c)
     return p;
 }
 
-bool Moteur::supprimer(int id, bool refermer)
+bool Moteur::supprimer(int id, bool refermer, int *reste)
 {
+    if (reste)
+        *reste = 0;
     const QVector<int> ms = membres(id);
     if (ms.isEmpty())
         return false;
+    QVector<Clip> retires;
     for (int m : ms) {
         const int i = indexDe(m);
-        const Clip c = m_clips[i];
+        retires << m_clips[i];
         m_clips.removeAt(i);
-        if (refermer)
-            for (Clip &x : m_clips)
-                if (x.piste == c.piste && x.debut >= c.fin())
-                    x.debut -= c.duree();
+    }
+    if (refermer) {
+        // les clips qui suivent, sur les mêmes pistes, et leurs clips liés (où qu'ils soient)
+        QSet<int> suivants, liens;
+        for (const Clip &x : std::as_const(m_clips))
+            for (const Clip &c : std::as_const(retires))
+                if (x.piste == c.piste && x.debut >= c.fin()) {
+                    suivants.insert(x.id);
+                    if (x.lien)
+                        liens.insert(x.lien);
+                }
+        for (const Clip &x : std::as_const(m_clips))
+            if (x.lien && liens.contains(x.lien))
+                suivants.insert(x.id);
+        // tous du même nombre d'images (image et son restent ensemble), arrêtés par les clips qui ne bougent pas
+        int recul = retires.first().duree(), voulu = recul;
+        for (const Clip &c : std::as_const(retires)) {
+            recul = std::min(recul, c.duree());
+            voulu = std::max(voulu, c.duree());
+        }
+        for (const Clip &x : std::as_const(m_clips)) {
+            if (!suivants.contains(x.id))
+                continue;
+            int libre = x.debut;
+            for (const Clip &y : std::as_const(m_clips))
+                if (y.piste == x.piste && !suivants.contains(y.id) && y.debut < x.debut)
+                    libre = std::min(libre, std::max(0, x.debut - y.fin()));
+            recul = std::min(recul, libre);
+        }
+        for (Clip &x : m_clips)
+            if (suivants.contains(x.id))
+                x.debut -= recul;
+        if (reste && !suivants.isEmpty())
+            *reste = voulu - recul;
     }
     nettoyerTransitions();
     memoriser(refermer ? tr("Supprimer et refermer") : tr("Supprimer un clip"));

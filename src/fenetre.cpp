@@ -988,7 +988,13 @@ void Fenetre::creerActions()
     m_aSupprimerRefermer->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_Delete));
     m_aSupprimerRefermer->setToolTip(tr("Retirer le clip choisi ; les clips suivants reculent (Maj+Suppr)"));
     connect(m_aSupprimerRefermer, &QAction::triggered, this,
-            [this] { m_moteur->supprimer(m_ligneTemps->selection(), true); });
+            [this] {
+                int reste = 0;
+                if (m_moteur->supprimer(m_ligneTemps->selection(), true, &reste) && reste > 0)
+                    statusBar()->showMessage(tr("L'espace n'est pas entièrement refermé : un autre clip est dans le "
+                                                "chemin (l'image et le son restent ensemble)."),
+                                             8000);
+            });
     m_aTitre = new QAction(tr("Ajouter un titre"), this);
     m_aTitre->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_T));
     m_aTitre->setToolTip(tr("Ajouter un titre sur la piste V2, à la tête de lecture (Ctrl+T)"));

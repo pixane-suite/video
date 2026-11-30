@@ -30,3 +30,19 @@ Marques : `{"cible": "action:Ctrl+I", "n": "1"}` ; flèches : `["ligne:Côte", "
 Cibles : `dock:dock_medias`, `onglet:MÉDIAS`, `action:Ctrl+I` (bouton de la barre), `bouton:Importer…`,
 `ligne:…` (liste), `champ:QPlainTextEdit:0`, `classe:EcranVideo`, `clip:V1:0`, `coupe:V1:0` (fin du clip),
 `transition:0`, `tete`, `menu:&Fichier`, `element:Exporter…` (menu ouvert). Textes en français : ils sont traduits.
+
+## Faire un nouveau tutoriel (style validé sur le n° 1)
+
+1. Lire le chapitre du guide (`docs/guide.fr.md`) et vérifier dans le code les vrais noms des menus et des boutons.
+2. Écrire `outils/tutos/NN.json`, jouer `captures.py NN`, puis **regarder chaque image** dans les deux langues.
+3. Écrire `docs/tutoriels/fr/NN-nom.md` et `docs/tutoriels/en/NN-name.md` : titre `# N. …`, **But**, **Il faut**,
+   **Durée**, étapes en `## Étape 1 : …` (puces courtes à l'infinitif, pas de liste numérotée coupée par une image),
+   images seules sur leur ligne, `## Si ça ne marche pas`, puis les auteurs des vidéos vues (Pexels).
+   Les numéros (**1**, **2**) du texte sont ceux des marques. Noms anglais des boutons : `ressources/langues/en.json`.
+4. Aucun chemin personnel dans une image (remplir les champs Dossier) ; pas de comparaison avec un autre logiciel.
+5. Cocher dans `docs/FEUILLE_DE_ROUTE.md`, ligne dans `docs/A_PUBLIER.md`, journal, commit local.
+
+La version d'essai `build\Pixane Video.exe` doit être fermée pour compiler ; la version installée peut rester ouverte.
+Un défaut du logiciel trouvé en route : le signaler et demander avant de corriger.
+Auteurs : bateau = Los Muertos Crew, cote = Serg Alesenko, ville = Corentin Jacquemaire, voilier = Efrem Efre,
+marcheur = Pavel Danilyuk.

@@ -109,7 +109,8 @@ Clicking or dragging on the timeline moves the playhead.
 - **Snapping** (magnet button, **N** key): while dragging, edges snap to the start of the edit, the playhead and the
   edges of other clips (a dotted line shows the mark reached).
 - **Delete** the chosen clip: **Del** (leaves a gap); **Shift+Del**: delete and close the gap (the following clips
-  move back).
+  move back, together with their linked picture or sound; nothing is overwritten: if another clip is in the way, the
+  gap is only partly closed).
 - **Copy / paste**: **Ctrl+C** copies the chosen clip (with its linked picture or sound); **Ctrl+V** pastes it at the
   playhead, on the same tracks (it overwrites what is there).
 - **Paste effects** (**Ctrl+Alt+V**, or right-click a clip): the chosen clip gets the effects (colours, crop, zoom,

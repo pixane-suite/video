@@ -51,8 +51,8 @@ les guides docs/guide.fr.md et docs/guide.en.md).
   - IA : [ ] 23 sous-titres et .srt ; [ ] 24 détourer ; [ ] 25 enlever un texte ou un objet fixe ; [ ] 26 élément qui
     bouge ; [ ] 27 voix.
   - Finir : [ ] 28 exporter, reprendre un montage Premiere.
-- **Défaut à corriger** (vu le 30/11/2026 en faisant le tuto 1) : « Supprimer et refermer l'espace » sur un clip sans son
-  fait reculer les images suivantes mais pas leur son lié (image et son décalés) : `Moteur::supprimer`.
+- [x] « Supprimer et refermer l'espace » après un clip sans son décalait le son des clips suivants (vu et corrigé le
+  30/11/2026).
 - Vitesse : superposer un titre sur une vidéo 4K est lent à l'exportation (2,6 images/s mesurées, mélange « affine » de
   MLT) ; chercher plus rapide.
 - [x] Suivi automatique d'un élément qui bouge (SAM 2.1 tiny, fait le 29/11/2026). Améliorable : restes d'ombre fine.

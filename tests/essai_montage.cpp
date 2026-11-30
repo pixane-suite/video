@@ -307,6 +307,45 @@ int main(int argc, char *argv[])
         m.pause();
     }
 
+    // --- supprimer et refermer : l'image et le son liés des clips suivants reculent ensemble
+    {
+        Moteur m;
+        const int a = m.ajouterALaFin(video);
+        m.ajouterALaFin(video);
+        m.ajouterALaFin(video);
+        const int duree = m.clip(a).duree();
+        auto ensemble = [&] { // chaque image commence avec son son lié
+            for (const ClipPose &c : m.clips())
+                for (int l : m.lies(c.id))
+                    if (m.clip(l).debut != c.debut)
+                        return false;
+            return true;
+        };
+        const auto sonsDepart = m.clipsDe(m.pisteAudio(0));
+        verifier(sonsDepart.size() == 3 && ensemble(), "trois clips avec leur son");
+        int reste = -1;
+        verifier(m.supprimer(a, true, &reste) && reste == 0 && ensemble() && m.clipsV1().first().debut == 0,
+                 "refermer après un clip avec son");
+        m.annuler();
+
+        m.delier(a);
+        const int sonA = m.clipsDe(m.pisteAudio(0)).first().id;
+        verifier(m.supprimer(sonA, false) && m.clipsDe(m.pisteAudio(0)).size() == 2, "premier clip sans son");
+        verifier(m.supprimer(a, true, &reste) && reste == 0 && ensemble() && m.clipsV1().first().debut == 0
+                     && m.clipsDe(m.pisteAudio(0)).first().debut == 0,
+                 "refermer après un clip sans son : le son lié recule aussi");
+        m.annuler();
+        m.annuler(); // le son du premier clip est revenu, délié
+        verifier(m.supprimer(a, true, &reste) && reste == duree && ensemble() && m.clipsV1().first().debut == duree
+                     && m.clipsDe(m.pisteAudio(0)).size() == 3,
+                 "un son seul dans le chemin : rien n'est écrasé ni décalé");
+        m.annuler();
+        verifier(m.rogner(sonA, false, 100) && m.supprimer(a, true, &reste) && reste == 100 && ensemble()
+                     && m.clipsV1().first().debut == 100,
+                 "un son plus court dans le chemin : espace refermé en partie");
+        m.pause();
+    }
+
     // --- fondus, transitions et titres (images rendues)
     {
         Moteur m;
