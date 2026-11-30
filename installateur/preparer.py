@@ -103,6 +103,9 @@ def main():
     # guides
     for g in ("guide.fr.md", "guide.en.md"):
         copier(RACINE / "docs" / g, SORTIE / "docs" / g)
+    for f in sorted((RACINE / "docs" / "tutoriels").rglob("*")):  # tutoriels (texte et images)
+        if f.suffix in (".md", ".webp"):
+            copier(f, SORTIE / f.relative_to(RACINE))
 
     # contrôle : rien de GPL connu
     mauvais = [str(f.relative_to(SORTIE)) for f in SORTIE.rglob("*.dll") if INTERDITS.search(f.name)]

@@ -528,6 +528,7 @@ Menu **Aide** (comme dans Pixane Photo) :
 
 - **Guide de Pixane Video** : ce guide, dans sa propre fenêtre. Les chapitres sont à gauche ; la case **Rechercher
   dans le guide** (Ctrl+F) garde les chapitres qui contiennent le mot (sans tenir compte des accents) et le surligne.
+- **Tutoriels** : des pas à pas illustrés, à suivre dans l'ordre ou un par un (avec la même recherche).
 - **Raccourcis** (**F1**) : le guide, ouvert sur la liste des raccourcis.
 - **Rechercher une mise à jour…** : demande à GitHub s'il existe une version plus récente et montre ce qui change
   (nouveautés, corrections). **Télécharger et installer** : la nouvelle version est téléchargée et vérifiée (empreinte),

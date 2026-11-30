@@ -57,6 +57,7 @@ add_executable(PixaneVideo WIN32
     src/preferences.cpp src/preferences.h
     src/cadrage.cpp src/cadrage.h
     src/aide.cpp src/aide.h
+    src/tutos_captures.cpp src/tutos_captures.h
     src/proxys.cpp src/proxys.h
     src/ondes.cpp src/ondes.h src/vignettes.cpp src/vignettes.h
     src/vumetre.cpp src/vumetre.h

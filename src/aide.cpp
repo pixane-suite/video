@@ -29,16 +29,68 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QScreen>
+#include <QScrollBar>
 #include <QSettings>
 #include <QShortcut>
 #include <QSplitter>
 #include <QTextBrowser>
+#include <QTimer>
 #include <QUrl>
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <cmath>
 
 namespace aide {
+
+// Page de texte dont les images (tutoriels) sont mises à la largeur de la page, bien lissées.
+class PageTexte : public QTextBrowser
+{
+public:
+    explicit PageTexte(QWidget *parent)
+        : QTextBrowser(parent)
+    {
+        m_attente.setSingleShot(true);
+        QObject::connect(&m_attente, &QTimer::timeout, this, [this] { // largeur changée : images refaites
+            const int y = verticalScrollBar()->value();
+            QTextBrowser::setHtml(m_html);
+            verticalScrollBar()->setValue(y);
+        });
+    }
+    void montrer(const QString &html, const QString &dossier = QString())
+    {
+        m_html = html;
+        m_dossier = dossier;
+        setHtml(html);
+    }
+
+protected:
+    QVariant loadResource(int type, const QUrl &nom) override
+    {
+        if (type != QTextDocument::ImageResource || m_dossier.isEmpty() || nom.path().contains(QLatin1String("..")))
+            return QTextBrowser::loadResource(type, nom);
+        QImage im(m_dossier + QLatin1Char('/') + nom.path());
+        if (im.isNull())
+            return {};
+        const double e = devicePixelRatioF();
+        const int barre = verticalScrollBar()->sizeHint().width();
+        const int place = std::max(200, width() - barre - 2 * int(document()->documentMargin()) - 8);
+        const int l = std::min(place, im.width()); // jamais agrandie
+        im = im.scaledToWidth(int(std::lround(l * e)), Qt::SmoothTransformation);
+        im.setDevicePixelRatio(e);
+        return im;
+    }
+    void resizeEvent(QResizeEvent *ev) override
+    {
+        QTextBrowser::resizeEvent(ev);
+        if (!m_dossier.isEmpty() && ev->oldSize().width() != ev->size().width())
+            m_attente.start(120);
+    }
+
+private:
+    QString m_html, m_dossier;
+    QTimer m_attente;
+};
 
 namespace {
 
@@ -90,9 +142,9 @@ QString sansAccents(const QString &t)
     return r;
 }
 
-QTextBrowser *pageDeTexte(const theme::Couleurs &c, QWidget *parent, int marge)
+PageTexte *pageDeTexte(const theme::Couleurs &c, QWidget *parent, int marge)
 {
-    auto *page = new QTextBrowser(parent);
+    auto *page = new PageTexte(parent);
     page->setOpenExternalLinks(true);
     page->document()->setDocumentMargin(marge);
     page->setStyleSheet(QStringLiteral("QTextBrowser { background: %1; border: 1px solid %2; border-radius: 8px; }")
@@ -221,6 +273,13 @@ QString markdownHtml(const QString &md, const theme::Couleurs &c)
             continue;
         }
         viderTableau();
+        static const QRegularExpression image(QStringLiteral("^!\\[([^\\]]*)\\]\\(([^)]+)\\)$"));
+        if (const auto mi = image.match(net); mi.hasMatch()) {
+            vider();
+            sortie << QStringLiteral("<p style='margin-top:8px;margin-bottom:10px'><img src='%1'></p>")
+                          .arg(mi.captured(2).toHtmlEscaped());
+            continue;
+        }
         if (net.startsWith(QLatin1Char('#'))) {
             vider();
             int n = 0;
@@ -273,6 +332,24 @@ QString fichierLicence()
     return fichierLivre(anglais() ? QStringLiteral("LICENSE.en.txt") : QStringLiteral("LICENSE"));
 }
 
+QString dossierTutoriels()
+{
+    return fichierLivre(anglais() ? QStringLiteral("docs/tutoriels/en") : QStringLiteral("docs/tutoriels/fr"));
+}
+
+QList<Chapitre> tutoriels()
+{
+    QList<Chapitre> resultat;
+    const QDir d(dossierTutoriels());
+    for (const QString &nom : d.entryList({QStringLiteral("*.md")}, QDir::Files, QDir::Name)) {
+        const QString md = lireTexte(d.filePath(nom)).trimmed();
+        const QString titre = md.section(QLatin1Char('\n'), 0, 0).trimmed();
+        if (titre.startsWith(QLatin1String("# ")))
+            resultat << Chapitre{titre.mid(2).trimmed(), md.section(QLatin1Char('\n'), 1)};
+    }
+    return resultat;
+}
+
 // Découpe le guide en chapitres (titres « ## ») ; ce qui précède le premier sert d'introduction.
 QList<Chapitre> chapitres(const QString &md)
 {
@@ -302,19 +379,21 @@ QList<Chapitre> chapitres(const QString &md)
     return resultat;
 }
 
-FenetreGuide::FenetreGuide(QWidget *parent)
+FenetreGuide::FenetreGuide(QWidget *parent, bool tutos)
     : QDialog(parent)
     , m_c(theme::courantes())
+    , m_tutos(tutos)
 {
-    setWindowTitle(tr("Guide de Pixane Video"));
+    setWindowTitle(tutos ? tr("Tutoriels de Pixane Video") : tr("Guide de Pixane Video"));
     setWindowFlag(Qt::WindowMaximizeButtonHint, true);
     const int m = fontMetrics().horizontalAdvance(QLatin1Char('M'));
     resize(m * 90, m * 63);
-    const QString md = lireTexte(fichierGuide());
-    m_tous = chapitres(md);
+    m_tous = tutos ? tutoriels() : chapitres(lireTexte(fichierGuide()));
     if (m_tous.isEmpty())
-        m_tous << Chapitre{tr("Guide"),
-                           tr("Le guide est introuvable : %1").arg(QDir::toNativeSeparators(fichierGuide()))};
+        m_tous << (tutos ? Chapitre{tr("Tutoriels"), tr("Les tutoriels sont introuvables : %1")
+                                                          .arg(QDir::toNativeSeparators(dossierTutoriels()))}
+                         : Chapitre{tr("Guide"), tr("Le guide est introuvable : %1")
+                                                      .arg(QDir::toNativeSeparators(fichierGuide()))});
 
     auto *lay = new QVBoxLayout(this);
     auto *sep = new QSplitter(Qt::Horizontal, this);
@@ -322,7 +401,7 @@ FenetreGuide::FenetreGuide(QWidget *parent)
     auto *lg = new QVBoxLayout(gauche);
     lg->setContentsMargins(0, 0, 0, 0);
     m_recherche = new QLineEdit(gauche);
-    m_recherche->setPlaceholderText(tr("Rechercher dans le guide"));
+    m_recherche->setPlaceholderText(tutos ? tr("Rechercher dans les tutoriels") : tr("Rechercher dans le guide"));
     m_recherche->setClearButtonEnabled(true);
     connect(m_recherche, &QLineEdit::textChanged, this, &FenetreGuide::filtrer);
     lg->addWidget(m_recherche);
@@ -370,8 +449,9 @@ void FenetreGuide::filtrer(const QString &texte)
     if (m_liste->count())
         m_liste->setCurrentRow(0);
     else
-        m_page->setHtml(QStringLiteral("<p style='color:%1'>%2</p>")
-                            .arg(m_c.discret, tr("Rien trouvé dans le guide.").toHtmlEscaped()));
+        m_page->montrer(QStringLiteral("<p style='color:%1'>%2</p>")
+                            .arg(m_c.discret, (m_tutos ? tr("Rien trouvé dans les tutoriels.")
+                                                       : tr("Rien trouvé dans le guide.")).toHtmlEscaped()));
 }
 
 void FenetreGuide::montrer(QListWidgetItem *item)
@@ -400,9 +480,10 @@ void FenetreGuide::montrer(QListWidgetItem *item)
         r += corps.mid(dernier);
         corps = r;
     }
-    m_page->setHtml(QStringLiteral("<div style='color:%1'><p style='font-size:20pt;font-weight:600;"
+    m_page->montrer(QStringLiteral("<div style='color:%1'><p style='font-size:20pt;font-weight:600;"
                                    "margin-bottom:6px'>%2</p>%3</div>")
-                        .arg(m_c.texte, ch.titre.toHtmlEscaped(), corps));
+                        .arg(m_c.texte, ch.titre.toHtmlEscaped(), corps),
+                    m_tutos ? dossierTutoriels() : QString());
 }
 
 // ====================================================================== éléments tiers

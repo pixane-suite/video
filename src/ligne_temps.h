@@ -33,6 +33,10 @@ public:
     int hauteurPistes() const { return m_hauteur; }  // en % (40 à 200)
     void setHauteurPistes(int pourcent);
     void editerMarqueur(int position); // nom et couleur (fenêtre)
+    // places à l'écran (captures des tutoriels) ; vide si absent
+    QRectF rectDuClip(int id) const;
+    QRectF rectDeTransition(int id) const;
+    QRectF rectTete() const;
 
 signals:
     void selectionChangee(int id);

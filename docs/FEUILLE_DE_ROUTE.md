@@ -38,8 +38,21 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 
 ## Idées notées en passant
 
-- **Tutoriels : PROCHAIN TRAVAIL** (Christophe, 29/11/2026) : un tutoriel pour l'utilisation de **chaque fonction** (pas à
-  pas, français et anglais).
+- **Tutoriels : EN COURS** (Christophe, 29/11/2026) : un tutoriel pour l'utilisation de **chaque fonction** (pas à
+  pas, français et anglais), dans `docs/tutoriels/` ; captures par scénario (`outils/tutos/LISEZMOI.md`). Tutoriel
+  interactif dans le logiciel : plus tard, quand tout sera fini. Liste :
+  - Débuter : [x] 1 premier montage ; [ ] 2 projets ; [ ] 3 importer et ranger ; [ ] 4 interface, dossiers, langue.
+  - Monter : [ ] 5 couper, déplacer, rogner ; [ ] 6 pistes, image et son liés ; [ ] 7 copier, coller, rassembler ;
+    [ ] 8 marqueurs et chapitres ; [ ] 9 rythme ; [ ] 10 vidéo d'une autre taille ; [ ] 11 aperçu fluide, plein écran.
+  - Image : [ ] 12 couleurs et recadrage ; [ ] 13 zoom, position, rotation, Ken Burns ; [ ] 14 vitesse, image figée ;
+    [ ] 15 fondus et transitions.
+  - Titres : [ ] 16 simple et animé ; [ ] 17 générique ; [ ] 18 karaoké ; [ ] 19 visualiseur audio.
+  - Son : [ ] 20 volume, points, niveau ; [ ] 21 volume normalisé ; [ ] 22 musique sous la voix.
+  - IA : [ ] 23 sous-titres et .srt ; [ ] 24 détourer ; [ ] 25 enlever un texte ou un objet fixe ; [ ] 26 élément qui
+    bouge ; [ ] 27 voix.
+  - Finir : [ ] 28 exporter, reprendre un montage Premiere.
+- **Défaut à corriger** (vu le 30/11/2026 en faisant le tuto 1) : « Supprimer et refermer l'espace » sur un clip sans son
+  fait reculer les images suivantes mais pas leur son lié (image et son décalés) : `Moteur::supprimer`.
 - Vitesse : superposer un titre sur une vidéo 4K est lent à l'exportation (2,6 images/s mesurées, mélange « affine » de
   MLT) ; chercher plus rapide.
 - [x] Suivi automatique d'un élément qui bouge (SAM 2.1 tiny, fait le 29/11/2026). Améliorable : restes d'ombre fine.

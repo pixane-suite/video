@@ -32,12 +32,15 @@ struct Chapitre {
 QList<Chapitre> chapitres(const QString &md);
 QString fichierGuide();   // docs/guide.fr.md ou guide.en.md (selon la langue de l'interface)
 QString fichierLicence(); // LICENSE ou LICENSE.en.txt
+QString dossierTutoriels();          // docs/tutoriels/fr ou docs/tutoriels/en
+QList<Chapitre> tutoriels();         // un par fichier .md de ce dossier, dans l'ordre des noms
 
 class FenetreGuide : public QDialog
 {
     Q_OBJECT
 public:
-    explicit FenetreGuide(QWidget *parent = nullptr);
+    // tutos : les tutoriels pas à pas (docs/tutoriels) au lieu du guide
+    explicit FenetreGuide(QWidget *parent = nullptr, bool tutos = false);
     // Montre la fenêtre sur le chapitre dont le titre contient ce mot (le premier sinon).
     void ouvrir(const QString &chapitre = QString());
     bool sombre() const { return m_c.sombre; }
@@ -49,7 +52,8 @@ private:
     QList<Chapitre> m_tous;
     QLineEdit *m_recherche;
     QListWidget *m_liste;
-    QTextBrowser *m_page;
+    class PageTexte *m_page;
+    bool m_tutos;
 };
 
 class FenetreTiers : public QDialog

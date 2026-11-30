@@ -244,6 +244,25 @@ QRectF LigneTemps::rectClip(const ClipPose &c) const
     return QRectF(xDe(c.debut) + 1, r->haut + 2, std::max(2.0, c.duree() * m_pixelsParImage - 2), r->hauteur - 4);
 }
 
+QRectF LigneTemps::rectDuClip(int id) const
+{
+    const ClipPose *c = clip(id);
+    return c ? rectClip(*c).intersected(QRectF(rect())) : QRectF();
+}
+
+QRectF LigneTemps::rectDeTransition(int id) const
+{
+    for (const TransitionPose &t : m_transitions)
+        if (t.id == id)
+            return rectTransition(t);
+    return {};
+}
+
+QRectF LigneTemps::rectTete() const
+{
+    return QRectF(xDe(m_tete) - 12, 0, 24, height());
+}
+
 QRectF LigneTemps::rectTransition(const TransitionPose &t) const
 {
     const Rangee *r = rangee(t.piste);

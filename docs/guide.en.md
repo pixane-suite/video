@@ -512,6 +512,7 @@ language is used the next time Pixane Video starts.
 
 - **Pixane Video guide**: this guide, in its own window. Chapters are on the left; the **Search the guide** box
   (Ctrl+F) keeps the chapters that contain the word (ignoring accents) and highlights it.
+- **Tutorials**: illustrated step-by-step pages, to follow in order or one by one (with the same search).
 - **Shortcuts** (**F1**): the guide, opened on the list of shortcuts.
 - **Check for updates…**: asks GitHub whether a newer version exists and shows what changes (new features, fixes),
   with **Download and install**: the new version is downloaded and checked (hash), Pixane Video asks to save your edit,

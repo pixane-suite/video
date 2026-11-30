@@ -23,6 +23,7 @@
 #include "langue.h"
 #include "moteur.h"
 #include "theme.h"
+#include "tutos_captures.h"
 
 #include <QListWidget>
 #include <QTimer>
@@ -153,7 +154,11 @@ int main(int argc, char *argv[])
     int code = 0;
     {
         auto fenetre = std::make_unique<Fenetre>();
+        if (tutoscaptures::demande())
+            tutoscaptures::preparer(fenetre.get());
         fenetre->show();
+        if (tutoscaptures::demande())
+            tutoscaptures::jouer(fenetre.get());
         fenetre->demarrerAvec(QApplication::arguments().mid(1));
         // essais : PIXANE_CAPTURE=<fichier.png> enregistre l'image de la fenêtre après 8 s (ou PIXANE_CAPTURE_DELAI ms),
         // puis ferme le logiciel
@@ -194,6 +199,9 @@ int main(int argc, char *argv[])
                 image(&tiers, 2);
                 aide::FenetreLicence licence(f);
                 image(&licence, 3);
+                aide::FenetreGuide tutos(f, true);
+                tutos.ouvrir();
+                image(&tutos, 9);
                 // question sur la taille : PIXANE_CADRAGE=<image ou vidéo> : -cadrage.png
                 if (const QString fc = qEnvironmentVariable("PIXANE_CADRAGE"); !fc.isEmpty()) {
                     Moteur mc;

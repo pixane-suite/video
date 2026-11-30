@@ -1087,6 +1087,8 @@ void Fenetre::creerActions()
     connect(m_aAPropos, &QAction::triggered, this, &Fenetre::aPropos);
     m_aGuide = new QAction(tr("Guide de Pixane Video"), this);
     connect(m_aGuide, &QAction::triggered, this, [this] { guide(); });
+    m_aTutoriels = new QAction(tr("Tutoriels"), this);
+    connect(m_aTutoriels, &QAction::triggered, this, &Fenetre::tutoriels);
     m_aRaccourcis = new QAction(tr("Raccourcis"), this);
     m_aRaccourcis->setShortcut(Qt::Key_F1);
     connect(m_aRaccourcis, &QAction::triggered, this, [this] { guide(tr("Raccourcis")); });
@@ -1294,6 +1296,7 @@ void Fenetre::creerMenus()
 
     m = menuBar()->addMenu(tr("&Aide"));
     m->addAction(m_aGuide);
+    m->addAction(m_aTutoriels);
     m->addAction(m_aRaccourcis);
     m->addSeparator();
     m->addAction(m_aChercherMaj);
@@ -1570,6 +1573,20 @@ void Fenetre::guide(const QString &chapitre)
         m_guide->setAttribute(Qt::WA_DeleteOnClose);
     }
     m_guide->ouvrir(chapitre);
+}
+
+void Fenetre::tutoriels()
+{
+    // refaite si le thème a changé depuis (couleurs de la page)
+    if (m_fenetreTutos && m_fenetreTutos->sombre() != theme::courantes().sombre) {
+        m_fenetreTutos->deleteLater();
+        m_fenetreTutos = nullptr;
+    }
+    if (!m_fenetreTutos) {
+        m_fenetreTutos = new aide::FenetreGuide(this, true);
+        m_fenetreTutos->setAttribute(Qt::WA_DeleteOnClose);
+    }
+    m_fenetreTutos->ouvrir();
 }
 
 int Fenetre::echelleReglee() const
