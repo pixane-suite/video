@@ -168,6 +168,15 @@ private:
                 erreur(QStringLiteral("déplacement refusé"));
             return 600;
         }
+        if (o.contains("points_volume")) { // "A1:0", "points": [[seconde du montage, dB], …]
+            const ClipPose c = m_moteur->clip(clip(o["points_volume"].toString()));
+            QMap<int, double> points;
+            for (const QJsonValue &v : o["points"].toArray())
+                points.insert(c.entree + images(v.toArray()[0]) - c.debut, v.toArray()[1].toDouble());
+            if (!m_moteur->reglerVolume(c.id, c.volumeDb, points))
+                erreur(QStringLiteral("points refusés"));
+            return 600;
+        }
         if (o.contains("action")) { // raccourci (« Ctrl+K ») ou texte français du menu
             QAction *a = action(o["action"].toString());
             if (!a)

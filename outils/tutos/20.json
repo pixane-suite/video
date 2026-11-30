@@ -1,0 +1,24 @@
+[
+  {"taille": [1400, 900]},
+  {"panneau": "dock_proprietes", "a": 400},
+  {"panneau": "dock_ligne_temps", "a": 320},
+  {"importer": ["bateau.mp4", "musique.mp3"]},
+  {"pause": 2500},
+  {"poser": "bateau.mp4", "piste": "V1", "debut": 0},
+  {"rogner": "V1:0", "gauche": false, "a": 20},
+  {"poser": "musique.mp3", "piste": "A1", "debut": 0},
+  {"rogner": "A1:0", "gauche": false, "a": 20},
+  {"zoom": "tout"},
+  {"tete": 8},
+  {"choisir": "A1:0"},
+  {"pause": 14000},
+  {"capture": "20-1", "marques": [{"cible": "clip:A1:0", "n": "1"}, {"cible": "dock:dock_proprietes", "n": "2"}]},
+
+  {"ecrire": "-6", "dans": "QDoubleSpinBox", "n": 0},
+  {"pause": 3000},
+  {"capture": "20-2", "marques": [{"cible": "champ:QDoubleSpinBox:0", "n": "1"}, {"cible": "clip:A1:0", "n": "2"}]},
+
+  {"points_volume": "A1:0", "points": [[5, 0], [7, -18], [13, -18], [15, 0]]},
+  {"pause": 3000},
+  {"capture": "20-3", "zone": ["dock:dock_ligne_temps"], "marge": 2, "marques": [{"cible": "clip:A1:0", "n": "1"}]}
+]
