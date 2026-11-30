@@ -177,6 +177,11 @@ private:
                 erreur(QStringLiteral("points refusés"));
             return 600;
         }
+        if (o.contains("enlever")) { // clic droit « Enlever un texte (IA) » (1) ou « un élément » (3) : "V1:0"
+            const int id = clip(o["enlever"].toString()), mode = o["mode"].toInt(1);
+            QTimer::singleShot(0, m_ligne, [ligne = m_ligne, id, mode] { emit ligne->texteDemande(id, mode); });
+            return 900;
+        }
         if (o.contains("action")) { // raccourci (« Ctrl+K ») ou texte français du menu
             QAction *a = action(o["action"].toString());
             if (!a)

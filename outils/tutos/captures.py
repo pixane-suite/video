@@ -66,6 +66,27 @@ def regler(langue):
             winreg.SetValueEx(k, nom, 0, winreg.REG_DWORD if isinstance(v, int) else winreg.REG_SZ, v)
 
 
+def video_avec_texte(sortie: Path, langue: str) -> None:
+    """Le bateau avec un faux logo de chaîne et un titre incrustés (pour « Enlever un texte »)."""
+    from PIL import Image, ImageDraw, ImageFont
+    calque = Image.new("RGBA", (1920, 1080), (0, 0, 0, 0))
+    d = ImageDraw.Draw(calque)
+    police = lambda t: ImageFont.truetype(r"C:\Windows\Fonts\segoeuib.ttf", t)
+    d.text((1695, 105), "PIXEL TV", font=police(60), fill="white", anchor="mm", stroke_width=3, stroke_fill="black")
+    titre = "Mes vacances en mer" if langue == "fr" else "My holiday at sea"
+    d.text((960, 930), titre, font=police(84), fill="white", anchor="mm", stroke_width=3, stroke_fill="black")
+    png = sortie.with_suffix(".png")
+    calque.save(png)
+    mlt = Path(r"D:\dev-pixane\mlt")
+    env = dict(os.environ, MLT_REPOSITORY=str(mlt / "lib" / "mlt"), MLT_DATA=str(mlt / "share" / "mlt"),
+               PATH=f"{mlt};D:\\dev-pixane\\deps\\vcpkg_installed\\x64-windows\\bin;{os.environ['PATH']}")
+    subprocess.run([str(mlt / "melt.exe"), "-profile", "atsc_1080p_2398",
+                    str(SOURCES / VIDEOS["bateau.mp4"][0]), "out=47", "-track", str(png), "out=47",
+                    "-transition", "composite", "a_track=0", "b_track=1", "-consumer", f"avformat:{sortie}",
+                    "vcodec=h264_nvenc", "vb=25M", "an=1"], env=env, check=True, capture_output=True)
+    png.unlink()
+
+
 def jouer(scenario: Path, langue: str) -> bool:
     videos = TRAVAIL / "videos" / langue
     videos.mkdir(parents=True, exist_ok=True)
@@ -78,6 +99,11 @@ def jouer(scenario: Path, langue: str) -> bool:
             shutil.copyfile(SOURCES / origine, videos / nom)
         texte = texte.replace(f'"{cle}"', json.dumps(nom, ensure_ascii=False))
         texte = texte.replace(f"ligne:{cle[:-4]}\"", f"ligne:{nom[:-4]}\"")
+    if "incruste.mp4" in texte:
+        nom = "Vacances.mp4" if langue == "fr" else "Holiday.mp4"
+        if not (videos / nom).exists():
+            video_avec_texte(videos / nom, langue)
+        texte = texte.replace('"incruste.mp4"', json.dumps(nom))
     texte = texte.replace("@EXPORTS@", (TRAVAIL / "exports").as_posix())
     for d in ("projets", "travail", "exports", "sauvegardes"):
         (TRAVAIL / d).mkdir(parents=True, exist_ok=True)
@@ -98,7 +124,7 @@ def jouer(scenario: Path, langue: str) -> bool:
     env = dict(os.environ, PIXANE_REGLAGES=REGLAGES, PIXANE_TUTO=str(joue), PIXANE_TUTO_SORTIE=str(sortie),
                PIXANE_TUTO_VIDEOS=str(videos), QT_SCALE_FACTOR="1")
     try:
-        r = subprocess.run([str(RACINE / "build" / "Pixane Video.exe")], env=env, cwd=RACINE / "build", timeout=300,
+        r = subprocess.run([str(RACINE / "build" / "Pixane Video.exe")], env=env, cwd=RACINE / "build", timeout=600,
                            capture_output=True, encoding="utf-8", errors="replace")
         print(f"--- {scenario.stem} {langue} : code {r.returncode}\n{r.stdout}{r.stderr[-3000:]}")
         return r.returncode == 0
