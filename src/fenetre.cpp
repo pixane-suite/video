@@ -826,8 +826,9 @@ void Fenetre::marqueursRythme(int id)
         QCoreApplication::processEvents();
         return !progression.wasCanceled();
     });
+    const bool annule = progression.wasCanceled(); // avant close(), qui compte comme une annulation
     progression.close();
-    if (progression.wasCanceled())
+    if (annule)
         return;
     if (!r.valide) {
         QMessageBox::warning(this, tr("Rythme de la musique"),

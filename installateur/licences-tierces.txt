@@ -56,7 +56,9 @@ OpenH264).
 
 CORRECTION DE MLT / MLT FIX (LGPL-2.1)
 --------------------------------------
-mlt-pixane.patch : une ligne dans producer_avformat.c (vérifier qu'un fichier est ouvert avant de lire sa rotation).
+mlt-pixane.patch : une ligne dans producer_avformat.c (vérifier qu'un fichier est ouvert avant de lire sa rotation)
+et consumer_rtaudio.cpp (équilibrer COM quand le son est fermé depuis un autre fil).
 Sources de MLT : https://github.com/mltframework/mlt (version v7.42.0), puis `patch -p1 < mlt-pixane.patch`.
-mlt-pixane.patch: one line in producer_avformat.c (check that a file is open before reading its rotation).
+mlt-pixane.patch: one line in producer_avformat.c (check that a file is open before reading its rotation)
+and consumer_rtaudio.cpp (balance COM when the sound is closed from another thread).
 MLT sources: https://github.com/mltframework/mlt (tag v7.42.0), then `patch -p1 < mlt-pixane.patch`.

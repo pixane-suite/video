@@ -152,16 +152,18 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     m_vitesse->setSingleStep(5);
     m_vitesse->setSuffix(tr(" %"));
     m_vitesse->setKeyboardTracking(false); // envoyé à la fin de la saisie, pas à chaque chiffre
-    lvit->addWidget(m_vitesse, 1);
+    fv->addRow(tr("Vitesse"), m_vitesse);
+    lvit->setSpacing(4);
     for (int pc : {25, 50, 100, 200, 400}) {
         auto *b = new QPushButton(QStringLiteral("%1 %").arg(pc), m_blocVitesse);
         b->setToolTip(pc < 100 ? tr("Ralenti") : pc > 100 ? tr("Accéléré") : tr("Vitesse normale"));
-        b->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
-        b->setMinimumWidth(b->fontMetrics().horizontalAdvance(b->text()) + 12);
+        b->setObjectName("etroit"); // les cinq sur une ligne, même dans un panneau étroit
+        b->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+        b->setMinimumWidth(b->fontMetrics().horizontalAdvance(b->text()) + 10);
         connect(b, &QPushButton::clicked, this, [this, pc] { m_vitesse->setValue(pc); });
-        lvit->addWidget(b);
+        lvit->addWidget(b, 1);
     }
-    fv->addRow(tr("Vitesse"), lvit);
+    fv->addRow(lvit);
     m_inverse = new QCheckBox(tr("Marche arrière"), m_blocVitesse);
     fv->addRow(QString(), m_inverse);
     m_noteVitesse = new QLabel(m_blocVitesse);
@@ -178,6 +180,7 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     ve->setContentsMargins(0, 0, 0, 4);
     ve->addWidget(titreSection(tr("EFFETS"), m_blocEffets));
     auto *fe = new QFormLayout;
+    fe->setRowWrapPolicy(QFormLayout::WrapLongRows); // panneau étroit : le nom passe au-dessus, rien n'est coupé
     ve->addLayout(fe);
     // une case (et un curseur pour les couleurs) reliée à un réglage
     auto caseEffet = [this](QWidget *parent, double Effets::*champ, double mini, double maxi, const QString &suffixe,
@@ -242,6 +245,7 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     m_blocFin = new QWidget(m_blocEffets);
     auto *ff = new QFormLayout(m_blocFin);
     ff->setContentsMargins(0, 0, 0, 0);
+    ff->setRowWrapPolicy(QFormLayout::WrapLongRows);
     ff->addRow(tr("Zoom à la fin"), caseEffet(m_blocFin, &Effets::zoomFin, 10, 1000, tr(" %"), true));
     ff->addRow(tr("Position à la fin"),
                rangee({{tr("X"), caseEffet(m_blocFin, &Effets::xFin, -200, 200, tr(" %"), false)},

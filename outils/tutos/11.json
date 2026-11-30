@@ -1,6 +1,6 @@
 [
   {"taille": [1400, 900]},
-  {"panneau": "dock_proprietes", "a": 540},
+  {"panneau": "dock_proprietes", "a": 400},
   {"panneau": "dock_ligne_temps", "a": 250},
   {"importer": ["cote.mp4"]},
   {"pause": 2000},

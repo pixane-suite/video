@@ -53,7 +53,7 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
   recopié sans perte » (son non modifié, jamais réencodé) ; fichiers .eac3 et .dts à l'importation.
 - Vidéo ou image d'une autre taille que le montage : question en la posant (ajuster, remplir, taille d'origine), « Ne
   plus demander », clic droit > Taille dans le montage, réglage dans Préférences > Montage.
-- Tutoriels pas à pas illustrés, français et anglais (Aide > Tutoriels) : 1. Mon premier montage, 2. Les projets, 3. Importer et ranger, 4. La fenêtre, les dossiers et la langue, 5. Couper, déplacer, rogner, 6. Les pistes, 7. Copier et coller, 8. Les marqueurs, 10. Une autre taille, 11. Aperçu fluide, 12. Couleurs et recadrage, 13. Zoom et mouvement, 14. Vitesse, 15. Fondus et transitions.
+- Tutoriels pas à pas illustrés, français et anglais (Aide > Tutoriels) : 1. Mon premier montage, 2. Les projets, 3. Importer et ranger, 4. La fenêtre, les dossiers et la langue, 5. Couper, déplacer, rogner, 6. Les pistes, 7. Copier et coller, 8. Les marqueurs, 9. Le rythme, 10. Une autre taille, 11. Aperçu fluide, 12. Couleurs et recadrage, 13. Zoom et mouvement, 14. Vitesse, 15. Fondus et transitions.
 - Aide comme Pixane Photo : fenêtre Guide (chapitres, recherche), F1 Raccourcis, recherche de mise à jour (sur
   demande ou au démarrage), À propos avec Licence et Éléments tiers.
 
@@ -70,6 +70,9 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
 - Visualiseur audio : les places à gauche et à droite restaient au milieu.
 - Supprimer et refermer l'espace : après un clip sans son, les images reculaient sans leur son (décalage) ; image et
   son liés reculent maintenant toujours ensemble, sans rien écraser.
+- Marqueurs sur le rythme de la musique : aucun marqueur n'était posé.
+- Plantage à la fermeture après avoir posé un clip (son).
+- PROPRIÉTÉS : boutons de vitesse et cases coupés ; tout tient maintenant dans la largeur du panneau.
 
 ## À mettre à jour le jour de la publication
 

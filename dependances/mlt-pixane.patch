@@ -1,6 +1,8 @@
+diff --git a/src/modules/avformat/producer_avformat.c b/src/modules/avformat/producer_avformat.c
+index 669d865..125b7f3 100644
 --- a/src/modules/avformat/producer_avformat.c
 +++ b/src/modules/avformat/producer_avformat.c
-@@ -2785,7 +2785,7 @@
+@@ -2785,7 +2785,7 @@ static int producer_get_image(mlt_frame frame,
      pthread_mutex_lock(&self->video_mutex);
      mlt_log_timings_begin();
  
@@ -9,3 +11,130 @@
          && get_rotation(properties, self->video_format->streams[self->video_index])
                 != self->rotation) {
          // Rotation has changed. Clear any cached frames.
+diff --git a/src/modules/rtaudio/consumer_rtaudio.cpp b/src/modules/rtaudio/consumer_rtaudio.cpp
+index 1e081a6..8db84cf 100644
+--- a/src/modules/rtaudio/consumer_rtaudio.cpp
++++ b/src/modules/rtaudio/consumer_rtaudio.cpp
+@@ -31,6 +31,16 @@
+ #else
+ #include <RtAudio.h>
+ #endif
++#ifdef _WIN32
++#ifndef NOMINMAX
++#define NOMINMAX
++#endif
++#include <windows.h>
++#include <objbase.h>
++#ifdef _MSC_VER
++#pragma comment(lib, "ole32.lib")
++#endif
++#endif
+ #include "mltrtaudio_export.h"
+ #if defined(RTAUDIO_VERSION_MAJOR) && RTAUDIO_VERSION_MAJOR >= 6
+ #define RTAUDIO_VERSION_6
+@@ -82,6 +92,9 @@ class RtAudioConsumer
+ public:
+     struct mlt_consumer_s consumer;
+     RtAudio *rt;
++#ifdef _WIN32
++    DWORD rt_thread = 0; // Pixane: thread that created rt
++#endif
+     int device_id;
+     mlt_deque queue;
+     pthread_t thread;
+@@ -136,6 +149,17 @@ public:
+ 
+         if (rt && rt->isStreamOpen())
+             rt->closeStream();
++        delete_rtaudio();
++    }
++
++    // Pixane: RtAudio calls CoInitialize when created and CoUninitialize when deleted. Deleted from another
++    // thread (stop), it would close that thread's COM: balance it first.
++    void delete_rtaudio()
++    {
++#ifdef _WIN32
++        if (rt && rt_thread != GetCurrentThreadId() && FAILED(CoInitialize(NULL)))
++            CoInitializeEx(NULL, COINIT_MULTITHREADED);
++#endif
+         delete rt;
+         rt = nullptr;
+     }
+@@ -166,6 +190,9 @@ public:
+                      channels,
+                      frequency);
+         rt = new RtAudio(api);
++#ifdef _WIN32
++        rt_thread = GetCurrentThreadId();
++#endif
+ 
+         if (!rt) {
+             return false;
+@@ -173,8 +200,7 @@ public:
+ 
+         if (rt->getDeviceCount() < 1) {
+             mlt_log_warning(getConsumer(), "no audio devices found\n");
+-            delete rt;
+-            rt = nullptr;
++            delete_rtaudio();
+             return false;
+         }
+ 
+@@ -258,8 +284,7 @@ public:
+                            this,
+                            &options)) {
+             mlt_log_info(getConsumer(), "%s\n", rt->getErrorText().c_str());
+-            delete rt;
+-            rt = nullptr;
++            delete_rtaudio();
+             return false;
+         }
+         {
+@@ -267,15 +292,13 @@ public:
+             if (audio_queue_size < RTAUDIO_AUDIO_BUFFER_MIN_BYTES)
+                 audio_queue_size = RTAUDIO_AUDIO_BUFFER_MIN_BYTES;
+             if (!ensure_audio_buffer_capacity(audio_queue_size)) {
+-                delete rt;
+-                rt = nullptr;
++                delete_rtaudio();
+                 return false;
+             }
+         }
+         if (rt->startStream()) {
+             mlt_log_info(getConsumer(), "%s\n", rt->getErrorText().c_str());
+-            delete rt;
+-            rt = nullptr;
++            delete_rtaudio();
+             return false;
+         }
+ #else
+@@ -298,8 +321,7 @@ public:
+                 if (audio_queue_size < RTAUDIO_AUDIO_BUFFER_MIN_BYTES)
+                     audio_queue_size = RTAUDIO_AUDIO_BUFFER_MIN_BYTES;
+                 if (!ensure_audio_buffer_capacity(audio_queue_size)) {
+-                    delete rt;
+-                    rt = nullptr;
++                    delete_rtaudio();
+                     return false;
+                 }
+             }
+@@ -311,8 +333,7 @@ public:
+         catch (RtAudioError &e) {
+ #endif
+             mlt_log_info(getConsumer(), "%s\n", e.getMessage().c_str());
+-            delete rt;
+-            rt = nullptr;
++            delete_rtaudio();
+             return false;
+         }
+ #endif
+@@ -472,8 +493,7 @@ public:
+                     mlt_log_error(getConsumer(), "%s\n", e.getMessage().c_str());
+                 }
+ #endif
+-            delete rt;
+-            rt = nullptr;
++            delete_rtaudio();
+         }
+ 
+         return 0;

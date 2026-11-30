@@ -122,6 +122,7 @@ QLabel#titre_section { color: @discret; font-size: 9pt; font-weight: 600; }
 
 /* boutons */
 QPushButton { background: @pastille; border: 1px solid @bordure; border-radius: 6px; padding: 6px 14px; }
+QPushButton#etroit { padding: 6px 2px; }
 QPushButton:hover { background: @survol; border-color: @accent; }
 QPushButton:pressed { background: @accent_doux; }
 QPushButton:disabled { color: @discret; }
