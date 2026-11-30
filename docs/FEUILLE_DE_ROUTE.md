@@ -49,8 +49,8 @@ les guides docs/guide.fr.md et docs/guide.en.md).
   - Titres : [x] 16 simple et animé ; [x] 17 générique ; [x] 18 karaoké ; [x] 19 visualiseur audio.
   - Son : [x] 20 volume, points, niveau ; [x] 21 volume normalisé ; [x] 22 musique sous la voix.
   - IA : [x] 23 sous-titres et .srt ; [x] 24 détourer ; [x] 25 enlever un texte ou un objet fixe ; [x] 26 élément qui
-    bouge ; [ ] 27 voix.
-  - Finir : [ ] 28 exporter, reprendre un montage Premiere.
+    bouge ; [x] 27 voix.
+  - Finir : [x] 28 exporter, reprendre un montage Premiere.
 - [x] « Supprimer et refermer l'espace » après un clip sans son décalait le son des clips suivants (vu et corrigé le
   30/11/2026).
 - Vitesse : superposer un titre sur une vidéo 4K est lent à l'exportation (2,6 images/s mesurées, mélange « affine » de

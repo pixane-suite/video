@@ -1,0 +1,27 @@
+[
+  {"taille": [1400, 900]},
+  {"panneau": "dock_proprietes", "a": 400},
+  {"panneau": "dock_ligne_temps", "a": 260},
+  {"importer": ["bateau.mp4"]},
+  {"pause": 2000},
+  {"poser": "bateau.mp4"},
+  {"rogner": "V1:0", "gauche": false, "a": 8},
+  {"zoom": "tout"},
+  {"tete": 2},
+  {"pause": 6000},
+  {"action": "Ctrl+M"},
+  {"pause": 5000},
+  {"ecrire": {"fr": "Mes vacances", "en": "My holidays"}, "dans": "QLineEdit", "n": 0},
+  {"ecrire": {"fr": "D:\\Vidéos", "en": "D:\\Videos"}, "dans": "QLineEdit", "n": 1},
+  {"capture": "28-1", "marques": [
+    {"cible": "ligne:YouTube", "n": "1"}, {"cible": "champ:QLineEdit:0", "n": "2"}, {"cible": "champ:QLineEdit:1", "n": "3"},
+    {"cible": "bouton:Ajouter à la file d'exportation", "n": "4"}]},
+  {"ecrire": "@EXPORTS@", "dans": "QLineEdit", "n": 1},
+  {"clic": "Ajouter à la file d'exportation"},
+  {"attendre_export": true},
+  {"capture": "28-2", "zone": ["dock:dock_exports", "classe:EcranVideo"], "marge": 6, "marques": [
+    {"cible": "dock:dock_exports", "n": "1"}]},
+  {"menu": ["&Fichier"]},
+  {"capture": "28-3", "marques": [{"cible": "element:Importer un montage (Premiere : XML, EDL)…", "n": "1"}]},
+  {"menu": []}
+]

@@ -1,0 +1,23 @@
+[
+  {"taille": [1400, 900]},
+  {"panneau": "dock_proprietes", "a": 400},
+  {"panneau": "dock_ligne_temps", "a": 300},
+  {"importer": ["voilier.mp4", "chanson.mp3"]},
+  {"pause": 2500},
+  {"poser": "chanson.mp3", "piste": "A1", "debut": 0},
+  {"rogner": "A1:0", "gauche": true, "a": 26},
+  {"deplacer": "A1:0", "a": 0},
+  {"rogner": "A1:0", "gauche": false, "a": 18},
+  {"poser": "voilier.mp4", "piste": "V1", "debut": 0},
+  {"zoom": "tout"},
+  {"tete": 4},
+  {"choisir": "A1:0"},
+  {"pause": 20000},
+  {"capture": "27-1", "marques": [{"cible": "clip:A1:0", "n": "1"}]},
+  {"voix": "A1:0", "mode": "sans_voix"},
+  {"pause": 5000},
+  {"capture": "27-2"},
+  {"pause": 200000},
+  {"pause": 90000},
+  {"capture": "27-3", "marques": [{"cible": "clip:A1:0", "n": "1"}]}
+]

@@ -7,6 +7,7 @@
 #include "ligne_temps.h"
 #include "medias.h"
 #include "moteur.h"
+#include "ondes.h"
 
 #include <QAbstractButton>
 #include <QAction>
@@ -97,6 +98,7 @@ public:
             for (QWidget *w : QApplication::topLevelWidgets())
                 if (auto *d = qobject_cast<QDialog *>(w); d && d->isVisible())
                     d->reject();
+            Ondes::instance().arreter(); // comme à la fermeture normale : sinon plantage si un calcul est en cours
             QTimer::singleShot(300, qApp, [code] { QCoreApplication::exit(code); });
             return;
         }
@@ -202,6 +204,12 @@ private:
                 QApplication::sendEvent(w, &e);
             }
             return 800;
+        }
+        if (o.contains("voix")) { // clic droit « Voix et musique (IA) » : "A1:0", "mode": "sans_voix" ou "voix"
+            const int id = clip(o["voix"].toString());
+            const QString mode = o["mode"].toString("sans_voix");
+            QTimer::singleShot(0, m_ligne, [ligne = m_ligne, id, mode] { emit ligne->separationDemandee(id, mode); });
+            return 900;
         }
         if (o.contains("action")) { // raccourci (« Ctrl+K ») ou texte français du menu
             QAction *a = action(o["action"].toString());
