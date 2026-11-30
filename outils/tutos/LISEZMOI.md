@@ -48,4 +48,5 @@ La version d'essai `build\Pixane Video.exe` doit être fermée pour compiler ; l
 Un défaut du logiciel trouvé en route : le signaler et demander avant de corriger.
 Auteurs : bateau = Los Muertos Crew, cote = Serg Alesenko, ville = Corentin Jacquemaire, voilier = Efrem Efre,
 marcheur = Pavel Danilyuk.
-Musique : « lo-fi music » de BLESKSOUND (Pixabay, n° 640993).
+Musique : « lo-fi music » de BLESKSOUND (Pixabay, n° 640993). Chansons (Pixabay) : français,
+« La bêtise humaine » de vjgalaxy (n° 481042) ; anglais, « Meet You Again » de phillbuck (n° 219500).

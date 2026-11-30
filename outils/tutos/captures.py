@@ -23,6 +23,8 @@ VIDEOS = {
     "bateau.mp4": ("bateau-Los Muertos Crew.mp4", "Bateau.mp4", "Boat.mp4"),
     "voilier.mp4": ("bateau2-Efrem Efre.mp4", "Voilier.mp4", "Sailboat.mp4"),
     "musique.mp3": ("lo-fi-music-BLESKSOUND-640993-Pixabay.mp3", "Musique lo-fi.mp3", "Lo-fi music.mp3"),
+    "chanson.mp3": (("vjgalaxy-french-indie-electropop-03-la-betise-humaine-481042.mp3",
+                     "phillbuck-meet-you-again-219500.mp3"), "Chanson.mp3", "Song.mp3"),  # une par langue
     "marcheur.mp4": ("Homem de dos2-Pavel Danilyuk.mp4", "Marcheur.mp4", "Hiker.mp4"),
 }
 
@@ -68,6 +70,8 @@ def jouer(scenario: Path, langue: str) -> bool:
     texte = scenario.read_text(encoding="utf-8")
     for cle, (origine, fr, en) in VIDEOS.items():
         nom = fr if langue == "fr" else en
+        if isinstance(origine, tuple):
+            origine = origine[0 if langue == "fr" else 1]
         if cle in texte and not (videos / nom).exists():
             shutil.copyfile(SOURCES / origine, videos / nom)
         texte = texte.replace(f'"{cle}"', json.dumps(nom, ensure_ascii=False))
