@@ -1,0 +1,23 @@
+[
+  {"taille": [1400, 900]},
+  {"panneau": "dock_proprietes", "a": 400},
+  {"panneau": "dock_ligne_temps", "a": 300},
+  {"importer": ["bateau.mp4"]},
+  {"pause": 2000},
+  {"poser": "bateau.mp4"},
+  {"zoom": "tout"},
+  {"pause": 6000},
+  {"tete": 0.05},
+  {"action": "M"},
+  {"tete": 12},
+  {"action": "M"},
+  {"tete": 26},
+  {"action": "M"},
+  {"tete": 33},
+  {"pause": 3000},
+  {"capture": "08-1", "zone": ["dock:dock_ligne_temps"], "marge": 2},
+  {"menu": ["&Montage", "Marqueurs"]},
+  {"capture": "08-2", "zone": ["menu:&Montage", "element:Ajouter une piste audio", "element:Supprimer tous les marqueurs"], "marge": 30, "marques": [
+    {"cible": "element:Copier les chapitres pour YouTube"}]},
+  {"menu": []}
+]

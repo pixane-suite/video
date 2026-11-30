@@ -42,8 +42,8 @@ les guides docs/guide.fr.md et docs/guide.en.md).
   pas, français et anglais), dans `docs/tutoriels/` ; captures par scénario (`outils/tutos/LISEZMOI.md`). Tutoriel
   interactif dans le logiciel : plus tard, quand tout sera fini. Liste :
   - Débuter : [x] 1 premier montage ; [x] 2 projets ; [x] 3 importer et ranger ; [x] 4 interface, dossiers, langue.
-  - Monter : [ ] 5 couper, déplacer, rogner ; [ ] 6 pistes, image et son liés ; [ ] 7 copier, coller, rassembler ;
-    [ ] 8 marqueurs et chapitres ; [ ] 9 rythme ; [ ] 10 vidéo d'une autre taille ; [ ] 11 aperçu fluide, plein écran.
+  - Monter : [x] 5 couper, déplacer, rogner ; [x] 6 pistes, image et son liés ; [x] 7 copier, coller, rassembler ;
+    [x] 8 marqueurs et chapitres ; [ ] 9 rythme ; [ ] 10 vidéo d'une autre taille ; [ ] 11 aperçu fluide, plein écran.
   - Image : [ ] 12 couleurs et recadrage ; [ ] 13 zoom, position, rotation, Ken Burns ; [ ] 14 vitesse, image figée ;
     [ ] 15 fondus et transitions.
   - Titres : [ ] 16 simple et animé ; [ ] 17 générique ; [ ] 18 karaoké ; [ ] 19 visualiseur audio.

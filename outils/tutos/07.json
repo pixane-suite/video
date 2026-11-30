@@ -1,0 +1,25 @@
+[
+  {"taille": [1400, 900]},
+  {"panneau": "dock_proprietes", "a": 400},
+  {"panneau": "dock_ligne_temps", "a": 300},
+  {"importer": ["cote.mp4"]},
+  {"pause": 2000},
+  {"poser": "cote.mp4"},
+  {"rogner": "V1:0", "gauche": false, "a": 10},
+  {"zoom": "tout"},
+  {"zoom": 0.3},
+  {"choisir": "V1:0"},
+  {"pause": 7000},
+  {"action": "Ctrl+C"},
+  {"pause": 500},
+  {"menu": ["&Édition"]},
+  {"capture": "07-1", "zone": ["menu:&Édition", "element:&Préférences…"], "marge": 40, "marques": [
+    {"cible": "element:Copier", "n": "1"}, {"cible": "element:Coller", "n": "2"}, {"cible": "element:Coller les effets", "n": "3"}]},
+  {"menu": []},
+  {"tete": 14},
+  {"pause": 800},
+  {"capture": "07-2", "zone": ["dock:dock_ligne_temps"], "marge": 2, "marques": [{"cible": "tete"}]},
+  {"action": "Ctrl+V"},
+  {"pause": 5000},
+  {"capture": "07-3", "zone": ["dock:dock_ligne_temps"], "marge": 2}
+]
