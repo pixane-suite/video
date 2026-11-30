@@ -25,6 +25,9 @@ VIDEOS = {
     "marcheur.mp4": ("Homem de dos2-Pavel Danilyuk.mp4", "Marcheur.mp4", "Hiker.mp4"),
 }
 
+RECENTS = {"02": {"fr": ["Mes vacances", "Anniversaire", "Tutoriel cuisine"],
+                  "en": ["My holidays", "Birthday", "Cooking tutorial"]}}
+
 
 def effacer_reglages():
     def vider(cle):
@@ -79,6 +82,12 @@ def jouer(scenario: Path, langue: str) -> bool:
     sortie = RACINE / "docs" / "tutoriels" / langue / "images"
     effacer_reglages()
     regler(langue)
+    if scenario.stem in RECENTS:  # menu Projets récents : noms d'exemple (aucun fichier ouvert)
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, CLE + "\projets") as k:
+            noms = [TRAVAIL / "projets" / f"{n}.pixvid" for n in RECENTS[scenario.stem][langue]]
+            for f in noms:  # vides : seulement pour que les lignes du menu soient actives
+                f.touch()
+            winreg.SetValueEx(k, "recents", 0, winreg.REG_MULTI_SZ, [f.as_posix() for f in noms])
     env = dict(os.environ, PIXANE_REGLAGES=REGLAGES, PIXANE_TUTO=str(joue), PIXANE_TUTO_SORTIE=str(sortie),
                PIXANE_TUTO_VIDEOS=str(videos), QT_SCALE_FACTOR="1")
     try:

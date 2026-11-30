@@ -198,6 +198,17 @@ private:
             }
             return 200;
         }
+        if (o.contains("page")) { // onglet de la fenêtre ouverte (Préférences) : texte français
+            const QString t = sansEt(trad(o["page"].toString()));
+            for (auto *b : racine()->findChildren<QTabBar *>())
+                for (int i = 0; b->isVisible() && i < b->count(); ++i)
+                    if (sansEt(b->tabText(i)) == t) {
+                        b->setCurrentIndex(i);
+                        return 500;
+                    }
+            erreur(QStringLiteral("onglet inconnu : ") + o["page"].toString());
+            return 0;
+        }
         if (o.contains("onglet")) {
             auto *d = m_f->findChild<QDockWidget *>(o["onglet"].toString());
             if (d) {

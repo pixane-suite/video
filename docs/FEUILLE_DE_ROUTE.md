@@ -41,7 +41,7 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 - **Tutoriels : EN COURS** (Christophe, 29/11/2026) : un tutoriel pour l'utilisation de **chaque fonction** (pas à
   pas, français et anglais), dans `docs/tutoriels/` ; captures par scénario (`outils/tutos/LISEZMOI.md`). Tutoriel
   interactif dans le logiciel : plus tard, quand tout sera fini. Liste :
-  - Débuter : [x] 1 premier montage ; [ ] 2 projets ; [ ] 3 importer et ranger ; [ ] 4 interface, dossiers, langue.
+  - Débuter : [x] 1 premier montage ; [x] 2 projets ; [ ] 3 importer et ranger ; [ ] 4 interface, dossiers, langue.
   - Monter : [ ] 5 couper, déplacer, rogner ; [ ] 6 pistes, image et son liés ; [ ] 7 copier, coller, rassembler ;
     [ ] 8 marqueurs et chapitres ; [ ] 9 rythme ; [ ] 10 vidéo d'une autre taille ; [ ] 11 aperçu fluide, plein écran.
   - Image : [ ] 12 couleurs et recadrage ; [ ] 13 zoom, position, rotation, Ken Burns ; [ ] 14 vitesse, image figée ;

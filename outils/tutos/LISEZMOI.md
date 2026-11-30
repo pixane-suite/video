@@ -19,6 +19,7 @@ Il photographie seulement ses propres fenêtres, jamais l'écran.
 | `{"action": "Ctrl+K"}` | un raccourci, ou le texte français du menu |
 | `{"menu": ["&Montage", "Ajouter un titre"]}` | menus montrés dans les captures (`[]` : fermés) |
 | `{"onglet": "dock_transitions"}` | met un panneau devant |
+| `{"page": "Sauvegarde"}` | onglet de la fenêtre ouverte (Préférences) |
 | `{"clic": "Importer…"}` / `{"ligne": "YouTube"}` | bouton / ligne d'une liste |
 | `{"ecrire": {"fr": "…", "en": "…"}, "dans": "QPlainTextEdit", "n": 0}` | remplit un champ |
 | `{"zoom": "tout"}`, `{"taille": [1400, 860]}`, `{"panneau": "dock_ligne_temps", "a": 260}` | présentation |

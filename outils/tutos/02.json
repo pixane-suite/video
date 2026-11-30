@@ -1,0 +1,34 @@
+[
+  {"taille": [1400, 900]},
+  {"panneau": "dock_proprietes", "a": 400},
+  {"panneau": "dock_ligne_temps", "a": 300},
+  {"importer": ["bateau.mp4", "cote.mp4"]},
+  {"pause": 2500},
+  {"poser": "bateau.mp4"},
+  {"zoom": "tout"},
+  {"pause": 3000},
+
+  {"menu": ["&Fichier"]},
+  {"capture": "02-1", "zone": ["menu:&Fichier", "element:&Quitter"], "marge": 60, "marques": [
+    {"cible": "element:&Enregistrer", "n": "1"}, {"cible": "element:Enregistrer &sous…", "n": "2"}]},
+  {"menu": []},
+  {"capture": "02-2", "zone": ["action:Ctrl+O", "action:Ctrl+M"], "marge": 24, "marques": [
+    {"cible": "action:Ctrl+S", "n": "1"}, {"cible": "action:Ctrl+O", "n": "2"}]},
+
+  {"menu": ["&Fichier", "Projets &récents"]},
+  {"capture": "02-3", "zone": ["menu:&Fichier", "element:&Quitter", "element:Vider la liste"], "marge": 60, "marques": [
+    {"cible": "element:&Ouvrir un projet…", "n": "1"}, {"cible": "element:Projets &récents", "n": "2"}]},
+  {"menu": []},
+
+  {"menu": ["&Fichier"]},
+  {"capture": "02-4", "zone": ["menu:&Fichier", "element:&Quitter"], "marge": 60, "marques": [
+    {"cible": "element:Rassembler le projet…"}]},
+  {"menu": []},
+
+  {"action": "Ctrl+,"},
+  {"pause": 1500},
+  {"page": "Sauvegarde"},
+  {"ecrire": "Toutes les minutes", "dans": "QComboBox", "n": 0},
+  {"capture": "02-5"},
+  {"fermer": true}
+]
