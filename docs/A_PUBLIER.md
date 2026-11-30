@@ -53,7 +53,7 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
   recopié sans perte » (son non modifié, jamais réencodé) ; fichiers .eac3 et .dts à l'importation.
 - Vidéo ou image d'une autre taille que le montage : question en la posant (ajuster, remplir, taille d'origine), « Ne
   plus demander », clic droit > Taille dans le montage, réglage dans Préférences > Montage.
-- Tutoriels pas à pas illustrés, français et anglais (Aide > Tutoriels) : 1. Mon premier montage, 2. Les projets, 3. Importer et ranger, 4. La fenêtre, les dossiers et la langue, 5. Couper, déplacer, rogner, 6. Les pistes, 7. Copier et coller, 8. Les marqueurs, 9. Le rythme, 10. Une autre taille, 11. Aperçu fluide, 12. Couleurs et recadrage, 13. Zoom et mouvement, 14. Vitesse, 15. Fondus et transitions, 16. Les titres, 17. Le générique, 18. Le karaoké.
+- Tutoriels pas à pas illustrés, français et anglais (Aide > Tutoriels) : 1. Mon premier montage, 2. Les projets, 3. Importer et ranger, 4. La fenêtre, les dossiers et la langue, 5. Couper, déplacer, rogner, 6. Les pistes, 7. Copier et coller, 8. Les marqueurs, 9. Le rythme, 10. Une autre taille, 11. Aperçu fluide, 12. Couleurs et recadrage, 13. Zoom et mouvement, 14. Vitesse, 15. Fondus et transitions, 16. Les titres, 17. Le générique, 18. Le karaoké, 19. Le visualiseur audio.
 - Aide comme Pixane Photo : fenêtre Guide (chapitres, recherche), F1 Raccourcis, recherche de mise à jour (sur
   demande ou au démarrage), À propos avec Licence et Éléments tiers.
 

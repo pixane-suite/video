@@ -259,8 +259,10 @@ private:
                 s->setValue(t.toInt());
             else if (auto *d = qobject_cast<QDoubleSpinBox *>(w))
                 d->setValue(t.toDouble());
-            else if (auto *c = qobject_cast<QComboBox *>(w); c && c->findText(trad(t)) >= 0)
+            else if (auto *c = qobject_cast<QComboBox *>(w); c && c->findText(trad(t)) >= 0) {
                 c->setCurrentIndex(c->findText(trad(t)));
+                emit c->activated(c->currentIndex()); // certains réglages n'écoutent que le choix à la souris
+            }
             else
                 erreur(QStringLiteral("champ introuvable"));
             return 900;
