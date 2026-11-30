@@ -1,0 +1,41 @@
+[
+  {"taille": [1400, 900]},
+  {"panneau": "dock_proprietes", "a": 400},
+  {"panneau": "dock_ligne_temps", "a": 260},
+  {"importer": ["bateau.mp4"]},
+  {"pause": 2000},
+  {"poser": "bateau.mp4"},
+  {"rogner": "V1:0", "gauche": false, "a": 14},
+  {"zoom": "tout"},
+  {"tete": 1},
+  {"choisir": ""},
+  {"pause": 6000},
+  {"menu": ["&Montage", "Ajouter un titre"]},
+  {"capture": "16-1", "marques": [{"cible": "element:Titre centré", "n": "1"}, {"cible": "action:Ctrl+T", "n": "2"}]},
+  {"menu": []},
+
+  {"action": "Ctrl+T"},
+  {"ecrire": {"fr": "Au fil de l'eau", "en": "Out on the water"}},
+  {"tete": 3},
+  {"choisir": "V2:0"},
+  {"pause": 2500},
+  {"capture": "16-2", "marques": [{"cible": "champ:QPlainTextEdit:0", "n": "1"}, {"cible": "clip:V2:0", "n": "2"}]},
+
+  {"ecrire": "130", "dans": "QSpinBox", "n": 0},
+  {"pause": 2500},
+  {"capture": "16-3", "marques": [{"cible": "champ:QFontComboBox:0", "n": "1"}, {"cible": "champ:QSpinBox:0", "n": "2"}]},
+
+  {"voir": "champ:QComboBox:3", "marge": 60},
+  {"pause": 1500},
+  {"capture": "16-4", "marques": [{"cible": "champ:QComboBox:2", "n": "1"}, {"cible": "champ:QComboBox:3", "n": "2"}]},
+
+  {"tete": 7},
+  {"choisir": ""},
+  {"action": "Bandeau (nom, lieu)"},
+  {"ecrire": {"fr": "Marie Dubois", "en": "Mary Jones"}, "dans": "QPlainTextEdit", "n": 0},
+  {"ecrire": {"fr": "Quelque part en mer", "en": "Somewhere at sea"}, "dans": "QPlainTextEdit", "n": 1},
+  {"tete": 9},
+  {"choisir": "V2:1"},
+  {"pause": 3000},
+  {"capture": "16-5", "marques": [{"cible": "clip:V2:1", "n": "1"}, {"cible": "champ:QPlainTextEdit:1", "n": "2"}]}
+]
