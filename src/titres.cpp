@@ -1265,7 +1265,7 @@ QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree)
             const Etat &e = etats.at(i);
             m[i].fichier = fichierImage(t, taille, (t.estModele() ? "m2 " : "c2 ") + QByteArray::number(e.clip, 'f', 3) + ' '
                                                        + QByteArray::number(e.clipSortie, 'f', 3)
-                                                       + (t.effetTexte.isEmpty() ? QByteArray() : " p" + QByteArray::number(e.phase, 'f', 4)),
+                                                       + (t.effetTexte.isEmpty() ? QByteArray() : " r" + QByteArray::number(e.phase, 'f', 4)),
                                         e, reste);
         }
         dessinerTout(t, taille, reste);
@@ -1276,7 +1276,7 @@ QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree)
     // effet sur le texte : où il en est à l'image « i »
     auto phase = [&, ne = nEntree](int i) { return t.karaoke ? 0 : texteanime::phase(t.effetTexte, i, ne, ips); };
     auto suffixe = [&](const Etat &e) {
-        return t.effetTexte.isEmpty() ? QByteArray() : " p" + QByteArray::number(e.phase, 'f', 4) + ' ' + QByteArray::number(e.force, 'f', 4);
+        return t.effetTexte.isEmpty() ? QByteArray() : " r" + QByteArray::number(e.phase, 'f', 4) + ' ' + QByteArray::number(e.force, 'f', 4);
     };
     for (int i = 0; i < nEntree; ++i) {
         const double a = double(i + 1) / (nEntree + 1);

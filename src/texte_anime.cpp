@@ -11,6 +11,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
+#include <vector>
 
 namespace texteanime {
 
@@ -193,6 +195,116 @@ void tracer(QPainter &p, const QPainterPath &c, double part, const QPen &stylo)
     }
 }
 
+// Flou : trois moyennes glissantes de suite dans chaque sens (presque une gaussienne).
+void flouter(std::vector<float> &v, int l, int h, double sigma)
+{
+    const int r = std::max(1, int(std::lround((std::sqrt(4 * sigma * sigma + 1) - 1) / 2)));
+    const float part = 1.f / float(2 * r + 1);
+    std::vector<float> ligne(size_t(std::max(l, h)));
+    for (int passe = 0; passe < 3; ++passe) {
+        for (int y = 0; y < h; ++y) {
+            float *q = v.data() + size_t(y) * size_t(l);
+            float somme = 0;
+            for (int x = 0; x <= std::min(r, l - 1); ++x)
+                somme += q[x];
+            for (int x = 0; x < l; ++x) {
+                ligne[size_t(x)] = somme * part;
+                if (x + r + 1 < l)
+                    somme += q[x + r + 1];
+                if (x - r >= 0)
+                    somme -= q[x - r];
+            }
+            std::copy_n(ligne.begin(), l, q);
+        }
+        // sens vertical : toute une ligne à la fois
+        std::vector<float> somme(size_t(l), 0.f), sortie(v.size());
+        auto rang = [&](std::vector<float> &w, int y) { return w.data() + size_t(y) * size_t(l); };
+        auto ajouter = [&](int y, float signe) {
+            const float *q = rang(v, y);
+            for (int x = 0; x < l; ++x)
+                somme[size_t(x)] += signe * q[x];
+        };
+        for (int y = 0; y <= std::min(r, h - 1); ++y)
+            ajouter(y, 1);
+        for (int y = 0; y < h; ++y) {
+            float *q = rang(sortie, y);
+            for (int x = 0; x < l; ++x)
+                q[x] = somme[size_t(x)] * part;
+            if (y + r + 1 < h)
+                ajouter(y + r + 1, 1);
+            if (y - r >= 0)
+                ajouter(y - r, -1);
+        }
+        v.swap(sortie);
+    }
+}
+
+// Néon : la lumière des lettres, forte tout près et de plus en plus faible en s'éloignant, sans palier visible.
+void lueur(QPainter &p, const QVector<Lettre> &lettres, const QColor &couleur, double force, double h)
+{
+    const QTransform vue = p.combinedTransform();
+    const double k = std::max(0.01, std::hypot(vue.m11(), vue.m12())), grand = h * k * 0.30;
+    QRectF zone;
+    for (const Lettre &l : lettres)
+        if (l.opacite > 0.001)
+            zone |= (l.t * vue).mapRect(l.chemin.boundingRect());
+    const double marge = grand * 3.2;
+    const QRect ecran(0, 0, p.device()->width(), p.device()->height());
+    const QRect place = zone.adjusted(-marge, -marge, marge, marge).toAlignedRect()
+                            .intersected(ecran.adjusted(-int(marge), -int(marge), int(marge), int(marge)));
+    if (zone.isEmpty() || place.isEmpty())
+        return;
+    const int l = place.width(), hh = place.height();
+    QImage masque(place.size(), QImage::Format_ARGB32_Premultiplied);
+    masque.fill(Qt::transparent);
+    {
+        QPainter q(&masque);
+        q.setRenderHint(QPainter::Antialiasing);
+        for (const Lettre &x : lettres) {
+            if (x.opacite <= 0.001)
+                continue;
+            q.setOpacity(x.opacite);
+            q.setTransform(x.t * vue * QTransform::fromTranslate(-place.left(), -place.top()));
+            q.fillPath(x.chemin, Qt::white);
+        }
+    }
+    std::vector<float> base(size_t(l) * size_t(hh));
+    for (int y = 0; y < hh; ++y) {
+        const QRgb *q = reinterpret_cast<const QRgb *>(masque.constScanLine(y));
+        for (int x = 0; x < l; ++x)
+            base[size_t(y) * size_t(l) + size_t(x)] = float(qAlpha(q[x])) / 255.f;
+    }
+    std::vector<float> lumiere(base.size(), 0.f);
+    for (const auto &[taille, poids] : {std::pair{0.035, 0.55f}, {0.10, 0.75f}, {0.30, 0.85f}}) {
+        std::vector<float> v = base;
+        flouter(v, l, hh, std::max(0.8, h * k * taille));
+        for (size_t i = 0; i < v.size(); ++i)
+            lumiere[i] += poids * v[i];
+    }
+    const double opacite = p.opacity() * couleur.alphaF();
+    const float r = float(couleur.redF()), g = float(couleur.greenF()), b = float(couleur.blueF());
+    QImage halo(place.size(), QImage::Format_ARGB32_Premultiplied);
+    for (int y = 0; y < hh; ++y) {
+        QRgb *q = reinterpret_cast<QRgb *>(halo.scanLine(y));
+        for (int x = 0; x < l; ++x) {
+            const float i = lumiere[size_t(y) * size_t(l) + size_t(x)];
+            const float a = float(opacite * (1 - std::exp(-1.9 * force * std::max(0.f, i)))) * 255.f;
+            // arrondi au hasard (toujours le même à cet endroit) : pas de bandes dans les dégradés très doux
+            quint32 n = quint32(x + place.left() + 4096) * 374761393u + quint32(y + place.top() + 4096) * 668265263u;
+            n = (n ^ (n >> 13)) * 1274126177u;
+            const float d = float((n ^ (n >> 16)) & 0xFFFF) / 65536.f;
+            const int alpha = std::min(255, int(a + d));
+            q[x] = qRgba(std::min(alpha, int(a * r + d)), std::min(alpha, int(a * g + d)), std::min(alpha, int(a * b + d)), alpha);
+        }
+    }
+    p.save();
+    p.setWorldTransform(QTransform());
+    p.setViewTransformEnabled(false);
+    p.setOpacity(1);
+    p.drawImage(place.topLeft(), halo);
+    p.restore();
+}
+
 void peindre(QPainter &p, const QVector<Lettre> &lettres, const Style &st, const Anim &an, double h)
 {
     const double opacite = p.opacity();
@@ -211,7 +323,7 @@ void peindre(QPainter &p, const QVector<Lettre> &lettres, const Style &st, const
         c.setAlphaF(float(std::clamp(c.alphaF() * alpha, 0.0, 1.0)));
         return c;
     };
-    if (st.ombreDouce > 0)
+    if (st.ombreDouce > 0 && an.effet != QLatin1String("lueur")) // (une ombre ternirait la lumière)
         for (int i = 3; i >= 1; --i)
             chaque([&](const Lettre &l) {
                 p.fillPath(l.chemin.translated(st.ombreDouce * i / 2.0, st.ombreDouce * i / 2.0), QColor(0, 0, 0, 55));
@@ -220,13 +332,8 @@ void peindre(QPainter &p, const QVector<Lettre> &lettres, const Style &st, const
         chaque([&](const Lettre &l) {
             p.strokePath(l.chemin, QPen(st.couleurBord, st.bordSombre, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
         });
-    if (an.effet == QLatin1String("lueur") && an.force > 0) {
-        const double f = an.force * (0.62 + 0.38 * std::sin(2 * PI * an.phase));
-        for (const auto &[large, alpha] : {std::pair{0.42, 0.07}, {0.30, 0.10}, {0.19, 0.15}, {0.10, 0.28}})
-            chaque([&](const Lettre &l) {
-                p.strokePath(l.chemin, QPen(avec(st.couleurEffet, alpha * f), h * large, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-            });
-    }
+    if (an.effet == QLatin1String("lueur") && an.force > 0)
+        lueur(p, lettres, st.couleurEffet, an.force * (0.75 + 0.25 * std::sin(2 * PI * an.phase)), h);
     if (an.effet == QLatin1String("relief")) {
         const double prof = h * 0.11;
         const int n = std::clamp(int(std::ceil(prof * p.worldTransform().m11() * 1.6)), 3, 60);
