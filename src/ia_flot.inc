@@ -339,6 +339,7 @@ static int remplirParFlot(Lecteur &v, Lama &lama, EcrivainTexte &ecr, const Masq
     const int portee = int(std::lround(PORTEE * v.ips));
     cv::Mat corrAvant; // correction de lumière de l'image précédente
     cv::Rect boiteCorr;
+    std::set<int> inventees; // images dont une partie a été inventée (déjà nettoyées)
     const int cote = std::max(512, int(std::lround(512 * L / 1920.0))); // carré montré à LaMa
 
     // ---------- 3) les images, l'une après l'autre ; ce qui manque est inventé une fois
@@ -425,8 +426,14 @@ static int remplirParFlot(Lecteur &v, Lama &lama, EcrivainTexte &ecr, const Masq
             const float ex = std::abs(b.x - a.x - dx), ey = std::abs(b.y - a.y - dy);
             return sa == sb ? ex > 1.5f || ey > 1.5f : ex > 6 || ey > 6;
         };
+        // pixel propre d'une source : pas l'élément lui-même ni son halo
+        auto propre = [&](int si, const cv::Point2f &o) {
+            return inventees.count(si) > 0 || !cacheA(si, cvRound(o.x), cvRound(o.y));
+        };
         // couleur moyenne autour d'un point d'une source (taille de repérage)
         auto couleur = [&](int si, cv::Point2f s, cv::Vec3f &v3) {
+            if (!propre(si, s))
+                return false;
             const cv::Mat &m = si == t ? ici : pixels(si);
             const cv::Rect &cd = im[size_t(si)].cadre;
             const int cx = int((s.x + 0.5) * f) - cd.x, cy = int((s.y + 0.5) * f) - cd.y, r = std::max(1, int(f));
@@ -475,11 +482,17 @@ static int remplirParFlot(Lecteur &v, Lama &lama, EcrivainTexte &ecr, const Masq
                             continue;
                         cv::Vec3f aa, ab, ba, bb;
                         const cv::Point2f d(static_cast<float>(dx), static_cast<float>(dy));
-                        if (couleur(sa, a, aa) && couleur(sb, b - d, ba) && couleur(sa, a + d, ab) && couleur(sb, b, bb)) {
-                            cv::Vec3f j = ((ba - aa) + (bb - ab)) * -0.5f;
+                        cv::Vec3f j(0, 0, 0);
+                        float nb = 0;
+                        if (couleur(sa, a, aa) && couleur(sb, b - d, ba))
+                            j += ba - aa, nb += 1;
+                        if (couleur(sa, a + d, ab) && couleur(sb, b, bb))
+                            j += bb - ab, nb += 1;
+                        if (nb > 0) {
+                            j *= -1 / nb;
                             const float m = std::max({std::abs(j[0]), std::abs(j[1]), std::abs(j[2])});
-                            if (m > 35) // plutôt un dessin différent qu'une lumière différente
-                                j *= 35 / m;
+                            if (m > 14) // plutôt un dessin différent qu'une lumière différente
+                                j *= 14 / m;
                             saut[k2][i] = j;
                         }
                     }
@@ -502,7 +515,7 @@ static int remplirParFlot(Lecteur &v, Lama &lama, EcrivainTexte &ecr, const Masq
                         if (y > 0 && lien[1][i - size_t(bl)])
                             somme += corr.at<cv::Vec3f>(y - 1, x) + saut[1][i - size_t(bl)], nb += 1;
                         if (nb > 0)
-                            ligne[x] += (somme * (1 / nb) - ligne[x]) * 1.8f;
+                            ligne[x] += (somme * (1 / (nb + 0.03f)) - ligne[x]) * 1.5f; // 0,03 : reste près des raccords
                     }
                 }
             corr = cv::max(cv::min(corr, 45.0), -45.0);
@@ -563,8 +576,9 @@ static int remplirParFlot(Lecteur &v, Lama &lama, EcrivainTexte &ecr, const Masq
                         if (raccord(sa, a, sb, b, d.x, d.y)) {
                             const double bord = std::abs((d.x ? gx - cx : gy - cy) * (d.x + d.y) * -1 + k2 - 0.5);
                             const float poids = float(std::max(0.0, 1 - bord / FONDU));
-                            if (poids > 0.02f && sb != t)
-                                prendre(sb, b.x + gx - (cx + d.x * k2), b.y + gy - (cy + d.y * k2), poids);
+                            const cv::Point2f o(float(b.x + gx - (cx + d.x * k2)), float(b.y + gy - (cy + d.y * k2)));
+                            if (poids > 0.02f && sb != t && propre(sb, o))
+                                prendre(sb, o.x, o.y, poids);
                             break;
                         }
                         a = b;
@@ -627,7 +641,40 @@ static int remplirParFlot(Lecteur &v, Lama &lama, EcrivainTexte &ecr, const Masq
                     const int gx = std::clamp(r.x + r.width / 2 - ct / 2, 0, std::max(0, L - ct));
                     const int gy = std::clamp(r.y + r.height / 2 - ct / 2, 0, std::max(0, H - ct));
                     const cv::Rect g = cv::Rect(gx, gy, ct, ct) & toutG;
-                    const cv::Mat invente = lama.remplir(pleine(g), trouG(g));
+                    cv::Mat invente = lama.remplir(pleine(g), trouG(g));
+                    {   // même teinte que ce qui entoure : moyenne juste dehors (vrai) moins juste dedans (inventé), prolongée
+                        const cv::Mat dans = trouG(g) > 0;
+                        cv::Mat large, etroit;
+                        cv::dilate(dans, large, cv::getStructuringElement(cv::MORPH_RECT, cv::Size(33, 33)));
+                        cv::erode(dans, etroit, cv::getStructuringElement(cv::MORPH_RECT, cv::Size(33, 33)));
+                        const double sigma = std::max(12.0, ct / 40.0);
+                        auto moyenne = [&](const cv::Mat &de, const cv::Mat &ou, cv::Mat &confiance) {
+                            cv::Mat num, w, w3;
+                            de.convertTo(num, CV_32FC3);
+                            ou.convertTo(w, CV_32F, 1.0 / 255);
+                            cv::merge(std::vector<cv::Mat>{w, w, w}, w3);
+                            cv::multiply(num, w3, num);
+                            cv::resize(num, num, cv::Size(), 0.25, 0.25, cv::INTER_AREA);
+                            cv::resize(w3, confiance, cv::Size(), 0.25, 0.25, cv::INTER_AREA);
+                            cv::GaussianBlur(num, num, cv::Size(0, 0), sigma / 4);
+                            cv::GaussianBlur(confiance, confiance, cv::Size(0, 0), sigma / 4);
+                            cv::Mat m;
+                            cv::divide(num, cv::max(confiance, 1e-4), m);
+                            return m;
+                        };
+                        cv::Mat c1, c2;
+                        const cv::Mat dehorsM = moyenne(pleine(g), large & ~dans, c1);
+                        const cv::Mat dedansM = moyenne(invente, dans & ~etroit, c2);
+                        // l'écart ne vaut que près du bord : diffusé ensuite, pondéré par ce qu'on y voit
+                        cv::Mat poids = cv::min(c1, c2), num;
+                        cv::Mat ecart = cv::max(cv::min(dehorsM - dedansM, 12.0), -12.0);
+                        cv::multiply(ecart, poids, num);
+                        cv::GaussianBlur(num, num, cv::Size(0, 0), sigma / 4);
+                        cv::GaussianBlur(poids, poids, cv::Size(0, 0), sigma / 4);
+                        cv::divide(num, cv::max(poids, 0.005), num);
+                        cv::resize(num, num, invente.size(), 0, 0, cv::INTER_LINEAR);
+                        cv::add(invente, num, invente, cv::noArray(), CV_8UC3);
+                    }
                     invente(r - g.tl()).copyTo(pleine(r), trouG(r));
                     trouG(r).setTo(0);
                 }
@@ -639,6 +686,7 @@ static int remplirParFlot(Lecteur &v, Lama &lama, EcrivainTexte &ecr, const Masq
             for (const cv::Point &p : manquants)
                 c.mettre(p.x, p.y, t, p, true);
             // cette image, avec ce qui est inventé, sert de source aux suivantes
+            inventees.insert(t);
             q.pixels = refait.clone();
             q.jpeg.clear();
             ouvertes.erase(t);
