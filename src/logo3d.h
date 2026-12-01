@@ -17,6 +17,7 @@ struct Reglages {
     QPointF centre;
     double k = 1;         // pixels de l'image pour une unité de « zone »
     QString arrivee;      // relief (vide), pirouette, bascule, rebond, roulade, morceaux, trace
+    double opaciteLisere = 1; // réglé par dessiner : transparence du liseré (les effets gardent sa couleur, pleine)
     QString effet;        // particules (vide), onde, etincelles, confettis, rayons, poussiere, reflet, aucun
 };
 

@@ -373,7 +373,8 @@ voix.
   - **Arrivée du logo** : celle du modèle, posé à plat en relief, pirouette, suspendu qui se balance, qui tombe et rebondit,
     qui arrive en roulant, assemblé en morceaux, contour dessiné. **Effet du logo** : particules, ondes, étincelles,
     confettis, rayons de lumière, nuage de poussière, reflet qui traverse le logo, ou aucun. Les effets prennent vos
-    couleurs. La sortie est l'arrivée jouée à l'envers.
+    couleurs. La sortie est l'arrivée jouée à l'envers. Le **contour du logo** peut être transparent (« Canal alpha » dans
+    la fenêtre de couleur : 0 = invisible, 255 = plein).
   - **Arrivée du texte** : celle du modèle, ou lettre par lettre (liste ci-dessous). **Effet du texte** : sur le texte en
     place, avec sa **couleur d'effet**. Dans les modèles, l'effet va au texte principal.
   - **Enregistrer comme mon modèle…** garde tous ces réglages sous un nom, dans la liste (par exemple un par client ou
@@ -391,7 +392,7 @@ voix.
   découvrent les textes, et tout repart avant la fin du clip (7 secondes au départ ; rallongez-le, l'animation s'adapte). Le logo est gardé dans
   le projet. Prenez un logo à **fond transparent** : avec un fond plein (JPEG), c'est une plaque qui arrive. Tout se change ensuite dans **PROPRIÉTÉS**.
 - Le titre choisi se règle dans **PROPRIÉTÉS** : texte (plusieurs lignes), sous-titre, police, taille, gras,
-  italique, couleur, contour, ombre, fond (avec transparence), position (grille de 9 places), animation d'**entrée**
+  italique, couleur, contour (avec transparence), ombre, fond (avec transparence), position (grille de 9 places), animation d'**entrée**
   et de **sortie** (aucune, fondu, glissement, zoom, zoom avec rebond, par la gauche, la droite, le haut ou le
   bas, ou **lettre par lettre**), **effet du texte**, vitesse du générique, du texte défilant et de la machine à écrire.
 - **Lettre par lettre** : lettres qui montent, qui tombent et rebondissent, qui pivotent en 3D, zoom lettre par lettre,

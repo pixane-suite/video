@@ -358,7 +358,8 @@ For a song: remove the voice (keep the music, for karaoke or background music) o
     bar rises and the plates of the name and role unroll.
   - **Logo arrival**: the template's, lying flat in 3D, spin, hanging and swinging, falling and bouncing, rolling in,
     assembled from pieces, outline drawn. **Logo effect**: particles, waves, sparks, confetti, light rays, dust cloud,
-    light sweeping across the logo, or none. The effects use your colours. The exit is the arrival played backwards.
+    light sweeping across the logo, or none. The effects use your colours. The exit is the arrival played backwards. The **logo outline** can be
+    transparent (“Alpha channel” in the colour window: 0 = invisible, 255 = solid).
   - **Text arrival**: the template's, or letter by letter (list below). **Text effect**: on the text once in place, with its
     own **effect colour**. In templates, the effect goes to the main text.
   - **Save as my template…** keeps all these settings under a name, in the list (one per client or channel, for example).
@@ -377,7 +378,7 @@ For a song: remove the voice (keep the music, for karaoke or background music) o
   background**: with a solid one (JPEG), a plate comes in. Everything can be
   changed afterwards in **PROPERTIES**.
 - The chosen title is set in **PROPERTIES**: text (several lines), subtitle, font, size, bold, italic, colour,
-  outline, shadow, background (with transparency), position (grid of 9 places), **in** and **out** animation (none,
+  outline (with transparency), shadow, background (with transparency), position (grid of 9 places), **in** and **out** animation (none,
   fade, slide, zoom, zoom with bounce, from the left, right, top or bottom, or **letter by letter**), **text effect**, speed of the credits, of the scrolling
   text and of the typewriter.
 - **Letter by letter**: letters rising, falling and bouncing, turning in 3D, zoom letter by letter, wave, typewriter

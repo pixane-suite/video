@@ -218,7 +218,8 @@ DialogueBandeau::DialogueBandeau(const QString &nomVideo, QSize taille, QWidget 
                         : i == 2 ? m_titre.couleurArtiste
                         : i == 3 ? m_titre.couleurTranche
                                  : m_titre.couleurLisere;
-            const QColor n = QColorDialog::getColor(c, this, tr("Choisir la couleur"));
+            const QColor n = QColorDialog::getColor(c, this, tr("Choisir la couleur"),
+                                                    i == 4 ? QColorDialog::ShowAlphaChannel : QColorDialog::ColorDialogOptions());
             if (n.isValid())
                 c = n;
             majApercu();

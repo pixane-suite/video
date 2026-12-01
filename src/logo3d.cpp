@@ -53,7 +53,7 @@ struct Scene {
 
 // Images préparées : le logo, sa silhouette un peu élargie, et le tour (loin autour) en un seul trait.
 struct Prepare {
-    QImage face, forme;       // mêmes dimensions, marge comprise
+    QImage face, forme, pure; // mêmes dimensions, marge comprise ; forme : liseré compris, pure : le logo seul
     QSizeF taille;            // en unités de la zone, marge comprise
     QVector<QPolygonF> tours; // en unités de la zone, depuis le centre
 };
@@ -111,6 +111,7 @@ std::shared_ptr<const Prepare> preparer(const Reglages &r)
                             .scaled(f, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
         }
         const QImage pure = silhouette(x->face);
+        x->pure = pure;
         x->forme = elargie(pure, 2.0 * z);
 
         // le trait qui fait le tour, à distance du logo
@@ -188,6 +189,19 @@ QImage peinte(const QImage &forme, const QColor &c)
     p.setCompositionMode(QPainter::CompositionMode_SourceIn);
     p.fillRect(i.rect(), c);
     return i;
+}
+
+// Liseré transparent : la tranche ne va plus sous lui (on voit la vidéo, pas l'épaisseur du logo).
+const QImage &formeTranche(const Prepare &x, const Reglages &r)
+{
+    return r.opaciteLisere < 1 ? x.pure : x.forme;
+}
+
+QImage lisere(const Prepare &x, const Reglages &r)
+{
+    QColor c = r.lisere;
+    c.setAlphaF(float(r.opaciteLisere));
+    return peinte(x.forme, c);
 }
 
 using Plan = std::function<QPointF(double, double)>; // place d'un point du décor (UNITE) dans la zone du logo
@@ -454,14 +468,14 @@ void logoEnVue(QPainter &p, const Prepare &x, const Reglages &r, const Pose &pos
         const int n = std::clamp(int(std::ceil(visible / 0.5)), 2, 120), tons = 8;
         QImage teintes[tons];
         for (int i = 0; i < tons; ++i)
-            teintes[i] = peinte(x.forme, melange(r.tranche.darker(106), r.tranche.lighter(103), double(i) / (tons - 1)));
+            teintes[i] = peinte(formeTranche(x, r), melange(r.tranche.darker(106), r.tranche.lighter(103), double(i) / (tons - 1)));
         for (int i = 0; i < n; ++i) {
             const double q = double(i) / n;
             poser(p, teintes[std::min(tons - 1, i * tons / n)], coins(face0 ? -Vue::E * (1 - q) : -Vue::E * q));
         }
     }
     const double z = face0 ? 0 : -Vue::E; // de dos : le logo à l'envers
-    poser(p, peinte(x.forme, r.lisere), coins(z));
+    poser(p, lisere(x, r), coins(z));
     poser(p, face, coins(z));
 }
 
@@ -530,7 +544,8 @@ void autresArrivees(QPainter &p, const Prepare &x, const Reglages &r, double f)
         constexpr int N = 6;
         QRandomGenerator g(2026);
         auto hasard = [&g](double q, double w) { return q + (w - q) * g.generateDouble(); };
-        const QImage dessous = peinte(x.forme, r.lisere);
+        const QImage dessous = lisere(x, r);
+        const double entier = std::clamp((a - 0.86) / 0.14, 0.0, 1.0); // le logo entier : plus de raccords à la fin
         const double L = x.taille.width(), H = x.taille.height();
         for (int j = 0; j < N; ++j)
             for (int i = 0; i < N; ++i) {
@@ -552,10 +567,13 @@ void autresArrivees(QPainter &p, const Prepare &x, const Reglages &r, double f)
                 const double z = -Vue::E / 2 * (1 - b);
                 const QPolygonF coins({v.point(-w, -h, z), v.point(w, -h, z), v.point(w, h, z), v.point(-w, h, z)});
                 p.setOpacity(std::min(1.0, q * 4));
+                if (r.opaciteLisere < 1) // le liseré du logo entier prend la place de celui des morceaux
+                    p.setOpacity(p.opacity() * (1 - entier));
                 poser(p, dessous.copy(px), coins);
+                p.setOpacity(std::min(1.0, q * 4));
                 poser(p, im.copy(px), coins);
             }
-        o.opacite = std::clamp((a - 0.86) / 0.14, 0.0, 1.0); // le logo entier : plus de raccords à la fin
+        o.opacite = entier;
         logoEnVue(p, x, r, o, im);
         return;
     }
@@ -596,6 +614,8 @@ void dessiner(QPainter &p, const Reglages &demande, double f)
         return;
     // l'épaisseur et les effets suivent la taille du logo
     Reglages r = demande;
+    r.opaciteLisere = r.lisere.alphaF();
+    r.lisere.setAlpha(255);
     const double g = std::min(r.zone.width() / 142, r.zone.height() / 117);
     if (g <= 0)
         return;
@@ -655,11 +675,11 @@ void dessiner(QPainter &p, const Reglages &demande, double f)
         const int n = std::clamp(int(std::ceil(visible / 0.5)), 2, 160), tons = 8;
         QImage teintes[tons];
         for (int i = 0; i < tons; ++i)
-            teintes[i] = peinte(x->forme, melange(r.tranche.darker(106), r.tranche.lighter(103), double(i) / (tons - 1)));
+            teintes[i] = peinte(formeTranche(*x, r), melange(r.tranche.darker(106), r.tranche.lighter(103), double(i) / (tons - 1)));
         for (int i = 0; i < n; ++i)
             couche(teintes[std::min(tons - 1, i * tons / n)], sol + EPAISSEUR * i / n);
     }
-    couche(peinte(x->forme, r.lisere), sol + EPAISSEUR);
+    couche(lisere(*x, r), sol + EPAISSEUR);
     couche(avecReflet(x->face, r, f), sol + EPAISSEUR);
 
     // le trait fin qui fait le tour du logo

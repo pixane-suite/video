@@ -494,6 +494,36 @@ int main(int argc, char *argv[])
                         peintre.end();
                         fond.save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-place-%1.png").arg(z.width())));
                     }
+                    for (int i = 0; i < 12; ++i) { // contour transparent : texte (simple, animé), logo
+                        const int alpha[3] = {255, 110, 0};
+                        Titre tv = i < 6 ? titres::parDefaut(QStringLiteral("centre")) : tm;
+                        tv.texte = QStringLiteral("Vacances d'été");
+                        tv.contour = true;
+                        tv.ombre = false;
+                        tv.epaisseurContour = 9;
+                        tv.couleurContour = QColor(200, 30, 30, alpha[i % 3]);
+                        if (i >= 3 && i < 6)
+                            tv.effetTexte = QStringLiteral("reflet");
+                        if (i >= 6) {
+                            for (const auto &ch : modeles::champs(tv))
+                                if (ch.genre == modeles::Champ::Couleur && ch.cle == QLatin1String("lisere"))
+                                    modeles::reglerCouleur(tv, ch.cle, QColor(0, 220, 255, alpha[i % 3]));
+                            tv.arriveeLogo = i < 9 ? QStringLiteral("relief") : QStringLiteral("morceaux");
+                        }
+                        QImage fond(1920, 1080, QImage::Format_RGBA8888);
+                        QPainter peintre(&fond);
+                        for (int y = 0; y < 1080; y += 30)
+                            for (int x = 0; x < 1920; x += 30)
+                                peintre.fillRect(x, y, 30, 30, (x + y) / 30 % 2 ? QColor(60, 110, 90) : QColor(120, 160, 140));
+                        for (int f : {i < 6 ? 75 : 22, 75}) {
+                            QImage b = fond.copy();
+                            QPainter q(&b);
+                            q.drawImage(0, 0, titres::apercu(tv, b.size(), 25, 150, f));
+                            q.end();
+                            b.copy(i < 6 ? QRect(560, 440, 800, 200) : QRect(60, 800, 800, 200))
+                                .save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-ctr%1-%2.png").arg(i).arg(f)));
+                        }
+                    }
                     for (int genre = 0; genre < 4; ++genre) // lettres animées : titre simple (0, 1), modèle (2), bandeau (3)
                         for (const auto &a : genre == 1 ? titres::effetsTexte() : titres::arriveesTexte()) {
                             if (a.cle.isEmpty())

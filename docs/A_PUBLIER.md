@@ -64,6 +64,7 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
 - Logo des titres (bandeau et modèles) : 7 arrivées et 7 effets au choix.
 - Texte des titres (titres simples, bandeau, modèles) : 11 arrivées lettre par lettre et 5 effets (reflet, lueur, dégradé,
   soulignement, épaisseur 3D).
+- Contour du texte et du logo : transparence réglable.
 - MÉDIAS, PROJET et TRANSITIONS l'un au-dessus de l'autre, chacun réductible à son titre.
 - Aperçu : zoom à la roulette (aussi en plein écran), l'image agrandie se déplace en la glissant.
 - Panneau PROJET : le fichier du projet et la liste de tous les fichiers utilisés (type, nombre d'utilisations, durée, taille, dossier ; fichiers introuvables en rouge).

@@ -343,10 +343,43 @@ void peindre(QPainter &p, const QVector<Lettre> &lettres, const Style &st, const
             chaque([&](const Lettre &l) { p.fillPath(l.chemin.translated(d * 0.9, d), c); });
         }
     }
-    if (st.contour > 0)
+    if (st.contour > 0 && st.couleurContour.alpha() == 255) {
         chaque([&](const Lettre &l) {
             p.strokePath(l.chemin, QPen(st.couleurContour, st.contour, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
         });
+    } else if (st.contour > 0 && st.couleurContour.alpha() > 0) {
+        // contour transparent : dessiné plein à part, sinon les bords des lettres voisines s'additionnent
+        const QTransform vue = p.combinedTransform();
+        const double e = st.contour * std::max(0.01, std::hypot(vue.m11(), vue.m12())) + 2;
+        QRectF zone;
+        for (const Lettre &l : lettres)
+            if (l.opacite > 0.001)
+                zone |= (l.t * vue).mapRect(l.chemin.boundingRect());
+        const QRect place = zone.adjusted(-e, -e, e, e).toAlignedRect().intersected(QRect(0, 0, p.device()->width(), p.device()->height()));
+        if (!place.isEmpty()) {
+            QImage im(place.size(), QImage::Format_ARGB32_Premultiplied);
+            im.fill(Qt::transparent);
+            QColor plein = st.couleurContour;
+            plein.setAlpha(255);
+            {
+                QPainter q(&im);
+                q.setRenderHint(QPainter::Antialiasing);
+                for (const Lettre &l : lettres) {
+                    if (l.opacite <= 0.001)
+                        continue;
+                    q.setOpacity(l.opacite);
+                    q.setTransform(l.t * vue * QTransform::fromTranslate(-place.left(), -place.top()));
+                    q.strokePath(l.chemin, QPen(plein, st.contour, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+                }
+            }
+            p.save();
+            p.setWorldTransform(QTransform());
+            p.setViewTransformEnabled(false);
+            p.setOpacity(opacite * st.couleurContour.alphaF());
+            p.drawImage(place.topLeft(), im);
+            p.restore();
+        }
+    }
     QRectF tout;
     for (const Lettre &l : lettres)
         tout |= l.case_;

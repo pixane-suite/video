@@ -249,7 +249,7 @@ EditeurTitre::EditeurTitre(QWidget *parent)
     connect(m_couleurTranche, &QPushButton::clicked, this,
             [this] { choisirCouleur(m_couleurTranche, m_titre.couleurTranche, false); });
     connect(m_couleurLisere, &QPushButton::clicked, this,
-            [this] { choisirCouleur(m_couleurLisere, m_titre.couleurLisere, false); });
+            [this] { choisirCouleur(m_couleurLisere, m_titre.couleurLisere, true); });
     connect(m_police, &QFontComboBox::currentFontChanged, this, &EditeurTitre::lire);
     connect(m_taille, &QSpinBox::valueChanged, this, &EditeurTitre::lire);
     connect(m_epaisseur, &QSpinBox::valueChanged, this, &EditeurTitre::lire);
@@ -262,7 +262,7 @@ EditeurTitre::EditeurTitre(QWidget *parent)
         connect(c, &QComboBox::activated, this, &EditeurTitre::lire);
     connect(m_couleur, &QPushButton::clicked, this, [this] { choisirCouleur(m_couleur, m_titre.couleur, false); });
     connect(m_couleurContour, &QPushButton::clicked, this,
-            [this] { choisirCouleur(m_couleurContour, m_titre.couleurContour, false); });
+            [this] { choisirCouleur(m_couleurContour, m_titre.couleurContour, true); });
     connect(m_couleurFond, &QPushButton::clicked, this,
             [this] { choisirCouleur(m_couleurFond, m_titre.couleurFond, true); });
     connect(m_couleurEffet, &QPushButton::clicked, this, [this] { choisirCouleur(m_couleurEffet, m_titre.couleurEffet, false); });
