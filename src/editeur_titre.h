@@ -9,7 +9,9 @@
 class QCheckBox;
 class QComboBox;
 class QFontComboBox;
+class QFormLayout;
 class QLabel;
+class QLineEdit;
 class QPlainTextEdit;
 class QPushButton;
 class QSpinBox;
@@ -57,4 +59,12 @@ private:
     QWidget *m_ligneKaraoke;
     QCheckBox *m_karaoke;
     QPushButton *m_couleurChantee;
+    // bandeau artiste et titre
+    QFormLayout *m_formulaire;
+    QLabel *m_etiquetteTexte;
+    QWidget *m_ligneContour;
+    QLineEdit *m_annee;
+    QWidget *m_ligneLogo;
+    QPushButton *m_enleverLogo;
+    QPushButton *m_couleurArtiste, *m_couleurBarre;
 };

@@ -17,6 +17,9 @@ public:
     explicit PanneauExports(FileExport *file, QWidget *parent = nullptr);
     void majIcones();
 
+    // Ouvre l'Explorateur avec le fichier sélectionné.
+    static void montrerDansExplorateur(const QString &fichier);
+
 private:
     struct Ligne {
         QWidget *cadre;

@@ -55,6 +55,14 @@ struct Titre {
     QColor couleurChantee = QColor(0xFF, 0xD2, 0x4A);
     QVector<QPoint> mots;
 
+    // bandeau artiste et titre (modèle « clip ») : « texte » = titre, « sousTexte » = artiste, « couleur » = titre.
+    // Le logo est gardé dans le titre lui-même (image PNG) : le projet peut être déplacé sans le perdre.
+    QString annee;
+    QByteArray logo;
+    QColor couleurArtiste = Qt::white;
+    QColor couleurBarre = QColor(0x4F, 0x7C, 0xFF);
+    bool estClip() const { return modele == QLatin1String("clip"); }
+
     QJsonObject versJson() const;
     static Titre depuisJson(const QJsonObject &o);
     bool operator==(const Titre &autre) const { return versJson() == autre.versJson(); }
@@ -69,6 +77,13 @@ struct Modele {
 QVector<Modele> modeles();
 Titre parDefaut(const QString &modele);
 QString nomModele(const QString &cle);
+
+// Bandeau artiste et titre : logo, couleurs, police et taille gardés pour le prochain bandeau.
+void garderOptionsClip(const Titre &t);
+// Logo réduit et enregistré en PNG, prêt à mettre dans un titre (vide si l'image est vide).
+QByteArray logoPng(const QImage &image);
+// « Artiste - Titre (2015) o 1080p » : artiste, titre et année lus dans le nom d'une vidéo.
+void lireNomClip(const QString &nom, QString &artiste, QString &titre, QString &annee);
 
 // Styles du visualiseur audio (clé, nom montré).
 QVector<Modele> stylesVisualiseur();

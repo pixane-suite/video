@@ -92,7 +92,7 @@ void EcranVideo::paintEvent(QPaintEvent *)
     } else {
         p.setPen(QColor(c.discret));
         p.drawText(cadre, Qt::AlignCenter | Qt::TextWordWrap,
-                   tr("Importe une vidéo, puis double-clique dessus pour la poser sur la ligne de temps."));
+                   tr("Importez une vidéo, puis double-cliquez dessus pour la poser sur la ligne de temps."));
     }
 }
 

@@ -8,6 +8,7 @@
   display button at the top right of the panel.
 - **Monitor** (centre): the edit's picture, the time (hours:minutes:seconds:frame) and the playback buttons.
 - **TRANSITIONS** (tab next to MEDIA): the transitions, to drag onto the timeline.
+- **PROJECT** (tab next to MEDIA): the project file and the list of all the files it uses.
 - **PROPERTIES** (right): information about the chosen media, or the settings of the clip, title or transition
   chosen on the timeline.
 - **TIMELINE** (bottom): the video tracks (**V1**, **V2**…; titles go on V2) and the audio tracks (**A1**,
@@ -62,6 +63,17 @@ Each panel can be hidden or shown again from the **View** menu.
 - Video: MP4, MKV, MOV, AVI, WebM, MTS, MPEG, WMV…; sound: MP3, WAV, FLAC, M4A/AAC, Ogg, Opus, WMA, AIFF, AC3…;
   pictures: JPG, PNG, BMP, TIFF, WebP.
 - You can also open a file with Pixane Video (right-click > Open with): it goes into MEDIA.
+
+### The project files
+
+The **PROJECT** panel shows the project file (`.pixvid`, with a star if changes are still to be saved) and, under it,
+**all the files** it uses: those in MEDIA and those on the timeline.
+
+- Columns: type, number of uses on the timeline, length, picture, size, date, folder. Click a column title to **sort**
+  the list; columns can be moved and widened (your choice is kept). The total is at the top.
+- **Double-click** or **drag**: put the file on the timeline.
+- **Right-click**: put on the timeline, **show on the timeline**, **show in Explorer**, remove from media.
+- A deleted or moved file is in **red** ("not found").
 
 ## Putting media on the timeline
 
@@ -278,7 +290,10 @@ then choose the **start** and the **end**.
   end, and so on. The shorter the part, the smaller the area and the better the result. The parts of a series know
   each other: none takes the object back as background, and **Put back the last** takes them back together.
 - Before the start and after the end, the spot must be **clear**: Pixane Video takes the real background there.
-- A very large object, or one in front of a moving background (crowd, water, leaves), shows more after the computing.
+- With tracking, each hidden spot is followed from frame to frame until it is really visible; what never is gets made up
+  **only once**, then follows the camera movement: the rebuilt background does not shimmer, even when the camera goes
+  along with the person during the whole shot.
+- A very large object, or one in front of a moving background (crowd, water), shows more after the computing.
 
 Only what is inside the frames is removed, during the chosen part. For each spot hidden by the text, Pixane Video looks for
 the **real background** in the other frames of the video (before or after, when the camera has moved or when the text
@@ -318,7 +333,8 @@ For a song: remove the voice (keep the music, for karaoke or background music) o
 
 - **Sequence > Add a title** and choose a template, or **Ctrl+T** (centred title), or the **Add a title** button.
   The title goes on track **V2**, at the playhead, above the video.
-- Seven templates: **centred title**, **title and subtitle**, **lower third** (name and place, bottom left),
+- Eight templates: **centred title**, **title and subtitle**, **lower third** (name and place, bottom left),
+  **artist and title lower third** (with a logo, see below),
   **boxed text**, **rolling credits** (bottom to top, for the end of the film), **typewriter** (letters appear one by
   one) and **scrolling text** (one line crossing the picture from right to left, like a news ticker; several lines
   of text are put end to end).
@@ -326,6 +342,13 @@ For a song: remove the voice (keep the music, for karaoke or background music) o
   is computed so that all the text scrolls by.
   When the text gets longer or shorter, the length follows (unless it was changed by hand, and without going over the
   next clip). Split in two, the scrolling goes on in the second piece.
+- **Artist and title lower third** (music videos): when adding it, a window asks for the **artist**, the **title** and the
+  **year** (optional), with a preview. If the video under the playhead is named “Artist - Title (2015)”, the fields are
+  already filled in. In the **options**, kept for next time: the **logo** (PNG, SVG, JPEG, WebP, AI or PDF; a logo that is
+  too large is fitted into its area, without distortion), the **colors** (bars, title, artist) and the **font**. The
+  animation runs by itself: two bars rise and reveal the texts, the logo spins in, and everything leaves before the end of
+  the clip (7 seconds at first; make it longer, the animation adapts). The logo is kept in the project. Everything can be
+  changed afterwards in **PROPERTIES**.
 - The chosen title is set in **PROPERTIES**: text (several lines), subtitle, font, size, bold, italic, colour,
   outline, shadow, background (with transparency), position (grid of 9 places), **in** and **out** animation (none,
   fade, slide, zoom, zoom with bounce, from the left, right, top or bottom), speed of the credits, of the scrolling
@@ -363,7 +386,8 @@ and writes it as subtitles.
 
 - Choose the **spoken language** (or "Detect automatically"): French, English, German, Spanish, Italian, Dutch…
   (nearly 30 languages in the list; the model knows 99).
-- **Length**: two lines at most (recommended), one short line (handy for TikTok, Instagram), or whole sentences.
+- **Length**: two lines at most (recommended), one short line (handy for TikTok, Instagram), or whole sentences. A subtitle also ends at each
+  **silence**, and lines are balanced (no word left on its own).
 - **Create subtitles**: the sound of every audio track that is **not muted** is listened to. To leave out a clip's
   music, mute its track (speaker button) before starting.
 - Subtitles arrive on a **new video track**, above the others. Each one is a "Subtitle (speech)" title:

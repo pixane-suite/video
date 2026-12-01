@@ -52,6 +52,7 @@ add_executable(PixaneVideo WIN32
     ${PIXANE_MOTEUR}
     src/moniteur.cpp src/moniteur.h
     src/medias.cpp src/medias.h
+    src/panneau_projet.cpp src/panneau_projet.h
     src/ligne_temps.cpp src/ligne_temps.h
     src/fenetre.cpp src/fenetre_projet.cpp src/fenetre.h
     src/preferences.cpp src/preferences.h
@@ -66,6 +67,7 @@ add_executable(PixaneVideo WIN32
     src/dialogue_texte.cpp src/dialogue_texte.h
     src/panneau_exports.cpp src/panneau_exports.h
     src/editeur_titre.cpp src/editeur_titre.h
+    src/dialogue_bandeau.cpp src/dialogue_bandeau.h
     src/panneau_transitions.cpp src/panneau_transitions.h
     src/proprietes_clip.cpp src/proprietes_clip.h
     src/editeur_visualiseur.cpp src/editeur_visualiseur.h
@@ -145,7 +147,7 @@ add_dependencies(essai_proxys PixaneVideo)
 # whisper.cpp et ggml (MIT) ; moteurs de calcul (Vulkan, processeur) chargés à la demande, à côté du programme.
 add_executable(pixane_ia src/pixane_ia.cpp src/ia_detourage.cpp src/ia_detourage.h src/ia_separation.cpp
     src/ia_separation.h src/ia_texte.cpp src/ia_texte.h
-    src/ia_suivi.cpp src/ia_suivi.h src/suivi_constantes.inc)
+    src/ia_suivi.cpp src/ia_suivi.h src/suivi_constantes.inc src/ia_flot.inc)
 set_target_properties(pixane_ia PROPERTIES OUTPUT_NAME "pixane-ia")
 target_compile_definitions(pixane_ia PRIVATE NOMINMAX UNICODE _UNICODE)
 if(MSVC)
@@ -153,7 +155,7 @@ if(MSVC)
 endif()
 target_include_directories(pixane_ia PRIVATE "${PIXANE_WHISPER}/include" "${PIXANE_ORT}/build/native/include"
     "${PIXANE_VCPKG}/include" "${PIXANE_VCPKG_IA}/include/opencv4")
-set(PIXANE_OPENCV core imgproc imgcodecs features2d calib3d flann)
+set(PIXANE_OPENCV core imgproc imgcodecs features2d calib3d flann video)
 foreach(m ${PIXANE_OPENCV})
     target_link_libraries(pixane_ia PRIVATE "${PIXANE_VCPKG_IA}/lib/opencv_${m}4.lib")
     list(APPEND PIXANE_OPENCV_DLL "${PIXANE_VCPKG_IA}/bin/opencv_${m}4.dll")

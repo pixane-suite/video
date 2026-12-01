@@ -1,6 +1,7 @@
 // Fenêtre principale : projets (Nouveau, Ouvrir, Enregistrer, récents) et sauvegarde automatique.
 // Un projet est un fichier « .pixvid » en JSON : le montage (moteur), la liste des médias, la tête de lecture.
 #include "fenetre.h"
+#include "panneau_projet.h"
 #include "rassembler.h"
 #include "langue.h"
 #include <QTimer>
@@ -96,6 +97,8 @@ void Fenetre::majTitre()
     const QString nom = m_projet.isEmpty() ? tr("Sans titre") : QFileInfo(m_projet).fileName();
     setWindowTitle(QStringLiteral("%1%2 – Pixane Video").arg(nom, m_moteur->modifie() ? "*" : ""));
     m_aEnregistrer->setEnabled(m_moteur->modifie() || m_projet.isEmpty());
+    if (m_panneauProjet) // pas encore créé au démarrage
+        m_panneauProjet->setProjet(m_projet, m_moteur->modifie());
 }
 
 QJsonObject Fenetre::projetVersJson(const QString &dossier) const
@@ -225,7 +228,7 @@ bool Fenetre::chargerProjet(const QString &chemin, bool recuperation)
         QMessageBox::warning(
             this, tr("Ouvrir un projet"),
             tr("%n fichier(s) introuvable(s) : leurs clips ont été retirés du montage.\n"
-               "(Si les fichiers ont été déplacés, remets-les à leur place puis rouvre le projet sans l'enregistrer.)",
+               "(Si les fichiers ont été déplacés, remettez-les à leur place puis rouvrez le projet sans l'enregistrer.)",
                nullptr, int(manquants.size()))
                 + "\n\n" + manquants.mid(0, 15).join('\n') + (manquants.size() > 15 ? "\n…" : ""));
     }

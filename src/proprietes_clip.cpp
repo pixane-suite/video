@@ -404,7 +404,7 @@ void ProprietesClip::envoyerFondu(bool ouverture)
 void ProprietesClip::vider()
 {
     m_clip = m_transition = 0;
-    m_infos->setText(tr("Choisis un média, un clip ou une transition pour voir ses réglages."));
+    m_infos->setText(tr("Choisissez un média, un clip ou une transition pour voir ses réglages."));
     m_pages->setCurrentIndex(0);
 }
 

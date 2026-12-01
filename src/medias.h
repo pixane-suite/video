@@ -23,6 +23,9 @@ public:
     void majIcones();
     void setAffichage(const QString &mode); // "petit", "moyen", "grand" ou "liste"
     QStringList chemins() const;            // médias importés, dans l'ordre
+    InfosMedia infos(const QString &chemin) const;
+    void retirer(const QStringList &chemins);
+    static QByteArray donneesGlisser(const InfosMedia &infos, const QString &chemin); // pour la ligne de temps
     void vider();
     void reemettre();                       // signal « importe » de nouveau pour chaque média (copies allégées)
 
@@ -33,6 +36,7 @@ signals:
     void selection(const InfosMedia &infos);
     void message(const QString &texte);
     void importe(const InfosMedia &infos);  // un fichier vient d'être importé
+    void change();                          // liste modifiée
 
 protected:
     void dragEnterEvent(QDragEnterEvent *e) override;

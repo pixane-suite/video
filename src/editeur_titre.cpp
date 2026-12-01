@@ -1,5 +1,7 @@
 #include "editeur_titre.h"
 
+#include "dialogue_bandeau.h"
+
 #include <QCheckBox>
 #include <QColorDialog>
 #include <QComboBox>
@@ -8,6 +10,7 @@
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLineEdit>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPlainTextEdit>
@@ -62,7 +65,9 @@ EditeurTitre::EditeurTitre(QWidget *parent)
     m_epaisseur = new QSpinBox(this);
     m_epaisseur->setRange(1, 40);
     m_epaisseur->setSuffix(QStringLiteral(" px"));
-    auto *ligneContour = new QHBoxLayout;
+    m_ligneContour = new QWidget(this);
+    auto *ligneContour = new QHBoxLayout(m_ligneContour);
+    ligneContour->setContentsMargins(0, 0, 0, 0);
     ligneContour->addWidget(m_contour);
     ligneContour->addWidget(m_couleurContour);
     ligneContour->addWidget(m_epaisseur);
@@ -71,12 +76,27 @@ EditeurTitre::EditeurTitre(QWidget *parent)
     m_fond = new QCheckBox(tr("Fond"), this);
     m_couleurFond = new QPushButton(this);
     auto *ligneFond = new QHBoxLayout;
+    // bandeau artiste et titre : année, logo, couleurs
+    m_annee = new QLineEdit(this);
+    m_annee->setMaxLength(20);
+    m_ligneLogo = new QWidget(this);
+    auto *ll = new QHBoxLayout(m_ligneLogo);
+    ll->setContentsMargins(0, 0, 0, 0);
+    auto *choisirLogo = new QPushButton(tr("Choisir…"), m_ligneLogo);
+    choisirLogo->setToolTip(tr("PNG, SVG, JPEG, WebP, AI ou PDF. Quelle que soit sa taille, le logo est ramené dans sa "
+                               "zone du bandeau, sans être déformé."));
+    m_enleverLogo = new QPushButton(tr("Enlever"), m_ligneLogo);
+    ll->addWidget(choisirLogo);
+    ll->addWidget(m_enleverLogo);
+    ll->addStretch();
+    m_couleurArtiste = new QPushButton(this);
+    m_couleurBarre = new QPushButton(this);
     ligneFond->addWidget(m_ombre);
     ligneFond->addSpacing(12);
     ligneFond->addWidget(m_fond);
     ligneFond->addWidget(m_couleurFond);
     ligneFond->addStretch();
-    for (auto *b : {m_couleur, m_couleurContour, m_couleurFond}) {
+    for (auto *b : {m_couleur, m_couleurContour, m_couleurFond, m_couleurArtiste, m_couleurBarre}) {
         b->setFixedSize(ligne * 2 + 12, ligne + 12);
         b->setToolTip(tr("Choisir la couleur"));
     }
@@ -132,16 +152,23 @@ EditeurTitre::EditeurTitre(QWidget *parent)
         c->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
         c->setMinimumContentsLength(8);
     }
-    auto *f = new QFormLayout(this);
+    for (QWidget *w : {m_ligneLogo, m_ligneContour})
+        w->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+    auto *f = m_formulaire = new QFormLayout(this);
+    m_etiquetteTexte = new QLabel(tr("Texte"), this);
     f->setContentsMargins(0, 0, 0, 0);
     f->setVerticalSpacing(8);
     f->addRow(tr("Modèle"), m_modele);
-    f->addRow(tr("Texte"), m_texte);
+    f->addRow(m_etiquetteTexte, m_texte);
     f->addRow(m_etiquetteSous, m_sousTexte);
+    f->addRow(tr("Année"), m_annee);
+    f->addRow(tr("Logo"), m_ligneLogo);
     f->addRow(tr("Police"), m_police);
     f->addRow(tr("Taille"), ligneTaille);
     f->addRow(tr("Couleur"), m_couleur);
-    f->addRow(QString(), ligneContour);
+    f->addRow(tr("Couleur de l'artiste"), m_couleurArtiste);
+    f->addRow(tr("Couleur des barres"), m_couleurBarre);
+    f->addRow(QString(), m_ligneContour);
     f->addRow(QString(), ligneFond);
     f->addRow(tr("Position"), m_grillePositions);
     f->addRow(tr("Entrée"), m_entree);
@@ -162,6 +189,24 @@ EditeurTitre::EditeurTitre(QWidget *parent)
     });
     connect(m_texte, &QPlainTextEdit::textChanged, this, &EditeurTitre::lire);
     connect(m_sousTexte, &QPlainTextEdit::textChanged, this, &EditeurTitre::lire);
+    connect(m_annee, &QLineEdit::textChanged, this, &EditeurTitre::lire);
+    connect(choisirLogo, &QPushButton::clicked, this, [this] {
+        const QByteArray o = logo::choisir(this);
+        if (o.isEmpty())
+            return;
+        m_titre.logo = o;
+        majChamps();
+        emit titreModifie(m_titre);
+    });
+    connect(m_enleverLogo, &QPushButton::clicked, this, [this] {
+        m_titre.logo.clear();
+        majChamps();
+        emit titreModifie(m_titre);
+    });
+    connect(m_couleurArtiste, &QPushButton::clicked, this,
+            [this] { choisirCouleur(m_couleurArtiste, m_titre.couleurArtiste, false); });
+    connect(m_couleurBarre, &QPushButton::clicked, this,
+            [this] { choisirCouleur(m_couleurBarre, m_titre.couleurBarre, false); });
     connect(m_police, &QFontComboBox::currentFontChanged, this, &EditeurTitre::lire);
     connect(m_taille, &QSpinBox::valueChanged, this, &EditeurTitre::lire);
     connect(m_epaisseur, &QSpinBox::valueChanged, this, &EditeurTitre::lire);
@@ -231,11 +276,27 @@ void EditeurTitre::majChamps()
         m_texte->setPlainText(m_titre.texte);
     if (m_sousTexte->toPlainText() != m_titre.sousTexte)
         m_sousTexte->setPlainText(m_titre.sousTexte);
+    const bool clip = m_titre.estClip();
     const bool defilant = m_titre.modele == QLatin1String("defilant");
     const bool generique = m_titre.modele == QLatin1String("generique");
     const bool machine = m_titre.modele == QLatin1String("machine");
     m_sousTexte->setVisible(!generique && !defilant);
     m_etiquetteSous->setVisible(!generique && !defilant);
+    // bandeau artiste et titre : ses champs à lui, sans ceux qui ne servent pas
+    m_etiquetteTexte->setText(clip ? tr("Titre") : tr("Texte"));
+    m_etiquetteSous->setText(clip ? tr("Artiste") : tr("Sous-titre"));
+    if (m_annee->text() != m_titre.annee)
+        m_annee->setText(m_titre.annee);
+    for (QWidget *w : {static_cast<QWidget *>(m_annee), m_ligneLogo, static_cast<QWidget *>(m_couleurArtiste),
+                       static_cast<QWidget *>(m_couleurBarre)})
+        m_formulaire->setRowVisible(w, clip);
+    for (QWidget *w : {m_ligneContour, m_grillePositions, static_cast<QWidget *>(m_entree), static_cast<QWidget *>(m_sortie)})
+        m_formulaire->setRowVisible(w, !clip);
+    m_fond->setVisible(!clip);
+    m_couleurFond->setVisible(!clip);
+    m_enleverLogo->setEnabled(!m_titre.logo.isEmpty());
+    peindreBouton(m_couleurArtiste, m_titre.couleurArtiste);
+    peindreBouton(m_couleurBarre, m_titre.couleurBarre);
     m_police->setCurrentFont(QFont(m_titre.police));
     m_taille->setValue(m_titre.taille);
     m_gras->setChecked(m_titre.gras);
@@ -267,6 +328,7 @@ void EditeurTitre::lire()
         return;
     m_titre.texte = m_texte->toPlainText();
     m_titre.sousTexte = m_sousTexte->toPlainText();
+    m_titre.annee = m_annee->text();
     m_titre.police = m_police->currentFont().family();
     m_titre.taille = m_taille->value();
     m_titre.gras = m_gras->isChecked();

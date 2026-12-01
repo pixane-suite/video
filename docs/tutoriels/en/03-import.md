@@ -50,7 +50,18 @@ The choice is kept for next time. Drag the right edge of the panel to widen it.
 
 A still picture lasts 5 seconds; drag an edge of the clip to change its duration.
 
-## Step 5: remove an item from the list
+## Step 5: see all the project files
+
+- Open the **PROJECT** tab, next to MEDIA: the project, and under it all the files it uses.
+- **Used** tells how many times the file is on the timeline. Widen the panel to see the length, the size and the folder
+  too; click a column title to sort the list.
+- **Right-click** a file: **show on the timeline**, or **show in Explorer**.
+
+![The PROJECT panel](images/03-6.webp)
+
+A deleted or moved file is shown in red.
+
+## Step 6: remove an item from the list
 
 - **Right-click** the item, then **Remove from media**.
 - The file stays on your computer. Clips already on the timeline stay where they are.

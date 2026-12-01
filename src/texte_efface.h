@@ -90,6 +90,7 @@ public:
     void toutArreter();
     int restantes() const;
     int pourcentEnCours() const { return m_pourcent; }
+    bool objetEnCours() const { return m_actuel.mode == 2; } // objet (rectangle), pas un texte
     bool attendu(const QString &fichier) const;
 
 signals:

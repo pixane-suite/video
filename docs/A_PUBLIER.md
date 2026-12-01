@@ -46,19 +46,29 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
   traiter, parties successives pour ce qui bouge, zoom dans la fenêtre, cadres à déplacer et à agrandir ; décor inventé
   par petits morceaux (plus net) et peinture plus précise.
 - Suivre l'élément qui bouge (IA, SAM 2.1) : montré sur une seule image, il est retrouvé sur toutes les autres puis
-  enlevé ; « Voir le suivi » pour vérifier ; case dans l'installateur et bouton dans les Préférences.
+  enlevé ; le décor refait est stable (il ne fourmille pas), même quand la caméra accompagne l'élément pendant tout le
+  plan ; « Voir le suivi » pour vérifier ; case dans l'installateur et bouton dans les Préférences.
 - Mise à jour automatique : « Télécharger et installer » (fichier vérifié par son empreinte, installation sans
   questions, réglages gardés, Pixane Video rouvert).
 - Exportation du son en AC3, E-AC3 et DTS (stéréo), en 5.1 (AAC, Opus, AC3, E-AC3, FLAC, PCM) et « Son d'origine,
   recopié sans perte » (son non modifié, jamais réencodé) ; fichiers .eac3 et .dts à l'importation.
 - Vidéo ou image d'une autre taille que le montage : question en la posant (ajuster, remplir, taille d'origine), « Ne
   plus demander », clic droit > Taille dans le montage, réglage dans Préférences > Montage.
+- Titre « Bandeau artiste et titre (logo) » : artiste, titre et année demandés à l'ajout (lus dans le nom de la vidéo si
+  possible), logo (PNG, SVG, JPEG, WebP, AI, PDF), couleurs et police gardés pour la prochaine fois, animation automatique.
+- Panneau PROJET : le fichier du projet et la liste de tous les fichiers utilisés (type, nombre d'utilisations, durée, taille, dossier ; fichiers introuvables en rouge).
 - Tutoriels pas à pas illustrés, français et anglais (Aide > Tutoriels) : 1. Mon premier montage, 2. Les projets, 3. Importer et ranger, 4. La fenêtre, les dossiers et la langue, 5. Couper, déplacer, rogner, 6. Les pistes, 7. Copier et coller, 8. Les marqueurs, 9. Le rythme, 10. Une autre taille, 11. Aperçu fluide, 12. Couleurs et recadrage, 13. Zoom et mouvement, 14. Vitesse, 15. Fondus et transitions, 16. Les titres, 17. Le générique, 18. Le karaoké, 19. Le visualiseur audio, 20. Le volume, 21. Égaliser le volume, 22. La musique sous la voix, 23. Les sous-titres, 24. Détourer une personne, 25. Enlever un texte, 26. Un élément qui bouge, 27. La voix, 28. Exporter et reprendre un montage.
 - Aide comme Pixane Photo : fenêtre Guide (chapitres, recherche), F1 Raccourcis, recherche de mise à jour (sur
   demande ou au démarrage), À propos avec Licence et Éléments tiers.
 
 ## Corrections
 
+- Enlever un élément qui bouge : le décor inventé changeait à chaque image (fourmillement, morceaux collés de travers)
+  quand la caméra suivait l'élément ; il est maintenant suivi point par point, net et stable, et calculé environ quatre
+  fois plus vite. Les anciens résultats sont refaits à l'ouverture du projet.
+- Sous-titres automatiques : coupés aux silences, temps de chaque mot beaucoup plus justes (karaoké aussi), lignes
+  équilibrées ; plus de paroles affichées pendant une introduction musicale, ni de lignes inventées répétées.
+- Enlever un objet (IA) : l'avancement dit « Objet à enlever » (au lieu de « Texte à enlever »).
 - Sous-titres automatiques beaucoup plus rapides sur les longues vidéos : le son était préparé en décodant aussi
   toutes les images (3 min 30 de vidéo 1080p : 11 minutes, maintenant 23 secondes).
 - Exportation : un son impossible à encoder donne une erreur (avant : « fini », avec un fichier muet). Opus mono :

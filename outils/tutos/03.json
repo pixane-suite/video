@@ -24,5 +24,9 @@
   {"pause": 800},
   {"zoom": "tout"},
   {"pause": 3000},
-  {"capture": "03-5", "zone": ["dock:dock_ligne_temps"], "marge": 2}
+  {"capture": "03-5", "zone": ["dock:dock_ligne_temps"], "marge": 2},
+  {"panneau": "dock_medias", "a": 700},
+  {"onglet": "dock_projet"},
+  {"pause": 1500},
+  {"capture": "03-6", "zone": ["dock:dock_projet"], "marge": 4}
 ]

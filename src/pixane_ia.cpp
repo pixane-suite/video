@@ -178,38 +178,218 @@ void listerMateriel()
 
 void taire(ggml_log_level, const char *, void *) {}
 
-// Whisper donne des temps peu précis (souvent à la seconde) : le début et la fin de chaque sous-titre sont resserrés
-// sur la voix, mesurée par tranches de 10 ms (niveau au-dessus d'un seuil tiré de la crête du passage).
-void resserrer(const std::vector<float> &son, long long &debutMs, long long &finMs)
+// --- découpage en sous-titres ---
+// Les temps des mots viennent du calage DTW de Whisper (l'instant où chaque morceau de mot est prononcé) ; les silences
+// entre deux mots sont mesurés dans le son. Un sous-titre s'arrête au silence, à la fin d'un passage de Whisper, ou
+// quand la ligne est pleine.
+
+struct Mot {
+    std::string texte;
+    long long repereDebut = 0, repereFin = 0; // instants DTW du premier et du dernier morceau (ms)
+    long long debut = 0, fin = 0;             // temps affichés
+    bool nouveauPassage = false;              // premier mot d'un passage de Whisper
+};
+
+size_t lettresDe(const std::string &utf)
+{
+    return size_t(std::count_if(utf.begin(), utf.end(), [](unsigned char c) { return (c & 0xC0) != 0x80; }));
+}
+
+bool ponctuationSeule(const std::string &s)
+{
+    return s.find_first_not_of(" .,;:!?\"'()-") == std::string::npos;
+}
+
+std::vector<Mot> lireMots(whisper_context *ctx)
+{
+    std::vector<Mot> mots;
+    const int n = whisper_full_n_segments(ctx);
+    for (int i = 0; i < n; ++i) {
+        bool passage = true;
+        const long long s0 = whisper_full_get_segment_t0(ctx, i) * 10, s1 = whisper_full_get_segment_t1(ctx, i) * 10;
+        Mot m;
+        bool ouvert = false;
+        auto finir = [&] {
+            m.texte = nettoyer(m.texte.c_str());
+            if (ouvert && !m.texte.empty()) {
+                if (ponctuationSeule(m.texte) && !passage) // « ? », « ! » après une espace : avec le mot d'avant
+                    m.repereDebut = m.repereFin = mots.back().repereFin;
+                m.nouveauPassage = passage;
+                passage = false;
+                mots.push_back(m);
+            }
+            m = Mot();
+            ouvert = false;
+        };
+        const int nt = whisper_full_n_tokens(ctx, i);
+        for (int j = 0; j < nt; ++j) {
+            const whisper_token_data d = whisper_full_get_token_data(ctx, i, j);
+            if (d.id >= whisper_token_eot(ctx))
+                continue; // marques spéciales
+            const char *x = whisper_full_get_token_text(ctx, i, j);
+            const std::string s = x ? x : "";
+            if (s.empty())
+                continue;
+            if (s[0] == ' ')
+                finir();
+            // repère DTW, ou à défaut le temps ordinaire ; jamais loin du passage annoncé
+            long long t = d.t_dtw >= 0 ? d.t_dtw * 10 : (d.t0 + d.t1) * 5;
+            t = std::clamp(t, std::max(0LL, s0 - 1000), std::max(s0, s1) + 1000);
+            if (!ouvert) {
+                m.repereDebut = m.repereFin = t;
+                ouvert = true;
+            } else if (!ponctuationSeule(s)) {
+                m.repereFin = std::max(m.repereFin, t);
+                if (m.repereFin - m.repereDebut > 3000) // morceaux d'un même mot trop éloignés : repère faux
+                    m.repereDebut = m.repereFin - 500;
+            }
+            m.texte += s;
+        }
+        finir();
+    }
+    // dans l'ordre
+    for (size_t i = 1; i < mots.size(); ++i) {
+        mots[i].repereDebut = std::max(mots[i].repereDebut, mots[i - 1].repereFin);
+        mots[i].repereFin = std::max(mots[i].repereFin, mots[i].repereDebut);
+    }
+    return mots;
+}
+
+// Niveau du son par tranches de 10 ms.
+std::vector<float> niveauxDe(const std::vector<float> &son)
 {
     const size_t tranche = WHISPER_SAMPLE_RATE / 100;
-    const size_t a = std::min(son.size(), size_t(std::max(0LL, debutMs)) * WHISPER_SAMPLE_RATE / 1000);
-    const size_t b = std::min(son.size(), size_t(std::max(0LL, finMs)) * WHISPER_SAMPLE_RATE / 1000);
-    if (b <= a + tranche)
-        return;
-    std::vector<float> niveaux;
-    float crete = 0;
-    for (size_t i = a; i + tranche <= b; i += tranche) {
+    std::vector<float> v;
+    v.reserve(son.size() / tranche);
+    for (size_t i = 0; i + tranche <= son.size(); i += tranche) {
         double s = 0;
         for (size_t j = i; j < i + tranche; ++j)
             s += double(son[j]) * son[j];
-        niveaux.push_back(float(std::sqrt(s / tranche)));
-        crete = std::max(crete, niveaux.back());
+        v.push_back(float(std::sqrt(s / tranche)));
     }
+    return v;
+}
+
+// Le plus long silence entre deux instants (ms) ; le seuil suit la voix des alentours. Faux s'il n'y en a pas de 250 ms.
+bool silence(const std::vector<float> &niveaux, long long a, long long b, long long &debut, long long &fin)
+{
+    const long long n = (long long)niveaux.size();
+    const long long ia = std::clamp(a / 10, 0LL, n), ib = std::clamp(b / 10, 0LL, n);
+    float crete = 0;
+    for (long long i = std::max(0LL, ia - 400); i < std::min(n, ib + 400); ++i)
+        crete = std::max(crete, niveaux[size_t(i)]);
     const float seuil = std::max(0.004f, crete * 0.08f);
-    size_t premier = 0, dernier = niveaux.size();
-    while (premier < niveaux.size() && niveaux[premier] < seuil)
-        ++premier;
-    while (dernier > premier && niveaux[dernier - 1] < seuil)
-        --dernier;
-    if (premier >= dernier)
-        return;
-    const long long nouveauDebut = debutMs + std::max(0LL, (long long)premier * 10 - 100);
-    const long long nouvelleFin = std::min(finMs, debutMs + (long long)dernier * 10 + 250);
-    if (nouvelleFin - nouveauDebut >= 300) {
-        debutMs = nouveauDebut;
-        finMs = nouvelleFin;
+    long long meilleur = 24, depuis = -1;
+    bool trouve = false;
+    for (long long i = ia; i <= ib; ++i) {
+        if (i < ib && niveaux[size_t(i)] < seuil) {
+            if (depuis < 0)
+                depuis = i;
+        } else if (depuis >= 0) {
+            if (i - depuis > meilleur) {
+                meilleur = i - depuis;
+                debut = depuis * 10;
+                fin = i * 10;
+                trouve = true;
+            }
+            depuis = -1;
+        }
     }
+    return trouve;
+}
+
+void calerMots(std::vector<Mot> &mots, const std::vector<float> &niveaux)
+{
+    const long long duree = (long long)niveaux.size() * 10;
+    for (size_t i = 0; i < mots.size(); ++i) {
+        Mot &m = mots[i];
+        long long sd = 0, sf = 0;
+        if (i == 0) {
+            m.debut = std::max(0LL, m.repereDebut - 150);
+            if (silence(niveaux, 0, m.repereDebut, sd, sf) && m.repereDebut - sf < 800)
+                m.debut = sf;
+        }
+        const bool dernier = i + 1 == mots.size();
+        const long long suivant = dernier ? duree : mots[i + 1].repereDebut;
+        if (silence(niveaux, m.repereFin, suivant, sd, sf)) {
+            // la voix s'arrête au silence (sans courir après un bruit plus loin) et reprend à sa fin
+            m.fin = std::min(sd, m.repereFin + 1500);
+            if (!dernier)
+                mots[i + 1].debut = std::max(sf, suivant - 800);
+        } else {
+            // pas de silence mesurable : les mots se suivent, ou de la musique les sépare
+            const long long d = std::max(m.repereFin, suivant - 150);
+            if (!dernier)
+                mots[i + 1].debut = d;
+            m.fin = dernier ? std::min(duree, m.repereFin + 1500) : std::min(d, m.repereFin + 1500);
+        }
+        m.fin = std::max(m.fin, m.debut + 40);
+    }
+}
+
+struct Ligne {
+    size_t premier, dernier; // mots
+};
+
+// Nombre de lignes pour les mots a à b dans cette largeur (et les lignes elles-mêmes).
+int remplir(const std::vector<Mot> &mots, size_t a, size_t b, size_t largeur, std::vector<Ligne> *sortie = nullptr)
+{
+    int n = 1;
+    size_t debut = a, longueur = 0;
+    for (size_t i = a; i <= b; ++i) {
+        const size_t l = lettresDe(mots[i].texte);
+        if (i > debut && longueur + 1 + l > largeur && !ponctuationSeule(mots[i].texte)) {
+            if (sortie)
+                sortie->push_back({debut, i - 1});
+            ++n;
+            debut = i;
+            longueur = l;
+        } else {
+            longueur += l + (i > debut ? 1 : 0);
+        }
+    }
+    if (sortie)
+        sortie->push_back({debut, b});
+    return n;
+}
+
+// Coupe les mots en lignes : d'abord aux silences et aux passages, puis à la longueur voulue, en lignes équilibrées.
+std::vector<Ligne> couperLignes(const std::vector<Mot> &mots, int lettres)
+{
+    const long long pause = lettres > 0 ? 700 : 2000; // « phrases entières » : seulement les longs silences
+    std::vector<Ligne> lignes;
+    for (size_t a = 0; a < mots.size();) {
+        size_t b = a;
+        while (b + 1 < mots.size() && !mots[b + 1].nouveauPassage
+               && (mots[b + 1].debut - mots[b].fin < pause || ponctuationSeule(mots[b + 1].texte)))
+            ++b;
+        if (lettres <= 0) {
+            lignes.push_back({a, b});
+        } else {
+            // la largeur la plus petite qui donne autant de lignes : pas de mot tout seul à la fin
+            size_t largeur = size_t(lettres);
+            const int n = remplir(mots, a, b, largeur);
+            while (n > 1 && largeur > size_t(lettres) / 2 && remplir(mots, a, b, largeur - 1) == n)
+                --largeur;
+            remplir(mots, a, b, largeur, &lignes);
+        }
+        a = b + 1;
+    }
+    // inventions de Whisper dans la musique ou le silence : ponctuation seule, même ligne répétée plus vite qu'on ne
+    // peut la dire (plus de 25 lettres par seconde)
+    std::vector<Ligne> gardees;
+    std::string avant;
+    for (const Ligne &l : lignes) {
+        std::string t;
+        for (size_t i = l.premier; i <= l.dernier; ++i)
+            t += mots[i].texte + ' ';
+        const long long duree = std::max(1LL, mots[l.dernier].fin - mots[l.premier].debut);
+        const bool trop = t == avant && (long long)lettresDe(t) * 1000 > 25 * duree;
+        avant = t;
+        if (!trop && !ponctuationSeule(t))
+            gardees.push_back(l);
+    }
+    return gardees;
 }
 
 } // namespace
@@ -265,6 +445,8 @@ int wmain(int argc, wchar_t **argv)
     whisper_context_params cp = whisper_context_default_params();
     cp.use_gpu = true;
     cp.flash_attn = true;
+    cp.dtw_token_timestamps = true; // calage des mots (demande whisper-pixane.patch avec flash_attn)
+    cp.dtw_aheads_preset = WHISPER_AHEADS_LARGE_V3_TURBO;
     // lecture du modèle par nous (chemin en UTF-16 : dossiers avec accents)
     std::ifstream fm(modele, std::ios::binary);
     whisper_model_loader lecteur{};
@@ -292,12 +474,7 @@ int wmain(int argc, wchar_t **argv)
     p.language = langue.empty() ? "auto" : langue.c_str();
     p.detect_language = false;
     p.beam_search.beam_size = 5;
-    p.token_timestamps = true; // temps de chaque mot : coupures plus justes
-    if (lettres > 0) {
-        // sous-titres courts, coupés entre deux mots
-        p.max_len = lettres;
-        p.split_on_word = true;
-    }
+    p.token_timestamps = true; // temps de chaque mot
     p.suppress_nst = true; // pas de « [Musique] », « (rires) »…
     int dernier = -1;
     p.progress_callback = [](whisper_context *, whisper_state *, int progression, void *u) {
@@ -319,51 +496,27 @@ int wmain(int argc, wchar_t **argv)
 
     std::string texte = "{\n  \"langue\": " + json(trouvee ? trouvee : "") + ",\n  \"traduit\": "
                         + (traduire ? "true" : "false") + ",\n  \"segments\": [";
-    const int n = whisper_full_n_segments(ctx);
+    const std::vector<float> niveaux = niveauxDe(echantillons);
+    std::vector<Mot> mots = lireMots(ctx);
+    calerMots(mots, niveaux);
+    const std::vector<Ligne> lignes = couperLignes(mots, lettres);
     bool premier = true;
-    for (int i = 0; i < n; ++i) {
-        const std::string t = nettoyer(whisper_full_get_segment_text(ctx, i));
-        if (t.empty())
-            continue;
-        // temps en centièmes de seconde -> millisecondes
-        long long debut = whisper_full_get_segment_t0(ctx, i) * 10;
-        long long fin = whisper_full_get_segment_t1(ctx, i) * 10;
-        resserrer(echantillons, debut, fin);
-        // temps de chaque mot (karaoké) : un mot commence à chaque morceau qui débute par une espace ; la
-        // ponctuation reste collée au mot d'avant
-        std::string mots;
-        {
-            std::string mot;
-            long long md = -1, mf = 0;
-            auto finir = [&] {
-                const std::string m = nettoyer(mot.c_str());
-                if (!m.empty() && md >= 0)
-                    mots += std::string(mots.empty() ? "" : ", ") + "[" + std::to_string(md) + ", "
-                            + std::to_string(std::max(mf, md + 40)) + ", " + json(m) + "]";
-                mot.clear();
-                md = -1;
-            };
-            const int nt = whisper_full_n_tokens(ctx, i);
-            for (int j = 0; j < nt; ++j) {
-                const whisper_token_data d = whisper_full_get_token_data(ctx, i, j);
-                if (d.id >= whisper_token_eot(ctx))
-                    continue; // marques spéciales
-                const char *x = whisper_full_get_token_text(ctx, i, j);
-                const std::string s = x ? x : "";
-                if (s.empty())
-                    continue;
-                if (s[0] == ' ' && !nettoyer(mot.c_str()).empty())
-                    finir();
-                if (md < 0 && !nettoyer(s.c_str()).empty())
-                    md = d.t0 * 10;
-                mot += s;
-                mf = d.t1 * 10;
-            }
-            finir();
+    for (size_t k = 0; k < lignes.size(); ++k) {
+        const Ligne &l = lignes[k];
+        // un peu de marge autour de la voix, et le temps de lire, sans mordre sur le suivant
+        const long long debut = std::max(0LL, mots[l.premier].debut - 60);
+        const long long suivant = k + 1 < lignes.size() ? std::max(0LL, mots[lignes[k + 1].premier].debut - 60)
+                                                        : (long long)niveaux.size() * 10;
+        long long fin = std::max(mots[l.dernier].fin + 250, debut + 800);
+        fin = std::max(std::min(fin, suivant), debut + 100);
+        std::string phrase, liste;
+        for (size_t i = l.premier; i <= l.dernier; ++i) {
+            phrase += (phrase.empty() ? "" : " ") + mots[i].texte;
+            liste += std::string(liste.empty() ? "" : ", ") + "[" + std::to_string(mots[i].debut) + ", "
+                     + std::to_string(mots[i].fin) + ", " + json(mots[i].texte) + "]";
         }
-        texte += std::string(premier ? "\n" : ",\n") + "    {\"debut\": " + std::to_string(debut)
-                 + ", \"fin\": " + std::to_string(std::max(fin, debut + 100)) + ", \"texte\": " + json(t)
-                 + ", \"mots\": [" + mots + "]}";
+        texte += std::string(premier ? "\n" : ",\n") + "    {\"debut\": " + std::to_string(debut) + ", \"fin\": "
+                 + std::to_string(fin) + ", \"texte\": " + json(phrase) + ", \"mots\": [" + liste + "]}";
         premier = false;
     }
     texte += "\n  ]\n}\n";

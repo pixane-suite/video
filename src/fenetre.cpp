@@ -25,6 +25,7 @@
 #include <QPointer>
 #include <QScreen>
 #include "detourage.h"
+#include "dialogue_bandeau.h"
 #include "dialogue_texte.h"
 #include "texte_efface.h"
 #include "modeles_ia.h"
@@ -37,6 +38,7 @@
 #include "exportation.h"
 #include "icones.h"
 #include "panneau_exports.h"
+#include "panneau_projet.h"
 #include "panneau_transitions.h"
 #include "proprietes_clip.h"
 #include "titres.h"
@@ -157,13 +159,15 @@ Fenetre::Fenetre(QWidget *parent)
     m_textes = new FileTextes(this);
     m_etatTextes = new QLabel(this);
     m_etatTextes->setObjectName("pastille_etat");
-    m_etatTextes->setToolTip(tr("Pixane Video enlève un texte d'un clip (« Enlever un texte (IA) »)."));
+    m_etatTextes->setToolTip(tr("Pixane Video enlève un texte ou un objet d'un clip."));
     m_etatTextes->hide();
     statusBar()->insertPermanentWidget(0, m_etatTextes);
     connect(m_textes, &FileTextes::avance, this, [this] {
         const int n = m_textes->restantes();
         m_etatTextes->setVisible(n > 0);
-        m_etatTextes->setText(tr("Texte à enlever : %n à faire (%1 %)", nullptr, n).arg(m_textes->pourcentEnCours()));
+        m_etatTextes->setText((m_textes->objetEnCours() ? tr("Objet à enlever : %n à faire (%1 %)", nullptr, n)
+                                                        : tr("Texte à enlever : %n à faire (%1 %)", nullptr, n))
+                                  .arg(m_textes->pourcentEnCours()));
     });
     connect(m_textes, &FileTextes::pret, this, [this] {
         m_moteur->actualiser();
@@ -184,6 +188,14 @@ Fenetre::Fenetre(QWidget *parent)
         tabifyDockWidget(dockMedias, dockTransitions);
         dockMedias->raise();
         reglages.setValue("fenetre/transitions_placees", true);
+    }
+    // pareil pour le panneau PROJET
+    auto *dockProjet = findChild<QDockWidget *>("dock_projet");
+    if (dockMedias && dockProjet && !reglages.value("fenetre/projet_place").toBool()) {
+        tabifyDockWidget(dockMedias, dockProjet);
+        dockProjet->show();
+        dockMedias->raise();
+        reglages.setValue("fenetre/projet_place", true);
     }
 
     // en mode automatique, suivre le thème et la couleur d'accent de Windows
@@ -269,8 +281,8 @@ void Fenetre::importerMontage()
         texte += QStringLiteral("\n\n") + tr("%n élément(s) sans fichier (titres, générateurs…) ou désactivé(s) "
                                               "ne sont pas repris.", nullptr, r.ignores);
     if (!r.manquants.isEmpty())
-        texte += QStringLiteral("\n\n") + tr("Fichiers introuvables (copie-les à côté du montage importé, ou "
-                                              "importe-les d'abord dans MÉDIAS) :")
+        texte += QStringLiteral("\n\n") + tr("Fichiers introuvables (copiez-les à côté du montage importé, ou "
+                                              "importez-les d'abord dans MÉDIAS) :")
                  + QStringLiteral("\n• ") + r.manquants.mid(0, 12).join(QStringLiteral("\n• "));
     texte += QStringLiteral("\n\n") + tr("Les effets, titres et changements de vitesse de l'autre logiciel ne "
                                           "sont pas repris.");
@@ -782,8 +794,8 @@ void Fenetre::separerVoix(int id, const QString &mode)
     if (!m_moteur->separerSon(id, mode))
         return;
     if (!mode.isEmpty())
-        statusBar()->showMessage(tr("Séparation de la voix et de la musique en arrière-plan (environ une minute par "
-                                    "3 minutes de son) ; le son d'origine est joué en attendant."),
+        statusBar()->showMessage(tr("Séparation de la voix et de la musique en arrière-plan (environ une minute et demie "
+                                    "pour une chanson de 3 min 30) ; le son d'origine est joué en attendant."),
                                  8000);
     verifierSeparations();
 }
@@ -1380,7 +1392,26 @@ void Fenetre::creerPanneaux()
     affichage->addAction(dock->toggleViewAction());
     connect(m_transitions, &PanneauTransitions::appliquer, this, &Fenetre::poserTransition);
 
+    m_panneauProjet = new PanneauProjet(m_moteur, m_medias, this);
+    dock = new QDockWidget(tr("PROJET"), this);
+    dock->setObjectName("dock_projet");
+    dock->setWidget(m_panneauProjet);
+    addDockWidget(Qt::LeftDockWidgetArea, dock);
+    tabifyDockWidget(dockMedias, dock);
+    dockMedias->raise();
+    affichage->addAction(dock->toggleViewAction());
+    connect(m_panneauProjet, &PanneauProjet::ajouterDemande, this, &Fenetre::ajouterALaLigneDeTemps);
+    connect(m_panneauProjet, &PanneauProjet::enregistrerDemande, this, [this] { enregistrerProjet(false); });
+    connect(m_panneauProjet, &PanneauProjet::montrerDemande, this, [this](int id) {
+        for (const ClipPose &c : m_moteur->clips())
+            if (c.id == id) {
+                m_moteur->allerA(c.debut);
+                m_ligneTemps->choisir(id);
+            }
+    });
+
     m_proprietes = new ProprietesClip(m_moteur, this);
+    connect(m_panneauProjet, &PanneauProjet::selection, m_proprietes, &ProprietesClip::montrerMedia);
     connect(m_medias, &Medias::selection, m_proprietes, &ProprietesClip::montrerMedia);
     connect(m_proprietes, &ProprietesClip::supprimerTransitionDemande, m_moteur, &Moteur::supprimerTransition);
     dock = new QDockWidget(tr("PROPRIÉTÉS"), this);
@@ -1505,17 +1536,32 @@ void Fenetre::majIcones()
     m_aBasculerTheme->setIcon(icones::icone(theme::courantes().sombre ? "soleil" : "lune"));
     m_moniteur->majIcones();
     m_medias->majIcones();
+    m_panneauProjet->majIcones();
     m_ligneTemps->update();
 }
 
 void Fenetre::ajouterTitre(const QString &modele)
 {
     m_moteur->pause();
-    const int id = m_moteur->ajouterTitre(titres::parDefaut(modele), m_moteur->position());
+    Titre titre = titres::parDefaut(modele);
+    if (titre.estClip()) { // bandeau artiste et titre : demander l'artiste, le titre et l'année
+        QString nom;
+        for (const ClipPose &c : m_moteur->clips()) // vidéo sous la tête de lecture : son nom remplit les champs
+            if (!c.estTitre && c.debut <= m_moteur->position() && m_moteur->position() <= c.fin())
+                nom = QFileInfo(c.chemin).completeBaseName();
+        DialogueBandeau d(nom, m_moteur->tailleImage(), this);
+        if (d.exec() != QDialog::Accepted)
+            return;
+        titre = d.titre();
+    }
+    const int id = m_moteur->ajouterTitre(titre, m_moteur->position());
     if (!id)
         return;
     m_ligneTemps->choisir(id);
-    statusBar()->showMessage(tr("Titre ajouté sur la piste V2 : écris ton texte dans le panneau PROPRIÉTÉS."), 6000);
+    if (titre.estClip())
+        statusBar()->showMessage(tr("Bandeau ajouté sur la piste V2 ; ses réglages sont dans le panneau PROPRIÉTÉS."), 6000);
+    else
+        statusBar()->showMessage(tr("Titre ajouté sur la piste V2 : écrivez le texte dans le panneau PROPRIÉTÉS."), 6000);
 }
 
 void Fenetre::poserTransition(const QString &genre)
@@ -1643,7 +1689,7 @@ void Fenetre::exporter()
 {
     if (m_moteur->duree() <= 0) {
         QMessageBox::information(this, tr("Exporter le montage"),
-                                 tr("Le montage est vide : pose d'abord un clip sur la ligne de temps."));
+                                 tr("Le montage est vide : posez d'abord un clip sur la ligne de temps."));
         return;
     }
     m_moteur->pause();

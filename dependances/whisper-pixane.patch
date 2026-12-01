@@ -1,0 +1,75 @@
+diff --git a/src/whisper.cpp b/src/whisper.cpp
+index 1675f33..780c51e 100644
+--- a/src/whisper.cpp
++++ b/src/whisper.cpp
+@@ -2740,7 +2740,10 @@ static struct ggml_cgraph * whisper_build_graph_decoder(
+                         ggml_reshape_3d(ctx0, Qcur, n_state_head, n_head, n_tokens),
+                         0, 2, 1, 3);
+ 
+-            if (wctx.params.flash_attn) {
++            // Pixane: alignment pass (DTW) needs the attention weights, which flash attention does not give
++            const bool align = wctx.params.dtw_token_timestamps && save_alignment_heads_QKs;
++
++            if (wctx.params.flash_attn && !align) {
+                 struct ggml_tensor * Kcross =
+                     ggml_view_3d(ctx0, wstate.kv_cross.k,
+                             n_state_head, n_audio_ctx_pad, n_head,
+@@ -2759,19 +2762,31 @@ static struct ggml_cgraph * whisper_build_graph_decoder(
+ 
+                 cur = ggml_reshape_2d(ctx0, cur, n_state, n_tokens);
+             } else {
++                const int n_cross = wctx.params.flash_attn ? n_audio_ctx_pad : n_audio_ctx;
++
+                 struct ggml_tensor * Kcross =
+                     ggml_view_3d(ctx0, wstate.kv_cross.k,
+                             n_state_head, n_audio_ctx, n_head,
+                             ggml_element_size(wstate.kv_cross.k)*n_state,
+                             ggml_element_size(wstate.kv_cross.k)*n_state_head,
+-                            ggml_element_size(wstate.kv_cross.k)*n_state*n_audio_ctx*il);
++                            ggml_element_size(wstate.kv_cross.k)*n_state*n_cross*il);
+ 
+-                struct ggml_tensor * Vcross =
+-                    ggml_view_3d(ctx0, wstate.kv_cross.v,
++                struct ggml_tensor * Vcross = nullptr;
++                if (wctx.params.flash_attn) {
++                    // values stored for flash attention: not transposed
++                    Vcross = ggml_cont(ctx0, ggml_transpose(ctx0,
++                        ggml_view_3d(ctx0, wstate.kv_cross.v,
++                            n_state_head, n_audio_ctx, n_head,
++                            ggml_element_size(wstate.kv_cross.v)*n_state,
++                            ggml_element_size(wstate.kv_cross.v)*n_state_head,
++                            ggml_element_size(wstate.kv_cross.v)*n_state*n_cross*il)));
++                } else {
++                    Vcross = ggml_view_3d(ctx0, wstate.kv_cross.v,
+                             n_audio_ctx, n_state_head, n_head,
+                             n_audio_ctx*ggml_element_size(wstate.kv_cross.v),
+                             n_audio_ctx*ggml_element_size(wstate.kv_cross.v)*n_state_head,
+                             n_audio_ctx*ggml_element_size(wstate.kv_cross.v)*n_state*il);
++                }
+ 
+                 // ------
+ 
+@@ -3814,10 +3829,7 @@ struct whisper_context * whisper_init_from_buffer_with_params_no_state(void * bu
+ struct whisper_context * whisper_init_with_params_no_state(struct whisper_model_loader * loader, struct whisper_context_params params) {
+     ggml_time_init();
+ 
+-    if (params.flash_attn && params.dtw_token_timestamps) {
+-        WHISPER_LOG_WARN("%s: dtw_token_timestamps is not supported with flash_attn - disabling\n", __func__);
+-        params.dtw_token_timestamps = false;
+-    }
++    // Pixane: DTW works with flash_attn - the alignment pass alone uses the plain cross-attention
+ 
+     WHISPER_LOG_INFO("%s: use gpu    = %d\n", __func__, params.use_gpu);
+     WHISPER_LOG_INFO("%s: flash attn = %d\n", __func__, params.flash_attn);
+@@ -7907,8 +7919,9 @@ int whisper_full_with_state(
+             // [EXPERIMENTAL] Token-level timestamps with DTW
+             {
+                 const int n_segments = state->result_all.size() - n_segments_before;
+-                if (ctx->params.dtw_token_timestamps && n_segments) {
+-                    const int n_frames = std::min(std::min(WHISPER_CHUNK_SIZE * 100, seek_delta), seek_end - seek);
++                const int n_frames = std::min(std::min(WHISPER_CHUNK_SIZE * 100, seek_delta), seek_end - seek);
++                // Pixane: too short for the median filter (7): keep the ordinary timestamps
++                if (ctx->params.dtw_token_timestamps && n_segments && n_frames / 2 > 7) {
+                     whisper_exp_compute_token_level_timestamps_dtw(
+                             ctx, state, params, result_all.size() - n_segments, n_segments, seek, n_frames, 7, params.n_threads);
+                     if (params.new_segment_callback) {

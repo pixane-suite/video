@@ -168,6 +168,13 @@ QListWidget { background: @panneau; border: 1px solid @bordure; border-radius: 8
 QListWidget::item { border-radius: 6px; padding: 4px; }
 QListWidget::item:selected { background: @accent_doux; color: @texte; border: 1px solid @accent; }
 QListWidget::item:hover { background: @survol; }
+QTreeWidget#arbre_projet { background: @panneau; border: 1px solid @bordure; border-radius: 8px; padding: 4px; }
+QTreeWidget#arbre_projet::item { padding: 4px 2px; }
+QTreeWidget#arbre_projet::item:selected { background: @accent_doux; color: @texte; }
+QTreeWidget#arbre_projet::item:hover { background: @survol; }
+QTreeWidget#arbre_projet QHeaderView { background: @panneau; border: none; }
+QTreeWidget#arbre_projet QHeaderView::section { background: @panneau; color: @discret; border: none;
+               border-bottom: 1px solid @bordure; border-right: 1px solid @bordure; padding: 4px 6px; }
 
 /* barre d'état en pastilles */
 QStatusBar { background: @fond; }

@@ -27,6 +27,7 @@
 //   2. mouvement de la caméra d'une image à l'autre (points ORB hors du texte, homographie, OpenCV Apache-2.0) ;
 //   3. pour chaque pixel caché par le texte : la vraie image du décor, prise dans l'image la plus proche (avant ou
 //      après, jusqu'à 8 s) où cet endroit est visible, recalée sur le mouvement de la caméra, en pleine définition ;
+//      (élément qui bouge, suivi : voir ia_flot.inc)
 //   4. ce qui n'est visible nulle part : inventé par LaMa (Apache-2.0, en 512 × 512) d'après ce qui l'entoure, par
 //      petites parties (chaque texte à part, un long texte en morceaux) : moins réduit, donc plus net.
 // Sortie standard : « materiel … », « progression <0-100> », puis « fini » ou « erreur … ».
@@ -50,6 +51,7 @@
 #include <opencv2/features2d.hpp>
 #include <opencv2/imgcodecs.hpp>
 #include <opencv2/imgproc.hpp>
+#include <opencv2/video/tracking.hpp>
 
 extern "C" {
 #include <libavcodec/avcodec.h>
@@ -932,6 +934,8 @@ static std::vector<cv::Rect> petitesParties(const cv::Mat &masque, double f)
     return res;
 }
 
+#include "ia_flot.inc"
+
 int suivreElement(int argc, wchar_t **argv)
 {
     if (argc < 9) {
@@ -1291,7 +1295,7 @@ int enleverTexte(int argc, wchar_t **argv)
     if (aFaire.empty())
         return finir();
     std::vector<std::pair<int, int>> blocs;
-    const int tailleBloc = std::max(1, int(BLOC * ips));
+    const int tailleBloc = std::max(1, int((suivi ? BLOC_SUIVI : BLOC) * ips));
     for (int i : aFaire) {
         if (blocs.empty() || i > blocs.back().second + portee || i - blocs.back().first >= tailleBloc)
             blocs.emplace_back(i, i);
@@ -1327,6 +1331,14 @@ int enleverTexte(int argc, wchar_t **argv)
     int faites = 0;
     for (const auto &[b0, b1] : blocs) {
         const int w0 = std::max(0, b0 - portee), w1 = std::min(N - 1, b1 + portee);
+        if (suivi) { // élément qui bouge : décor suivi point par point (ia_flot.inc)
+            const double part = double(std::count_if(aFaire.begin(), aFaire.end(), [&](int i) { return i >= b0 && i <= b1; })) / aFaire.size();
+            const double fait = double(std::count_if(aFaire.begin(), aFaire.end(), [&](int i) { return i < b0; })) / aFaire.size();
+            if (const int r = remplirParFlot(v, lama, ecr, etendus, interdits, base, w0, w1, b0, b1,
+                                             [&](double x) { progression(40.0 + 60.0 * (fait + part * x)); }))
+                return r;
+            continue;
+        }
         // cadre de travail : tout le texte du bloc + 35 % de marge (LaMa voit ce qui entoure)
         cv::Mat reunion = cv::Mat::zeros(h, l, CV_8U);
         for (int i = b0; i <= b1; ++i)
@@ -1368,39 +1380,6 @@ int enleverTexte(int argc, wchar_t **argv)
             cv::Mat m;
             cv::resize(interdits.lire(i), m, tc, 0, 0, cv::INTER_NEAREST);
             return m;
-        };
-
-        // élément suivi : endroits libres de chaque image (taille des cartes), points repérés des images déjà vues
-        std::vector<cv::Mat> libres(suivi ? size_t(w1 - w0 + 1) : 0);
-        auto libreCarte = [&](int i) -> const cv::Mat & {
-            cv::Mat &c = libres[size_t(i - w0)];
-            if (c.empty()) {
-                cv::Mat x = interdits.lire(i) == 0;
-                cv::erode(x, x, noyauBord);
-                cv::resize(x, c, tc, 0, 0, cv::INTER_NEAREST);
-            }
-            return c;
-        };
-        struct Points {
-            std::vector<cv::KeyPoint> k;
-            cv::Mat d;
-        };
-        std::map<int, Points> pointsVus;
-        auto points = [&](int i, const cv::Mat &pleineImage) -> const Points & {
-            auto it = pointsVus.find(i);
-            if (it == pointsVus.end()) {
-                if (pointsVus.size() > 400)
-                    pointsVus.clear();
-                cv::Mat p, g;
-                cv::resize(pleineImage, p, tr, 0, 0, cv::INTER_AREA);
-                cv::cvtColor(p, g, cv::COLOR_BGR2GRAY);
-                cv::Mat dehors = interdits.lire(i) == 0;
-                dehors &= g > 18;
-                Points x;
-                orb->detectAndCompute(g, dehors, x.k, x.d);
-                it = pointsVus.emplace(i, std::move(x)).first;
-            }
-            return it->second;
         };
 
         // carte « image source la plus proche avant » (taille des cartes), puis la même vers l'arrière en refaisant
@@ -1480,8 +1459,8 @@ int enleverTexte(int argc, wchar_t **argv)
             cv::Mat anneauBase;
             cv::dilate(m, anneauBase, noyauAnneau);
             anneauBase &= (m == 0);
-            // décor de l'image s posé dans t (partout : tout ce qui reste ; sinon là où s est choisie)
-            auto poser = [&](int s, bool partout) {
+            // décor de l'image s posé dans t, là où s est choisie
+            auto poser = [&](int s) {
                 if (s < w0 || s > w1 || s == t)
                     return;
                 const auto hst = homographie(s, t);
@@ -1490,38 +1469,14 @@ int enleverTexte(int argc, wchar_t **argv)
                 const cv::Mat ps = pleine(s);
                 if (ps.empty())
                     return;
-                cv::Matx33d Hst = *hst;
-                if (suivi) { // recalée directement : le mouvement d'image en image dérive un peu à la longue
-                    const Points q = points(s, ps), p = points(t, plein); // copies : la réserve peut être vidée
-                    if (!q.d.empty() && !p.d.empty()) {
-                        std::vector<cv::DMatch> ap;
-                        apparieur.match(q.d, p.d, ap);
-                        std::vector<cv::Point2f> x, y;
-                        for (const cv::DMatch &d : ap) { // seulement les points d'accord avec ce mouvement
-                            const cv::Point2f u = q.k[d.queryIdx].pt, w = p.k[d.trainIdx].pt;
-                            const cv::Vec3d g = Hst * cv::Vec3d(u.x, u.y, 1);
-                            if (std::abs(g[2]) > 1e-9 && std::hypot(g[0] / g[2] - w.x, g[1] / g[2] - w.y) < 12) {
-                                x.push_back(u);
-                                y.push_back(w);
-                            }
-                        }
-                        cv::Mat bons;
-                        if (x.size() >= 40) {
-                            const cv::Mat hm = cv::findHomography(x, y, cv::RANSAC, 1.5, bons, 4000);
-                            if (!hm.empty() && cv::countNonZero(bons) >= 30)
-                                Hst = cv::Matx33d(hm);
-                        }
-                    }
-                }
-                const cv::Matx33d Hc = T * E * Hst * Ei; // pleine image s -> cadre de t
+                const cv::Matx33d Hc = T * E * *hst * Ei; // pleine image s -> cadre de t
                 cv::Mat src, ok;
                 cv::warpPerspective(ps, src, cv::Mat(Hc), cadre.size(), cv::INTER_LINEAR, cv::BORDER_CONSTANT);
                 cv::Mat libre = interdits.lire(s) == 0;
                 cv::warpPerspective(libre, ok, cv::Mat(Hc * E), cadre.size(), cv::INTER_NEAREST, cv::BORDER_CONSTANT);
                 cv::erode(ok, ok, noyauBord); // loin des bords du texte de s et de l'image
                 cv::Mat prendre = (reste > 0) & (ok > 0);
-                if (!partout)
-                    prendre &= cv::abs(choixG - float(s)) < 0.5f;
+                prendre &= cv::abs(choixG - float(s)) < 0.5f;
                 if (cv::countNonZero(prendre) == 0)
                     return;
                 // même lumière : petite correction de couleur mesurée autour du texte
@@ -1550,52 +1505,10 @@ int enleverTexte(int argc, wchar_t **argv)
                 srcF.copyTo(rempli, prendre);
                 reste.setTo(0, prendre);
             };
-            if (suivi) {
-                // élément qui bouge : le moins d'images possible (chacune couvre beaucoup d'un coup), pas une fine bande de
-                // chaque image voisine ; une image proche est préférée à une lointaine
-                cv::Mat manque;
-                cv::resize(m, manque, cv::Size(cv::saturate_cast<int>(cadre.width / f * kc) + 1, cv::saturate_cast<int>(cadre.height / f * kc) + 1), 0, 0, cv::INTER_AREA);
-                const cv::Matx33d reduit(double(manque.cols) / cadre.width, 0, 0, 0, double(manque.rows) / cadre.height, 0, 0, 0, 1);
-                manque = manque > 0;
-                const int total = std::max(1, cv::countNonZero(manque));
-                std::set<int> vues;
-                for (int tour = 0; tour < 10; ++tour) {
-                    if (cv::countNonZero(reste) == 0 || cv::countNonZero(manque) < std::max(3, total / 300))
-                        break;
-                    int choisie = -1;
-                    double mieux = 0;
-                    cv::Mat couvre, meilleur;
-                    for (int dt = 1; dt <= portee; dt += dt < int(ips) ? 1 : 3)
-                        for (int s : {t - dt, t + dt}) {
-                            if (s < w0 || s > w1 || vues.count(s))
-                                continue;
-                            const auto hst = homographie(s, t);
-                            if (!hst)
-                                continue;
-                            cv::warpPerspective(libreCarte(s), couvre, cv::Mat(reduit * T * E * *hst * Di), manque.size(),
-                                                cv::INTER_NEAREST, cv::BORDER_CONSTANT);
-                            couvre &= manque;
-                            const double note = cv::countNonZero(couvre) / (1.0 + dt / (2.0 * ips));
-                            if (note > mieux) {
-                                mieux = note;
-                                choisie = s;
-                                meilleur = couvre.clone();
-                            }
-                        }
-                    if (choisie < 0 || mieux < total / 400.0)
-                        break;
-                    vues.insert(choisie);
-                    const int avantPose = cv::countNonZero(reste);
-                    poser(choisie, true);
-                    if (cv::countNonZero(reste) < avantPose)
-                        manque.setTo(0, meilleur);
-                }
-            } else {
-                for (int s : ordre) {
-                    if (cv::countNonZero(reste) == 0)
-                        break;
-                    poser(s, false);
-                }
+            for (int s : ordre) {
+                if (cv::countNonZero(reste) == 0)
+                    break;
+                poser(s);
             }
             cv::Mat refait;
             rempli.convertTo(refait, CV_8UC3);

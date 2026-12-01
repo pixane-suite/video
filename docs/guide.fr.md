@@ -8,6 +8,7 @@
   durée, taille) : bouton d'affichage en haut à droite du panneau.
 - **Moniteur** (au centre) : l'image du montage, le temps (heures:minutes:secondes:image) et les boutons de lecture.
 - **TRANSITIONS** (onglet à côté de MÉDIAS) : les transitions, à glisser sur la ligne de temps.
+- **PROJET** (onglet à côté de MÉDIAS) : le fichier du projet et la liste de tous les fichiers qu'il utilise.
 - **PROPRIÉTÉS** (à droite) : les informations du média choisi, ou les réglages du clip, du titre ou de la
   transition choisis sur la ligne de temps.
 - **LIGNE DE TEMPS** (en bas) : les pistes vidéo (**V1**, **V2**… ; les titres vont sur V2) et les pistes audio
@@ -67,6 +68,17 @@ Chaque panneau peut être caché ou remis par le menu **Affichage**.
 - Vidéos : MP4, MKV, MOV, AVI, WebM, MTS, MPEG, WMV… ; sons : MP3, WAV, FLAC, M4A/AAC, Ogg, Opus, WMA, AIFF, AC3… ;
   images : JPG, PNG, BMP, TIFF, WebP.
 - On peut aussi ouvrir un fichier avec Pixane Video (clic droit > Ouvrir avec) : il arrive dans MÉDIAS.
+
+### Les fichiers du projet
+
+Le panneau **PROJET** montre le fichier du projet (`.pixvid`, avec une étoile s'il reste des changements à enregistrer)
+et, dessous, **tous les fichiers** qu'il utilise : ceux de MÉDIAS et ceux de la ligne de temps.
+
+- Colonnes : type, nombre d'utilisations sur la ligne de temps, durée, image, taille, date, dossier. Un clic sur un titre de
+  colonne **trie** la liste ; les colonnes se déplacent et s'élargissent (le choix est gardé). Le total est en haut.
+- **Double-clic** ou **glisser** : poser le fichier sur la ligne de temps.
+- **Clic droit** : poser, **montrer sur la ligne de temps**, **afficher dans l'Explorateur**, retirer des médias.
+- Un fichier effacé ou déplacé est en **rouge** (« introuvable »).
 
 ## Poser un média sur la ligne de temps
 
@@ -289,14 +301,17 @@ choisissez le **début** et la **fin**.
   le résultat. Les parties d'une série se connaissent : aucune ne reprend l'élément comme décor, et **Remettre le
   dernier** les retire ensemble.
 - Avant le début et après la fin, l'endroit doit être **libre** : Pixane Video y prend le vrai décor.
-- Un élément très grand, ou devant un décor qui bouge (foule, eau, feuillage), se voit davantage après le calcul.
+- Avec le suivi, chaque endroit caché est suivi d'image en image jusqu'au moment où il est vraiment visible ; ce qui ne
+  l'est jamais est inventé **une seule fois** puis suit le mouvement de la caméra : le décor refait ne fourmille pas,
+  même quand la caméra accompagne la personne pendant tout le plan.
+- Un élément très grand, ou devant un décor qui bouge (foule, eau), se voit davantage après le calcul.
 
 Seul ce qui est dans les cadres est enlevé, pendant la partie choisie. Pour chaque endroit caché par le texte, Pixane Video
 va chercher le **vrai décor** dans les autres images de la vidéo (avant ou après, quand la caméra a bougé ou quand le
 texte n'est pas là), en pleine définition ; ce qui n'est visible dans aucune image est **inventé par l'IA** d'après ce
 qui l'entoure, petit morceau par petit morceau pour rester net.
 
-- Le calcul se fait **en arrière-plan** (avancement « Texte à enlever » en bas de la fenêtre) ; le clip garde son
+- Le calcul se fait **en arrière-plan** (avancement « Texte à enlever » ou « Objet à enlever » en bas de la fenêtre) ; le clip garde son
   texte en attendant. Ordre d'idée : une minute par seconde de texte en 4K, beaucoup moins en HD.
 - **Votre fichier n'est pas modifié** : clic droit > **Remettre l'image d'origine** pour revenir en arrière (ou
   Annuler). Le résultat est rangé dans le dossier de travail.
@@ -332,7 +347,8 @@ voix.
 
 - **Montage > Ajouter un titre** et choisir un modèle, ou **Ctrl+T** (titre centré), ou le bouton **Ajouter un titre**.
   Le titre se pose sur la piste **V2**, à la tête de lecture, au-dessus de la vidéo.
-- Sept modèles : **titre centré**, **titre et sous-titre**, **bandeau** (nom et lieu, en bas à gauche), **texte
+- Huit modèles : **titre centré**, **titre et sous-titre**, **bandeau** (nom et lieu, en bas à gauche), **bandeau
+  artiste et titre** (avec logo, voir plus bas), **texte
   encadré**, **générique qui défile** (de bas en haut, pour la fin du film), **machine à écrire** (les lettres
   apparaissent une à une) et **texte défilant** (une ligne qui traverse l'image de droite à gauche, comme une info en
   continu ; plusieurs lignes du texte sont mises bout à bout).
@@ -340,6 +356,13 @@ voix.
   titre est calculée pour que tout le texte défile.
   Quand le texte est rallongé ou raccourci, la durée le suit (tant qu'elle n'a pas été changée à la main, et sans passer
   sur le clip suivant). Coupé en deux, le défilement continue dans le second morceau.
+- **Bandeau artiste et titre** (clips musicaux) : au moment de l'ajout, une fenêtre demande l'**artiste**, le **titre** et
+  l'**année** (facultative), avec un aperçu. Si la vidéo sous la tête de lecture s'appelle « Artiste - Titre (2015) », les
+  champs sont déjà remplis. Dans les **options**, gardées pour la prochaine fois : le **logo** (PNG, SVG, JPEG, WebP, AI
+  ou PDF ; un logo trop grand est ramené dans sa zone, sans être déformé), les **couleurs** (barres, titre, artiste) et la
+  **police**. L'animation se fait toute seule : deux barres montent et découvrent les textes, le logo arrive en tournant,
+  et tout repart avant la fin du clip (7 secondes au départ ; rallongez-le, l'animation s'adapte). Le logo est gardé dans
+  le projet. Tout se change ensuite dans **PROPRIÉTÉS**.
 - Le titre choisi se règle dans **PROPRIÉTÉS** : texte (plusieurs lignes), sous-titre, police, taille, gras,
   italique, couleur, contour, ombre, fond (avec transparence), position (grille de 9 places), animation d'**entrée**
   et de **sortie** (aucune, fondu, glissement, zoom, zoom avec rebond, par la gauche, la droite, le haut ou le
@@ -380,7 +403,7 @@ montage et l'écrit en sous-titres.
 - Choisir la **langue parlée** (ou « Détecter automatiquement ») : français, anglais, allemand, espagnol, italien,
   néerlandais… (près de 30 langues dans la liste ; le modèle en connaît 99).
 - **Longueur** : deux lignes au plus (conseillé), une ligne courte (pratique pour TikTok, Instagram), ou des phrases
-  entières.
+  entières. Un sous-titre s'arrête aussi à chaque **silence**, et les lignes sont équilibrées (pas de mot tout seul).
 - **Créer les sous-titres** : le son de toutes les pistes audio **non coupées** est écouté. Pour ne pas écrire la
   musique d'un clip, coupez sa piste (bouton du haut-parleur) avant de lancer.
 - Les sous-titres arrivent sur une **nouvelle piste vidéo**, au-dessus des autres. Chacun est un titre « Sous-titre

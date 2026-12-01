@@ -131,10 +131,10 @@ Medias::Medias(Moteur *moteur, QWidget *parent)
         menu.addAction(icones::icone("ligne_temps"), tr("Poser sur la ligne de temps"), this, ajouterChoisis);
         menu.addSeparator();
         menu.addAction(icones::icone("supprimer"), tr("Retirer des médias"), this, [this] {
-            for (auto *item : m_liste->selectedItems()) {
-                m_infos.remove(item->data(Qt::UserRole).toString());
-                delete item;
-            }
+            QStringList l;
+            for (auto *item : m_liste->selectedItems())
+                l << item->data(Qt::UserRole).toString();
+            retirer(l);
         });
         menu.exec(m_liste->viewport()->mapToGlobal(pos));
     });
@@ -168,14 +168,7 @@ int Medias::importer(const QStringList &chemins)
         m_infos.insert(propre, infos);
         auto *item = new QListWidgetItem(iconeDe(infos), texteDe(infos), m_liste);
         item->setData(Qt::UserRole, propre);
-        // chemin, durée (images), images par seconde, genre, son (lignes)
-        item->setData(ROLE_GLISSER, QStringLiteral("%1\n%2\n%3\n%4\n%5")
-                                        .arg(propre)
-                                        .arg(infos.duree)
-                                        .arg(infos.ips, 0, 'g', 10)
-                                        .arg(infos.genre)
-                                        .arg(infos.codecAudio.isEmpty() ? 0 : 1)
-                                        .toUtf8());
+        item->setData(ROLE_GLISSER, donneesGlisser(infos, propre));
         item->setToolTip(QDir::toNativeSeparators(propre));
         ++ajoutes;
         emit importe(infos);
@@ -186,7 +179,38 @@ int Medias::importer(const QStringList &chemins)
         emit message(tr("%n fichier(s) impossible(s) à lire.", nullptr, refuses));
     else if (ajoutes)
         emit message(tr("%n média(s) importé(s).", nullptr, ajoutes));
+    if (ajoutes)
+        emit change();
     return refuses;
+}
+
+QByteArray Medias::donneesGlisser(const InfosMedia &infos, const QString &chemin)
+{
+    // chemin, durée (images), images par seconde, genre, son (lignes)
+    return QStringLiteral("%1\n%2\n%3\n%4\n%5")
+        .arg(chemin)
+        .arg(infos.duree)
+        .arg(infos.ips, 0, 'g', 10)
+        .arg(infos.genre)
+        .arg(infos.codecAudio.isEmpty() ? 0 : 1)
+        .toUtf8();
+}
+
+InfosMedia Medias::infos(const QString &chemin) const
+{
+    return m_infos.value(chemin);
+}
+
+void Medias::retirer(const QStringList &chemins)
+{
+    for (int i = m_liste->count() - 1; i >= 0; --i) {
+        const QString c = m_liste->item(i)->data(Qt::UserRole).toString();
+        if (!chemins.contains(c))
+            continue;
+        m_infos.remove(c);
+        delete m_liste->takeItem(i);
+    }
+    emit change();
 }
 
 QIcon Medias::iconeDe(const InfosMedia &infos) const
@@ -237,6 +261,7 @@ void Medias::vider()
     m_liste->clear();
     m_infos.clear();
     m_ajouter->setEnabled(false);
+    emit change();
 }
 
 QString Medias::texteDe(const InfosMedia &infos) const

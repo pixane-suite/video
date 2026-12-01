@@ -17,18 +17,6 @@
 
 namespace {
 
-// Ouvre l'Explorateur avec le fichier sélectionné.
-void montrerDansExplorateur(const QString &fichier)
-{
-    QProcess p;
-    p.setProgram(QStringLiteral("explorer.exe"));
-    if (QFileInfo::exists(fichier))
-        p.setNativeArguments(QStringLiteral("/select,\"%1\"").arg(QDir::toNativeSeparators(fichier)));
-    else
-        p.setNativeArguments(QStringLiteral("\"%1\"").arg(QDir::toNativeSeparators(QFileInfo(fichier).absolutePath())));
-    p.startDetached();
-}
-
 QString duree(qint64 ms)
 {
     const qint64 s = (ms + 500) / 1000;
@@ -40,6 +28,17 @@ QString duree(qint64 ms)
 }
 
 } // namespace
+
+void PanneauExports::montrerDansExplorateur(const QString &fichier)
+{
+    QProcess p;
+    p.setProgram(QStringLiteral("explorer.exe"));
+    if (QFileInfo::exists(fichier))
+        p.setNativeArguments(QStringLiteral("/select,\"%1\"").arg(QDir::toNativeSeparators(fichier)));
+    else
+        p.setNativeArguments(QStringLiteral("\"%1\"").arg(QDir::toNativeSeparators(QFileInfo(fichier).absolutePath())));
+    p.startDetached();
+}
 
 PanneauExports::PanneauExports(FileExport *file, QWidget *parent)
     : QWidget(parent)

@@ -402,6 +402,47 @@ int main(int argc, char *argv[])
         verifier(m.transition(t)->debut == 50 && m.transition(t)->dureeEffective == 50, "fondu enchaîné de 2 s");
 
         // titre sur V2 : texte sur un fond rouge au centre
+        {   // bandeau artiste et titre : noms lus, logo ramené dans sa zone, images de l'animation
+            QString a, n, an;
+            titres::lireNomClip(QStringLiteral("Un Groupe - La Chanson ft Elle (2015) o 1080pv1"), a, n, an);
+            verifier(a == QLatin1String("Un Groupe") && n == QLatin1String("La Chanson ft Elle") && an == QLatin1String("2015"),
+                     "bandeau : artiste, titre et année lus dans le nom");
+            a.clear(), n.clear(), an.clear();
+            titres::lireNomClip(QStringLiteral("IMG_0042"), a, n, an);
+            verifier(a.isEmpty() && n.isEmpty() && an.isEmpty(), "bandeau : rien d'inventé pour un autre nom");
+            Titre b = titres::parDefaut(QStringLiteral("clip"));
+            b.annee = QStringLiteral("2015");
+            QImage grand(3000, 900, QImage::Format_ARGB32);
+            grand.fill(Qt::red);
+            b.logo = titres::logoPng(grand);
+            verifier(Titre::depuisJson(b.versJson()) == b, "bandeau : gardé dans le projet (logo compris)");
+            const QImage im = titres::apercu(b, QSize(1920, 1080), 25, 180, 90);
+            int x0 = 9999, x1 = -1, y0 = 9999, y1 = -1;
+            for (int y = 0; y < im.height(); ++y)
+                for (int x = 0; x < im.width(); ++x) {
+                    const QColor q = im.pixelColor(x, y);
+                    if (q.alpha() > 200 && q.red() > 200 && q.green() < 60 && q.blue() < 60)
+                        x0 = std::min(x0, x), x1 = std::max(x1, x), y0 = std::min(y0, y), y1 = std::max(y1, y);
+                }
+            verifier(x1 - x0 + 1 >= 147 && x1 - x0 + 1 <= 151 && std::abs((x1 - x0 + 1) / double(y1 - y0 + 1) - 10 / 3.0) < 0.1 && x1 < 280,
+                     "bandeau : grand logo ramené dans sa zone sans être déformé");
+            auto vide = [](const QImage &x) {
+                for (int y = 0; y < x.height(); ++y)
+                    for (int i = 0; i < x.width(); ++i)
+                        if (qAlpha(x.pixel(i, y)) > 12)
+                            return false;
+                return true;
+            };
+            verifier(vide(titres::apercu(b, QSize(960, 540), 25, 180, 179)), "bandeau : plus rien à la dernière image");
+            for (const int duree : {180, 60, 5, 1}) {
+                const auto m = titres::preparer(b, QSize(640, 360), 25, duree);
+                int somme = 0;
+                bool tous = true;
+                for (const auto &x : m)
+                    somme += x.duree, tous = tous && QFileInfo::exists(x.fichier);
+                verifier(somme == duree && tous, "bandeau : images de l'animation");
+            }
+        }
         Titre ti = titres::parDefaut(QStringLiteral("centre"));
         ti.texte = QStringLiteral("ESSAI");
         ti.fond = true;

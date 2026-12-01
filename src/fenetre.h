@@ -21,6 +21,7 @@ struct Modele;
 class LigneTemps;
 class PanneauExports;
 class PanneauTransitions;
+class PanneauProjet;
 class ProprietesClip;
 class Medias;
 class Moniteur;
@@ -106,6 +107,7 @@ private:
     LigneTemps *m_ligneTemps;
     ProprietesClip *m_proprietes;
     PanneauTransitions *m_transitions;
+    PanneauProjet *m_panneauProjet = nullptr;
     FileExport *m_exports;
     FileProxys *m_proxys = nullptr;
     class QLabel *m_etatProxys = nullptr;

@@ -6,6 +6,7 @@
 #include "dossiers.h"
 #include "visu_dessin.h"
 
+#include <QBuffer>
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
@@ -15,6 +16,7 @@
 #include <QJsonDocument>
 #include <QPainter>
 #include <QPainterPath>
+#include <QSettings>
 #include <QStandardPaths>
 
 #include <algorithm>
@@ -42,6 +44,8 @@ struct Etat {
     int caracteres = -1;     // machine à écrire : nombre de lettres visibles (-1 = toutes)
     double haut = -1;        // générique : position du haut du texte (en pixels), -1 = selon la position
     double gauche = 0;       // texte défilant : position du bord gauche du texte (en pixels)
+    double clip = -1;        // bandeau artiste et titre : temps depuis le début (en 25es de seconde)
+    double clipSortie = -1;  // temps depuis le début de la sortie (négatif : pas encore)
     double chantes = -1;     // karaoké : mots déjà dits (3,5 = trois mots et la moitié du quatrième ; -1 = aucun)
 };
 
@@ -102,8 +106,154 @@ QVector<Ligne> lignes(const Titre &t, double k, double largeurMax = 0)
     return l;
 }
 
+// ---- Bandeau artiste et titre -------------------------------------------------------------------------------
+// Deux barres montent du bas, glissent vers la gauche et découvrent le titre et l'artiste ; le logo arrive en
+// tournant. La sortie fait le chemin inverse. Temps en 25es de seconde, mesures pour une image de 1080 lignes.
+constexpr double CLIP_ENTREE = 50, CLIP_SORTIE = 62;
+constexpr double CLIP_TAILLE = 44; // hauteur des lettres de l'artiste à la taille normale
+
+struct CleAnim {
+    double t, v;
+};
+
+double doux(double a) // départ et arrivée en douceur
+{
+    a = std::clamp(a, 0.0, 1.0);
+    return a * a * (3 - 2 * a);
+}
+
+double ralenti(double a) // ralentit en arrivant
+{
+    return 1 - std::pow(1 - std::clamp(a, 0.0, 1.0), 3);
+}
+
+double valeur(std::initializer_list<CleAnim> cles, double t)
+{
+    const CleAnim *p = nullptr;
+    for (const CleAnim &c : cles) {
+        if (t <= c.t)
+            return p ? p->v + (c.v - p->v) * (t - p->t) / (c.t - p->t) : c.v;
+        p = &c;
+    }
+    return p->v;
+}
+
+// Temps du bandeau à l'image « i » d'un clip de « duree » images (clips courts : animations accélérées).
+Etat etatClip(double i, double duree, double ips)
+{
+    const double total = duree * 25 / ips, t = i * 25 / ips;
+    const double q = std::clamp(total / (CLIP_ENTREE + CLIP_SORTIE), 0.001, 1.0);
+    Etat e;
+    e.clip = t / q;
+    e.clipSortie = (t - (total - CLIP_SORTIE * q)) / q;
+    return e;
+}
+
+QString titreClip(const Titre &t)
+{
+    const QString titre = t.texte.simplified(), annee = t.annee.simplified();
+    if (annee.isEmpty())
+        return titre;
+    return titre.isEmpty() ? annee : QStringLiteral("%1 (%2)").arg(titre, annee);
+}
+
+QImage dessinerClip(const Titre &t, QSize taille, double f, double s)
+{
+    QImage image(taille, QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::transparent);
+    // en bas à gauche ; images verticales : un peu plus petit pour garder de la place au texte
+    const double k = std::min(taille.height() / 1080.0, taille.width() / 1400.0) * std::clamp(t.taille, 10, 400) / CLIP_TAILLE;
+    QImage logo;
+    if (!t.logo.isEmpty())
+        logo.loadFromData(t.logo);
+    const double gauche = logo.isNull() ? -155 : 0; // sans logo, le texte prend sa place
+    const bool sortie = s >= 0;
+
+    QPainter p(&image);
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setRenderHint(QPainter::SmoothPixmapTransform);
+    p.translate(0, taille.height());
+    p.scale(k, k);
+    p.translate(0, -1080);
+    const double largeur = taille.width() / k;
+    const QRectF tout(-10, -4000, largeur + 20, 6000);
+
+    // barres (milieu) : celle du bas (artiste) et celle du haut (titre)
+    const double repos = 293.3 + gauche, depart = 595.5 + gauche;
+    double x1, y1, x2, y2;
+    if (!sortie) {
+        y1 = valeur({{0, 1149.1}, {1, 1042.1}, {8, 910.8}}, f);
+        x1 = depart + (repos - depart) * doux((f - 10) / 21);
+        y2 = valeur({{0, 1105.1}, {7.3, 1042.1}, {14.6, 896.8}, {16.7, 879}}, f);
+        x2 = depart + (repos - depart) * ralenti((f - 16.7) / 18.3);
+    } else {
+        x1 = repos + (depart - repos) * doux((s - 6) / 21);
+        y1 = 910.8 + 191.3 * std::pow(std::clamp((s - 29) / 7.7, 0.0, 1.0), 2);
+        x2 = repos + (depart - repos) * doux(s / 21);
+        y2 = 879 + 236 * std::pow(std::clamp((s - 22.6) / 7.4, 0.0, 1.0), 2);
+    }
+
+    // textes : ils sortent de derrière leur barre (cachés à sa gauche)
+    auto texte = [&](const QString &contenu, double pixels, double base, double barre, double avance, const QColor &couleur) {
+        if (contenu.isEmpty() || avance <= 0)
+            return;
+        QFont police(t.police);
+        police.setPixelSize(200); // dessiné grand puis réduit : lettres régulières à toutes les tailles
+        police.setBold(t.gras);
+        police.setItalic(t.italique);
+        police.setHintingPreference(QFont::PreferNoHinting);
+        QPainterPath chemin;
+        chemin.addText(0, 0, police, contenu);
+        double e = pixels / 200;
+        const double large = QFontMetricsF(police).horizontalAdvance(contenu) * e, place = largeur - (317 + gauche) - 40;
+        if (large > place && place > 0) // texte trop long : réduit pour tenir
+            e *= place / large;
+        const double course = std::max(600.0, std::min(large, place) + 40);
+        p.save();
+        p.setClipRect(QRectF(barre, tout.top(), largeur + 20 - barre, tout.height()));
+        p.translate(317 + gauche - course * (1 - avance), base);
+        p.scale(e, e);
+        if (t.ombre) {
+            const double d = 3 / e;
+            for (int i = 3; i >= 1; --i)
+                p.fillPath(chemin.translated(d * i / 2, d * i / 2), QColor(0, 0, 0, 55));
+        }
+        p.fillPath(chemin, couleur);
+        p.restore();
+    };
+    const double a1 = sortie ? 1 - doux((s - 6) / 21) : ralenti((f - 7.3) / 24);
+    const double a2 = sortie ? 1 - doux(s / 24.7) : ralenti((f - 12.5) / 37.5);
+    texte(titreClip(t), CLIP_TAILLE * 34 / 44, 882, x2, a2, t.couleur);
+    texte(t.sousTexte.simplified(), CLIP_TAILLE, 929, x1, a1, t.couleurArtiste);
+
+    p.fillRect(QRectF(x1 - 12.5, y1 - 21.2, 25, 42.4), t.couleurBarre);
+    // petit espace entre les deux barres quand elles sont l'une au-dessus de l'autre
+    QRectF haut(x2 - 12.5, y2 - 14.5, 25, 29);
+    if (x1 < repos + 25 && std::abs(x1 - x2) < 25 && y2 < y1 && haut.bottom() > y1 - 25.8)
+        haut.setBottom(std::max(haut.top(), y1 - 25.8));
+    p.fillRect(haut, t.couleurBarre);
+
+    // logo : toujours ramené dans sa zone, sans le déformer ; il grandit en faisant un tour sur lui-même
+    if (!logo.isNull()) {
+        const double entre = ralenti(f / 40), part = sortie ? doux((s - 39) / 22) : 0;
+        const double grand = (0.39 + 0.61 * entre) * (1 - 0.61 * part);
+        const double angle = 2 * 3.14159265358979 * (1 - entre) + 3.14159265358979 * 0.5 * part;
+        const QSizeF zone = QSizeF(logo.size()).scaled(QSizeF(150, 130), Qt::KeepAspectRatio) * grand;
+        p.setOpacity(std::clamp(f / 5, 0.0, 1.0) * (1 - part * part));
+        p.translate(196, 897);
+        p.scale(std::cos(angle), 1);
+        p.drawImage(QRectF(-zone.width() / 2, -zone.height() / 2, zone.width(), zone.height()),
+                    logo.scaled(std::max(1, int(zone.width() * k)), std::max(1, int(zone.height() * k)),
+                                Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+    }
+    p.end();
+    return image;
+}
+
 QImage dessiner(const Titre &t, QSize taille, const Etat &e)
 {
+    if (t.estClip())
+        return dessinerClip(t, taille, e.clip, e.clipSortie);
     QImage image(taille, QImage::Format_ARGB32_Premultiplied);
     image.fill(Qt::transparent);
     if (e.opacite <= 0.001)
@@ -368,6 +518,11 @@ QJsonObject Titre::versJson() const
             m.append(QJsonArray{p.x(), p.y()});
         o.insert("karaoke", QJsonObject{{"actif", karaoke}, {"couleur", couleurChantee.name(QColor::HexRgb)}, {"mots", m}});
     }
+    if (estClip())
+        o.insert("clip", QJsonObject{{"annee", annee},
+                                     {"logo", QString::fromLatin1(logo.toBase64())},
+                                     {"couleur_artiste", couleurArtiste.name(QColor::HexArgb)},
+                                     {"couleur_barre", couleurBarre.name(QColor::HexArgb)}});
     if (estVisualiseur()) // le visualiseur audio garde ses réglages à part
         o.insert("visualiseur", QJsonObject{{"style", style},
                                             {"couleur2", couleur2.name(QColor::HexRgb)},
@@ -408,6 +563,11 @@ Titre Titre::depuisJson(const QJsonObject &o)
     t.hauteurZone = std::clamp(v.value("hauteur").toInt(t.hauteurZone), 10, 100);
     t.gain = std::clamp(v.value("gain").toInt(t.gain), 25, 400);
     t.pisteSon = v.value("piste_son").toInt(t.pisteSon);
+    const QJsonObject b = o.value("clip").toObject();
+    t.annee = b.value("annee").toString();
+    t.logo = QByteArray::fromBase64(b.value("logo").toString().toLatin1());
+    t.couleurArtiste = QColor(b.value("couleur_artiste").toString(t.couleurArtiste.name(QColor::HexArgb)));
+    t.couleurBarre = QColor(b.value("couleur_barre").toString(t.couleurBarre.name(QColor::HexArgb)));
     const QJsonObject k = o.value("karaoke").toObject();
     t.karaoke = k.value("actif").toBool(false);
     t.couleurChantee = QColor(k.value("couleur").toString(t.couleurChantee.name(QColor::HexRgb)));
@@ -421,7 +581,8 @@ namespace titres {
 QVector<Modele> modeles()
 {
     return {{"centre", tr("Titre centré")},     {"sous_titre", tr("Titre et sous-titre")},
-            {"bandeau", tr("Bandeau (nom, lieu)")}, {"encadre", tr("Texte encadré")},
+            {"bandeau", tr("Bandeau (nom, lieu)")}, {"clip", tr("Bandeau artiste et titre (logo)")},
+            {"encadre", tr("Texte encadré")},
             {"machine", tr("Machine à écrire")}, {"generique", tr("Générique qui défile")},
             {"defilant", tr("Texte défilant (bandeau)")}, {"legende", tr("Sous-titre (paroles)")}};
 }
@@ -473,6 +634,21 @@ Titre parDefaut(const QString &modele)
         t.ombre = false;
         t.couleurFond = QColor(18, 20, 28, 200);
         t.entree = t.sortie = QStringLiteral("glisser");
+    } else if (modele == QLatin1String("clip")) {
+        t.couleur = t.couleurBarre = QColor(0x4F, 0x7C, 0xFF);
+        t.taille = int(CLIP_TAILLE);
+        t.position = 6;
+        t.ombre = false;
+        t.entree = t.sortie = QStringLiteral("aucune"); // animations à lui
+        // options du dernier bandeau
+        const QJsonObject o = QJsonDocument::fromJson(QSettings().value("titres/bandeau_clip").toByteArray()).object();
+        if (!o.isEmpty()) {
+            t = Titre::depuisJson(o);
+            t.modele = modele;
+        }
+        t.texte = tr("Titre du morceau");
+        t.sousTexte = tr("Artiste");
+        t.annee.clear();
     } else if (modele == QLatin1String("encadre")) {
         t.texte = tr("Texte encadré");
         t.taille = 72;
@@ -519,6 +695,63 @@ Titre parDefaut(const QString &modele)
     return t;
 }
 
+void garderOptionsClip(const Titre &t)
+{
+    Titre o = t;
+    o.texte.clear();
+    o.sousTexte.clear();
+    o.annee.clear();
+    QSettings().setValue("titres/bandeau_clip", QJsonDocument(o.versJson()).toJson(QJsonDocument::Compact));
+}
+
+QByteArray logoPng(const QImage &source)
+{
+    QImage im = source.convertToFormat(QImage::Format_ARGB32);
+    if (im.isNull())
+        return {};
+    // bords transparents enlevés : le logo remplit bien sa zone
+    int x0 = im.width(), y0 = im.height(), x1 = -1, y1 = -1;
+    for (int y = 0; y < im.height(); ++y) {
+        const QRgb *l = reinterpret_cast<const QRgb *>(im.constScanLine(y));
+        for (int x = 0; x < im.width(); ++x)
+            if (qAlpha(l[x]) > 8) {
+                x0 = std::min(x0, x);
+                x1 = std::max(x1, x);
+                y0 = std::min(y0, y);
+                y1 = y;
+            }
+    }
+    if (x1 < 0)
+        return {};
+    im = im.copy(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+    if (im.width() > 600 || im.height() > 600)
+        im = im.scaled(600, 600, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    QByteArray o;
+    QBuffer tampon(&o);
+    tampon.open(QIODevice::WriteOnly);
+    im.save(&tampon, "PNG");
+    return o;
+}
+
+void lireNomClip(const QString &nom, QString &artiste, QString &titre, QString &annee)
+{
+    static const QRegularExpression anneeRe(QStringLiteral("[(\\[]((?:19|20)\\d\\d)[)\\]]"));
+    QString s = nom;
+    const auto m = anneeRe.match(s);
+    if (m.hasMatch()) {
+        annee = m.captured(1);
+        s = s.left(m.capturedStart()); // ce qui suit l'année : qualité, numéro…
+    }
+    s = s.simplified();
+    const int i = int(s.indexOf(QStringLiteral(" - ")));
+    if (i > 0) {
+        artiste = s.left(i).trimmed();
+        titre = s.mid(i + 3).trimmed();
+    } else if (m.hasMatch()) {
+        titre = s;
+    }
+}
+
 int dureeConseillee(const Titre &t, QSize taille, double ips)
 {
     if (defilant(t)) {
@@ -530,6 +763,8 @@ int dureeConseillee(const Titre &t, QSize taille, double ips)
         const double pixelsParImage = std::max(1, t.vitesse) * k / ips;
         return int(std::ceil((taille.height() + hauteurTexte(t, taille)) / pixelsParImage)) + 1;
     }
+    if (t.estClip())
+        return int(std::lround(7.2 * ips));
     int duree = int(std::lround(5 * ips));
     if (t.modele == QLatin1String("machine"))
         duree = std::max(duree, int(std::ceil(nombreLettres(t) * 10.0 / std::max(1, t.vitesse) * ips)) + int(2 * ips));
@@ -722,6 +957,42 @@ QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree)
 {
     QVector<Morceau> m;
     duree = std::max(1, duree);
+    if (t.estClip()) {
+        // entrée, image fixe, sortie ; les images qui manquent sont dessinées sur plusieurs cœurs
+        QVector<Etat> etats;
+        for (int i = 0; i < duree;) {
+            Etat e = etatClip(i + 0.5, duree, ips);
+            const bool fixe = e.clip >= CLIP_ENTREE && e.clipSortie < 0;
+            if (fixe)
+                e.clip = CLIP_ENTREE;
+            e.clipSortie = std::max(-1.0, fixe ? -1.0 : e.clipSortie);
+            if (e.clipSortie >= 0)
+                e.clip = CLIP_ENTREE;
+            int j = i + 1;
+            while (fixe && j < duree && etatClip(j + 0.5, duree, ips).clipSortie < 0)
+                ++j;
+            etats << e;
+            m << Morceau{QString(), j - i};
+            i = j;
+        }
+        std::atomic<int> suivante{0};
+        Morceau *ecrire = m.data();
+        auto travail = [&] {
+            for (int i; (i = suivante++) < etats.size();) {
+                const Etat &e = etats.at(i);
+                ecrire[i].fichier = fichierImage(t, taille, "c1 " + QByteArray::number(e.clip, 'f', 3) + ' '
+                                                                + QByteArray::number(e.clipSortie, 'f', 3), e);
+            }
+        };
+        const int n = std::min<int>(int(std::clamp(std::thread::hardware_concurrency(), 1u, 8u)), int(etats.size()));
+        std::vector<std::thread> fils;
+        for (int i = 1; i < n; ++i)
+            fils.emplace_back(travail);
+        travail();
+        for (auto &x : fils)
+            x.join();
+        return m;
+    }
     const bool bandeau = t.modele == QLatin1String("bandeau");
     int nEntree = t.entree == QLatin1String("aucune") ? 0 : imagesAnimation(ips);
     int nSortie = t.sortie == QLatin1String("aucune") ? 0 : imagesAnimation(ips);
@@ -815,6 +1086,8 @@ QImage apercu(const Titre &t, QSize taille, double ips, int duree, int image)
         visu::dessiner(im.bits(), im.width(), im.height(), r, bandes);
         return im;
     }
+    if (t.estClip())
+        return dessiner(t, taille, etatClip(image + 0.5, duree, ips));
     if (t.modele == QLatin1String("generique") || defilant(t)) {
         Etat e;
         const double avance = image * std::max(1, t.vitesse) * (taille.height() / 1080.0) / ips;
