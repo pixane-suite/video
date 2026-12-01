@@ -441,7 +441,7 @@ int main(int argc, char *argv[])
                     if (q.alpha() > 200 && q.red() > 200 && q.green() < 60 && q.blue() < 60)
                         x0 = std::min(x0, x), x1 = std::max(x1, x), y0 = std::min(y0, y), y1 = std::max(y1, y);
                 }
-            verifier(x1 - x0 + 1 >= 147 && x1 - x0 + 1 <= 151 && std::abs((x1 - x0 + 1) / double(y1 - y0 + 1) - 10 / 3.0) < 0.1 && x1 < 280,
+            verifier(x1 - x0 + 1 >= 138 && x1 - x0 + 1 <= 143 && std::abs((x1 - x0 + 1) / double(y1 - y0 + 1) - 10 / 3.0) < 0.15 && x1 < 280,
                      "bandeau : grand logo ramené dans sa zone sans être déformé");
             auto vide = [](const QImage &x) {
                 for (int y = 0; y < x.height(); ++y)

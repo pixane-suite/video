@@ -157,16 +157,23 @@ DialogueBandeau::DialogueBandeau(const QString &nomVideo, QSize taille, QWidget 
     o->addRow(tr("Logo"), ll);
     auto *lc = new QHBoxLayout;
     lc->setSpacing(8);
-    const QString noms[3] = {tr("Barres"), tr("Titre"), tr("Artiste")};
-    for (int i = 0; i < 3; ++i) {
+    const QString noms[5] = {tr("Barres"), tr("Titre"), tr("Artiste"), tr("Épaisseur du logo"), tr("Contour du logo")};
+    auto *ll2 = new QHBoxLayout;
+    ll2->setSpacing(8);
+    for (int i = 0; i < 5; ++i) {
+        QHBoxLayout *rangee = i < 3 ? lc : ll2;
         auto *b = m_couleurs[i] = new QPushButton(this);
         b->setFixedSize(ligne * 2 + 12, ligne + 12);
         b->setToolTip(tr("Choisir la couleur"));
-        lc->addWidget(new QLabel(noms[i], this));
-        lc->addWidget(b);
-        lc->addSpacing(em);
+        rangee->addWidget(new QLabel(noms[i], this));
+        rangee->addWidget(b);
+        rangee->addSpacing(em);
         connect(b, &QPushButton::clicked, this, [this, i] {
-            QColor &c = i == 0 ? m_titre.couleurBarre : i == 1 ? m_titre.couleur : m_titre.couleurArtiste;
+            QColor &c = i == 0   ? m_titre.couleurBarre
+                        : i == 1 ? m_titre.couleur
+                        : i == 2 ? m_titre.couleurArtiste
+                        : i == 3 ? m_titre.couleurTranche
+                                 : m_titre.couleurLisere;
             const QColor n = QColorDialog::getColor(c, this, tr("Choisir la couleur"));
             if (n.isValid())
                 c = n;
@@ -174,7 +181,9 @@ DialogueBandeau::DialogueBandeau(const QString &nomVideo, QSize taille, QWidget 
         });
     }
     lc->addStretch();
+    ll2->addStretch();
     o->addRow(tr("Couleurs"), lc);
+    o->addRow(QString(), ll2);
     m_police = new QFontComboBox(this);
     m_police->setCurrentFont(QFont(m_titre.police));
     m_gras = new QCheckBox(tr("Gras"), this);
@@ -231,8 +240,9 @@ void DialogueBandeau::lire()
 
 void DialogueBandeau::majApercu()
 {
-    const QColor couleurs[3] = {m_titre.couleurBarre, m_titre.couleur, m_titre.couleurArtiste};
-    for (int i = 0; i < 3; ++i)
+    const QColor couleurs[5] = {m_titre.couleurBarre, m_titre.couleur, m_titre.couleurArtiste, m_titre.couleurTranche,
+                                m_titre.couleurLisere};
+    for (int i = 0; i < 5; ++i)
         EditeurTitre::peindreBouton(m_couleurs[i], couleurs[i]);
     m_enleverLogo->setEnabled(!m_titre.logo.isEmpty());
     m_etatLogo->setText(m_titre.logo.isEmpty() ? tr("aucun") : QString());

@@ -914,6 +914,8 @@
   "Titre": "Title",
   "Titre du morceau": "Song title",
   "facultatif": "optional",
+  "Épaisseur du logo": "Logo thickness",
+  "Contour du logo": "Logo outline",
   "Pixane Video est déjà ouvert, mais il ne répond pas pour le moment.\nAttendez la fin de son travail, ou fermez-le, puis recommencez.": "Pixane Video is already open, but it is not responding right now.\nWait until it has finished, or close it, then try again.",
   "Inclure les parties fines (cordes, fils, antennes)": "Include thin parts (ropes, wires, antennas)",
   "Trop fines pour être suivies : tout ce qui est à l'intérieur de la silhouette tendue autour de l'élément est enlevé aussi (comme un élastique). Pour un bateau, une grue, un vélo… ; inutile pour une personne": "Too thin to be tracked: everything inside the outline stretched around the object is removed too (like a rubber band). For a boat, a crane, a bicycle…; not needed for a person",

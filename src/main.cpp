@@ -440,11 +440,13 @@ int main(int argc, char *argv[])
                 et.montrer(st);
                 image(&et, 5);
                 // bandeau artiste et titre : PIXANE_BANDEAU=<logo>|artiste|titre|année|couleur : la fenêtre, l'éditeur et
-                // des images de l'animation (-bandeau-<n>.png ; n = image sur 180)
-                if (const QStringList s = qEnvironmentVariable("PIXANE_BANDEAU").split(QLatin1Char('|')); s.size() == 5) {
+                // des images de l'animation (-bandeau-<n>.png ; n = image sur 157)
+                if (const QStringList s = qEnvironmentVariable("PIXANE_BANDEAU").split(QLatin1Char('|')); s.size() >= 5) {
                     Titre tb = titres::parDefaut(QStringLiteral("clip"));
                     tb.logo = titres::logoPng(logo::lire(s[0]));
                     tb.couleur = tb.couleurBarre = QColor(s[4]);
+                    if (s.size() > 5)
+                        tb.police = s[5]; // facultatif
                     titres::garderOptionsClip(tb);
                     DialogueBandeau db(QStringLiteral("%1 - %2 (%3) o 1080p").arg(s[1], s[2], s[3]), QSize(1920, 1080));
                     db.show();
@@ -452,11 +454,11 @@ int main(int argc, char *argv[])
                     db.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-bandeau-fenetre.png")));
                     et.montrer(db.titre());
                     image(&et, 6);
-                    for (int n : {4, 10, 16, 20, 25, 32, 45, 90, 122, 130, 136, 142, 150, 160, 170}) {
+                    for (int n = 8; n < 157; n = n == 50 ? 110 : n + 2) {
                         QImage fond(1920, 1080, QImage::Format_RGBA8888);
                         fond.fill(QColor(0x50, 0x58, 0x66));
                         QPainter peintre(&fond);
-                        peintre.drawImage(0, 0, titres::apercu(db.titre(), fond.size(), 25, 180, n));
+                        peintre.drawImage(0, 0, titres::apercu(db.titre(), fond.size(), 25, 157, n));
                         peintre.end();
                         fond.save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-bandeau-%1.png").arg(n)));
                     }

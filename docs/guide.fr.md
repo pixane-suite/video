@@ -371,10 +371,11 @@ voix.
 - **Bandeau artiste et titre** (clips musicaux) : au moment de l'ajout, une fenêtre demande l'**artiste**, le **titre** et
   l'**année** (facultative), avec un aperçu. Si la vidéo sous la tête de lecture s'appelle « Artiste - Titre (2015) », les
   champs sont déjà remplis. Dans les **options**, gardées pour la prochaine fois : le **logo** (PNG, SVG, JPEG, WebP, AI
-  ou PDF ; un logo trop grand est ramené dans sa zone, sans être déformé), les **couleurs** (barres, titre, artiste) et la
-  **police**. L'animation se fait toute seule : deux barres montent et découvrent les textes, le logo arrive en tournant,
-  et tout repart avant la fin du clip (7 secondes au départ ; rallongez-le, l'animation s'adapte). Le logo est gardé dans
-  le projet. Tout se change ensuite dans **PROPRIÉTÉS**.
+  ou PDF ; un logo trop grand est ramené dans sa zone, sans être déformé), les **couleurs** (barres, titre, artiste,
+  épaisseur et contour du logo) et la **police**. L'animation se fait toute seule, avec n'importe quel logo : il arrive **en
+  relief**, posé à plat, se redresse de face avec des particules et un trait qui en fait le tour ; deux barres montent et
+  découvrent les textes, et tout repart avant la fin du clip (7 secondes au départ ; rallongez-le, l'animation s'adapte). Le logo est gardé dans
+  le projet. Prenez un logo à **fond transparent** : avec un fond plein (JPEG), c'est une plaque qui arrive. Tout se change ensuite dans **PROPRIÉTÉS**.
 - Le titre choisi se règle dans **PROPRIÉTÉS** : texte (plusieurs lignes), sous-titre, police, taille, gras,
   italique, couleur, contour, ombre, fond (avec transparence), position (grille de 9 places), animation d'**entrée**
   et de **sortie** (aucune, fondu, glissement, zoom, zoom avec rebond, par la gauche, la droite, le haut ou le

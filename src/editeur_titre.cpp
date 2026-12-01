@@ -91,12 +91,15 @@ EditeurTitre::EditeurTitre(QWidget *parent)
     ll->addStretch();
     m_couleurArtiste = new QPushButton(this);
     m_couleurBarre = new QPushButton(this);
+    m_couleurTranche = new QPushButton(this);
+    m_couleurLisere = new QPushButton(this);
     ligneFond->addWidget(m_ombre);
     ligneFond->addSpacing(12);
     ligneFond->addWidget(m_fond);
     ligneFond->addWidget(m_couleurFond);
     ligneFond->addStretch();
-    for (auto *b : {m_couleur, m_couleurContour, m_couleurFond, m_couleurArtiste, m_couleurBarre}) {
+    for (auto *b : {m_couleur, m_couleurContour, m_couleurFond, m_couleurArtiste, m_couleurBarre, m_couleurTranche,
+                    m_couleurLisere}) {
         b->setFixedSize(ligne * 2 + 12, ligne + 12);
         b->setToolTip(tr("Choisir la couleur"));
     }
@@ -168,6 +171,8 @@ EditeurTitre::EditeurTitre(QWidget *parent)
     f->addRow(tr("Couleur"), m_couleur);
     f->addRow(tr("Couleur de l'artiste"), m_couleurArtiste);
     f->addRow(tr("Couleur des barres"), m_couleurBarre);
+    f->addRow(tr("Épaisseur du logo"), m_couleurTranche);
+    f->addRow(tr("Contour du logo"), m_couleurLisere);
     f->addRow(QString(), m_ligneContour);
     f->addRow(QString(), ligneFond);
     f->addRow(tr("Position"), m_grillePositions);
@@ -207,6 +212,10 @@ EditeurTitre::EditeurTitre(QWidget *parent)
             [this] { choisirCouleur(m_couleurArtiste, m_titre.couleurArtiste, false); });
     connect(m_couleurBarre, &QPushButton::clicked, this,
             [this] { choisirCouleur(m_couleurBarre, m_titre.couleurBarre, false); });
+    connect(m_couleurTranche, &QPushButton::clicked, this,
+            [this] { choisirCouleur(m_couleurTranche, m_titre.couleurTranche, false); });
+    connect(m_couleurLisere, &QPushButton::clicked, this,
+            [this] { choisirCouleur(m_couleurLisere, m_titre.couleurLisere, false); });
     connect(m_police, &QFontComboBox::currentFontChanged, this, &EditeurTitre::lire);
     connect(m_taille, &QSpinBox::valueChanged, this, &EditeurTitre::lire);
     connect(m_epaisseur, &QSpinBox::valueChanged, this, &EditeurTitre::lire);
@@ -288,7 +297,8 @@ void EditeurTitre::majChamps()
     if (m_annee->text() != m_titre.annee)
         m_annee->setText(m_titre.annee);
     for (QWidget *w : {static_cast<QWidget *>(m_annee), m_ligneLogo, static_cast<QWidget *>(m_couleurArtiste),
-                       static_cast<QWidget *>(m_couleurBarre)})
+                       static_cast<QWidget *>(m_couleurBarre), static_cast<QWidget *>(m_couleurTranche),
+                       static_cast<QWidget *>(m_couleurLisere)})
         m_formulaire->setRowVisible(w, clip);
     for (QWidget *w : {m_ligneContour, m_grillePositions, static_cast<QWidget *>(m_entree), static_cast<QWidget *>(m_sortie)})
         m_formulaire->setRowVisible(w, !clip);
@@ -297,6 +307,8 @@ void EditeurTitre::majChamps()
     m_enleverLogo->setEnabled(!m_titre.logo.isEmpty());
     peindreBouton(m_couleurArtiste, m_titre.couleurArtiste);
     peindreBouton(m_couleurBarre, m_titre.couleurBarre);
+    peindreBouton(m_couleurTranche, m_titre.couleurTranche);
+    peindreBouton(m_couleurLisere, m_titre.couleurLisere);
     m_police->setCurrentFont(QFont(m_titre.police));
     m_taille->setValue(m_titre.taille);
     m_gras->setChecked(m_titre.gras);

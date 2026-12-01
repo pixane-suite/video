@@ -61,6 +61,8 @@ struct Titre {
     QByteArray logo;
     QColor couleurArtiste = Qt::white;
     QColor couleurBarre = QColor(0x4F, 0x7C, 0xFF);
+    QColor couleurTranche = QColor(0xC6, 0xC3, 0xC6); // épaisseur du logo
+    QColor couleurLisere = Qt::white;                 // contour du logo
     bool estClip() const { return modele == QLatin1String("clip"); }
 
     QJsonObject versJson() const;

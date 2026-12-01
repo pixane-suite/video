@@ -1,5 +1,7 @@
 #include "titres.h"
 
+#include "logo3d.h"
+
 #include <QRegularExpression>
 
 #include <QJsonArray>
@@ -107,25 +109,14 @@ QVector<Ligne> lignes(const Titre &t, double k, double largeurMax = 0)
 }
 
 // ---- Bandeau artiste et titre -------------------------------------------------------------------------------
-// Deux barres montent du bas, glissent vers la gauche et découvrent le titre et l'artiste ; le logo arrive en
-// tournant. La sortie fait le chemin inverse. Temps en 25es de seconde, mesures pour une image de 1080 lignes.
+// Deux barres montent du bas, glissent vers la gauche et découvrent le titre et l'artiste (flou de mouvement) ; le logo
+// arrive en relief, posé à plat, puis se redresse (logo3d). La sortie fait le chemin inverse. Temps en 25es de seconde, mesures pour une image de 1080 lignes.
 constexpr double CLIP_ENTREE = 50, CLIP_SORTIE = 62;
 constexpr double CLIP_TAILLE = 44; // hauteur des lettres de l'artiste à la taille normale
 
 struct CleAnim {
     double t, v;
 };
-
-double doux(double a) // départ et arrivée en douceur
-{
-    a = std::clamp(a, 0.0, 1.0);
-    return a * a * (3 - 2 * a);
-}
-
-double ralenti(double a) // ralentit en arrivant
-{
-    return 1 - std::pow(1 - std::clamp(a, 0.0, 1.0), 3);
-}
 
 double valeur(std::initializer_list<CleAnim> cles, double t)
 {
@@ -157,22 +148,20 @@ QString titreClip(const Titre &t)
     return titre.isEmpty() ? annee : QStringLiteral("%1 (%2)").arg(titre, annee);
 }
 
-QImage dessinerClip(const Titre &t, QSize taille, double f, double s)
+// Les barres et les textes à un instant donné (le logo est dessiné à part) : le bas de l'image, sur « h » lignes.
+QImage dessinerBarres(const Titre &t, QSize taille, double f, double s, bool avecLogo, int h)
 {
-    QImage image(taille, QImage::Format_ARGB32_Premultiplied);
+    QImage image(taille.width(), h, QImage::Format_ARGB32_Premultiplied);
     image.fill(Qt::transparent);
     // en bas à gauche ; images verticales : un peu plus petit pour garder de la place au texte
     const double k = std::min(taille.height() / 1080.0, taille.width() / 1400.0) * std::clamp(t.taille, 10, 400) / CLIP_TAILLE;
-    QImage logo;
-    if (!t.logo.isEmpty())
-        logo.loadFromData(t.logo);
-    const double gauche = logo.isNull() ? -155 : 0; // sans logo, le texte prend sa place
+    const double gauche = avecLogo ? 0 : -155; // sans logo, le texte prend sa place
     const bool sortie = s >= 0;
 
     QPainter p(&image);
     p.setRenderHint(QPainter::Antialiasing);
     p.setRenderHint(QPainter::SmoothPixmapTransform);
-    p.translate(0, taille.height());
+    p.translate(0, h);
     p.scale(k, k);
     p.translate(0, -1080);
     const double largeur = taille.width() / k;
@@ -183,14 +172,20 @@ QImage dessinerClip(const Titre &t, QSize taille, double f, double s)
     double x1, y1, x2, y2;
     if (!sortie) {
         y1 = valeur({{0, 1149.1}, {1, 1042.1}, {8, 910.8}}, f);
-        x1 = depart + (repos - depart) * doux((f - 10) / 21);
+        x1 = repos + (depart - repos) * valeur({{10, 1}, {11, 0.994}, {12, 0.961}, {13, 0.86}, {14, 0.7}, {15, 0.538}, {16, 0.407},
+                                                {18, 0.25}, {20, 0.151}, {22, 0.09}, {24, 0.048}, {28, 0.007}, {32, 0}}, f);
         y2 = valeur({{0, 1105.1}, {7.3, 1042.1}, {14.6, 896.8}, {16.7, 879}}, f);
-        x2 = depart + (repos - depart) * ralenti((f - 16.7) / 18.3);
+        x2 = repos + (depart - repos) * valeur({{16, 1}, {18, 0.978}, {20, 0.927}, {22, 0.825}, {24, 0.683}, {26, 0.52}, {28, 0.359},
+                                                {30, 0.21}, {32, 0.09}, {34, 0.025}, {36, 0}}, f);
     } else {
-        x1 = repos + (depart - repos) * doux((s - 6) / 21);
-        y1 = 910.8 + 191.3 * std::pow(std::clamp((s - 29) / 7.7, 0.0, 1.0), 2);
-        x2 = repos + (depart - repos) * doux(s / 21);
-        y2 = 879 + 236 * std::pow(std::clamp((s - 22.6) / 7.4, 0.0, 1.0), 2);
+        auto glisse = [](double q) {
+            return valeur({{22, 0}, {25, 0.003}, {28, 0.0225}, {31, 0.0665}, {34, 0.15}, {35.5, 0.22}, {37, 0.314}, {38.5, 0.48},
+                           {40, 0.719}, {41.5, 0.91}, {43, 0.991}, {44, 1}}, q);
+        };
+        x1 = repos + (depart - repos) * glisse(s - 6);
+        y1 = valeur({{51, 910.8}, {53, 918}, {55, 948.5}, {56.5, 1000}, {58, 1056.7}, {61, 1112}}, s);
+        x2 = repos + (depart - repos) * glisse(s);
+        y2 = valeur({{43.5, 879}, {46, 897.5}, {47.5, 918}, {49, 948.2}, {50.5, 1005}, {52, 1062.7}, {55, 1114.8}}, s);
     }
 
     // textes : ils sortent de derrière leur barre (cachés à sa gauche)
@@ -202,51 +197,125 @@ QImage dessinerClip(const Titre &t, QSize taille, double f, double s)
         police.setBold(t.gras);
         police.setItalic(t.italique);
         police.setHintingPreference(QFont::PreferNoHinting);
-        QPainterPath chemin;
-        chemin.addText(0, 0, police, contenu);
+        const QFontMetricsF fm(police);
         double e = pixels / 200;
-        const double large = QFontMetricsF(police).horizontalAdvance(contenu) * e, place = largeur - (317 + gauche) - 40;
+        const double large = fm.horizontalAdvance(contenu) * e, place = largeur - (317 + gauche) - 40;
         if (large > place && place > 0) // texte trop long : réduit pour tenir
             e *= place / large;
-        const double course = std::max(600.0, std::min(large, place) + 40);
+        const double course = std::max(1500.0, std::min(large, place) + 40);
+        // le texte est dessiné une fois, puis seulement déplacé (flou de mouvement : 16 places par image)
+        struct Garde {
+            QString cle;
+            QImage image;
+            QPointF origine;
+        };
+        static thread_local Garde gardes[2];
+        Garde &g = gardes[base > 900 ? 1 : 0];
+        const QString cle = QStringLiteral("%1|%2|%3|%4|%5|%6").arg(police.toString(), contenu, couleur.name(QColor::HexArgb))
+                                .arg(e, 0, 'f', 6).arg(k, 0, 'f', 6).arg(t.ombre);
+        if (g.cle != cle) {
+            QPainterPath chemin;
+            chemin.addText(0, 0, police, contenu);
+            const double z = e * k;
+            const QRectF b = chemin.boundingRect().adjusted(-4 / e, -4 / e, 4 / e, 4 / e);
+            const QPointF o(std::floor(b.left() * z), std::floor(b.top() * z));
+            QImage im(std::max(1, int(std::ceil(b.right() * z - o.x()))), std::max(1, int(std::ceil(b.bottom() * z - o.y()))),
+                      QImage::Format_ARGB32_Premultiplied);
+            im.fill(Qt::transparent);
+            QPainter q(&im);
+            q.setRenderHint(QPainter::Antialiasing);
+            q.translate(-o);
+            q.scale(z, z);
+            if (t.ombre) // bord sombre, pour rester lisible sur une image claire
+                q.strokePath(chemin, QPen(QColor(0, 0, 0, 190), 3.6 / e, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            q.fillPath(chemin, couleur);
+            q.end();
+            g = {cle, im, o};
+        }
         p.save();
         p.setClipRect(QRectF(barre, tout.top(), largeur + 20 - barre, tout.height()));
-        p.translate(317 + gauche - course * (1 - avance), base);
-        p.scale(e, e);
-        if (t.ombre) {
-            const double d = 3 / e;
-            for (int i = 3; i >= 1; --i)
-                p.fillPath(chemin.translated(d * i / 2, d * i / 2), QColor(0, 0, 0, 55));
-        }
-        p.fillPath(chemin, couleur);
+        const QPointF place0 = p.transform().map(QPointF(317 + gauche - course * (1 - avance), base)) + g.origine;
+        p.resetTransform();
+        p.drawImage(QPointF(avance >= 1 ? std::round(place0.x()) : place0.x(), std::round(place0.y())), g.image);
         p.restore();
     };
-    const double a1 = sortie ? 1 - doux((s - 6) / 21) : ralenti((f - 7.3) / 24);
-    const double a2 = sortie ? 1 - doux(s / 24.7) : ralenti((f - 12.5) / 37.5);
+    const double a1 = 1 - (sortie ? valeur({{28, 0}, {31, 0.0027}, {34, 0.018}, {37, 0.052}, {40, 0.113}, {43, 0.22}, {44.5, 0.31},
+                                            {46, 0.43}, {47.5, 0.63}, {49, 0.9}, {50, 1}}, s)
+                                  : valeur({{7, 1}, {8, 0.825}, {9, 0.577}, {10, 0.33}, {11, 0.218}, {12, 0.17}, {14, 0.11}, {16, 0.068},
+                                            {18, 0.044}, {20, 0.028}, {24, 0.0097}, {28, 0.0017}, {32, 0}}, f));
+    const double a2 = 1 - (sortie ? valeur({{22, 0}, {25, 0.002}, {28, 0.012}, {31, 0.033}, {34, 0.067}, {37, 0.123}, {40, 0.212},
+                                            {41.5, 0.28}, {43, 0.371}, {44.5, 0.51}, {46, 0.72}, {47.5, 1}}, s)
+                                  : valeur({{12.5, 1}, {14, 0.95}, {16, 0.877}, {20, 0.711}, {24, 0.548}, {28, 0.4}, {32, 0.272},
+                                            {36, 0.167}, {40, 0.086}, {44, 0.031}, {46, 0.013}, {48, 0.0035}, {50, 0}}, f));
     texte(titreClip(t), CLIP_TAILLE * 34 / 44, 882, x2, a2, t.couleur);
     texte(t.sousTexte.simplified(), CLIP_TAILLE, 929, x1, a1, t.couleurArtiste);
 
     p.fillRect(QRectF(x1 - 12.5, y1 - 21.2, 25, 42.4), t.couleurBarre);
     // petit espace entre les deux barres quand elles sont l'une au-dessus de l'autre
-    QRectF haut(x2 - 12.5, y2 - 14.5, 25, 29);
+    QRectF haut(x2 - 12.5, y2 - 22, 25, 28);
     if (x1 < repos + 25 && std::abs(x1 - x2) < 25 && y2 < y1 && haut.bottom() > y1 - 25.8)
         haut.setBottom(std::max(haut.top(), y1 - 25.8));
     p.fillRect(haut, t.couleurBarre);
 
-    // logo : toujours ramené dans sa zone, sans le déformer ; il grandit en faisant un tour sur lui-même
-    if (!logo.isNull()) {
-        const double entre = ralenti(f / 40), part = sortie ? doux((s - 39) / 22) : 0;
-        const double grand = (0.39 + 0.61 * entre) * (1 - 0.61 * part);
-        const double angle = 2 * 3.14159265358979 * (1 - entre) + 3.14159265358979 * 0.5 * part;
-        const QSizeF zone = QSizeF(logo.size()).scaled(QSizeF(150, 130), Qt::KeepAspectRatio) * grand;
-        p.setOpacity(std::clamp(f / 5, 0.0, 1.0) * (1 - part * part));
-        p.translate(196, 897);
-        p.scale(std::cos(angle), 1);
-        p.drawImage(QRectF(-zone.width() / 2, -zone.height() / 2, zone.width(), zone.height()),
-                    logo.scaled(std::max(1, int(zone.width() * k)), std::max(1, int(zone.height() * k)),
-                                Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
-    }
     p.end();
+    return image;
+}
+
+QImage dessinerClip(const Titre &t, QSize taille, double f, double s)
+{
+    const double k = std::min(taille.height() / 1080.0, taille.width() / 1400.0) * std::clamp(t.taille, 10, 400) / CLIP_TAILLE;
+    const bool logo = !t.logo.isEmpty(), sortie = s >= 0;
+    QImage image(taille, QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::transparent);
+    const int bande = std::clamp(int(std::ceil(270 * k)), 1, taille.height()), dessus = taille.height() - bande;
+    // flou de mouvement : moyenne de plusieurs instants, seulement dans la bande où quelque chose bouge
+    const bool bouge = sortie ? s > 22 : f < CLIP_ENTREE;
+    if (!bouge) {
+        QPainter p(&image);
+        p.setCompositionMode(QPainter::CompositionMode_Source);
+        p.drawImage(0, dessus, dessinerBarres(t, taille, f, s, logo, bande));
+    } else {
+        constexpr int INSTANTS = 16;
+        const int l = taille.width(), h = bande;
+        std::vector<quint16> somme(size_t(l) * size_t(h) * 4, 0);
+        int haut = h, bas = -1;
+        for (int i = 0; i < INSTANTS; ++i) {
+            const double d = -(i + 0.5) / INSTANTS * 0.5; // la moitié de la durée d'une image
+            const QImage un = dessinerBarres(t, taille, sortie ? f : std::max(0.0, f + d), sortie ? std::max(0.0, s + d) : s, logo, bande);
+            for (int y = 0; y < h; ++y) {
+                const uchar *src = un.constScanLine(y);
+                const quint32 *mots = reinterpret_cast<const quint32 *>(src);
+                if (std::all_of(mots, mots + l, [](quint32 m) { return m == 0; }))
+                    continue;
+                haut = std::min(haut, y);
+                bas = std::max(bas, y);
+                quint16 *dst = somme.data() + size_t(y) * size_t(l) * 4;
+                for (int x = 0; x < l * 4; ++x)
+                    dst[x] = quint16(dst[x] + src[x]);
+            }
+        }
+        for (int y = haut; y <= bas; ++y) {
+            uchar *dst = image.scanLine(dessus + y);
+            const quint16 *src = somme.data() + size_t(y) * size_t(l) * 4;
+            for (int x = 0; x < l * 4; ++x)
+                dst[x] = uchar((src[x] + INSTANTS / 2) / INSTANTS);
+        }
+    }
+    if (logo) {
+        logo3d::Reglages r;
+        r.logo = t.logo;
+        r.tranche = t.couleurTranche;
+        r.lisere = t.couleurLisere;
+        r.particules = t.couleurBarre;
+        r.zone = QSizeF(142, 117); // sans le déformer
+        r.centre = QPointF(198, 896);
+        r.k = k;
+        QPainter p(&image);
+        p.translate(0, taille.height());
+        p.scale(k, k);
+        p.translate(0, -1080);
+        logo3d::dessiner(p, r, sortie ? std::min(50.0, CLIP_SORTIE - s) : f);
+    }
     return image;
 }
 
@@ -522,7 +591,9 @@ QJsonObject Titre::versJson() const
         o.insert("clip", QJsonObject{{"annee", annee},
                                      {"logo", QString::fromLatin1(logo.toBase64())},
                                      {"couleur_artiste", couleurArtiste.name(QColor::HexArgb)},
-                                     {"couleur_barre", couleurBarre.name(QColor::HexArgb)}});
+                                     {"couleur_barre", couleurBarre.name(QColor::HexArgb)},
+                                     {"couleur_tranche", couleurTranche.name(QColor::HexArgb)},
+                                     {"couleur_lisere", couleurLisere.name(QColor::HexArgb)}});
     if (estVisualiseur()) // le visualiseur audio garde ses réglages à part
         o.insert("visualiseur", QJsonObject{{"style", style},
                                             {"couleur2", couleur2.name(QColor::HexRgb)},
@@ -568,6 +639,8 @@ Titre Titre::depuisJson(const QJsonObject &o)
     t.logo = QByteArray::fromBase64(b.value("logo").toString().toLatin1());
     t.couleurArtiste = QColor(b.value("couleur_artiste").toString(t.couleurArtiste.name(QColor::HexArgb)));
     t.couleurBarre = QColor(b.value("couleur_barre").toString(t.couleurBarre.name(QColor::HexArgb)));
+    t.couleurTranche = QColor(b.value("couleur_tranche").toString(t.couleurTranche.name(QColor::HexArgb)));
+    t.couleurLisere = QColor(b.value("couleur_lisere").toString(t.couleurLisere.name(QColor::HexArgb)));
     const QJsonObject k = o.value("karaoke").toObject();
     t.karaoke = k.value("actif").toBool(false);
     t.couleurChantee = QColor(k.value("couleur").toString(t.couleurChantee.name(QColor::HexRgb)));
@@ -638,7 +711,6 @@ Titre parDefaut(const QString &modele)
         t.couleur = t.couleurBarre = QColor(0x4F, 0x7C, 0xFF);
         t.taille = int(CLIP_TAILLE);
         t.position = 6;
-        t.ombre = false;
         t.entree = t.sortie = QStringLiteral("aucune"); // animations à lui
         // options du dernier bandeau
         const QJsonObject o = QJsonDocument::fromJson(QSettings().value("titres/bandeau_clip").toByteArray()).object();
@@ -980,7 +1052,7 @@ QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree)
         auto travail = [&] {
             for (int i; (i = suivante++) < etats.size();) {
                 const Etat &e = etats.at(i);
-                ecrire[i].fichier = fichierImage(t, taille, "c1 " + QByteArray::number(e.clip, 'f', 3) + ' '
+                ecrire[i].fichier = fichierImage(t, taille, "c2 " + QByteArray::number(e.clip, 'f', 3) + ' '
                                                                 + QByteArray::number(e.clipSortie, 'f', 3), e);
             }
         };

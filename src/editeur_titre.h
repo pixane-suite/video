@@ -66,5 +66,5 @@ private:
     QLineEdit *m_annee;
     QWidget *m_ligneLogo;
     QPushButton *m_enleverLogo;
-    QPushButton *m_couleurArtiste, *m_couleurBarre;
+    QPushButton *m_couleurArtiste, *m_couleurBarre, *m_couleurTranche, *m_couleurLisere;
 };

@@ -57,7 +57,8 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
 - Vidéo ou image d'une autre taille que le montage : question en la posant (ajuster, remplir, taille d'origine), « Ne
   plus demander », clic droit > Taille dans le montage, réglage dans Préférences > Montage.
 - Titre « Bandeau artiste et titre (logo) » : artiste, titre et année demandés à l'ajout (lus dans le nom de la vidéo si
-  possible), logo (PNG, SVG, JPEG, WebP, AI, PDF), couleurs et police gardés pour la prochaine fois, animation automatique.
+  possible), logo (PNG, SVG, JPEG, WebP, AI, PDF), couleurs et police gardés pour la prochaine fois, animation automatique :
+  logo en relief (épaisseur et contour au choix), particules, flou de mouvement.
 - MÉDIAS, PROJET et TRANSITIONS l'un au-dessus de l'autre, chacun réductible à son titre.
 - Aperçu : zoom à la roulette (aussi en plein écran), l'image agrandie se déplace en la glissant.
 - Panneau PROJET : le fichier du projet et la liste de tous les fichiers utilisés (type, nombre d'utilisations, durée, taille, dossier ; fichiers introuvables en rouge).

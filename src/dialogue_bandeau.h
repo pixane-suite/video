@@ -40,7 +40,7 @@ private:
     QLineEdit *m_artiste, *m_nom, *m_annee;
     QPushButton *m_choisirLogo, *m_enleverLogo;
     QLabel *m_etatLogo;
-    QPushButton *m_couleurs[3];
+    QPushButton *m_couleurs[5];
     QFontComboBox *m_police;
     QCheckBox *m_gras, *m_ombre;
 };

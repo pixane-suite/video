@@ -28,7 +28,7 @@ find_package(Mlt7 REQUIRED)
 # moteur de montage (partagé par le logiciel et les essais automatiques)
 set(PIXANE_MOTEUR
     src/moteur.cpp src/moteur.h
-    src/titres.cpp src/titres.h
+    src/titres.cpp src/logo3d.cpp src/titres.h
     src/sauvegarde_auto.cpp src/sauvegarde_auto.h
     src/transitions.cpp src/transitions.h
     src/filtres_pixane.cpp src/filtres_pixane.h
