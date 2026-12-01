@@ -38,6 +38,10 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 
 ## Idées notées en passant
 
+- **Modèles de titres, état au 01/12/2026** : fait : moteur commun (src/modeles_titres.*, descriptions JSON dans
+  ressources/modeles, format des calques en tête de modeles_titres.h), fenêtre « Modèles de titres », « Nom et fonction »,
+  mes modèles. À faire : réseaux sociaux, lieu et date, logo seul en 3D ; puis Ajouter / Partager un modèle en fichier
+  (extension **.pixmot**, celle de Pixane Motion, décidée le 16/11/2026) ; le bandeau artiste et titre garde son dessin à lui.
 - **Modèles de titres (lower thirds) en fichiers** (idée de Christophe, 01/12/2026, pas décidée) : un fichier sans
   programme dedans (formes, textes, logo, images clés, champs à remplir), à ajouter et à partager.
 - **Montages du futur logiciel d'animation de la suite** (01/12/2026, Christophe : « d'office, plus tard ») : Pixane Video

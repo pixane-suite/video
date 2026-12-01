@@ -1,6 +1,7 @@
 #include "titres.h"
 
 #include "logo3d.h"
+#include "modeles_titres.h"
 
 #include <QRegularExpression>
 
@@ -130,13 +131,15 @@ double valeur(std::initializer_list<CleAnim> cles, double t)
 }
 
 // Temps du bandeau à l'image « i » d'un clip de « duree » images (clips courts : animations accélérées).
-Etat etatClip(double i, double duree, double ips)
+Etat etatClip(const Titre &t0, double i, double duree, double ips)
 {
+    const double entree = t0.estModele() ? modeles::dureeEntree(t0) : CLIP_ENTREE;
+    const double sortie = t0.estModele() ? modeles::dureeSortie(t0) : CLIP_SORTIE;
     const double total = duree * 25 / ips, t = i * 25 / ips;
-    const double q = std::clamp(total / (CLIP_ENTREE + CLIP_SORTIE), 0.001, 1.0);
+    const double q = std::clamp(total / (entree + sortie), 0.001, 1.0);
     Etat e;
     e.clip = t / q;
-    e.clipSortie = (t - (total - CLIP_SORTIE * q)) / q;
+    e.clipSortie = (t - (total - sortie * q)) / q;
     return e;
 }
 
@@ -323,6 +326,8 @@ QImage dessiner(const Titre &t, QSize taille, const Etat &e)
 {
     if (t.estClip())
         return dessinerClip(t, taille, e.clip, e.clipSortie);
+    if (t.estModele())
+        return modeles::dessiner(t, taille, e.clip, e.clipSortie);
     QImage image(taille, QImage::Format_ARGB32_Premultiplied);
     image.fill(Qt::transparent);
     if (e.opacite <= 0.001)
@@ -594,6 +599,8 @@ QJsonObject Titre::versJson() const
                                      {"couleur_barre", couleurBarre.name(QColor::HexArgb)},
                                      {"couleur_tranche", couleurTranche.name(QColor::HexArgb)},
                                      {"couleur_lisere", couleurLisere.name(QColor::HexArgb)}});
+    if (estModele())
+        o.insert("modele_titre", QJsonObject{{"definition", definition}, {"valeurs", valeurs}});
     if (estVisualiseur()) // le visualiseur audio garde ses réglages à part
         o.insert("visualiseur", QJsonObject{{"style", style},
                                             {"couleur2", couleur2.name(QColor::HexRgb)},
@@ -641,6 +648,9 @@ Titre Titre::depuisJson(const QJsonObject &o)
     t.couleurBarre = QColor(b.value("couleur_barre").toString(t.couleurBarre.name(QColor::HexArgb)));
     t.couleurTranche = QColor(b.value("couleur_tranche").toString(t.couleurTranche.name(QColor::HexArgb)));
     t.couleurLisere = QColor(b.value("couleur_lisere").toString(t.couleurLisere.name(QColor::HexArgb)));
+    const QJsonObject d = o.value("modele_titre").toObject();
+    t.definition = d.value("definition").toObject();
+    t.valeurs = d.value("valeurs").toObject();
     const QJsonObject k = o.value("karaoke").toObject();
     t.karaoke = k.value("actif").toBool(false);
     t.couleurChantee = QColor(k.value("couleur").toString(t.couleurChantee.name(QColor::HexRgb)));
@@ -668,6 +678,14 @@ QString nomModele(const QString &cle)
         if (m.cle == cle)
             return m.nom;
     return cle;
+}
+
+QString nomTitre(const Titre &t)
+{
+    if (t.estModele())
+        if (const QString n = modeles::nom(t.definition); !n.isEmpty())
+            return n;
+    return nomModele(t.modele);
 }
 
 QVector<Modele> animations()
@@ -837,6 +855,8 @@ int dureeConseillee(const Titre &t, QSize taille, double ips)
     }
     if (t.estClip())
         return int(std::lround(7.2 * ips));
+    if (t.estModele())
+        return std::max(1, int(std::lround(modeles::secondes(t) * ips)));
     int duree = int(std::lround(5 * ips));
     if (t.modele == QLatin1String("machine"))
         duree = std::max(duree, int(std::ceil(nombreLettres(t) * 10.0 / std::max(1, t.vitesse) * ips)) + int(2 * ips));
@@ -1029,19 +1049,20 @@ QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree)
 {
     QVector<Morceau> m;
     duree = std::max(1, duree);
-    if (t.estClip()) {
+    if (t.estClip() || t.estModele()) {
         // entrée, image fixe, sortie ; les images qui manquent sont dessinées sur plusieurs cœurs
         QVector<Etat> etats;
         for (int i = 0; i < duree;) {
-            Etat e = etatClip(i + 0.5, duree, ips);
-            const bool fixe = e.clip >= CLIP_ENTREE && e.clipSortie < 0;
+            const double entree = t.estModele() ? modeles::dureeEntree(t) : CLIP_ENTREE;
+            Etat e = etatClip(t, i + 0.5, duree, ips);
+            const bool fixe = e.clip >= entree && e.clipSortie < 0;
             if (fixe)
-                e.clip = CLIP_ENTREE;
+                e.clip = entree;
             e.clipSortie = std::max(-1.0, fixe ? -1.0 : e.clipSortie);
             if (e.clipSortie >= 0)
-                e.clip = CLIP_ENTREE;
+                e.clip = entree;
             int j = i + 1;
-            while (fixe && j < duree && etatClip(j + 0.5, duree, ips).clipSortie < 0)
+            while (fixe && j < duree && etatClip(t, j + 0.5, duree, ips).clipSortie < 0)
                 ++j;
             etats << e;
             m << Morceau{QString(), j - i};
@@ -1052,7 +1073,7 @@ QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree)
         auto travail = [&] {
             for (int i; (i = suivante++) < etats.size();) {
                 const Etat &e = etats.at(i);
-                ecrire[i].fichier = fichierImage(t, taille, "c2 " + QByteArray::number(e.clip, 'f', 3) + ' '
+                ecrire[i].fichier = fichierImage(t, taille, (t.estModele() ? "m1 " : "c2 ") + QByteArray::number(e.clip, 'f', 3) + ' '
                                                                 + QByteArray::number(e.clipSortie, 'f', 3), e);
             }
         };
@@ -1158,8 +1179,8 @@ QImage apercu(const Titre &t, QSize taille, double ips, int duree, int image)
         visu::dessiner(im.bits(), im.width(), im.height(), r, bandes);
         return im;
     }
-    if (t.estClip())
-        return dessiner(t, taille, etatClip(image + 0.5, duree, ips));
+    if (t.estClip() || t.estModele())
+        return dessiner(t, taille, etatClip(t, image + 0.5, duree, ips));
     if (t.modele == QLatin1String("generique") || defilant(t)) {
         Etat e;
         const double avance = image * std::max(1, t.vitesse) * (taille.height() / 1080.0) / ips;

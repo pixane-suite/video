@@ -350,6 +350,14 @@ For a song: remove the voice (keep the music, for karaoke or background music) o
   **boxed text**, **rolling credits** (bottom to top, for the end of the film), **typewriter** (letters appear one by
   one) and **scrolling text** (one line crossing the picture from right to left, like a news ticker; several lines
   of text are put end to end).
+- **Sequence > Title templates…**: animated titles ready to fill in. Choose a template on the left, set your
+  **logo**, your **colours**, your **texts**, the font, size and position: the animation is shown right away, then **Add**.
+  The logo, colours and font are kept for next time; everything can be changed later in **PROPERTIES**. Without a logo,
+  the text takes its place.
+  - **Artist and title lower third** (see below); **Name and role** (interview, introduction): the logo arrives in 3D, a
+    bar rises and the plates of the name and role unroll.
+  - **Save as my template…** keeps all these settings under a name, in the list (one per client or channel, for example).
+    **Remove** takes it away; titles already placed do not change.
 - Credits and scrolling text: the **speed** is set in pixels per second; when changing template, the title length
   is computed so that all the text scrolls by.
   When the text gets longer or shorter, the length follows (unless it was changed by hand, and without going over the

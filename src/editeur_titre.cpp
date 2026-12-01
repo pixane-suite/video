@@ -1,6 +1,8 @@
 #include "editeur_titre.h"
 
+#include "champs_modele.h"
 #include "dialogue_bandeau.h"
+#include "modeles_titres.h"
 
 #include <QCheckBox>
 #include <QColorDialog>
@@ -39,7 +41,6 @@ EditeurTitre::EditeurTitre(QWidget *parent)
     m_taille = new QSpinBox(this);
     m_taille->setRange(10, 400);
     m_taille->setSuffix(QStringLiteral(" px"));
-    m_taille->setToolTip(tr("Hauteur des lettres pour une image de 1080 lignes (proportionnelle pour les autres)"));
     m_gras = new QToolButton(this);
     m_gras->setText(QStringLiteral("G"));
     m_gras->setToolTip(tr("Gras"));
@@ -162,6 +163,8 @@ EditeurTitre::EditeurTitre(QWidget *parent)
     f->setContentsMargins(0, 0, 0, 0);
     f->setVerticalSpacing(8);
     f->addRow(tr("Modèle"), m_modele);
+    m_champs = new ChampsModele(this);
+    f->addRow(m_champs);
     f->addRow(m_etiquetteTexte, m_texte);
     f->addRow(m_etiquetteSous, m_sousTexte);
     f->addRow(tr("Année"), m_annee);
@@ -181,7 +184,14 @@ EditeurTitre::EditeurTitre(QWidget *parent)
     f->addRow(m_etiquetteVitesse, m_vitesse);
     f->addRow(QString(), m_ligneKaraoke);
 
+    connect(m_champs, &ChampsModele::modifie, this, [this] {
+        m_titre = m_champs->titre();
+        majChamps();
+        emit titreModifie(m_titre);
+    });
     connect(m_modele, &QComboBox::activated, this, [this] {
+        if (m_modele->currentData().toString() == QLatin1String("modele"))
+            return; // le modèle de titre déjà là
         // nouveau modèle : ses réglages, mais on garde le texte tapé
         const Titre ancien = m_titre;
         m_titre = titres::parDefaut(m_modele->currentData().toString());
@@ -280,7 +290,15 @@ void EditeurTitre::montrer(const Titre &titre)
 void EditeurTitre::majChamps()
 {
     m_maj = true;
+    // modèle de titre : son nom dans la liste, et ses champs à lui
+    const bool modele = m_titre.estModele();
+    if (const int i = m_modele->findData(QStringLiteral("modele")); i >= 0)
+        m_modele->removeItem(i);
+    if (modele)
+        m_modele->addItem(titres::nomTitre(m_titre), QStringLiteral("modele"));
     m_modele->setCurrentIndex(std::max(0, m_modele->findData(m_titre.modele)));
+    m_champs->montrer(modele ? m_titre : Titre());
+    m_formulaire->setRowVisible(m_champs, modele);
     if (m_texte->toPlainText() != m_titre.texte)
         m_texte->setPlainText(m_titre.texte);
     if (m_sousTexte->toPlainText() != m_titre.sousTexte)
@@ -289,8 +307,10 @@ void EditeurTitre::majChamps()
     const bool defilant = m_titre.modele == QLatin1String("defilant");
     const bool generique = m_titre.modele == QLatin1String("generique");
     const bool machine = m_titre.modele == QLatin1String("machine");
-    m_sousTexte->setVisible(!generique && !defilant);
-    m_etiquetteSous->setVisible(!generique && !defilant);
+    m_texte->setVisible(!modele);
+    m_etiquetteTexte->setVisible(!modele);
+    m_sousTexte->setVisible(!generique && !defilant && !modele);
+    m_etiquetteSous->setVisible(!generique && !defilant && !modele);
     // bandeau artiste et titre : ses champs à lui, sans ceux qui ne servent pas
     m_etiquetteTexte->setText(clip ? tr("Titre") : tr("Texte"));
     m_etiquetteSous->setText(clip ? tr("Artiste") : tr("Sous-titre"));
@@ -300,10 +320,15 @@ void EditeurTitre::majChamps()
                        static_cast<QWidget *>(m_couleurBarre), static_cast<QWidget *>(m_couleurTranche),
                        static_cast<QWidget *>(m_couleurLisere)})
         m_formulaire->setRowVisible(w, clip);
-    for (QWidget *w : {m_ligneContour, m_grillePositions, static_cast<QWidget *>(m_entree), static_cast<QWidget *>(m_sortie)})
-        m_formulaire->setRowVisible(w, !clip);
-    m_fond->setVisible(!clip);
-    m_couleurFond->setVisible(!clip);
+    for (QWidget *w : {m_ligneContour, static_cast<QWidget *>(m_entree), static_cast<QWidget *>(m_sortie)})
+        m_formulaire->setRowVisible(w, !clip && !modele);
+    m_formulaire->setRowVisible(m_grillePositions, !clip);
+    m_formulaire->setRowVisible(m_couleur, !modele);
+    m_fond->setVisible(!clip && !modele);
+    m_couleurFond->setVisible(!clip && !modele);
+    m_taille->setSuffix(modele ? QStringLiteral(" %") : QStringLiteral(" px"));
+    m_taille->setToolTip(modele ? tr("Taille de l'ensemble (100 % = taille du modèle)")
+                                : tr("Hauteur des lettres pour une image de 1080 lignes (proportionnelle pour les autres)"));
     m_enleverLogo->setEnabled(!m_titre.logo.isEmpty());
     peindreBouton(m_couleurArtiste, m_titre.couleurArtiste);
     peindreBouton(m_couleurBarre, m_titre.couleurBarre);
@@ -338,8 +363,10 @@ void EditeurTitre::lire()
 {
     if (m_maj)
         return;
-    m_titre.texte = m_texte->toPlainText();
-    m_titre.sousTexte = m_sousTexte->toPlainText();
+    if (!m_titre.estModele()) {
+        m_titre.texte = m_texte->toPlainText();
+        m_titre.sousTexte = m_sousTexte->toPlainText();
+    }
     m_titre.annee = m_annee->text();
     m_titre.police = m_police->currentFont().family();
     m_titre.taille = m_taille->value();
@@ -356,5 +383,7 @@ void EditeurTitre::lire()
     m_titre.sortie = m_sortie->currentData().toString();
     m_titre.vitesse = m_vitesse->value();
     m_titre.karaoke = m_karaoke->isChecked() && m_titre.modele == QLatin1String("legende");
+    if (m_titre.estModele())
+        m_champs->montrer(m_titre);
     emit titreModifie(m_titre);
 }

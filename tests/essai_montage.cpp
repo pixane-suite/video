@@ -3,6 +3,9 @@
 // Vérifie aussi les titres, les fondus et les transitions sur des images rendues par MLT.
 // Renvoie 0 si tout est juste ; affiche chaque vérification.
 
+#include "../src/modeles_titres.h"
+#include <QDir>
+#include <QJsonArray>
 #include "../src/sauvegarde_auto.h"
 #include <QTemporaryDir>
 #include "../src/exportation.h"
@@ -418,6 +421,74 @@ int main(int argc, char *argv[])
             a.reset(); // fermée sans effacer son fichier (plantage)
             SauvegardeAuto e;
             verifier(e.fichier(d.path()) == fa, "sauvegarde automatique : celle d'un plantage est proposée");
+        }
+        {   // modèles de titres : champs, projet, animation, modèle enregistré
+            Titre b;
+            for (const auto &e : modeles::tous())
+                if (e.id == QLatin1String("pixane.nom-fonction"))
+                    b = e.titre;
+            verifier(b.estModele() && modeles::champs(b).size() >= 5, "modèle : « Nom et fonction » lu");
+            modeles::reglerTexte(b, "nom", QStringLiteral("Camille Martin"));
+            modeles::reglerCouleur(b, "accent", QColor(255, 0, 0));
+            verifier(b.texte == QLatin1String("Camille Martin") && modeles::couleur(b, "accent") == QColor(255, 0, 0)
+                         && titres::nomTitre(b) != QLatin1String("modele"),
+                     "modèle : champs réglés");
+            verifier(Titre::depuisJson(b.versJson()) == b, "modèle : gardé dans le projet");
+            auto rouges = [](const QImage &im) {
+                int n = 0;
+                for (int y = 0; y < im.height(); ++y)
+                    for (int x = 0; x < im.width(); ++x)
+                        n += im.pixelColor(x, y) == QColor(255, 0, 0);
+                return n;
+            };
+            const QSize s(960, 540);
+            verifier(rouges(titres::apercu(b, s, 25, 150, 70)) > 1000, "modèle : la couleur est dessinée");
+            auto alpha = [](const QImage &im) {
+                int n = 0;
+                for (int y = 0; y < im.height(); ++y)
+                    for (int x = 0; x < im.width(); ++x)
+                        n += qAlpha(im.pixel(x, y)) > 2;
+                return n;
+            };
+            verifier(alpha(titres::apercu(b, s, 25, 150, 0)) == 0 && alpha(titres::apercu(b, s, 25, 150, 149)) == 0,
+                     "modèle : vide au début et à la fin");
+            Titre lg = b;
+            modeles::reglerTexte(lg, "nom", QString(60, QLatin1Char('W')));
+            const QImage il = titres::apercu(lg, s, 25, 150, 70);
+            int droite = 0;
+            for (int y = 0; y < il.height(); ++y)
+                droite += qAlpha(il.pixel(il.width() - 1, y)) > 2;
+            verifier(droite == 0, "modèle : texte trop long réduit");
+            for (const QSize &z : {QSize(1920, 1080), QSize(1080, 1920)})
+                for (int duree : {1, 20, 150}) {
+                    int somme = 0;
+                    bool tous = true;
+                    if (duree == 150 && z.height() > z.width())
+                        continue;
+                    for (const auto &x : titres::preparer(b, z / 4, 25, duree)) {
+                        somme += x.duree;
+                        tous = tous && QFileInfo::exists(x.fichier);
+                    }
+                    verifier(somme == duree && tous, "modèle : images de l'animation");
+                }
+            if (qEnvironmentVariableIsSet("PIXANE_REGLAGES")) { // dossier à part
+                verifier(modeles::enregistrer(QStringLiteral("Essai « é »"), b) && modeles::existe(QStringLiteral("essai « É »")),
+                         "modèle : enregistré sous un nom");
+                int n = 0;
+                for (const auto &e : modeles::tous())
+                    if (e.amoi) {
+                        ++n;
+                        verifier(e.titre == b && modeles::supprimer(e.id), "modèle : relu à l'identique, puis enlevé");
+                    }
+                verifier(n == 1 && !modeles::existe(QStringLiteral("Essai « é »")) && !modeles::supprimer("../x.json"), "modèle : liste");
+                QDir().rmdir(modeles::dossier());
+            }
+            QJsonObject rond = b.definition; // description qui tourne en rond : pas de blocage
+            rond.insert("calques", QJsonArray{QJsonObject{{"id", "a"}, {"type", "rect"}, {"suit", QJsonArray{"b"}}},
+                                              QJsonObject{{"id", "b"}, {"type", "rect"}, {"apres", "a"}, {"suit", QJsonArray{"a"}}}});
+            Titre tr = b;
+            tr.definition = rond;
+            verifier(!titres::apercu(tr, s, 25, 150, 70).isNull(), "modèle : description fausse sans danger");
         }
         {   // bandeau artiste et titre : noms lus, logo ramené dans sa zone, images de l'animation
             QString a, n, an;

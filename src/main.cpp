@@ -4,6 +4,7 @@
 #include "aide.h"
 #include "cadrage.h"
 #include "dialogue_bandeau.h"
+#include "dialogue_modeles.h"
 #include "dialogue_export.h"
 #include "dialogue_texte.h"
 #include "editeur_titre.h"
@@ -461,6 +462,54 @@ int main(int argc, char *argv[])
                         peintre.drawImage(0, 0, titres::apercu(db.titre(), fond.size(), 25, 157, n));
                         peintre.end();
                         fond.save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-bandeau-%1.png").arg(n)));
+                    }
+                }
+                // modèles de titres : PIXANE_MODELES=<id>|<logo>|<champ=valeur>|… : la fenêtre, l'éditeur et l'animation
+                if (const QStringList s = qEnvironmentVariable("PIXANE_MODELES").split(QLatin1Char('|')); s.size() >= 2) {
+                    Titre tm;
+                    for (const auto &e : modeles::tous())
+                        if (e.id == s[0])
+                            tm = e.titre;
+                    for (const auto &c : modeles::champs(tm))
+                        if (c.genre == modeles::Champ::Logo && !s[1].isEmpty())
+                            modeles::reglerLogo(tm, c.cle, titres::logoPng(logo::lire(s[1])));
+                    for (int i = 2; i < s.size(); ++i) {
+                        const QString cle = s[i].section(QLatin1Char('='), 0, 0), val = s[i].section(QLatin1Char('='), 1);
+                        if (cle == QLatin1String("police"))
+                            tm.police = val;
+                        else if (cle == QLatin1String("position"))
+                            tm.position = val.toInt();
+                        else
+                            modeles::reglerTexte(tm, cle, val);
+                    }
+                    modeles::garderOptions(tm);
+                    for (const QSize &z : {QSize(1080, 1920), QSize(1920, 1080)}) { // verticale ; à droite en haut
+                        Titre tv = tm;
+                        if (z.width() > z.height())
+                            tv.position = 2;
+                        QImage fond(z, QImage::Format_RGBA8888);
+                        fond.fill(QColor(0x50, 0x58, 0x66));
+                        QPainter peintre(&fond);
+                        peintre.drawImage(0, 0, titres::apercu(tv, z, 25, 150, 70));
+                        peintre.end();
+                        fond.save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-place-%1.png").arg(z.width())));
+                    }
+                    DialogueModeles dm(QString(), QSize(1920, 1080), 25);
+                    dm.choisir(s[0]);
+                    dm.show();
+                    for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < 7500;)
+                        QApplication::processEvents(QEventLoop::AllEvents, 50);
+                    dm.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-modeles.png")));
+                    et.montrer(tm);
+                    image(&et, 7);
+                    const int n = titres::dureeConseillee(tm, QSize(1920, 1080), 25);
+                    for (int i = 4; i < n; i = i == 52 ? n - 64 : i + 2) {
+                        QImage fond(1920, 1080, QImage::Format_RGBA8888);
+                        fond.fill(QColor(0x50, 0x58, 0x66));
+                        QPainter peintre(&fond);
+                        peintre.drawImage(0, 0, titres::apercu(tm, fond.size(), 25, n, i));
+                        peintre.end();
+                        fond.save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-modele-%1.png").arg(i)));
                     }
                 }
                 for (int s = 0; s < titres::stylesVisualiseur().size(); ++s) {

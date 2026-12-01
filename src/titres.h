@@ -65,6 +65,11 @@ struct Titre {
     QColor couleurLisere = Qt::white;                 // contour du logo
     bool estClip() const { return modele == QLatin1String("clip"); }
 
+    // modèle de titre (modele « modele », voir modeles_titres.h) : sa description et ce que l'utilisateur y a mis ;
+    // « texte » = premier champ, « taille » en % (100 = taille du modèle)
+    QJsonObject definition, valeurs;
+    bool estModele() const { return modele == QLatin1String("modele"); }
+
     QJsonObject versJson() const;
     static Titre depuisJson(const QJsonObject &o);
     bool operator==(const Titre &autre) const { return versJson() == autre.versJson(); }
@@ -79,6 +84,7 @@ struct Modele {
 QVector<Modele> modeles();
 Titre parDefaut(const QString &modele);
 QString nomModele(const QString &cle);
+QString nomTitre(const Titre &t); // nom montré sur le clip
 
 // Bandeau artiste et titre : logo, couleurs, police et taille gardés pour le prochain bandeau.
 void garderOptionsClip(const Titre &t);

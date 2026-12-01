@@ -8,6 +8,7 @@
 
 class QCheckBox;
 class QComboBox;
+class ChampsModele;
 class QFontComboBox;
 class QFormLayout;
 class QLabel;
@@ -61,6 +62,7 @@ private:
     QPushButton *m_couleurChantee;
     // bandeau artiste et titre
     QFormLayout *m_formulaire;
+    ChampsModele *m_champs; // modèles de titres
     QLabel *m_etiquetteTexte;
     QWidget *m_ligneContour;
     QLineEdit *m_annee;

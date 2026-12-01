@@ -1,0 +1,62 @@
+// Modèles de titres : un modèle est une description (JSON, sans programme) : des champs que l'utilisateur remplit (textes,
+// couleurs, logo) et des calques animés dessinés par notre moteur. La description est gardée dans le titre : le projet peut
+// être déplacé sans la perdre. Mesures pour une image de 1080 lignes, temps en 25es de seconde.
+//
+// Calques (dans l'ordre du dessin) : texte, rect, ellipse, logo, logo3d, copie (dessine un calque « sans_dessin »).
+//   place   : x, y, l, h ; « apres » + « ecart » (à droite d'un autre calque) ; « suit » + « marge » (autour de calques)
+//   si      : champs dont l'un au moins doit être rempli
+//   cache   : le calque n'est visible que dans un autre calque, tel qu'il est à cet instant
+//   animés  : dx, dy (pixels), dxp, dyp (parts de sa taille), ex, ey (échelle, autour de « pivot »), rotation, opacite :
+//             {"e": [[temps, valeur, allure]…] (depuis le début), "s": […] (depuis le début de la sortie)}
+//   allures : doux, accel, souple, rebond (rien : régulière)
+#pragma once
+
+#include "titres.h"
+
+namespace modeles {
+
+constexpr int FORMAT = 1;
+
+struct Champ {
+    enum Genre { Texte, Couleur, Logo };
+    QString cle, nom;
+    Genre genre = Texte;
+};
+
+struct Entree { // ce que montre la fenêtre « Modèles de titres »
+    QString id, nom;
+    bool amoi = false; // réglages enregistrés par l'utilisateur
+    Titre titre;
+};
+
+QVector<Entree> tous(); // ceux de Pixane Video, puis ceux de l'utilisateur
+QString nom(const QJsonObject &definition);
+bool valide(const QJsonObject &definition);
+
+// Titre neuf d'après une description (textes d'exemple, derniers réglages utilisés).
+Titre nouveau(const QJsonObject &definition);
+void garderOptions(const Titre &t); // logo, couleurs, police… pour le prochain titre de ce modèle
+
+// Champs d'un titre (aussi pour le bandeau artiste et titre).
+QVector<Champ> champs(const Titre &t);
+QString texte(const Titre &t, const QString &cle);
+QColor couleur(const Titre &t, const QString &cle);
+QByteArray logo(const Titre &t, const QString &cle);
+void reglerTexte(Titre &t, const QString &cle, const QString &texte);
+void reglerCouleur(Titre &t, const QString &cle, const QColor &couleur);
+void reglerLogo(Titre &t, const QString &cle, const QByteArray &logo);
+
+// Réglages de l'utilisateur gardés sous un nom (%LOCALAPPDATA%\Pixane\Pixane Video\modeles).
+QString dossier();
+bool existe(const QString &nom);
+bool enregistrer(const QString &nom, const Titre &t);
+bool supprimer(const QString &id);
+
+double dureeEntree(const Titre &t); // en 25es de seconde
+double dureeSortie(const Titre &t);
+double secondes(const Titre &t); // durée conseillée
+
+// « f » : temps depuis le début ; « s » : temps depuis le début de la sortie (négatif : pas encore).
+QImage dessiner(const Titre &t, QSize taille, double f, double s);
+
+} // namespace modeles

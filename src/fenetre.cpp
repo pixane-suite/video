@@ -26,6 +26,7 @@
 #include <QScreen>
 #include "detourage.h"
 #include "dialogue_bandeau.h"
+#include "dialogue_modeles.h"
 #include "dialogue_texte.h"
 #include "texte_efface.h"
 #include "modeles_ia.h"
@@ -1146,6 +1147,11 @@ void Fenetre::creerMenus()
     m->addAction(m_aPreferences);
 
     m = menuBar()->addMenu(tr("&Montage"));
+    {
+        auto *a = m->addAction(tr("Modèles de titres…"));
+        a->setToolTip(tr("Titres animés prêts à remplir : votre logo, vos couleurs, vos textes"));
+        connect(a, &QAction::triggered, this, &Fenetre::choisirModeleTitre);
+    }
     auto *mt = m->addMenu(tr("Ajouter un titre"));
     for (const auto &modele : titres::modeles())
         connect(mt->addAction(modele.nom), &QAction::triggered, this,
@@ -1577,6 +1583,23 @@ void Fenetre::ajouterTitre(const QString &modele)
         statusBar()->showMessage(tr("Bandeau ajouté sur la piste V2 ; ses réglages sont dans le panneau PROPRIÉTÉS."), 6000);
     else
         statusBar()->showMessage(tr("Titre ajouté sur la piste V2 : écrivez le texte dans le panneau PROPRIÉTÉS."), 6000);
+}
+
+void Fenetre::choisirModeleTitre()
+{
+    m_moteur->pause();
+    QString nom;
+    for (const ClipPose &c : m_moteur->clips()) // vidéo sous la tête de lecture : son nom remplit l'artiste et le titre
+        if (!c.estTitre && c.debut <= m_moteur->position() && m_moteur->position() <= c.fin())
+            nom = QFileInfo(c.chemin).completeBaseName();
+    DialogueModeles d(nom, m_moteur->tailleImage(), m_moteur->ips(), this);
+    if (d.exec() != QDialog::Accepted)
+        return;
+    const int id = m_moteur->ajouterTitre(d.titre(), m_moteur->position());
+    if (!id)
+        return;
+    m_ligneTemps->choisir(id);
+    statusBar()->showMessage(tr("Titre ajouté sur la piste V2 ; ses réglages sont dans le panneau PROPRIÉTÉS."), 6000);
 }
 
 void Fenetre::poserTransition(const QString &genre)

@@ -61,6 +61,7 @@ private:
     void choisirTheme(theme::Mode mode);
     void majIcones();
     void ajouterTitre(const QString &modele);
+    void choisirModeleTitre();
     void poserTransition(const QString &genre); // sur la coupe la plus proche de la tête de lecture
     void supprimerChoix();
     void ajouterALaLigneDeTemps(const QStringList &chemins);

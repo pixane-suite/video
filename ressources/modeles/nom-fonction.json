@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "id": "pixane.nom-fonction",
+  "nom": {"fr": "Nom et fonction", "en": "Name and role"},
+  "position": 6,
+  "duree": 6,
+  "entree": 50,
+  "sortie": 62,
+  "champs": [
+    {"cle": "nom", "genre": "texte", "nom": {"fr": "Nom", "en": "Name"}, "valeur": {"fr": "Prénom Nom", "en": "First Last"}},
+    {"cle": "fonction", "genre": "texte", "nom": {"fr": "Fonction ou lieu", "en": "Role or place"}, "valeur": {"fr": "Fonction", "en": "Role"}},
+    {"cle": "logo", "genre": "logo", "nom": {"fr": "Logo", "en": "Logo"}},
+    {"cle": "accent", "genre": "couleur", "nom": {"fr": "Accent", "en": "Accent"}, "valeur": "#4f7cff"},
+    {"cle": "plaque", "genre": "couleur", "nom": {"fr": "Plaque", "en": "Plate"}, "valeur": "#e6161a24"},
+    {"cle": "c_nom", "genre": "couleur", "nom": {"fr": "Nom", "en": "Name"}, "valeur": "#ffffff"},
+    {"cle": "c_fonction", "genre": "couleur", "nom": {"fr": "Fonction", "en": "Role"}, "valeur": "#ffffff"},
+    {"cle": "tranche", "genre": "couleur", "nom": {"fr": "Épaisseur du logo", "en": "Logo thickness"}, "valeur": "#c6c3c6"},
+    {"cle": "lisere", "genre": "couleur", "nom": {"fr": "Contour du logo", "en": "Logo outline"}, "valeur": "#ffffff"}
+  ],
+  "calques": [
+    {"id": "logo", "type": "logo3d", "si": ["logo"], "champ": "logo", "x": 0, "y": 8, "l": 150, "h": 124,
+     "tranche": "{tranche}", "lisere": "{lisere}", "particules": "{accent}"},
+    {"id": "barre", "type": "rect", "si": ["nom", "fonction"], "apres": "logo", "ecart": 22, "y": 0, "l": 8, "h": 140, "rayon": 4, "couleur": "{accent}", "pivot": [0.5, 1],
+     "ey": {"e": [[2, 0], [14, 1, "doux"]], "s": [[40, 1], [54, 0, "accel"]]}},
+    {"id": "t_nom", "type": "texte", "si": ["nom"], "texte": "{nom}", "apres": "barre", "ecart": 30, "y": 10, "taille": 54, "graisse": "titre", "couleur": "{c_nom}", "sans_dessin": true},
+    {"id": "t_fonction", "type": "texte", "si": ["fonction"], "texte": "{fonction}", "apres": "barre", "ecart": 30, "y": 93, "taille": 32, "graisse": "normal", "couleur": "{c_fonction}", "sans_dessin": true},
+    {"id": "p_nom", "type": "rect", "si": ["nom"], "suit": ["t_nom"], "marge": [22, 6, 34, 10], "couleur": "{plaque}", "pivot": [0, 0.5],
+     "ex": {"e": [[10, 0], [28, 1, "doux"]], "s": [[24, 1], [42, 0, "accel"]]}},
+    {"id": "p_fonction", "type": "rect", "si": ["fonction"], "suit": ["t_fonction"], "marge": [22, 4, 30, 6], "couleur": "{accent}", "pivot": [0, 0.5],
+     "ex": {"e": [[18, 0], [36, 1, "doux"]], "s": [[16, 1], [34, 0, "accel"]]}},
+    {"id": "eclat", "type": "rect", "si": ["fonction"], "suit": ["t_fonction"], "marge": [22, 4, 30, 6], "couleur": "#59ffffff", "pivot": [0, 0.5], "cache": "p_fonction", "biais": 0.35,
+     "ex": 0.12, "dxp": {"e": [[34, -0.3], [50, 1.2, "souple"]], "s": [[0, 1.2]]}},
+    {"type": "copie", "de": "t_nom", "cache": "p_nom", "dxp": {"e": [[13, -0.35], [34, 0, "doux"]], "s": [[20, 0], [42, -0.35, "accel"]]},
+     "opacite": {"e": [[13, 0], [24, 1]], "s": [[30, 1], [40, 0]]}},
+    {"type": "copie", "de": "t_fonction", "cache": "p_fonction", "dxp": {"e": [[21, -0.35], [42, 0, "doux"]], "s": [[12, 0], [34, -0.35, "accel"]]},
+     "opacite": {"e": [[21, 0], [32, 1]], "s": [[22, 1], [32, 0]]}}
+  ]
+}

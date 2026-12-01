@@ -922,5 +922,20 @@
   "Détacher le panneau, ou le remettre dans la fenêtre": "Detach the panel, or put it back in the window",
   "Fermer le panneau (menu Affichage pour le remettre)": "Close the panel (View menu to bring it back)",
   "Déplier le panneau": "Expand the panel",
-  "Réduire le panneau": "Collapse the panel"
+  "Réduire le panneau": "Collapse the panel",
+  "%1 (mon modèle)": "%1 (my template)",
+  "Enlever « %1 » de la liste ?": "Remove “%1” from the list?",
+  "Enlève ce modèle de la liste (les titres déjà posés ne changent pas)": "Removes this template from the list (titles already placed do not change)",
+  "Enregistrer comme mon modèle": "Save as my template",
+  "Enregistrer comme mon modèle…": "Save as my template…",
+  "Garde le logo, les couleurs, la police et les textes sous un nom, pour les retrouver dans la liste": "Keeps the logo, colours, font and texts under a name, so you find them in the list",
+  "Le modèle n'a pas pu être enregistré.": "The template could not be saved.",
+  "Modèles de titres": "Title templates",
+  "Modèles de titres…": "Title templates…",
+  "Nom du modèle": "Template name",
+  "PNG, SVG, JPEG, WebP, AI ou PDF. Quelle que soit sa taille, le logo est ramené dans sa zone, sans être déformé.": "PNG, SVG, JPEG, WebP, AI or PDF. Whatever its size, the logo is fitted into its area without being distorted.",
+  "Taille de l'ensemble (100 % = taille du modèle)": "Overall size (100% = size of the template)",
+  "Titre ajouté sur la piste V2 ; ses réglages sont dans le panneau PROPRIÉTÉS.": "Title added on track V2; its settings are in the PROPERTIES panel.",
+  "Titres animés prêts à remplir : votre logo, vos couleurs, vos textes": "Animated titles ready to fill in: your logo, your colours, your texts",
+  "« %1 » existe déjà. Le remplacer ?": "“%1” already exists. Replace it?"
 }

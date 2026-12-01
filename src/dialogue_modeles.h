@@ -1,0 +1,72 @@
+// Fenêtre « Modèles de titres » : choisir un modèle, remplir ses champs, voir l'animation, l'ajouter au montage ou garder
+// ses réglages sous un nom.
+#pragma once
+
+#include "modeles_titres.h"
+
+#include <QDialog>
+#include <QTimer>
+
+#include <atomic>
+#include <memory>
+#include <vector>
+
+class ChampsModele;
+class QCheckBox;
+class QFontComboBox;
+class QLabel;
+class QListWidget;
+class QPushButton;
+class QSpinBox;
+class QToolButton;
+
+class DialogueModeles : public QDialog
+{
+    Q_OBJECT
+public:
+    // « nomVideo » : nom du clip sous la tête de lecture (« Artiste - Titre (année) » : champs remplis d'avance)
+    DialogueModeles(const QString &nomVideo, QSize taille, double ips, QWidget *parent = nullptr);
+    ~DialogueModeles() override;
+    Titre titre() const { return m_titre; }
+    void choisir(const QString &id);
+
+    void accept() override;
+
+private:
+    void remplirListe(const QString &choix);
+    void choisirLigne();
+    void montrer();   // m_titre -> champs
+    void lire();      // police, gras… -> m_titre
+    void relancer();  // redessine l'animation en arrière-plan
+    void image();
+    void enregistrer();
+    void enlever();
+
+    struct Animation { // images dessinées en arrière-plan
+        std::atomic<bool> arret{false};
+        std::vector<QImage> images;
+        std::vector<std::atomic<bool>> prete;
+        explicit Animation(size_t n) : images(n), prete(n) {}
+    };
+
+    QVector<modeles::Entree> m_entrees;
+    QString m_nomVideo;
+    QSize m_taille;
+    double m_ips;
+    Titre m_titre;
+    bool m_maj = false;
+    std::shared_ptr<Animation> m_animation;
+    int m_image = 0;
+    QTimer m_lecture, m_attente;
+
+    QListWidget *m_liste;
+    QLabel *m_apercu;
+    ChampsModele *m_champs;
+    QFontComboBox *m_police;
+    QCheckBox *m_gras, *m_ombre;
+    QSpinBox *m_tailleTitre;
+    QToolButton *m_positions[9];
+    QWidget *m_grille;
+    QLabel *m_etiquetteGrille;
+    QPushButton *m_enlever;
+};

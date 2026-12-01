@@ -364,6 +364,14 @@ voix.
   encadré**, **générique qui défile** (de bas en haut, pour la fin du film), **machine à écrire** (les lettres
   apparaissent une à une) et **texte défilant** (une ligne qui traverse l'image de droite à gauche, comme une info en
   continu ; plusieurs lignes du texte sont mises bout à bout).
+- **Montage > Modèles de titres…** : des titres animés prêts à remplir. Choisissez un modèle à gauche, mettez votre
+  **logo**, vos **couleurs**, vos **textes**, la police, la taille et la position : l'animation se voit tout de suite, puis
+  **Ajouter**. Le logo, les couleurs et la police sont gardés pour la fois suivante ; tout se change ensuite dans
+  **PROPRIÉTÉS**. Sans logo, le texte prend sa place.
+  - **Bandeau artiste et titre** (voir plus bas) ; **Nom et fonction** (interview, présentation) : le logo arrive en
+    relief, une barre monte et les plaques du nom et de la fonction se déroulent.
+  - **Enregistrer comme mon modèle…** garde tous ces réglages sous un nom, dans la liste (par exemple un par client ou
+    par chaîne). **Enlever** le retire ; les titres déjà posés ne changent pas.
 - Générique et texte défilant : la **vitesse** se règle en pixels par seconde ; en changeant de modèle, la durée du
   titre est calculée pour que tout le texte défile.
   Quand le texte est rallongé ou raccourci, la durée le suit (tant qu'elle n'a pas été changée à la main, et sans passer

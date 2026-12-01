@@ -449,7 +449,7 @@ int Moteur::ajouterTitre(const Titre &titre, int position)
     c.id = m_prochainId++;
     c.estTitre = true;
     c.titre = titre;
-    c.nom = titres::nomModele(titre.modele);
+    c.nom = titres::nomTitre(titre);
     c.piste = pisteId;
     c.debut = std::max(0, position);
     const int ips = std::max(1, int(std::lround(m_profil->fps())));
@@ -490,7 +490,7 @@ int Moteur::ajouterSousTitres(const QVector<SousTitre> &st, const Titre &style)
         c.titre.mots.clear();
         for (const QPoint &m : s.mots) // karaoké : temps depuis le début du sous-titre
             c.titre.mots << QPoint(m.x() - std::max(0, s.debut), m.y() - std::max(0, s.debut));
-        c.nom = titres::nomModele(c.titre.modele);
+        c.nom = titres::nomTitre(c.titre);
         c.piste = p.id;
         c.debut = std::max(0, s.debut);
         c.dureeSource = 24 * 3600 * ips;
@@ -536,7 +536,7 @@ int Moteur::ajouterVisualiseur(const Titre &visu, int debut, int fin)
     c.estTitre = true;
     c.titre = visu;
     c.titre.modele = QStringLiteral("visualiseur");
-    c.nom = titres::nomModele(c.titre.modele);
+    c.nom = titres::nomTitre(c.titre);
     c.piste = p.id;
     c.debut = std::max(0, debut);
     const int ips = std::max(1, int(std::lround(m_profil->fps())));
@@ -897,9 +897,9 @@ bool Moteur::modifierTitre(int id, const Titre &titre)
     if (i < 0 || !m_clips[i].estTitre || m_clips[i].titre == titre)
         return false;
     const Titre ancien = m_clips[i].titre;
-    const bool nouveauModele = ancien.modele != titre.modele;
+    const bool nouveauModele = ancien.modele != titre.modele || ancien.definition != titre.definition;
     m_clips[i].titre = titre;
-    m_clips[i].nom = titres::nomModele(titre.modele);
+    m_clips[i].nom = titres::nomTitre(titre);
     if (titres::defile(titre)
         && (nouveauModele || m_clips[i].duree() == titres::dureeConseillee(ancien, tailleImage(), m_profil->fps()))) {
         // générique, texte défilant : assez long pour tout faire défiler (la durée suit le texte tant qu'elle n'a pas
@@ -2902,7 +2902,7 @@ bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringLis
             c.estTitre = true;
             c.titre = Titre::depuisJson(j.value("titre").toObject());
             if (c.nom.isEmpty())
-                c.nom = titres::nomModele(c.titre.modele);
+                c.nom = titres::nomTitre(c.titre);
         } else {
             // le fichier : à son chemin complet, sinon à côté du projet (projet déplacé avec ses médias)
             QString chemin = j.value("chemin").toString();

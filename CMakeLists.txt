@@ -29,6 +29,7 @@ find_package(Mlt7 REQUIRED)
 set(PIXANE_MOTEUR
     src/moteur.cpp src/moteur.h
     src/titres.cpp src/logo3d.cpp src/titres.h
+    src/modeles_titres.cpp src/modeles_titres.h ressources/modeles.qrc
     src/sauvegarde_auto.cpp src/sauvegarde_auto.h
     src/transitions.cpp src/transitions.h
     src/filtres_pixane.cpp src/filtres_pixane.h
@@ -69,6 +70,7 @@ add_executable(PixaneVideo WIN32
     src/panneau_exports.cpp src/panneau_exports.h
     src/editeur_titre.cpp src/editeur_titre.h
     src/dialogue_bandeau.cpp src/dialogue_bandeau.h
+    src/dialogue_modeles.cpp src/dialogue_modeles.h src/champs_modele.cpp src/champs_modele.h
     src/panneau_transitions.cpp src/panneau_transitions.h
     src/titre_panneau.cpp src/titre_panneau.h
     src/instance_unique.cpp src/instance_unique.h
