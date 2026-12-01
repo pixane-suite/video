@@ -37,8 +37,9 @@ Each panel can be hidden or shown again from the **View** menu.
   missing file is reported: its clips are removed (reopening without saving after putting the file back brings
   them back).
 - **Automatic backup**: every minute (see Preferences) if the edit changed, in `%LOCALAPPDATA%\Pixane\Pixane Video\sauvegardes`. If
-  Pixane Video closed abnormally (power cut, crash), it offers to **recover** the edit at the next start. Two Pixane
-  Video windows open at the same time each have their own backup.
+  Pixane Video closed abnormally (power cut, crash), it offers to **recover** the edit at the next start.
+- **Only one Pixane Video open**: starting it again, or double-clicking a project or a media file, brings back the window
+  already open (the project opens there, the media goes to MEDIA). No second window ever opens.
 - **File > Collect project…** copies the project and every file it uses (clips and MEDIA panel) into a single
   folder (`<name>.pixvid` + a `Médias` subfolder). Handy to move the edit to another computer or an external
   drive, or to archive it. The original files are not touched; the collected folder can then be moved anywhere.
@@ -293,6 +294,9 @@ then choose the **start** and the **end**.
   included automatically), or a little paint on it. **See the tracking** computes and shows in red what will be
   removed; move the slider to check. If something is missing, add a frame on the same picture. Then **Remove the
   object**. Very blurred edges or a very thin shadow may leave a small trace.
+- **Ropes, wires, antennas**: too thin to be tracked. Tick **Include thin parts (ropes, wires, antennas)**: everything
+  inside the outline stretched around the object (like a rubber band) is removed. For a boat, a crane, a bicycle…; leave
+  it unticked for a person.
 - **Without tracking**, or if it fails (very blurred or very small object): work in **small parts** (half a second to two seconds). Paint the whole spot it goes through
   during this part, **End here**, then **Remove and go to the next part**: move the frame (or paint again), choose the
   end, and so on. The shorter the part, the smaller the area and the better the result. The parts of a series know

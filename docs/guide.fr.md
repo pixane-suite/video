@@ -38,8 +38,9 @@ Chaque panneau peut être caché ou remis par le menu **Affichage**.
   en place les fait revenir).
 - **Sauvegarde automatique** : chaque minute (réglable dans les Préférences) si le montage a changé, dans
   `%LOCALAPPDATA%\Pixane\Pixane Video\sauvegardes`. Si Pixane Video s'est fermé anormalement (panne, plantage),
-  il propose au démarrage suivant de **récupérer** le montage. Deux fenêtres de Pixane Video ouvertes en même temps ont
-  chacune leur sauvegarde.
+  il propose au démarrage suivant de **récupérer** le montage.
+- **Un seul Pixane Video ouvert** : le relancer, ou double-cliquer sur un projet ou un média, ramène la fenêtre déjà
+  ouverte (le projet s'y ouvre, le média va dans MÉDIAS). Aucune deuxième fenêtre ne s'ouvre.
 - **Fichier > Rassembler le projet…** : copie le projet et tous les fichiers qu'il utilise (clips et panneau
   MÉDIAS) dans un seul dossier (`<nom>.pixvid` + sous-dossier `Médias`). Pratique pour passer le montage sur un
   autre ordinateur, un disque externe ou l'archiver. Les fichiers d'origine ne sont pas touchés ; le dossier
@@ -303,6 +304,9 @@ choisissez le **début** et la **fin**.
   n'est pas comprise d'office), ou un peu de peinture dessus. **Voir le suivi** calcule et montre en rouge ce qui sera
   enlevé ; déplacez la glissière pour vérifier. S'il en manque, ajoutez un cadre sur la même image. Puis **Enlever
   l'élément**. Les bords très flous ou une ombre très fine peuvent laisser un petit reste.
+- **Cordes, fils, antennes** : trop fins pour être suivis. Cochez **Inclure les parties fines (cordes, fils, antennes)** :
+  tout l'intérieur de la silhouette tendue autour de l'élément (comme un élastique) est enlevé. Pour un bateau, une grue,
+  un vélo… ; laissez la case décochée pour une personne.
 - **Sans le suivi**, ou s'il n'y arrive pas (élément très flou, très petit) : travaillez par **petites parties** (une demi-seconde à deux secondes). Peignez tout l'endroit où
   il passe pendant cette partie, **Fin ici**, puis **Enlever et passer à la partie suivante** : déplacez le cadre (ou
   repeignez), choisissez la fin, et ainsi de suite. Plus la partie est courte, plus la zone est petite et meilleur est

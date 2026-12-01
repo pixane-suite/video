@@ -48,6 +48,8 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
 - Suivre l'élément qui bouge (IA, SAM 2.1) : montré sur une seule image, il est retrouvé sur toutes les autres puis
   enlevé ; le décor refait est stable (il ne fourmille pas), même quand la caméra accompagne l'élément pendant tout le
   plan ; « Voir le suivi » pour vérifier ; case dans l'installateur et bouton dans les Préférences.
+- Suivre l'élément : case « Inclure les parties fines (cordes, fils, antennes) ».
+- Un seul Pixane Video ouvert : le relancer, ou double-cliquer sur un fichier, ramène la fenêtre déjà ouverte.
 - Mise à jour automatique : « Télécharger et installer » (fichier vérifié par son empreinte, installation sans
   questions, réglages gardés, Pixane Video rouvert).
 - Exportation du son en AC3, E-AC3 et DTS (stéréo), en 5.1 (AAC, Opus, AC3, E-AC3, FLAC, PCM) et « Son d'origine,
@@ -65,7 +67,8 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
 
 ## Corrections
 
-- Deux fenêtres de Pixane Video ouvertes en même temps partageaient la même sauvegarde automatique : chacune a la sienne.
+- Suivre l'élément : contour regardé de près à chaque image (bord du chapeau, mains, semelles n'étaient pas pris). Les
+  anciens résultats sont refaits à l'ouverture du projet.
 - Enlever un élément qui bouge : le décor inventé changeait à chaque image (fourmillement, morceaux collés de travers)
   quand la caméra suivait l'élément ; il est maintenant suivi point par point, net et stable, et calculé environ quatre
   fois plus vite. Les anciens résultats sont refaits à l'ouverture du projet.
