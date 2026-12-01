@@ -7,6 +7,7 @@
 #include <QHash>
 #include <QWidget>
 
+class QComboBox;
 class QFormLayout;
 class QLineEdit;
 class QPushButton;
@@ -29,5 +30,6 @@ private:
     QString m_forme; // champs montrés (la même forme : les cases sont gardées, la frappe continue)
     QFormLayout *m_formulaire;
     QHash<QString, QLineEdit *> m_textes;
+    QHash<QString, QComboBox *> m_choix;
     QHash<QString, QPushButton *> m_couleurs, m_enlever;
 };

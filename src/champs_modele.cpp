@@ -5,6 +5,7 @@
 #include "modeles_titres.h"
 
 #include <QColorDialog>
+#include <QComboBox>
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -38,6 +39,8 @@ void ChampsModele::montrer(const Titre &titre)
             QSignalBlocker b(it.value());
             it.value()->setText(s);
         }
+    for (auto it = m_choix.cbegin(); it != m_choix.cend(); ++it)
+        it.value()->setCurrentIndex(std::max(0, it.value()->findData(modeles::texte(m_titre, it.key()))));
     for (auto it = m_couleurs.cbegin(); it != m_couleurs.cend(); ++it)
         EditeurTitre::peindreBouton(it.value(), modeles::couleur(m_titre, it.key()));
     for (auto it = m_enlever.cbegin(); it != m_enlever.cend(); ++it)
@@ -47,6 +50,7 @@ void ChampsModele::montrer(const Titre &titre)
 void ChampsModele::construire()
 {
     m_textes.clear();
+    m_choix.clear();
     m_couleurs.clear();
     m_enlever.clear();
     while (m_formulaire->rowCount() > 0)
@@ -62,6 +66,17 @@ void ChampsModele::construire()
             m_formulaire->addRow(c.nom, e);
             connect(e, &QLineEdit::textChanged, this, [this, cle](const QString &s) {
                 modeles::reglerTexte(m_titre, cle, s);
+                emit modifie();
+            });
+        } else if (c.genre == Champ::Choix) {
+            auto *q = m_choix[cle] = new QComboBox(this);
+            q->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+            q->setMinimumContentsLength(8);
+            for (const auto &o : c.choix)
+                q->addItem(o.nom, o.cle);
+            m_formulaire->addRow(c.nom, q);
+            connect(q, &QComboBox::activated, this, [this, cle, q] {
+                modeles::reglerTexte(m_titre, cle, q->currentData().toString());
                 emit modifie();
             });
         } else if (c.genre == Champ::Logo) {

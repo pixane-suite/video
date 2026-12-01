@@ -335,6 +335,8 @@ void peindre(QPainter &p, Scene &sc, const QJsonArray &calques, const Cadre &d, 
             g.zone = r.size();
             g.centre = r.center();
             g.k = d.k;
+            g.arrivee = t.arriveeLogo.isEmpty() ? dessin.value("arrivee").toString() : t.arriveeLogo;
+            g.effet = t.effetLogo.isEmpty() ? dessin.value("effet").toString() : t.effetLogo;
             logo3d::dessiner(p, g, s >= 0 ? std::min(50.0, 62 - s) : f - dessin.value("debut").toDouble());
         }
         p.restore();
@@ -402,14 +404,29 @@ static QString tr(const char *s)
     return QCoreApplication::translate("modeles", s);
 }
 
+// arrivée du logo et effet, juste après le logo
+static void ajouterChoixLogo(QVector<Champ> &l)
+{
+    for (int i = 0; i < l.size(); ++i)
+        if (l[i].genre == Champ::Logo) {
+            l.insert(i + 1, Champ{"arrivee_logo", tr("Arrivée du logo"), Champ::Choix, titres::arriveesLogo()});
+            l.insert(i + 2, Champ{"effet_logo", tr("Effet du logo"), Champ::Choix, titres::effetsLogo()});
+            return;
+        }
+}
+
 QVector<Champ> champs(const Titre &t)
 {
     if (t.estClip())
-        return {{"artiste", tr("Artiste"), Champ::Texte},     {"titre", tr("Titre"), Champ::Texte},
+    {
+        QVector<Champ> l{{"artiste", tr("Artiste"), Champ::Texte},     {"titre", tr("Titre"), Champ::Texte},
                 {"annee", tr("Année"), Champ::Texte},         {"logo", tr("Logo"), Champ::Logo},
                 {"barre", tr("Barres"), Champ::Couleur},      {"c_titre", tr("Titre"), Champ::Couleur},
                 {"c_artiste", tr("Artiste"), Champ::Couleur}, {"tranche", tr("Épaisseur du logo"), Champ::Couleur},
                 {"lisere", tr("Contour du logo"), Champ::Couleur}};
+        ajouterChoixLogo(l);
+        return l;
+    }
     QVector<Champ> l;
     for (const QJsonValue &v : t.definition.value("champs").toArray()) {
         const QJsonObject o = v.toObject();
@@ -417,11 +434,16 @@ QVector<Champ> champs(const Titre &t)
         l << Champ{o.value("cle").toString(), local(o.value("nom")),
                    g == QLatin1String("couleur") ? Champ::Couleur : g == QLatin1String("logo") ? Champ::Logo : Champ::Texte};
     }
+    ajouterChoixLogo(l);
     return l;
 }
 
 QString texte(const Titre &t, const QString &cle)
 {
+    if (cle == QLatin1String("arrivee_logo"))
+        return t.arriveeLogo;
+    if (cle == QLatin1String("effet_logo"))
+        return t.effetLogo;
     if (t.estClip())
         return cle == QLatin1String("artiste") ? t.sousTexte : cle == QLatin1String("annee") ? t.annee : t.texte;
     return t.valeurs.value(cle).toString();
@@ -453,6 +475,10 @@ QByteArray logo(const Titre &t, const QString &cle)
 
 void reglerTexte(Titre &t, const QString &cle, const QString &s)
 {
+    if (cle == QLatin1String("arrivee_logo") || cle == QLatin1String("effet_logo")) {
+        (cle == QLatin1String("effet_logo") ? t.effetLogo : t.arriveeLogo) = s;
+        return;
+    }
     if (t.estClip()) {
         (cle == QLatin1String("artiste") ? t.sousTexte : cle == QLatin1String("annee") ? t.annee : t.texte) = s;
         return;

@@ -90,6 +90,12 @@ EditeurTitre::EditeurTitre(QWidget *parent)
     ll->addWidget(choisirLogo);
     ll->addWidget(m_enleverLogo);
     ll->addStretch();
+    m_arrivee = new QComboBox(this);
+    m_effet = new QComboBox(this);
+    for (const auto &a : titres::arriveesLogo())
+        m_arrivee->addItem(a.nom, a.cle);
+    for (const auto &e : titres::effetsLogo())
+        m_effet->addItem(e.nom, e.cle);
     m_couleurArtiste = new QPushButton(this);
     m_couleurBarre = new QPushButton(this);
     m_couleurTranche = new QPushButton(this);
@@ -152,7 +158,7 @@ EditeurTitre::EditeurTitre(QWidget *parent)
     lk->addStretch();
 
     // listes déroulantes étroites : le panneau PROPRIÉTÉS peut être étroit
-    for (QComboBox *c : {static_cast<QComboBox *>(m_modele), static_cast<QComboBox *>(m_police), m_entree, m_sortie}) {
+    for (QComboBox *c : {static_cast<QComboBox *>(m_modele), static_cast<QComboBox *>(m_police), m_entree, m_sortie, m_arrivee, m_effet}) {
         c->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
         c->setMinimumContentsLength(8);
     }
@@ -169,6 +175,8 @@ EditeurTitre::EditeurTitre(QWidget *parent)
     f->addRow(m_etiquetteSous, m_sousTexte);
     f->addRow(tr("Année"), m_annee);
     f->addRow(tr("Logo"), m_ligneLogo);
+    f->addRow(tr("Arrivée du logo"), m_arrivee);
+    f->addRow(tr("Effet du logo"), m_effet);
     f->addRow(tr("Police"), m_police);
     f->addRow(tr("Taille"), ligneTaille);
     f->addRow(tr("Couleur"), m_couleur);
@@ -234,7 +242,7 @@ EditeurTitre::EditeurTitre(QWidget *parent)
         connect(c, &QCheckBox::toggled, this, &EditeurTitre::lire);
     for (auto *b : {m_gras, m_italique})
         connect(b, &QToolButton::toggled, this, &EditeurTitre::lire);
-    for (auto *c : {m_entree, m_sortie})
+    for (auto *c : {m_entree, m_sortie, m_arrivee, m_effet})
         connect(c, &QComboBox::activated, this, &EditeurTitre::lire);
     connect(m_couleur, &QPushButton::clicked, this, [this] { choisirCouleur(m_couleur, m_titre.couleur, false); });
     connect(m_couleurContour, &QPushButton::clicked, this,
@@ -316,7 +324,7 @@ void EditeurTitre::majChamps()
     m_etiquetteSous->setText(clip ? tr("Artiste") : tr("Sous-titre"));
     if (m_annee->text() != m_titre.annee)
         m_annee->setText(m_titre.annee);
-    for (QWidget *w : {static_cast<QWidget *>(m_annee), m_ligneLogo, static_cast<QWidget *>(m_couleurArtiste),
+    for (QWidget *w : {static_cast<QWidget *>(m_annee), m_ligneLogo, static_cast<QWidget *>(m_arrivee), static_cast<QWidget *>(m_effet), static_cast<QWidget *>(m_couleurArtiste),
                        static_cast<QWidget *>(m_couleurBarre), static_cast<QWidget *>(m_couleurTranche),
                        static_cast<QWidget *>(m_couleurLisere)})
         m_formulaire->setRowVisible(w, clip);
@@ -330,6 +338,8 @@ void EditeurTitre::majChamps()
     m_taille->setToolTip(modele ? tr("Taille de l'ensemble (100 % = taille du modèle)")
                                 : tr("Hauteur des lettres pour une image de 1080 lignes (proportionnelle pour les autres)"));
     m_enleverLogo->setEnabled(!m_titre.logo.isEmpty());
+    m_arrivee->setCurrentIndex(std::max(0, m_arrivee->findData(m_titre.arriveeLogo)));
+    m_effet->setCurrentIndex(std::max(0, m_effet->findData(m_titre.effetLogo)));
     peindreBouton(m_couleurArtiste, m_titre.couleurArtiste);
     peindreBouton(m_couleurBarre, m_titre.couleurBarre);
     peindreBouton(m_couleurTranche, m_titre.couleurTranche);
@@ -368,6 +378,10 @@ void EditeurTitre::lire()
         m_titre.sousTexte = m_sousTexte->toPlainText();
     }
     m_titre.annee = m_annee->text();
+    if (m_titre.estClip()) {
+        m_titre.arriveeLogo = m_arrivee->currentData().toString();
+        m_titre.effetLogo = m_effet->currentData().toString();
+    }
     m_titre.police = m_police->currentFont().family();
     m_titre.taille = m_taille->value();
     m_titre.gras = m_gras->isChecked();

@@ -65,6 +65,9 @@ struct Titre {
     QColor couleurLisere = Qt::white;                 // contour du logo
     bool estClip() const { return modele == QLatin1String("clip"); }
 
+    // arrivée du logo et effet autour de lui (vide : ceux du modèle), voir logo3d.h
+    QString arriveeLogo, effetLogo;
+
     // modèle de titre (modele « modele », voir modeles_titres.h) : sa description et ce que l'utilisateur y a mis ;
     // « texte » = premier champ, « taille » en % (100 = taille du modèle)
     QJsonObject definition, valeurs;
@@ -92,6 +95,10 @@ void garderOptionsClip(const Titre &t);
 QByteArray logoPng(const QImage &image);
 // « Artiste - Titre (2015) o 1080p » : artiste, titre et année lus dans le nom d'une vidéo.
 void lireNomClip(const QString &nom, QString &artiste, QString &titre, QString &annee);
+
+// Arrivées du logo et effets proposés (clé, nom montré) ; le premier (clé vide) = ceux du modèle.
+QVector<Modele> arriveesLogo();
+QVector<Modele> effetsLogo();
 
 // Styles du visualiseur audio (clé, nom montré).
 QVector<Modele> stylesVisualiseur();

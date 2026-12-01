@@ -19,7 +19,7 @@
   ],
   "calques": [
     {"id": "logo", "type": "logo3d", "si": ["logo"], "champ": "logo", "x": 0, "y": 8, "l": 150, "h": 124,
-     "tranche": "{tranche}", "lisere": "{lisere}", "particules": "{accent}"},
+     "tranche": "{tranche}", "lisere": "{lisere}", "particules": "{accent}", "arrivee": "pirouette", "effet": "onde"},
     {"id": "barre", "type": "rect", "si": ["nom", "fonction"], "apres": "logo", "ecart": 22, "y": 0, "l": 8, "h": 140, "rayon": 4, "couleur": "{accent}", "pivot": [0.5, 1],
      "ey": {"e": [[2, 0], [14, 1, "doux"]], "s": [[40, 1], [54, 0, "accel"]]}},
     {"id": "t_nom", "type": "texte", "si": ["nom"], "texte": "{nom}", "apres": "barre", "ecart": 30, "y": 10, "taille": 54, "graisse": "titre", "couleur": "{c_nom}", "sans_dessin": true},

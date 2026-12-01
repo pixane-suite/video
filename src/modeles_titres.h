@@ -18,9 +18,10 @@ namespace modeles {
 constexpr int FORMAT = 1;
 
 struct Champ {
-    enum Genre { Texte, Couleur, Logo };
+    enum Genre { Texte, Couleur, Logo, Choix };
     QString cle, nom;
     Genre genre = Texte;
+    QVector<titres::Modele> choix; // genre Choix : clé, nom montré
 };
 
 struct Entree { // ce que montre la fenêtre « Modèles de titres »

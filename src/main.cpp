@@ -494,6 +494,19 @@ int main(int argc, char *argv[])
                         peintre.end();
                         fond.save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-place-%1.png").arg(z.width())));
                     }
+                    for (int genre = 0; genre < 2; ++genre) // arrivées et effets du logo
+                        for (const auto &a : genre ? titres::effetsLogo() : titres::arriveesLogo())
+                            for (int i = 8; i < 50; i += 3) {
+                                Titre tv = tm;
+                                (genre ? tv.effetLogo : tv.arriveeLogo) = a.cle;
+                                QImage fond(1920, 1080, QImage::Format_RGBA8888);
+                                fond.fill(QColor(0x50, 0x58, 0x66));
+                                QPainter peintre(&fond);
+                                peintre.drawImage(0, 0, titres::apercu(tv, fond.size(), 25, 150, i));
+                                peintre.end();
+                                fond.copy(0, 700, 500, 380).save(QString(capture).replace(QStringLiteral(".png"),
+                                    QStringLiteral("-%1-%2-%3.png").arg(genre ? "eff" : "arr", a.cle.isEmpty() ? "modele" : a.cle).arg(i)));
+                            }
                     DialogueModeles dm(QString(), QSize(1920, 1080), 25);
                     dm.choisir(s[0]);
                     dm.show();

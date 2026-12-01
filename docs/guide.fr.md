@@ -370,6 +370,10 @@ voix.
   **PROPRIÉTÉS**. Sans logo, le texte prend sa place.
   - **Bandeau artiste et titre** (voir plus bas) ; **Nom et fonction** (interview, présentation) : le logo arrive en
     relief, une barre monte et les plaques du nom et de la fonction se déroulent.
+  - **Arrivée du logo** : celle du modèle, posé à plat en relief, pirouette, suspendu qui se balance, qui tombe et rebondit,
+    qui arrive en roulant, assemblé en morceaux, contour dessiné. **Effet du logo** : particules, ondes, étincelles,
+    confettis, rayons de lumière, nuage de poussière, reflet qui traverse le logo, ou aucun. Les effets prennent vos
+    couleurs. La sortie est l'arrivée jouée à l'envers.
   - **Enregistrer comme mon modèle…** garde tous ces réglages sous un nom, dans la liste (par exemple un par client ou
     par chaîne). **Enlever** le retire ; les titres déjà posés ne changent pas.
 - Générique et texte défilant : la **vitesse** se règle en pixels par seconde ; en changeant de modèle, la durée du

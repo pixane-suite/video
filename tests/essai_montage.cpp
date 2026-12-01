@@ -452,6 +452,25 @@ int main(int argc, char *argv[])
             };
             verifier(alpha(titres::apercu(b, s, 25, 150, 0)) == 0 && alpha(titres::apercu(b, s, 25, 150, 149)) == 0,
                      "modèle : vide au début et à la fin");
+            {   // arrivées et effets du logo : différents en route, le même logo à la fin, rien au début
+                QImage lo(200, 200, QImage::Format_ARGB32);
+                lo.fill(QColor(0, 200, 0));
+                Titre bl = b;
+                modeles::reglerLogo(bl, "logo", titres::logoPng(lo));
+                const QImage fin = titres::apercu(bl, s, 25, 150, 60);
+                QVector<QImage> vues;
+                for (int genre = 0; genre < 2; ++genre)
+                    for (const auto &a : genre ? titres::effetsLogo() : titres::arriveesLogo()) {
+                        Titre q = bl;
+                        modeles::reglerTexte(q, genre ? "effet_logo" : "arrivee_logo", a.cle);
+                        verifier(Titre::depuisJson(q.versJson()) == q && alpha(titres::apercu(q, s, 25, 150, 0)) == 0
+                                     && alpha(titres::apercu(q, s, 25, 150, 149)) == 0 && titres::apercu(q, s, 25, 150, 60) == fin,
+                                 qPrintable("logo : arrivée ou effet " + a.cle));
+                        const int quand = a.cle == QLatin1String("reflet") ? 39 : 18;
+                        if (!a.cle.isEmpty() && a.cle != QLatin1String("pirouette") && a.cle != QLatin1String("onde")) // ceux du modèle
+                            verifier(titres::apercu(q, s, 25, 150, quand) != titres::apercu(bl, s, 25, 150, quand), "logo : différent en route");
+                    }
+            }
             Titre lg = b;
             modeles::reglerTexte(lg, "nom", QString(60, QLatin1Char('W')));
             const QImage il = titres::apercu(lg, s, 25, 150, 70);

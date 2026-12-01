@@ -7,6 +7,7 @@
 #include <QDialog>
 
 class QCheckBox;
+class QComboBox;
 class QFontComboBox;
 class QLabel;
 class QLineEdit;
@@ -43,4 +44,5 @@ private:
     QPushButton *m_couleurs[5];
     QFontComboBox *m_police;
     QCheckBox *m_gras, *m_ombre;
+    QComboBox *m_arrivee, *m_effet;
 };

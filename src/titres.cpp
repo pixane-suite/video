@@ -310,6 +310,8 @@ QImage dessinerClip(const Titre &t, QSize taille, double f, double s)
         r.tranche = t.couleurTranche;
         r.lisere = t.couleurLisere;
         r.particules = t.couleurBarre;
+        r.arrivee = t.arriveeLogo;
+        r.effet = t.effetLogo;
         r.zone = QSizeF(142, 117); // sans le déformer
         r.centre = QPointF(198, 896);
         r.k = k;
@@ -599,6 +601,10 @@ QJsonObject Titre::versJson() const
                                      {"couleur_barre", couleurBarre.name(QColor::HexArgb)},
                                      {"couleur_tranche", couleurTranche.name(QColor::HexArgb)},
                                      {"couleur_lisere", couleurLisere.name(QColor::HexArgb)}});
+    if (!arriveeLogo.isEmpty())
+        o.insert("arrivee_logo", arriveeLogo);
+    if (!effetLogo.isEmpty())
+        o.insert("effet_logo", effetLogo);
     if (estModele())
         o.insert("modele_titre", QJsonObject{{"definition", definition}, {"valeurs", valeurs}});
     if (estVisualiseur()) // le visualiseur audio garde ses réglages à part
@@ -648,6 +654,8 @@ Titre Titre::depuisJson(const QJsonObject &o)
     t.couleurBarre = QColor(b.value("couleur_barre").toString(t.couleurBarre.name(QColor::HexArgb)));
     t.couleurTranche = QColor(b.value("couleur_tranche").toString(t.couleurTranche.name(QColor::HexArgb)));
     t.couleurLisere = QColor(b.value("couleur_lisere").toString(t.couleurLisere.name(QColor::HexArgb)));
+    t.arriveeLogo = o.value("arrivee_logo").toString();
+    t.effetLogo = o.value("effet_logo").toString();
     const QJsonObject d = o.value("modele_titre").toObject();
     t.definition = d.value("definition").toObject();
     t.valeurs = d.value("valeurs").toObject();
@@ -695,6 +703,20 @@ QVector<Modele> animations()
             {"rebond", tr("Zoom avec rebond")}, {"gauche", tr("Par la gauche")},
             {"droite", tr("Par la droite")},    {"haut", tr("Par le haut")},
             {"bas", tr("Par le bas")}};
+}
+
+QVector<Modele> arriveesLogo()
+{
+    return {{"", tr("Celle du modèle")},     {"relief", tr("Posé à plat, en relief")}, {"pirouette", tr("Pirouette")},
+            {"bascule", tr("Suspendu, il se balance")}, {"rebond", tr("Tombe et rebondit")}, {"roulade", tr("Arrive en roulant")},
+            {"morceaux", tr("Assemblé en morceaux")},  {"trace", tr("Contour dessiné")}};
+}
+
+QVector<Modele> effetsLogo()
+{
+    return {{"", tr("Celui du modèle")},   {"particules", tr("Particules")}, {"onde", tr("Ondes")},
+            {"etincelles", tr("Étincelles")}, {"confettis", tr("Confettis")},   {"rayons", tr("Rayons de lumière")},
+            {"poussiere", tr("Nuage de poussière")}, {"reflet", tr("Reflet qui traverse le logo")}, {"aucun", tr("Aucun")}};
 }
 
 QVector<Modele> stylesVisualiseur()
@@ -1073,7 +1095,7 @@ QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree)
         auto travail = [&] {
             for (int i; (i = suivante++) < etats.size();) {
                 const Etat &e = etats.at(i);
-                ecrire[i].fichier = fichierImage(t, taille, (t.estModele() ? "m1 " : "c2 ") + QByteArray::number(e.clip, 'f', 3) + ' '
+                ecrire[i].fichier = fichierImage(t, taille, (t.estModele() ? "m2 " : "c2 ") + QByteArray::number(e.clip, 'f', 3) + ' '
                                                                 + QByteArray::number(e.clipSortie, 'f', 3), e);
             }
         };

@@ -356,6 +356,9 @@ For a song: remove the voice (keep the music, for karaoke or background music) o
   the text takes its place.
   - **Artist and title lower third** (see below); **Name and role** (interview, introduction): the logo arrives in 3D, a
     bar rises and the plates of the name and role unroll.
+  - **Logo arrival**: the template's, lying flat in 3D, spin, hanging and swinging, falling and bouncing, rolling in,
+    assembled from pieces, outline drawn. **Logo effect**: particles, waves, sparks, confetti, light rays, dust cloud,
+    light sweeping across the logo, or none. The effects use your colours. The exit is the arrival played backwards.
   - **Save as my template…** keeps all these settings under a name, in the list (one per client or channel, for example).
     **Remove** takes it away; titles already placed do not change.
 - Credits and scrolling text: the **speed** is set in pixels per second; when changing template, the title length

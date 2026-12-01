@@ -4,6 +4,7 @@
 
 #include <QCheckBox>
 #include <QColorDialog>
+#include <QComboBox>
 #include <QCoreApplication>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -155,6 +156,16 @@ DialogueBandeau::DialogueBandeau(const QString &nomVideo, QSize taille, QWidget 
     ll->addWidget(m_enleverLogo);
     ll->addWidget(m_etatLogo, 1);
     o->addRow(tr("Logo"), ll);
+    m_arrivee = new QComboBox(this);
+    m_effet = new QComboBox(this);
+    for (const auto &a : titres::arriveesLogo())
+        m_arrivee->addItem(a.nom, a.cle);
+    for (const auto &e : titres::effetsLogo())
+        m_effet->addItem(e.nom, e.cle);
+    m_arrivee->setCurrentIndex(std::max(0, m_arrivee->findData(m_titre.arriveeLogo)));
+    m_effet->setCurrentIndex(std::max(0, m_effet->findData(m_titre.effetLogo)));
+    o->addRow(tr("Arrivée du logo"), m_arrivee);
+    o->addRow(tr("Effet du logo"), m_effet);
     auto *lc = new QHBoxLayout;
     lc->setSpacing(8);
     const QString noms[5] = {tr("Barres"), tr("Titre"), tr("Artiste"), tr("Épaisseur du logo"), tr("Contour du logo")};
@@ -213,6 +224,8 @@ DialogueBandeau::DialogueBandeau(const QString &nomVideo, QSize taille, QWidget 
     connect(m_police, &QFontComboBox::currentFontChanged, this, &DialogueBandeau::lire);
     for (auto *c : {m_gras, m_ombre})
         connect(c, &QCheckBox::toggled, this, &DialogueBandeau::lire);
+    for (auto *c : {m_arrivee, m_effet})
+        connect(c, &QComboBox::activated, this, &DialogueBandeau::lire);
     connect(m_choisirLogo, &QPushButton::clicked, this, [this] {
         if (const QByteArray o = logo::choisir(this); !o.isEmpty()) {
             m_titre.logo = o;
@@ -235,6 +248,8 @@ void DialogueBandeau::lire()
     m_titre.police = m_police->currentFont().family();
     m_titre.gras = m_gras->isChecked();
     m_titre.ombre = m_ombre->isChecked();
+    m_titre.arriveeLogo = m_arrivee->currentData().toString();
+    m_titre.effetLogo = m_effet->currentData().toString();
     majApercu();
 }
 
