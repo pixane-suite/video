@@ -65,6 +65,7 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
 
 ## Corrections
 
+- Deux fenêtres de Pixane Video ouvertes en même temps partageaient la même sauvegarde automatique : chacune a la sienne.
 - Enlever un élément qui bouge : le décor inventé changeait à chaque image (fourmillement, morceaux collés de travers)
   quand la caméra suivait l'élément ; il est maintenant suivi point par point, net et stable, et calculé environ quatre
   fois plus vite. Les anciens résultats sont refaits à l'ouverture du projet.

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "aide.h"
+#include "sauvegarde_auto.h"
 #include "theme.h"
 
 #include <QJsonObject>
@@ -102,7 +103,7 @@ private:
     void reglerSauvegardeAuto();
     void preferences();
     QString dossierProjets() const;
-    QString fichierAuto() const;
+    QString fichierAuto();
 
     Moteur *m_moteur;
     Moniteur *m_moniteur;
@@ -143,6 +144,7 @@ private:
     QAction *m_aNouveau, *m_aOuvrir, *m_aEnregistrer, *m_aEnregistrerSous, *m_aPreferences;
     class QMenu *m_menuRecents = nullptr;
     class QTimer *m_autoSauvegarde = nullptr;
+    SauvegardeAuto m_fichierAuto;
     QString m_projet;            // chemin du projet ouvert (vide : pas encore enregistré)
     QAction *m_aCopier, *m_aColler, *m_aCollerEffets;
     void coller();

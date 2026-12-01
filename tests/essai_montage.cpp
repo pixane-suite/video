@@ -3,6 +3,8 @@
 // Vérifie aussi les titres, les fondus et les transitions sur des images rendues par MLT.
 // Renvoie 0 si tout est juste ; affiche chaque vérification.
 
+#include "../src/sauvegarde_auto.h"
+#include <QTemporaryDir>
 #include "../src/exportation.h"
 #include "../src/moteur.h"
 #include "../src/dossiers.h"
@@ -402,6 +404,21 @@ int main(int argc, char *argv[])
         verifier(m.transition(t)->debut == 50 && m.transition(t)->dureeEffective == 50, "fondu enchaîné de 2 s");
 
         // titre sur V2 : texte sur un fond rouge au centre
+        {   // sauvegarde automatique : une par fenêtre
+            QTemporaryDir d;
+            auto a = std::make_unique<SauvegardeAuto>();
+            SauvegardeAuto b;
+            const QString fa = a->fichier(d.path()), fb = b.fichier(d.path());
+            verifier(fa != fb && a->fichier(d.path()) == fa, "sauvegarde automatique : deux fenêtres, deux fichiers");
+            QFile f(fa);
+            verifier(f.open(QIODevice::WriteOnly) && f.write("x") == 1, "sauvegarde automatique : écrite");
+            f.close();
+            SauvegardeAuto c;
+            verifier(c.fichier(d.path()) != fa, "sauvegarde automatique : celle d'une fenêtre ouverte n'est pas proposée");
+            a.reset(); // fermée sans effacer son fichier (plantage)
+            SauvegardeAuto e;
+            verifier(e.fichier(d.path()) == fa, "sauvegarde automatique : celle d'un plantage est proposée");
+        }
         {   // bandeau artiste et titre : noms lus, logo ramené dans sa zone, images de l'animation
             QString a, n, an;
             titres::lireNomClip(QStringLiteral("Un Groupe - La Chanson ft Elle (2015) o 1080pv1"), a, n, an);

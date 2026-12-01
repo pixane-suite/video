@@ -87,9 +87,9 @@ QString Fenetre::dossierProjets() const
     return dossiers::projets();
 }
 
-QString Fenetre::fichierAuto() const
+QString Fenetre::fichierAuto()
 {
-    return dossiers::sauvegardes() + "/sauvegarde-auto" + EXTENSION;
+    return m_fichierAuto.fichier(dossiers::sauvegardes()); // à cette fenêtre seule
 }
 
 void Fenetre::majTitre()

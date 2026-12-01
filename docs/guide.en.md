@@ -37,7 +37,8 @@ Each panel can be hidden or shown again from the **View** menu.
   missing file is reported: its clips are removed (reopening without saving after putting the file back brings
   them back).
 - **Automatic backup**: every minute (see Preferences) if the edit changed, in `%LOCALAPPDATA%\Pixane\Pixane Video\sauvegardes`. If
-  Pixane Video closed abnormally (power cut, crash), it offers to **recover** the edit at the next start.
+  Pixane Video closed abnormally (power cut, crash), it offers to **recover** the edit at the next start. Two Pixane
+  Video windows open at the same time each have their own backup.
 - **File > Collect project…** copies the project and every file it uses (clips and MEDIA panel) into a single
   folder (`<name>.pixvid` + a `Médias` subfolder). Handy to move the edit to another computer or an external
   drive, or to archive it. The original files are not touched; the collected folder can then be moved anywhere.

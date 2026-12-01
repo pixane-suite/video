@@ -38,7 +38,8 @@ Chaque panneau peut être caché ou remis par le menu **Affichage**.
   en place les fait revenir).
 - **Sauvegarde automatique** : chaque minute (réglable dans les Préférences) si le montage a changé, dans
   `%LOCALAPPDATA%\Pixane\Pixane Video\sauvegardes`. Si Pixane Video s'est fermé anormalement (panne, plantage),
-  il propose au démarrage suivant de **récupérer** le montage.
+  il propose au démarrage suivant de **récupérer** le montage. Deux fenêtres de Pixane Video ouvertes en même temps ont
+  chacune leur sauvegarde.
 - **Fichier > Rassembler le projet…** : copie le projet et tous les fichiers qu'il utilise (clips et panneau
   MÉDIAS) dans un seul dossier (`<nom>.pixvid` + sous-dossier `Médias`). Pratique pour passer le montage sur un
   autre ordinateur, un disque externe ou l'archiver. Les fichiers d'origine ne sont pas touchés ; le dossier
