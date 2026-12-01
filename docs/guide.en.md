@@ -7,8 +7,14 @@
 - **MEDIA** (left): imported files, as thumbnails (small, medium, large) or as a list (name, length, size):
   display button at the top right of the panel.
 - **Monitor** (centre): the edit's picture, the time (hours:minutes:seconds:frame) and the playback buttons.
-- **TRANSITIONS** (tab next to MEDIA): the transitions, to drag onto the timeline.
-- **PROJECT** (tab next to MEDIA): the project file and the list of all the files it uses.
+- **PROJECT** (under MEDIA): the project file and the list of all the files it uses.
+- **TRANSITIONS** (under PROJECT): the transitions, to drag onto the timeline.
+- These three panels are one above the other. Click the **arrow** or the **name** of a panel to **collapse** it to its
+  title or to **expand** it; the choice is kept. At first, PROJECT and TRANSITIONS are collapsed. The two buttons on the
+  right detach the panel or close it.
+- **Preview**: the **mouse wheel** zooms where the pointer is (up to 20 times); **drag** the enlarged image to move it. The
+  percentage is shown at the top right (100%: one video pixel = one screen pixel); click it to see the whole image again.
+  It works the same in the enlarged preview (F11). The export is not changed.
 - **PROPERTIES** (right): information about the chosen media, or the settings of the clip, title or transition
   chosen on the timeline.
 - **TIMELINE** (bottom): the video tracks (**V1**, **V2**…; titles go on V2) and the audio tracks (**A1**,
@@ -106,6 +112,7 @@ The **PROJECT** panel shows the project file (`.pixvid`, with a star if changes 
 | Scroll the timeline | Shift + wheel |
 | Show the whole edit | Ctrl+0 |
 | Enlarged preview: full screen or separate window (see Preferences); Esc to go back | F11, double-click on the preview |
+| Zoom in the preview; move the enlarged image | Mouse wheel; drag |
 
 Clicking or dragging on the timeline moves the playhead.
 
@@ -428,7 +435,7 @@ and writes it as subtitles.
 ## Transitions
 
 - A transition goes on a **cut** between two clips touching each other on the same track.
-- **TRANSITIONS** panel (tab next to MEDIA): 17 transitions with a preview. **Drag** a transition onto a cut, or
+- **TRANSITIONS** panel (under MEDIA; click its name to expand it): 17 transitions with a preview. **Drag** a transition onto a cut, or
   **double-click** it to put it on the cut nearest the playhead.
 - **Ctrl+D** (or **Sequence > Add a transition**): one-second cross dissolve on the nearest cut.
 - Transitions: cross dissolve, dip to black, dip to white, wipes (right, left, down, up, diagonal), circle, diamond,
@@ -579,6 +586,7 @@ language is used the next time Pixane Video starts.
 | Add a marker | M |
 | Next / previous marker | Shift+M / Ctrl+Shift+M |
 | Enlarged preview; Esc to go back | F11, double-click on the preview |
+| Zoom in the preview; move the enlarged image | Mouse wheel; drag |
 | Guide, on the shortcuts | F1 |
 | Search the guide | Ctrl+F |
 | Remove a text / an object: zoom | Wheel |

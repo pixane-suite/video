@@ -11,7 +11,9 @@
 ![The View menu](images/04-1.webp)
 
 - Drag a panel by its title to move it, and drag its edge to resize it.
-- Two panels in the same place become **tabs**, like **MEDIA** and **TRANSITIONS**.
+- **MEDIA**, **PROJECT** and **TRANSITIONS** are one above the other: click the name of a panel to **collapse** or
+  **expand** it.
+- Two panels dropped on each other become **tabs**, like **PROPERTIES** and **EXPORTS**.
 
 In the same menu: **Track height** and the timeline zoom.
 

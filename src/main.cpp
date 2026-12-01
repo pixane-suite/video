@@ -8,6 +8,9 @@
 #include "dialogue_texte.h"
 #include "editeur_titre.h"
 #include "editeur_visualiseur.h"
+#include "moniteur.h"
+#include "titre_panneau.h"
+
 #include <QElapsedTimer>
 #include <QPlainTextEdit>
 #include <QProcess>
@@ -169,6 +172,34 @@ int main(int argc, char *argv[])
                                    : 8000,
                                fenetre.get(), [f = fenetre.get(), capture] {
                 f->grab().save(capture);
+                if (!qEnvironmentVariableIsEmpty("PIXANE_PANNEAUX")) { // panneaux dépliés, tous repliés, aperçu agrandi
+                    auto image = [&](const char *suffixe) {
+                        for (int i = 0; i < 20; ++i) {
+                            QApplication::processEvents(QEventLoop::AllEvents, 20);
+                            QThread::msleep(10);
+                        }
+                        f->grab().save(QString(capture).replace(QStringLiteral(".png"), QLatin1String(suffixe)));
+                    };
+                    const auto titres = f->findChildren<TitrePanneau *>();
+                    for (auto *t : titres)
+                        t->replier(false);
+                    image("-deplies.png");
+                    for (auto *t : titres)
+                        t->replier(true);
+                    image("-replies.png");
+                    for (auto *t : titres)
+                        t->replier(false);
+                    if (auto *e = f->findChild<EcranVideo *>()) {
+                        e->montrer(QImage(qEnvironmentVariable("PIXANE_PANNEAUX")), 16.0 / 9.0);
+                        QWheelEvent r(QPointF(e->width() * 0.7, e->height() * 0.4), e->mapToGlobal(QPointF(0, 0)), QPoint(),
+                                      QPoint(0, 600), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+                        QApplication::sendEvent(e, &r);
+                    }
+                    image("-zoom.png");
+                    QSettings().setValue(QStringLiteral("fenetre/etat"), f->saveState()); // relu au lancement d'essai suivant
+                    QSettings().setValue(QStringLiteral("fenetre/replie_dock_medias"), true);
+                    QSettings().setValue(QStringLiteral("fenetre/replie_dock_projet"), false);
+                }
                 // et chaque onglet des Préférences : <fichier>-preferences-<n>.png
                 DialoguePreferences d(f);
                 d.show();

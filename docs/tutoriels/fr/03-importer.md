@@ -53,7 +53,7 @@ Une image fixe dure 5 secondes ; on change sa durée en glissant un bord du clip
 
 ## Étape 5 : voir tous les fichiers du projet
 
-- Ouvrir l'onglet **PROJET**, à côté de MÉDIAS : le projet, et dessous tous les fichiers qu'il utilise.
+- Cliquer sur **PROJET**, sous MÉDIAS, pour le déplier : le projet, et dessous tous les fichiers qu'il utilise.
 - **Utilisé** dit combien de fois le fichier est sur la ligne de temps. Élargir le panneau pour voir aussi la durée, la
   taille et le dossier ; un clic sur un titre de colonne trie la liste.
 - **Clic droit** sur un fichier : le **montrer sur la ligne de temps**, ou l'**afficher dans l'Explorateur**.

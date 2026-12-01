@@ -69,6 +69,7 @@ add_executable(PixaneVideo WIN32
     src/editeur_titre.cpp src/editeur_titre.h
     src/dialogue_bandeau.cpp src/dialogue_bandeau.h
     src/panneau_transitions.cpp src/panneau_transitions.h
+    src/titre_panneau.cpp src/titre_panneau.h
     src/proprietes_clip.cpp src/proprietes_clip.h
     src/editeur_visualiseur.cpp src/editeur_visualiseur.h
     src/dialogue_sous_titres.cpp src/dialogue_sous_titres.h

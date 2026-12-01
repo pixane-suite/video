@@ -12,8 +12,8 @@
 
 ![Les modèles de titres](images/16-1.webp)
 
-Les modèles : titre centré, titre et sous-titre, bandeau (nom, lieu), texte encadré, machine à écrire, générique qui
-défile, texte défilant et sous-titre (paroles).
+Les modèles : titre centré, titre et sous-titre, bandeau (nom, lieu), bandeau artiste et titre (logo), texte encadré,
+machine à écrire, générique qui défile, texte défilant et sous-titre (paroles).
 
 ## Étape 2 : écrire le texte
 
@@ -50,6 +50,9 @@ défile, texte défilant et sous-titre (paroles).
 
 - Un titre (**1**) se **déplace**, se **rogne**, se **coupe** et se **supprime** comme un clip. Pour qu'il reste plus
   longtemps, tirer son bord droit.
+
+Pour un clip musical, choisir plutôt **Bandeau artiste et titre (logo)** : une fenêtre demande l'artiste, le titre et
+l'année, puis le logo, les couleurs et la police, gardés pour la fois suivante. L'animation se fait toute seule.
 
 ## Si ça ne marche pas
 

@@ -116,6 +116,8 @@ QToolButton:disabled { color: @discret; }
 /* panneaux et cartes */
 QDockWidget { color: @discret; font-weight: 600; }
 QDockWidget::title { background: @fond; padding: 8px 10px 4px 10px; text-align: left; }
+QToolButton#titre_panneau { color: @discret; font-weight: 600; padding: 3px 6px 3px 2px; }
+QToolButton#bouton_panneau { padding: 2px; }
 QFrame#panneau { background: @panneau; border: 1px solid @bordure; border-radius: 8px; }
 QLabel#discret { color: @discret; }
 QLabel#titre_section { color: @discret; font-size: 9pt; font-weight: 600; }

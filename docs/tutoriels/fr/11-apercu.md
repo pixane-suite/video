@@ -34,6 +34,8 @@ l'aperçu (en rose) la lit à la place de l'original.
 
 ![Le menu Lecture](images/11-4.webp)
 
+- **Roulette** de la souris, ici ou dans l'aperçu normal : zoomer. Glisser pour déplacer l'image, cliquer sur le
+  pourcentage pour la revoir entière.
 - **Espace** : lire ou arrêter. **J / K / L** : lire en arrière, arrêter, lire en avant (plus vite à chaque appui).
 - **← / →** : image par image. **Début / Fin** : aller au début ou à la fin.
 

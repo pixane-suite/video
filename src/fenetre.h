@@ -11,6 +11,7 @@
 #include <QPointer>
 
 class FileExport;
+class TitrePanneau;
 class FileProxys;
 class FileDetourage;
 class FileTextes;
@@ -53,6 +54,8 @@ private:
     void creerMenus();
     void creerBarre();
     void creerPanneaux();
+    void empilerPanneaux();
+    TitrePanneau *titrePanneau(const char *nom) const;
     void choisirTheme(theme::Mode mode);
     void majIcones();
     void ajouterTitre(const QString &modele);

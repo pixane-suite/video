@@ -17,7 +17,7 @@ Autre façon : glisser les **petites poignées rondes** en haut des coins du cli
 
 ## Étape 2 : trouver les transitions
 
-- Ouvrir l'onglet **TRANSITIONS** (**1**), à côté de **MÉDIAS**.
+- Cliquer sur **TRANSITIONS** (**1**), sous **MÉDIAS**, pour le déplier.
 - **Glisser** une transition sur la coupe entre deux clips (**2**), ou **double-cliquer** dessus : elle se pose sur la
   coupe la plus proche de la tête de lecture.
 

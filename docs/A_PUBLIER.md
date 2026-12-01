@@ -56,6 +56,8 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
   plus demander », clic droit > Taille dans le montage, réglage dans Préférences > Montage.
 - Titre « Bandeau artiste et titre (logo) » : artiste, titre et année demandés à l'ajout (lus dans le nom de la vidéo si
   possible), logo (PNG, SVG, JPEG, WebP, AI, PDF), couleurs et police gardés pour la prochaine fois, animation automatique.
+- MÉDIAS, PROJET et TRANSITIONS l'un au-dessus de l'autre, chacun réductible à son titre.
+- Aperçu : zoom à la roulette (aussi en plein écran), l'image agrandie se déplace en la glissant.
 - Panneau PROJET : le fichier du projet et la liste de tous les fichiers utilisés (type, nombre d'utilisations, durée, taille, dossier ; fichiers introuvables en rouge).
 - Tutoriels pas à pas illustrés, français et anglais (Aide > Tutoriels) : 1. Mon premier montage, 2. Les projets, 3. Importer et ranger, 4. La fenêtre, les dossiers et la langue, 5. Couper, déplacer, rogner, 6. Les pistes, 7. Copier et coller, 8. Les marqueurs, 9. Le rythme, 10. Une autre taille, 11. Aperçu fluide, 12. Couleurs et recadrage, 13. Zoom et mouvement, 14. Vitesse, 15. Fondus et transitions, 16. Les titres, 17. Le générique, 18. Le karaoké, 19. Le visualiseur audio, 20. Le volume, 21. Égaliser le volume, 22. La musique sous la voix, 23. Les sous-titres, 24. Détourer une personne, 25. Enlever un texte, 26. Un élément qui bouge, 27. La voix, 28. Exporter et reprendre un montage.
 - Aide comme Pixane Photo : fenêtre Guide (chapitres, recherche), F1 Raccourcis, recherche de mise à jour (sur

@@ -12,7 +12,9 @@
 ![Le menu Affichage](images/04-1.webp)
 
 - Un panneau se déplace en glissant son titre, et s'agrandit en glissant son bord.
-- Deux panneaux au même endroit deviennent des **onglets**, comme **MÉDIAS** et **TRANSITIONS**.
+- **MÉDIAS**, **PROJET** et **TRANSITIONS** sont l'un au-dessus de l'autre : cliquer sur le nom d'un panneau pour le
+  **réduire** ou le **déplier**.
+- Deux panneaux posés l'un sur l'autre deviennent des **onglets**, comme **PROPRIÉTÉS** et **EXPORTATIONS**.
 
 Dans le même menu : **Hauteur des pistes** et le zoom de la ligne de temps.
 

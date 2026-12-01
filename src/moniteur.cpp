@@ -12,8 +12,13 @@
 #include <QMouseEvent>
 #include <QLabel>
 #include <QPainter>
+#include <QPainterPath>
 #include <QToolButton>
 #include <QVBoxLayout>
+#include <QWheelEvent>
+
+#include <algorithm>
+#include <cmath>
 
 EcranVideo::EcranVideo(QWidget *parent)
     : QWidget(parent)
@@ -70,7 +75,6 @@ void EcranVideo::paintEvent(QPaintEvent *)
     p.setRenderHint(QPainter::Antialiasing);
     const auto &c = theme::courantes();
     p.setPen(Qt::NoPen);
-    const int marge = m_noir ? 0 : 16; // plein écran : toute la place, fond noir
     if (m_noir) {
         p.fillRect(rect(), Qt::black);
     } else {
@@ -78,22 +82,158 @@ void EcranVideo::paintEvent(QPaintEvent *)
         p.drawRoundedRect(rect(), 8, 8);
     }
 
-    // cadre de l'image, aux proportions du montage
-    QSizeF taille(width() - marge, (width() - marge) / m_rapport);
-    if (taille.height() > height() - marge)
-        taille = QSizeF((height() - marge) * m_rapport, height() - marge);
-    const QRectF cadre((width() - taille.width()) / 2, (height() - taille.height()) / 2, taille.width(),
-                       taille.height());
+    if (m_zoom > 1) { // l'image agrandie ne déborde pas du fond arrondi
+        QPainterPath fond;
+        if (m_noir)
+            fond.addRect(rect());
+        else
+            fond.addRoundedRect(rect(), 8, 8);
+        p.setClipPath(fond);
+    }
+    const QRectF cadre = this->cadre();
     p.setBrush(Qt::black);
     p.drawRect(cadre);
     if (!m_image.isNull()) {
         p.setRenderHint(QPainter::SmoothPixmapTransform);
+        // très agrandie : les pixels restent nets
+        if (cadre.width() * devicePixelRatioF() > 4.0 * m_image.width())
+            p.setRenderHint(QPainter::SmoothPixmapTransform, false);
         p.drawImage(cadre, m_image);
     } else {
         p.setPen(QColor(c.discret));
         p.drawText(cadre, Qt::AlignCenter | Qt::TextWordWrap,
                    tr("Importez une vidéo, puis double-cliquez dessus pour la poser sur la ligne de temps."));
     }
+    if (m_zoom > 1) {
+        const QRectF r = pastille();
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(0, 0, 0, 170));
+        p.drawRoundedRect(r, r.height() / 2, r.height() / 2);
+        p.setPen(Qt::white);
+        p.drawText(r, Qt::AlignCenter, texteZoom());
+    }
+}
+
+QRectF EcranVideo::cadreEntier() const
+{
+    // aux proportions du montage
+    const int marge = m_noir ? 0 : 16; // plein écran : toute la place
+    QSizeF taille(width() - marge, (width() - marge) / m_rapport);
+    if (taille.height() > height() - marge)
+        taille = QSizeF((height() - marge) * m_rapport, height() - marge);
+    return {(width() - taille.width()) / 2, (height() - taille.height()) / 2, taille.width(), taille.height()};
+}
+
+QRectF EcranVideo::cadre() const
+{
+    const QRectF e = cadreEntier();
+    const QSizeF t = e.size() * m_zoom;
+    const QPointF c = e.center() + m_decalage;
+    return {c.x() - t.width() / 2, c.y() - t.height() / 2, t.width(), t.height()};
+}
+
+// 100 % : un pixel du montage = un pixel de l'écran
+QString EcranVideo::texteZoom() const
+{
+    const double pc = m_image.isNull() ? m_zoom * 100 : 100.0 * cadre().width() * devicePixelRatioF() / m_image.width();
+    return QString::number(qRound(pc)) + QStringLiteral(" %");
+}
+
+QRectF EcranVideo::pastille() const
+{
+    const QFontMetrics fm(font());
+    const double l = fm.horizontalAdvance(texteZoom()) + 2.0 * fm.height(), h = fm.height() * 1.6;
+    return {width() - l - 12, 12, l, h};
+}
+
+// l'image agrandie ne quitte pas l'écran : pas de vide d'un côté si elle dépasse de l'autre
+void EcranVideo::borner()
+{
+    const QRectF e = cadreEntier();
+    const double x = std::max(0.0, (e.width() * m_zoom - width()) / 2), y = std::max(0.0, (e.height() * m_zoom - height()) / 2);
+    m_decalage = QPointF(std::clamp(m_decalage.x(), -x, x), std::clamp(m_decalage.y(), -y, y));
+}
+
+void EcranVideo::zoomer(double facteur, QPointF souris)
+{
+    const double avant = m_zoom;
+    m_zoom = std::clamp(m_zoom * facteur, 1.0, 20.0);
+    if (m_zoom < 1.02)
+        m_zoom = 1;
+    // le point sous la souris reste sous la souris
+    const QPointF centre = cadreEntier().center();
+    m_decalage = (souris - centre) - ((souris - centre) - m_decalage) * (m_zoom / avant);
+    borner();
+    if (m_zoom <= 1)
+        imageEntiere();
+    update();
+}
+
+void EcranVideo::imageEntiere()
+{
+    m_zoom = 1;
+    m_decalage = {};
+    m_enGlisse = false;
+    if (!m_noir)
+        unsetCursor();
+    update();
+}
+
+void EcranVideo::wheelEvent(QWheelEvent *e)
+{
+    if (m_image.isNull() || e->angleDelta().y() == 0) {
+        e->ignore();
+        return;
+    }
+    zoomer(std::pow(1.2, e->angleDelta().y() / 120.0), e->position());
+    e->accept();
+}
+
+void EcranVideo::mousePressEvent(QMouseEvent *e)
+{
+    if (m_zoom <= 1 || (e->button() != Qt::LeftButton && e->button() != Qt::MiddleButton)) {
+        e->ignore();
+        return;
+    }
+    if (e->button() == Qt::LeftButton && pastille().contains(e->position())) {
+        imageEntiere();
+        return;
+    }
+    m_enGlisse = true;
+    m_glisse = e->position();
+    if (!m_noir)
+        setCursor(Qt::ClosedHandCursor);
+}
+
+void EcranVideo::mouseMoveEvent(QMouseEvent *e)
+{
+    if (!m_enGlisse)
+        return;
+    m_decalage += e->position() - m_glisse;
+    m_glisse = e->position();
+    borner();
+    update();
+}
+
+void EcranVideo::mouseReleaseEvent(QMouseEvent *)
+{
+    m_enGlisse = false;
+    if (!m_noir)
+        unsetCursor();
+}
+
+void EcranVideo::mouseDoubleClickEvent(QMouseEvent *e)
+{
+    m_enGlisse = false;
+    if (m_zoom > 1 && pastille().contains(e->position()))
+        return;
+    emit doubleClic();
+}
+
+void EcranVideo::resizeEvent(QResizeEvent *e)
+{
+    QWidget::resizeEvent(e);
+    borner();
 }
 
 Moniteur::Moniteur(Moteur *moteur, QWidget *parent)

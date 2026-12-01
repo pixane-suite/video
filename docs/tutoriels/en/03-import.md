@@ -52,7 +52,7 @@ A still picture lasts 5 seconds; drag an edge of the clip to change its duration
 
 ## Step 5: see all the project files
 
-- Open the **PROJECT** tab, next to MEDIA: the project, and under it all the files it uses.
+- Click **PROJECT**, under MEDIA, to expand it: the project, and under it all the files it uses.
 - **Used** tells how many times the file is on the timeline. Widen the panel to see the length, the size and the folder
   too; click a column title to sort the list.
 - **Right-click** a file: **show on the timeline**, or **show in Explorer**.

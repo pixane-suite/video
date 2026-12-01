@@ -913,5 +913,9 @@
   "PNG, SVG, JPEG, WebP, AI ou PDF. Quelle que soit sa taille, le logo est ramené dans sa zone du bandeau, sans être déformé.": "PNG, SVG, JPEG, WebP, AI or PDF. Whatever its size, the logo is fitted into its area of the lower third, without distortion.",
   "Titre": "Title",
   "Titre du morceau": "Song title",
-  "facultatif": "optional"
+  "facultatif": "optional",
+  "Détacher le panneau, ou le remettre dans la fenêtre": "Detach the panel, or put it back in the window",
+  "Fermer le panneau (menu Affichage pour le remettre)": "Close the panel (View menu to bring it back)",
+  "Déplier le panneau": "Expand the panel",
+  "Réduire le panneau": "Collapse the panel"
 }

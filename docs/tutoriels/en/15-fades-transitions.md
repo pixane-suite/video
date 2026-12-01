@@ -17,7 +17,7 @@ Another way: drag the **small round handles** at the top corners of the selected
 
 ## Step 2: find the transitions
 
-- Open the **TRANSITIONS** tab (**1**), next to **MEDIA**.
+- Click **TRANSITIONS** (**1**), under **MEDIA**, to expand it.
 - **Drag** a transition onto the cut between two clips (**2**), or **double-click** it: it goes on the cut closest to
   the playhead.
 

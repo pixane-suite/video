@@ -7,8 +7,14 @@
 - **MÉDIAS** (à gauche) : les fichiers importés, en vignettes (petites, moyennes, grandes) ou en liste (nom,
   durée, taille) : bouton d'affichage en haut à droite du panneau.
 - **Moniteur** (au centre) : l'image du montage, le temps (heures:minutes:secondes:image) et les boutons de lecture.
-- **TRANSITIONS** (onglet à côté de MÉDIAS) : les transitions, à glisser sur la ligne de temps.
-- **PROJET** (onglet à côté de MÉDIAS) : le fichier du projet et la liste de tous les fichiers qu'il utilise.
+- **PROJET** (sous MÉDIAS) : le fichier du projet et la liste de tous les fichiers qu'il utilise.
+- **TRANSITIONS** (sous PROJET) : les transitions, à glisser sur la ligne de temps.
+- Ces trois panneaux sont l'un au-dessus de l'autre. Un clic sur la **flèche** ou le **nom** d'un panneau le **réduit** à
+  son titre ou le **déplie** ; le choix est gardé. Au départ, PROJET et TRANSITIONS sont réduits. Les deux boutons à
+  droite détachent le panneau ou le ferment.
+- **Aperçu** : la **roulette** zoome à l'endroit de la souris (jusqu'à 20 fois) ; l'image agrandie se **déplace** en la
+  glissant. Le pourcentage s'affiche en haut à droite (100 % : un pixel de la vidéo = un pixel de l'écran) ; un clic
+  dessus remet l'image entière. Pareil dans l'aperçu agrandi (F11). L'exportation n'est pas changée.
 - **PROPRIÉTÉS** (à droite) : les informations du média choisi, ou les réglages du clip, du titre ou de la
   transition choisis sur la ligne de temps.
 - **LIGNE DE TEMPS** (en bas) : les pistes vidéo (**V1**, **V2**… ; les titres vont sur V2) et les pistes audio
@@ -111,6 +117,7 @@ et, dessous, **tous les fichiers** qu'il utilise : ceux de MÉDIAS et ceux de la
 | Faire défiler la ligne de temps | Maj + molette |
 | Voir tout le montage | Ctrl+0 |
 | Aperçu agrandi : plein écran ou fenêtre à part (voir Préférences) ; Échap pour revenir | F11, double-clic sur l'aperçu |
+| Zoom dans l'aperçu ; déplacer l'image agrandie | Roulette ; glisser |
 
 Cliquer ou glisser sur la ligne de temps déplace la tête de lecture.
 
@@ -443,7 +450,7 @@ montage et l'écrit en sous-titres.
 ## Transitions
 
 - Une transition se pose sur une **coupe** entre deux clips qui se touchent sur la même piste.
-- Panneau **TRANSITIONS** (onglet à côté de MÉDIAS) : 17 transitions avec un aperçu. **Glisser** une transition sur
+- Panneau **TRANSITIONS** (sous MÉDIAS ; cliquer sur son nom pour le déplier) : 17 transitions avec un aperçu. **Glisser** une transition sur
   une coupe, ou **double-cliquer** dessus pour la poser sur la coupe la plus proche de la tête de lecture.
 - **Ctrl+D** (ou **Montage > Ajouter une transition**) : fondu enchaîné d'une seconde sur la coupe la plus proche.
 - Transitions : fondu enchaîné, passage par le noir, passage par le blanc, volets (droite, gauche, bas, haut,
@@ -595,6 +602,7 @@ Menu **Aide** (comme dans Pixane Photo) :
 | Poser un marqueur | M |
 | Marqueur suivant / précédent | Maj+M / Ctrl+Maj+M |
 | Aperçu agrandi ; Échap pour revenir | F11, double-clic sur l'aperçu |
+| Zoom dans l'aperçu ; déplacer l'image agrandie | Roulette ; glisser |
 | Guide, sur les raccourcis | F1 |
 | Rechercher dans le guide | Ctrl+F |
 | Enlever un texte / un élément : zoom | Molette |

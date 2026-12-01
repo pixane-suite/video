@@ -15,6 +15,7 @@
 #include <QComboBox>
 #include <QDialog>
 #include <QDir>
+#include "titre_panneau.h"
 #include <QDockWidget>
 #include <QDoubleSpinBox>
 #include <QFile>
@@ -258,6 +259,8 @@ private:
             if (d) {
                 d->show();
                 d->raise();
+                if (auto *t = qobject_cast<TitrePanneau *>(d->titleBarWidget()))
+                    t->replier(o["replie"].toBool());
             } else {
                 erreur(QStringLiteral("panneau inconnu : ") + o["onglet"].toString());
             }

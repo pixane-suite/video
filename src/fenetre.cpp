@@ -55,6 +55,7 @@
 #include <QApplication>
 #include <QCloseEvent>
 #include <QDir>
+#include "titre_panneau.h"
 #include <QDockWidget>
 #include <QFile>
 #include <QFileDialog>
@@ -180,23 +181,16 @@ Fenetre::Fenetre(QWidget *parent)
     connect(m_moteur, &Moteur::montageChange, this, &Fenetre::verifierTextes);
 
     restoreGeometry(reglages.value("fenetre/geometrie").toByteArray());
-    restoreState(reglages.value("fenetre/etat").toByteArray());
-    // disposition enregistrée par une version sans panneau TRANSITIONS : le remettre en onglet avec MÉDIAS
-    auto *dockMedias = findChild<QDockWidget *>("dock_medias");
-    auto *dockTransitions = findChild<QDockWidget *>("dock_transitions");
-    if (dockMedias && dockTransitions && !reglages.value("fenetre/transitions_placees").toBool()) {
-        tabifyDockWidget(dockMedias, dockTransitions);
-        dockMedias->raise();
-        reglages.setValue("fenetre/transitions_placees", true);
-    }
-    // pareil pour le panneau PROJET
-    auto *dockProjet = findChild<QDockWidget *>("dock_projet");
-    if (dockMedias && dockProjet && !reglages.value("fenetre/projet_place").toBool()) {
-        tabifyDockWidget(dockMedias, dockProjet);
-        dockProjet->show();
-        dockMedias->raise();
-        reglages.setValue("fenetre/projet_place", true);
-    }
+    // disposition enregistrée par une version où MÉDIAS, TRANSITIONS et PROJET étaient en onglets : pas relue, les
+    // sortir des onglets ferait planter Qt ; la nouvelle (empilés) la remplace
+    if (reglages.value("fenetre/panneaux_empiles").toBool())
+        restoreState(reglages.value("fenetre/etat").toByteArray());
+    else
+        reglages.setValue("fenetre/panneaux_empiles", true);
+    for (const char *nom : {"dock_medias", "dock_projet", "dock_transitions"})
+        if (auto *t = titrePanneau(nom))
+            t->replier(reglages.value(QStringLiteral("fenetre/replie_") + QLatin1String(nom),
+                                      qstrcmp(nom, "dock_medias") != 0).toBool());
 
     // en mode automatique, suivre le thème et la couleur d'accent de Windows
     m_signatureWindows = theme::signatureWindows();
@@ -1365,6 +1359,25 @@ void Fenetre::creerBarre()
     addToolBar(Qt::TopToolBarArea, b);
 }
 
+TitrePanneau *Fenetre::titrePanneau(const char *nom) const
+{
+    auto *dock = findChild<QDockWidget *>(QLatin1String(nom));
+    return dock ? qobject_cast<TitrePanneau *>(dock->titleBarWidget()) : nullptr;
+}
+
+// MÉDIAS, PROJET et TRANSITIONS l'un au-dessus de l'autre, à gauche
+void Fenetre::empilerPanneaux()
+{
+    for (const char *nom : {"dock_medias", "dock_projet", "dock_transitions"}) {
+        auto *dock = findChild<QDockWidget *>(QLatin1String(nom));
+        if (!dock)
+            continue;
+        removeDockWidget(dock);
+        addDockWidget(Qt::LeftDockWidgetArea, dock, Qt::Vertical);
+        dock->show();
+    }
+}
+
 void Fenetre::creerPanneaux()
 {
     // la ligne de temps prend toute la largeur en bas
@@ -1380,16 +1393,15 @@ void Fenetre::creerPanneaux()
     affichage->addAction(dock->toggleViewAction());
     connect(m_medias, &Medias::ajouterDemande, this, &Fenetre::ajouterALaLigneDeTemps);
     connect(m_medias, &Medias::message, this, [this](const QString &t) { statusBar()->showMessage(t, 5000); });
-    auto *dockMedias = dock;
+    new TitrePanneau(this, dock);
 
     m_transitions = new PanneauTransitions(this);
     dock = new QDockWidget(tr("TRANSITIONS"), this);
     dock->setObjectName("dock_transitions");
     dock->setWidget(m_transitions);
     addDockWidget(Qt::LeftDockWidgetArea, dock);
-    tabifyDockWidget(dockMedias, dock);
-    dockMedias->raise();
-    affichage->addAction(dock->toggleViewAction());
+    new TitrePanneau(this, dock);
+    auto *dockTransitions = dock;
     connect(m_transitions, &PanneauTransitions::appliquer, this, &Fenetre::poserTransition);
 
     m_panneauProjet = new PanneauProjet(m_moteur, m_medias, this);
@@ -1397,9 +1409,10 @@ void Fenetre::creerPanneaux()
     dock->setObjectName("dock_projet");
     dock->setWidget(m_panneauProjet);
     addDockWidget(Qt::LeftDockWidgetArea, dock);
-    tabifyDockWidget(dockMedias, dock);
-    dockMedias->raise();
+    new TitrePanneau(this, dock);
     affichage->addAction(dock->toggleViewAction());
+    affichage->addAction(dockTransitions->toggleViewAction());
+    empilerPanneaux();
     connect(m_panneauProjet, &PanneauProjet::ajouterDemande, this, &Fenetre::ajouterALaLigneDeTemps);
     connect(m_panneauProjet, &PanneauProjet::enregistrerDemande, this, [this] { enregistrerProjet(false); });
     connect(m_panneauProjet, &PanneauProjet::montrerDemande, this, [this](int id) {
@@ -1537,6 +1550,8 @@ void Fenetre::majIcones()
     m_moniteur->majIcones();
     m_medias->majIcones();
     m_panneauProjet->majIcones();
+    for (auto *t : findChildren<TitrePanneau *>())
+        t->majIcones();
     m_ligneTemps->update();
 }
 
@@ -1747,6 +1762,9 @@ void Fenetre::closeEvent(QCloseEvent *e)
     QSettings reglages;
     reglages.setValue("fenetre/geometrie", saveGeometry());
     reglages.setValue("fenetre/etat", saveState());
+    for (const char *nom : {"dock_medias", "dock_projet", "dock_transitions"})
+        if (auto *t = titrePanneau(nom))
+            reglages.setValue(QStringLiteral("fenetre/replie_") + QLatin1String(nom), t->replie());
     m_moteur->pause();
     e->accept();
 }

@@ -35,6 +35,8 @@ A 4K video is heavy to play. In the background, Pixane Video makes a **lighter c
 
 ![The Playback menu](images/11-4.webp)
 
+- **Mouse wheel**, here or in the normal preview: zoom. Drag to move the image, click the percentage to see all of it
+  again.
 - **Space**: play or stop. **J / K / L**: play backwards, stop, play forwards (faster with each press).
 - **← / →**: one frame at a time. **Home / End**: go to the start or the end.
 

@@ -44,6 +44,8 @@ const QHash<QString, QString> &dessins()
         {"couper", R"(<circle cx="6.5" cy="17.5" r="3"/><circle cx="17.5" cy="17.5" r="3"/><path d="M8.6 15.4 17 4M15.4 15.4 7 4"/><path stroke="A" d="M12 9.5v.01"/>)"},
         {"exporter", R"(<path d="M20.5 14v4.5A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5V14"/><path stroke="A" d="M12 15.5V4.5M8 8.5l4-4 4 4"/>)"},
         {"dossier", R"(<path d="M3.5 18.5V6a1.5 1.5 0 0 1 1.5-1.5h4l2 2.5h8A1.5 1.5 0 0 1 20.5 8.5v10A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5z"/>)"},
+        {"deplie", R"(<path d="M6.5 9.5 12 15l5.5-5.5"/>)"},
+        {"detacher", R"(<rect x="4" y="9" width="11" height="11" rx="1.5"/><path d="M9 5.5A1.5 1.5 0 0 1 10.5 4h8A1.5 1.5 0 0 1 20 5.5v8a1.5 1.5 0 0 1-1.5 1.5"/>)"},
         {"fermer", R"(<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>)"},
         {"aimant",R"(<path d="M5.5 4.5v8a6.5 6.5 0 0 0 13 0v-8"/><path stroke="A" d="M5.5 4.5h3.5v3H5.5zM15 4.5h3.5v3H15z"/><path d="M9 7.5v5a3 3 0 0 0 6 0v-5"/>)"},
         {"transition", R"(<rect x="3.5" y="5.5" width="8.5" height="13" rx="1.5"/><path stroke="A" d="M12 5.5h7a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5h-7"/><path stroke="A" d="M12 5.5 8 18.5"/>)"},

@@ -44,6 +44,9 @@ QString defaut(Genre g)
     case Genre::Exportations:
         return QStandardPaths::writableLocation(QStandardPaths::MoviesLocation);
     case Genre::Sauvegardes:
+        // essais : jamais la sauvegarde automatique du vrai logiciel
+        if (const QString essai = qEnvironmentVariable("PIXANE_REGLAGES"); !essai.isEmpty())
+            return donneesPixane() + QStringLiteral("/sauvegardes-essais/") + essai;
         return donneesPixane() + QStringLiteral("/sauvegardes");
     }
     return {};

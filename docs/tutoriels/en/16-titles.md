@@ -12,8 +12,8 @@
 
 ![The title templates](images/16-1.webp)
 
-The templates: centred title, title and subtitle, lower third (name, place), boxed text, typewriter, rolling credits,
-scrolling text and subtitle (speech).
+The templates: centred title, title and subtitle, lower third (name, place), artist and title lower third (logo),
+boxed text, typewriter, rolling credits, scrolling text and subtitle (speech).
 
 ## Step 2: type the text
 
@@ -50,6 +50,9 @@ scrolling text and subtitle (speech).
 
 - A title (**1**) can be **moved**, **trimmed**, **cut** and **deleted** like a clip. To keep it on screen longer, drag
   its right edge.
+
+For a music video, choose **Artist and title lower third (logo)** instead: a window asks for the artist, the title and the year, then the logo, the
+colours and the font, kept for next time. The animation runs by itself.
 
 ## If it does not work
 

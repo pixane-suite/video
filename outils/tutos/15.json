@@ -17,6 +17,7 @@
   {"voir": "champ:QDoubleSpinBox:13", "marge": 160},
   {"pause": 3000},
   {"capture": "15-1", "marques": [{"cible": "champ:QDoubleSpinBox:13", "n": "1"}, {"cible": "clip:V1:0", "n": "2"}]},
+  {"onglet": "dock_medias", "replie": true},
   {"onglet": "dock_transitions"},
   {"tete": 10},
   {"pause": 3000},
