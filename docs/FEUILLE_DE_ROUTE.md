@@ -38,6 +38,11 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 
 ## Idées notées en passant
 
+- **Modèles de titres (lower thirds) en fichiers** (idée de Christophe, 01/12/2026, pas décidée) : un fichier sans
+  programme dedans (formes, textes, logo, images clés, champs à remplir), à ajouter et à partager.
+- **Montages du futur logiciel d'animation de la suite** (01/12/2026, Christophe : « d'office, plus tard ») : Pixane Video
+  devra les accepter (remplaçant d'After Effects ; « Pixane Effect » dans sa phrase, « Pixane Motion » dans la liste
+  d'idées : nom à choisir). Prévoir un format commun avec les modèles de titres.
 - **Liste proposée le 01/12/2026** (Christophe choisira ; entre parenthèses, le numéro ci-dessus), dans l'ordre conseillé :
   images clés (18) ; couleurs : roues, courbes, LUT, balance des blancs (17), histogramme et vectorscope ; voix off (13)
   et réduction du bruit (14) ; effets : flou, netteté, vignette, glitch, grain ; fond vert et masques (16) ; recadrage
