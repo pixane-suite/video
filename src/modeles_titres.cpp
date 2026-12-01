@@ -1,6 +1,7 @@
 #include "modeles_titres.h"
 
 #include "logo3d.h"
+#include "texte_anime.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -276,9 +277,10 @@ Cadre cadrer(Scene &sc, const QJsonArray &calques, QSize taille)
     return d;
 }
 
-// « logos3d » : dessine seulement les logos en relief (ils ont leurs propres mouvements), sinon tout le reste
-void peindre(QPainter &p, Scene &sc, const QJsonArray &calques, const Cadre &d, double f, double s, bool logos3d)
+// « aPart » : dessine seulement les logos en relief et les lettres animées (ils ont leurs propres mouvements), sinon le reste
+void peindre(QPainter &p, Scene &sc, const QJsonArray &calques, const Cadre &d, double f, double s, double phase, bool aPart)
 {
+    const bool lettres = texteanime::estArrivee(sc.t.arriveeTexte);
     const Titre &t = sc.t;
     for (const QJsonValue &v : calques) {
         const QJsonObject c = v.toObject();
@@ -291,31 +293,55 @@ void peindre(QPainter &p, Scene &sc, const QJsonArray &calques, const Cadre &d, 
             dessin = sc.parId.value(id);
         }
         const QString type = dessin.value("type").toString();
-        if ((type == QLatin1String("logo3d")) != logos3d || !present(t, dessin))
+        const bool anime_ = lettres && type == QLatin1String("texte");
+        if ((type == QLatin1String("logo3d") || anime_) != aPart || !present(t, dessin))
             continue;
         const QRectF r = sc.place(id, dessin);
-        const double opacite = std::clamp(anime(c, "opacite", 1, f, s), 0.0, 1.0);
+        const double opacite = anime_ ? 1 : std::clamp(anime(c, "opacite", 1, f, s), 0.0, 1.0);
         if (r.isEmpty() || opacite <= 0.001)
             continue;
         p.save();
         p.translate(d.origine);
         p.scale(d.k, d.k);
         p.setOpacity(opacite);
-        if (const QString k = c.value("cache").toString(); !k.isEmpty()) {
+        if (const QString k = c.value("cache").toString(); !k.isEmpty() && !anime_) {
             const QJsonObject cc = sc.parId.value(k);
             const QRectF rc = sc.place(k, cc);
             p.setClipPath(mouvement(cc, rc, f, s).map(forme(cc, rc)));
         }
-        p.setTransform(mouvement(c, r, f, s), true);
+        if (!anime_)
+            p.setTransform(mouvement(c, r, f, s), true);
         if (type == QLatin1String("rect") || type == QLatin1String("ellipse")) {
             p.fillPath(forme(dessin, r), couleurDe(t, dessin, "couleur"));
         } else if (type == QLatin1String("texte")) {
             const QFont police = sc.police(dessin, 200); // dessiné grand puis réduit : régulier à toutes les tailles
             const double z = std::clamp(dessin.value("taille").toDouble(40), 1.0, 1000.0) / 200 * sc.reduits.value(id, 1);
             const QFontMetricsF fm(police);
+            const QPointF base(r.left(), r.top() + r.height() / 2 + (fm.ascent() - fm.descent()) / 2 * z);
+            const bool effet = !t.effetTexte.isEmpty() && dessin.value("graisse").toString(QStringLiteral("titre")) == QLatin1String("titre");
+            if (anime_ || effet) {
+                const QJsonArray te = c.value("arrivee_texte").toArray(), ts = c.value("sortie_texte").toArray();
+                const double e0 = te.at(0).toDouble(13), e1 = te.at(1).toDouble(48), s0 = ts.at(0).toDouble(4), s1 = ts.at(1).toDouble(32);
+                texteanime::Style st;
+                st.couleur = couleurDe(t, dessin, "couleur");
+                st.couleurEffet = t.couleurEffet;
+                st.bordSombre = t.ombre ? 3.2 : 0;
+                texteanime::Anim an;
+                if (anime_) {
+                    an.arrivee = t.arriveeTexte;
+                    an.a = s >= 0 ? 1 - (s - s0) / std::max(1.0, s1 - s0) : (f - e0) / std::max(1.0, e1 - e0);
+                }
+                if (effet)
+                    an.effet = t.effetTexte;
+                an.phase = phase;
+                an.force = s >= 0 ? std::clamp(1 - s / 15, 0.0, 1.0) : 1;
+                texteanime::dessiner(p, {{sc.contenu(dessin), police, base, z}}, st, an);
+                p.restore();
+                continue;
+            }
             QPainterPath ch;
             ch.addText(0, 0, police, sc.contenu(dessin));
-            p.translate(r.left(), r.top() + r.height() / 2 + (fm.ascent() - fm.descent()) / 2 * z);
+            p.translate(base);
             p.scale(z, z);
             if (t.ombre)
                 p.strokePath(ch, QPen(QColor(0, 0, 0, 170), 3.2 / z, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
@@ -404,15 +430,22 @@ static QString tr(const char *s)
     return QCoreApplication::translate("modeles", s);
 }
 
-// arrivée du logo et effet, juste après le logo
-static void ajouterChoixLogo(QVector<Champ> &l)
+// arrivée du logo et effet, juste après le logo ; puis ceux du texte
+static void ajouterChoix(QVector<Champ> &l)
 {
     for (int i = 0; i < l.size(); ++i)
         if (l[i].genre == Champ::Logo) {
             l.insert(i + 1, Champ{"arrivee_logo", tr("Arrivée du logo"), Champ::Choix, titres::arriveesLogo()});
             l.insert(i + 2, Champ{"effet_logo", tr("Effet du logo"), Champ::Choix, titres::effetsLogo()});
-            return;
+            break;
         }
+    // arrivée du texte et effet, avant les couleurs
+    int i = 0;
+    while (i < l.size() && l[i].genre != Champ::Couleur)
+        ++i;
+    l.insert(i, Champ{"arrivee_texte", tr("Arrivée du texte"), Champ::Choix, titres::arriveesTexte()});
+    l.insert(i + 1, Champ{"effet_texte", tr("Effet du texte"), Champ::Choix, titres::effetsTexte()});
+    l << Champ{"couleur_effet", tr("Effet du texte"), Champ::Couleur, {}};
 }
 
 QVector<Champ> champs(const Titre &t)
@@ -424,7 +457,7 @@ QVector<Champ> champs(const Titre &t)
                 {"barre", tr("Barres"), Champ::Couleur},      {"c_titre", tr("Titre"), Champ::Couleur},
                 {"c_artiste", tr("Artiste"), Champ::Couleur}, {"tranche", tr("Épaisseur du logo"), Champ::Couleur},
                 {"lisere", tr("Contour du logo"), Champ::Couleur}};
-        ajouterChoixLogo(l);
+        ajouterChoix(l);
         return l;
     }
     QVector<Champ> l;
@@ -434,12 +467,16 @@ QVector<Champ> champs(const Titre &t)
         l << Champ{o.value("cle").toString(), local(o.value("nom")),
                    g == QLatin1String("couleur") ? Champ::Couleur : g == QLatin1String("logo") ? Champ::Logo : Champ::Texte};
     }
-    ajouterChoixLogo(l);
+    ajouterChoix(l);
     return l;
 }
 
 QString texte(const Titre &t, const QString &cle)
 {
+    if (cle == QLatin1String("arrivee_texte"))
+        return t.arriveeTexte;
+    if (cle == QLatin1String("effet_texte"))
+        return t.effetTexte;
     if (cle == QLatin1String("arrivee_logo"))
         return t.arriveeLogo;
     if (cle == QLatin1String("effet_logo"))
@@ -460,6 +497,8 @@ static QColor *couleurClip(Titre &t, const QString &cle)
 
 QColor couleur(const Titre &t, const QString &cle)
 {
+    if (cle == QLatin1String("couleur_effet"))
+        return t.couleurEffet;
     if (t.estClip())
         return *couleurClip(const_cast<Titre &>(t), cle);
     QColor c(t.valeurs.value(cle).toString());
@@ -475,6 +514,10 @@ QByteArray logo(const Titre &t, const QString &cle)
 
 void reglerTexte(Titre &t, const QString &cle, const QString &s)
 {
+    if (cle == QLatin1String("arrivee_texte") || cle == QLatin1String("effet_texte")) {
+        (cle == QLatin1String("effet_texte") ? t.effetTexte : t.arriveeTexte) = s;
+        return;
+    }
     if (cle == QLatin1String("arrivee_logo") || cle == QLatin1String("effet_logo")) {
         (cle == QLatin1String("effet_logo") ? t.effetLogo : t.arriveeLogo) = s;
         return;
@@ -491,7 +534,9 @@ void reglerTexte(Titre &t, const QString &cle, const QString &s)
 
 void reglerCouleur(Titre &t, const QString &cle, const QColor &c)
 {
-    if (t.estClip())
+    if (cle == QLatin1String("couleur_effet"))
+        t.couleurEffet = c;
+    else if (t.estClip())
         *couleurClip(t, cle) = c;
     else
         t.valeurs.insert(cle, c.name(QColor::HexArgb));
@@ -590,7 +635,7 @@ double secondes(const Titre &t)
     return std::clamp(t.definition.value("duree").toDouble(6), 0.5, 600.0);
 }
 
-QImage dessiner(const Titre &t, QSize taille, double f, double s)
+QImage dessiner(const Titre &t, QSize taille, double f, double s, double phase)
 {
     QImage image(taille, QImage::Format_ARGB32_Premultiplied);
     image.fill(Qt::transparent);
@@ -602,11 +647,11 @@ QImage dessiner(const Titre &t, QSize taille, double f, double s)
     const Cadre d = cadrer(sc, calques, taille);
     if (d.zone.isEmpty())
         return image;
-    auto dessin = [&](QImage &im, const Cadre &cadre, double ff, double ss, bool logos3d) {
+    auto dessin = [&](QImage &im, const Cadre &cadre, double ff, double ss, bool aPart) {
         QPainter p(&im);
         p.setRenderHint(QPainter::Antialiasing);
         p.setRenderHint(QPainter::SmoothPixmapTransform);
-        peindre(p, sc, calques, cadre, ff, ss, logos3d);
+        peindre(p, sc, calques, cadre, ff, ss, phase, aPart);
     };
     if (s < 0 && f >= dureeEntree(t)) {
         dessin(image, d, f, s, false);

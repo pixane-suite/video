@@ -44,5 +44,6 @@ private:
     QPushButton *m_couleurs[5];
     QFontComboBox *m_police;
     QCheckBox *m_gras, *m_ombre;
-    QComboBox *m_arrivee, *m_effet;
+    QComboBox *m_arrivee, *m_effet, *m_arriveeTexte, *m_effetTexte;
+    QPushButton *m_couleurEffet;
 };

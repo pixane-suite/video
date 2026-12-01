@@ -494,6 +494,28 @@ int main(int argc, char *argv[])
                         peintre.end();
                         fond.save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-place-%1.png").arg(z.width())));
                     }
+                    for (int genre = 0; genre < 4; ++genre) // lettres animées : titre simple (0, 1), modèle (2), bandeau (3)
+                        for (const auto &a : genre == 1 ? titres::effetsTexte() : titres::arriveesTexte()) {
+                            if (a.cle.isEmpty())
+                                continue;
+                            Titre tv = genre == 2 ? tm : titres::parDefaut(genre == 3 ? QStringLiteral("clip") : QStringLiteral("centre"));
+                            if (genre < 2) {
+                                tv.texte = QStringLiteral("Vacances d'été");
+                                (genre ? tv.effetTexte : tv.entree) = a.cle;
+                            } else
+                                tv.arriveeTexte = a.cle;
+                            if (genre == 3)
+                                tv.texte = QStringLiteral("Belle soirée"), tv.sousTexte = QStringLiteral("Les Voisins"), tv.effetTexte = QStringLiteral("souligne");
+                            for (int i = genre > 1 ? 14 : 3; i < 62; i += genre > 1 ? 6 : 4) {
+                                QImage fond(1920, 1080, QImage::Format_RGBA8888);
+                                fond.fill(QColor(0x50, 0x58, 0x66));
+                                QPainter peintre(&fond);
+                                peintre.drawImage(0, 0, titres::apercu(tv, fond.size(), 25, 150, i));
+                                peintre.end();
+                                fond.copy(genre < 2 ? QRect(560, 420, 800, 240) : QRect(60, 800, 800, 240)).save(QString(capture).replace(
+                                    QStringLiteral(".png"), QStringLiteral("-txt%1-%2-%3.png").arg(genre).arg(a.cle).arg(i)));
+                            }
+                        }
                     for (int genre = 0; genre < 2; ++genre) // arrivées et effets du logo
                         for (const auto &a : genre ? titres::effetsLogo() : titres::arriveesLogo())
                             for (int i = 8; i < 50; i += 3) {

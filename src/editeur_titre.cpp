@@ -96,6 +96,20 @@ EditeurTitre::EditeurTitre(QWidget *parent)
         m_arrivee->addItem(a.nom, a.cle);
     for (const auto &e : titres::effetsLogo())
         m_effet->addItem(e.nom, e.cle);
+    m_arriveeTexte = new QComboBox(this);
+    m_effetTexte = new QComboBox(this);
+    for (const auto &a : titres::arriveesTexte())
+        m_arriveeTexte->addItem(a.nom, a.cle);
+    for (const auto &e : titres::effetsTexte())
+        m_effetTexte->addItem(e.nom, e.cle);
+    m_effetTexte->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    m_effetTexte->setMinimumContentsLength(6);
+    m_couleurEffet = new QPushButton(this);
+    m_ligneEffet = new QWidget(this);
+    auto *le = new QHBoxLayout(m_ligneEffet);
+    le->setContentsMargins(0, 0, 0, 0);
+    le->addWidget(m_effetTexte, 1);
+    le->addWidget(m_couleurEffet);
     m_couleurArtiste = new QPushButton(this);
     m_couleurBarre = new QPushButton(this);
     m_couleurTranche = new QPushButton(this);
@@ -106,7 +120,7 @@ EditeurTitre::EditeurTitre(QWidget *parent)
     ligneFond->addWidget(m_couleurFond);
     ligneFond->addStretch();
     for (auto *b : {m_couleur, m_couleurContour, m_couleurFond, m_couleurArtiste, m_couleurBarre, m_couleurTranche,
-                    m_couleurLisere}) {
+                    m_couleurLisere, m_couleurEffet}) {
         b->setFixedSize(ligne * 2 + 12, ligne + 12);
         b->setToolTip(tr("Choisir la couleur"));
     }
@@ -158,7 +172,7 @@ EditeurTitre::EditeurTitre(QWidget *parent)
     lk->addStretch();
 
     // listes déroulantes étroites : le panneau PROPRIÉTÉS peut être étroit
-    for (QComboBox *c : {static_cast<QComboBox *>(m_modele), static_cast<QComboBox *>(m_police), m_entree, m_sortie, m_arrivee, m_effet}) {
+    for (QComboBox *c : {static_cast<QComboBox *>(m_modele), static_cast<QComboBox *>(m_police), m_entree, m_sortie, m_arrivee, m_effet, m_arriveeTexte, m_effetTexte}) {
         c->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
         c->setMinimumContentsLength(8);
     }
@@ -189,6 +203,8 @@ EditeurTitre::EditeurTitre(QWidget *parent)
     f->addRow(tr("Position"), m_grillePositions);
     f->addRow(tr("Entrée"), m_entree);
     f->addRow(tr("Sortie"), m_sortie);
+    f->addRow(tr("Arrivée du texte"), m_arriveeTexte);
+    f->addRow(tr("Effet du texte"), m_ligneEffet);
     f->addRow(m_etiquetteVitesse, m_vitesse);
     f->addRow(QString(), m_ligneKaraoke);
 
@@ -242,13 +258,14 @@ EditeurTitre::EditeurTitre(QWidget *parent)
         connect(c, &QCheckBox::toggled, this, &EditeurTitre::lire);
     for (auto *b : {m_gras, m_italique})
         connect(b, &QToolButton::toggled, this, &EditeurTitre::lire);
-    for (auto *c : {m_entree, m_sortie, m_arrivee, m_effet})
+    for (auto *c : {m_entree, m_sortie, m_arrivee, m_effet, m_arriveeTexte, m_effetTexte})
         connect(c, &QComboBox::activated, this, &EditeurTitre::lire);
     connect(m_couleur, &QPushButton::clicked, this, [this] { choisirCouleur(m_couleur, m_titre.couleur, false); });
     connect(m_couleurContour, &QPushButton::clicked, this,
             [this] { choisirCouleur(m_couleurContour, m_titre.couleurContour, false); });
     connect(m_couleurFond, &QPushButton::clicked, this,
             [this] { choisirCouleur(m_couleurFond, m_titre.couleurFond, true); });
+    connect(m_couleurEffet, &QPushButton::clicked, this, [this] { choisirCouleur(m_couleurEffet, m_titre.couleurEffet, false); });
     connect(m_couleurChantee, &QPushButton::clicked, this,
             [this] { choisirCouleur(m_couleurChantee, m_titre.couleurChantee, false); });
 }
@@ -331,6 +348,12 @@ void EditeurTitre::majChamps()
     for (QWidget *w : {m_ligneContour, static_cast<QWidget *>(m_entree), static_cast<QWidget *>(m_sortie)})
         m_formulaire->setRowVisible(w, !clip && !modele);
     m_formulaire->setRowVisible(m_grillePositions, !clip);
+    m_formulaire->setRowVisible(m_arriveeTexte, clip);
+    m_formulaire->setRowVisible(m_ligneEffet, !modele && !generique && !defilant && !m_titre.karaoke);
+    m_couleurEffet->setEnabled(!m_titre.effetTexte.isEmpty());
+    m_arriveeTexte->setCurrentIndex(std::max(0, m_arriveeTexte->findData(m_titre.arriveeTexte)));
+    m_effetTexte->setCurrentIndex(std::max(0, m_effetTexte->findData(m_titre.effetTexte)));
+    peindreBouton(m_couleurEffet, m_titre.couleurEffet);
     m_formulaire->setRowVisible(m_couleur, !modele);
     m_fond->setVisible(!clip && !modele);
     m_couleurFond->setVisible(!clip && !modele);
@@ -396,6 +419,12 @@ void EditeurTitre::lire()
     m_titre.entree = m_entree->currentData().toString();
     m_titre.sortie = m_sortie->currentData().toString();
     m_titre.vitesse = m_vitesse->value();
+    if (!m_titre.estModele()) {
+        m_titre.effetTexte = m_effetTexte->currentData().toString();
+        m_couleurEffet->setEnabled(!m_titre.effetTexte.isEmpty());
+        if (m_titre.estClip())
+            m_titre.arriveeTexte = m_arriveeTexte->currentData().toString();
+    }
     m_titre.karaoke = m_karaoke->isChecked() && m_titre.modele == QLatin1String("legende");
     if (m_titre.estModele())
         m_champs->montrer(m_titre);

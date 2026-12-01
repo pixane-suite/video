@@ -359,6 +359,8 @@ For a song: remove the voice (keep the music, for karaoke or background music) o
   - **Logo arrival**: the template's, lying flat in 3D, spin, hanging and swinging, falling and bouncing, rolling in,
     assembled from pieces, outline drawn. **Logo effect**: particles, waves, sparks, confetti, light rays, dust cloud,
     light sweeping across the logo, or none. The effects use your colours. The exit is the arrival played backwards.
+  - **Text arrival**: the template's, or letter by letter (list below). **Text effect**: on the text once in place, with its
+    own **effect colour**. In templates, the effect goes to the main text.
   - **Save as my template…** keeps all these settings under a name, in the list (one per client or channel, for example).
     **Remove** takes it away; titles already placed do not change.
 - Credits and scrolling text: the **speed** is set in pixels per second; when changing template, the title length
@@ -376,8 +378,13 @@ For a song: remove the voice (keep the music, for karaoke or background music) o
   changed afterwards in **PROPERTIES**.
 - The chosen title is set in **PROPERTIES**: text (several lines), subtitle, font, size, bold, italic, colour,
   outline, shadow, background (with transparency), position (grid of 9 places), **in** and **out** animation (none,
-  fade, slide, zoom, zoom with bounce, from the left, right, top or bottom), speed of the credits, of the scrolling
+  fade, slide, zoom, zoom with bounce, from the left, right, top or bottom, or **letter by letter**), **text effect**, speed of the credits, of the scrolling
   text and of the typewriter.
+- **Letter by letter**: letters rising, falling and bouncing, turning in 3D, zoom letter by letter, wave, typewriter
+  (cursor), blur becoming sharp, scattered letters, random letters (decoding), word by word, outline drawn then filled. The
+  exit is the same animation played backwards. Scripts whose letters join (Arabic, Hindi…) arrive as whole lines.
+- **Text effect**: light sweep (every 5 seconds), pulsing glow (neon), moving gradient, underline, 3D thickness. The
+  colour is chosen next to it; no effect on karaoke, credits and scrolling text.
 - A title is moved, trimmed, split and deleted like a clip. It can also go on track V1 (black background) by
   dragging it.
 - Titles are drawn by Pixane Video and kept in the work folder (`%LOCALAPPDATA%\Pixane\Pixane Video\travail`).

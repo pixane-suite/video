@@ -217,7 +217,7 @@ DialogueModeles::DialogueModeles(const QString &nomVideo, QSize taille, double i
     remplirListe(QString());
     m_lecture.start();
     // toutes les options visibles si l'écran est assez haut
-    resize(sizeHint().width(), std::min(m_apercu->height() + ligne * 34, int(screen()->availableGeometry().height() * 0.88)));
+    resize(sizeHint().width(), std::min(m_apercu->height() + ligne * 39, int(screen()->availableGeometry().height() * 0.88)));
 }
 
 DialogueModeles::~DialogueModeles()

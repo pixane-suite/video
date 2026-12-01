@@ -8,6 +8,8 @@
 //   cache   : le calque n'est visible que dans un autre calque, tel qu'il est à cet instant
 //   animés  : dx, dy (pixels), dxp, dyp (parts de sa taille), ex, ey (échelle, autour de « pivot »), rotation, opacite :
 //             {"e": [[temps, valeur, allure]…] (depuis le début), "s": […] (depuis le début de la sortie)}
+//   texte   : « arrivee_texte » / « sortie_texte » ([début, fin]) : quand il arrive, si l'utilisateur choisit une arrivée
+//             lettre par lettre ; l'effet sur le texte va aux textes de graisse « titre »
 //   allures : doux, accel, souple, rebond (rien : régulière)
 #pragma once
 
@@ -58,6 +60,7 @@ double dureeSortie(const Titre &t);
 double secondes(const Titre &t); // durée conseillée
 
 // « f » : temps depuis le début ; « s » : temps depuis le début de la sortie (négatif : pas encore).
-QImage dessiner(const Titre &t, QSize taille, double f, double s);
+// « phase » : effet sur le texte, voir texte_anime.h
+QImage dessiner(const Titre &t, QSize taille, double f, double s, double phase = 0);
 
 } // namespace modeles

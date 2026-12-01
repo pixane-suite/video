@@ -374,6 +374,8 @@ voix.
     qui arrive en roulant, assemblé en morceaux, contour dessiné. **Effet du logo** : particules, ondes, étincelles,
     confettis, rayons de lumière, nuage de poussière, reflet qui traverse le logo, ou aucun. Les effets prennent vos
     couleurs. La sortie est l'arrivée jouée à l'envers.
+  - **Arrivée du texte** : celle du modèle, ou lettre par lettre (liste ci-dessous). **Effet du texte** : sur le texte en
+    place, avec sa **couleur d'effet**. Dans les modèles, l'effet va au texte principal.
   - **Enregistrer comme mon modèle…** garde tous ces réglages sous un nom, dans la liste (par exemple un par client ou
     par chaîne). **Enlever** le retire ; les titres déjà posés ne changent pas.
 - Générique et texte défilant : la **vitesse** se règle en pixels par seconde ; en changeant de modèle, la durée du
@@ -391,7 +393,13 @@ voix.
 - Le titre choisi se règle dans **PROPRIÉTÉS** : texte (plusieurs lignes), sous-titre, police, taille, gras,
   italique, couleur, contour, ombre, fond (avec transparence), position (grille de 9 places), animation d'**entrée**
   et de **sortie** (aucune, fondu, glissement, zoom, zoom avec rebond, par la gauche, la droite, le haut ou le
-  bas), vitesse du générique, du texte défilant et de la machine à écrire.
+  bas, ou **lettre par lettre**), **effet du texte**, vitesse du générique, du texte défilant et de la machine à écrire.
+- **Lettre par lettre** : lettres qui montent, qui tombent et rebondissent, qui pivotent en 3D, zoom lettre par lettre,
+  vague, machine à écrire (curseur), flou qui devient net, lettres éparpillées, lettres au hasard (décodage), mot par mot,
+  contour dessiné puis rempli. La sortie est la même animation jouée à l'envers. Les écritures dont les lettres se lient
+  (arabe, hindi…) arrivent par lignes entières.
+- **Effet du texte** : reflet (toutes les 5 secondes), lueur (néon) qui palpite, dégradé qui bouge, soulignement, épaisseur
+  3D. La couleur se choisit à côté ; pas d'effet sur le karaoké, le générique et le texte défilant.
 - Un titre se déplace, se rogne, se coupe et se supprime comme un clip. Il peut aussi aller sur la piste V1 (fond
   noir) en le glissant.
 - Les titres sont dessinés par Pixane Video et gardés dans le dossier de travail

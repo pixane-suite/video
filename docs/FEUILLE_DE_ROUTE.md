@@ -38,9 +38,12 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 
 ## Idées notées en passant
 
+- **Prolonger une vidéo par IA** (demandé par Christophe, 01/12/2026) : ajouter petit à petit des images au début ou à la
+  fin d'un clip, sur l'ordinateur (8 Go). Étapes : recherche (modèle, licence, taille, mémoire), accord avant tout
+  téléchargement, essai hors du logiciel, puis décision.
 - **Modèles de titres, état au 01/12/2026** : fait : moteur commun (src/modeles_titres.*, descriptions JSON dans
   ressources/modeles, format des calques en tête de modeles_titres.h), fenêtre « Modèles de titres », « Nom et fonction »,
-  mes modèles. À faire : réseaux sociaux, lieu et date, logo seul en 3D ; puis Ajouter / Partager un modèle en fichier
+  mes modèles, arrivées et effets du logo et du texte (src/texte_anime.*). À faire : réseaux sociaux, lieu et date, logo seul en 3D ; puis Ajouter / Partager un modèle en fichier
   (extension **.pixmot**, celle de Pixane Motion, décidée le 16/11/2026) ; le bandeau artiste et titre garde son dessin à lui.
 - **Modèles de titres (lower thirds) en fichiers** (idée de Christophe, 01/12/2026, pas décidée) : un fichier sans
   programme dedans (formes, textes, logo, images clés, champs à remplir), à ajouter et à partager.

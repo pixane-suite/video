@@ -42,6 +42,8 @@
 #include <QFile>
 #include <QDataStream>
 #include <QElapsedTimer>
+#include <QLinearGradient>
+#include <QSet>
 #include <QGuiApplication>
 
 #include <QJsonArray>
@@ -203,6 +205,127 @@ int main(int argc, char *argv[])
         return 2;
     }
     verifier(Moteur::demarrer(), "démarrer MLT");
+    // à la demande : PIXANE_ESSAI_EFFETS=<dossier> PIXANE_ESSAI_LOGO=<image> : une vidéo par arrivée et par effet des titres
+    // (texte et logo), et une vidéo par famille, exportées comme par le logiciel
+    if (const QString dossier = qEnvironmentVariable("PIXANE_ESSAI_EFFETS"); !dossier.isEmpty()) {
+        const QByteArray png = titres::logoPng(QImage(qEnvironmentVariable("PIXANE_ESSAI_LOGO")));
+        struct Vue {
+            QString nom;
+            Titre t;
+        };
+        struct Famille {
+            QString nom;
+            QVector<Vue> vues;
+        };
+        Titre simple = titres::parDefaut(QStringLiteral("centre"));
+        simple.texte = QStringLiteral("Vacances d'été");
+        simple.taille = 130;
+        simple.entree = simple.sortie = QStringLiteral("fondu");
+        Titre nomFonction;
+        for (const auto &e : modeles::tous())
+            if (e.id == QLatin1String("pixane.nom-fonction"))
+                nomFonction = e.titre;
+        modeles::reglerTexte(nomFonction, QStringLiteral("nom"), QStringLiteral("Camille Martin"));
+        modeles::reglerTexte(nomFonction, QStringLiteral("fonction"), QStringLiteral("Photographe, Bruxelles"));
+        for (const auto &ch : modeles::champs(nomFonction))
+            if (ch.genre == modeles::Champ::Logo)
+                modeles::reglerLogo(nomFonction, ch.cle, png);
+        Titre bandeau = titres::parDefaut(QStringLiteral("clip"));
+        bandeau.texte = QStringLiteral("Belle soirée");
+        bandeau.sousTexte = QStringLiteral("Les Voisins");
+        bandeau.logo = png;
+        QVector<Famille> familles(6);
+        familles[0].nom = QStringLiteral("1 Titre simple - arrivées et sorties");
+        for (const auto &a : titres::animations())
+            if (a.cle != QLatin1String("aucune")) {
+                Titre t = simple;
+                t.entree = t.sortie = a.cle;
+                familles[0].vues << Vue{a.nom, t};
+            }
+        familles[1].nom = QStringLiteral("2 Titre simple - effets du texte");
+        for (int f = 0; f < 2; ++f) { // modèle, bandeau : les textes
+            Famille &q = familles[2 + f];
+            q.nom = f ? QStringLiteral("4 Bandeau artiste et titre - texte") : QStringLiteral("3 Nom et fonction - texte");
+            for (const auto &a : titres::arriveesTexte()) {
+                Titre t = f ? bandeau : nomFonction;
+                t.arriveeTexte = a.cle;
+                q.vues << Vue{QStringLiteral("Arrivée - ") + a.nom, t};
+            }
+        }
+        for (const auto &e : titres::effetsTexte()) {
+            if (e.cle.isEmpty())
+                continue;
+            for (int f = 1; f < 4; ++f) {
+                Titre t = f == 1 ? simple : f == 2 ? nomFonction : bandeau;
+                t.effetTexte = e.cle;
+                familles[f].vues << Vue{f == 1 ? e.nom : QStringLiteral("Effet - ") + e.nom, t};
+            }
+        }
+        familles[4].nom = QStringLiteral("5 Logo - arrivées");
+        for (const auto &a : titres::arriveesLogo()) {
+            Titre t = nomFonction;
+            t.arriveeLogo = a.cle;
+            familles[4].vues << Vue{a.nom, t};
+        }
+        familles[5].nom = QStringLiteral("6 Logo - effets");
+        for (const auto &e : titres::effetsLogo()) {
+            Titre t = nomFonction;
+            t.effetLogo = e.cle;
+            familles[5].vues << Vue{e.nom, t};
+        }
+        QTemporaryDir travail;
+        auto propre = [](QString n) { return n.replace(QRegularExpression(QStringLiteral("[\\\\/:*?\"<>|]")), QStringLiteral("-")); };
+        int rates = 0, faites = 0;
+        auto exporter = [&](const QVector<Vue> &vues, const QString &fichier, double secondes) {
+            if (QFileInfo::exists(QDir(dossier).filePath(fichier + QStringLiteral(".mp4")))) // déjà faite (effacer pour refaire)
+                return;
+            Moteur m;
+            const int n = int(secondes * 25);
+            for (int i = 0; i < vues.size(); ++i) { // fond uni avec le nom de l'effet
+                QImage fond(1920, 1080, QImage::Format_RGB32);
+                QPainter p(&fond);
+                QLinearGradient g(0, 0, 1920, 1080);
+                g.setColorAt(0, QColor(0x3A, 0x46, 0x58));
+                g.setColorAt(1, QColor(0x20, 0x26, 0x32));
+                p.fillRect(fond.rect(), g);
+                QFont police(QStringLiteral("Segoe UI"));
+                police.setPixelSize(40);
+                p.setFont(police);
+                p.setPen(QColor(255, 255, 255, 190));
+                p.drawText(QRect(0, 50, 1920, 70), Qt::AlignCenter, vues[i].nom);
+                p.end();
+                const QString f = travail.filePath(QStringLiteral("fond-%1-%2.png").arg(faites).arg(i));
+                fond.save(f);
+                const int id = m.ajouterALaFin(f);
+                m.rogner(id, false, (i + 1) * n);
+                const int it = m.ajouterTitre(vues[i].t, i * n);
+                m.rogner(it, false, (i + 1) * n);
+                if (m.clip(id).duree() != n || m.clip(it).debut != i * n || m.clip(it).duree() != n || std::abs(m.ips() - 25) > 0.01)
+                    ++rates, std::printf("durée : %s, fond %d, titre %d + %d, %.2f i/s\n", qPrintable(vues[i].nom), m.clip(id).duree(),
+                                         m.clip(it).debut, m.clip(it).duree(), m.ips());
+            }
+            const QString xml = travail.filePath(QStringLiteral("m.mlt")), sortie = QDir(dossier).filePath(fichier + QStringLiteral(".mp4"));
+            QDir().mkpath(QFileInfo(sortie).path());
+            m.enregistrerMontage(xml);
+            const int code = QProcess::execute(QCoreApplication::applicationDirPath() + QStringLiteral("/pixane-export.exe"),
+                                               {xml, sortie, QStringLiteral("f=mp4"), QStringLiteral("vcodec=h264_nvenc"), QStringLiteral("vb=14M"),
+                                                QStringLiteral("pix_fmt=yuv420p"), QStringLiteral("an=1"), QStringLiteral("movflags=+faststart")});
+            const bool ok = code == 0 && QFileInfo(sortie).size() > 10000;
+            rates += !ok;
+            ++faites;
+            std::printf("%s %s\n", ok ? "ok" : "ÉCHEC", qPrintable(fichier));
+            std::fflush(stdout);
+            m.pause();
+        };
+        for (const Famille &f : std::as_const(familles)) {
+            const double secondes = f.nom.startsWith(QLatin1Char('1')) ? 4.5 : 7;
+            exporter(f.vues, f.nom + QStringLiteral(" (tout)"), secondes);
+            for (int i = 0; i < f.vues.size(); ++i)
+                exporter({f.vues[i]}, f.nom + QStringLiteral("/%1 ").arg(i + 1, 2, 10, QLatin1Char('0')) + propre(f.vues[i].nom), secondes);
+        }
+        std::printf("%d vidéos, %d problème(s)\n", faites, rates);
+        return rates;
+    }
     // essai à la demande sur une vraie chanson : PIXANE_ESSAI_CHANSON=<fichier> PIXANE_ESSAI_SORTIE=<dossier>
     // (karaoké : sous-titres automatiques, puis images de quelques sous-titres pendant qu'ils sont chantés)
     if (const QString chanson = qEnvironmentVariable("PIXANE_ESSAI_CHANSON"); !chanson.isEmpty()) {
@@ -421,6 +544,85 @@ int main(int argc, char *argv[])
             a.reset(); // fermée sans effacer son fichier (plantage)
             SauvegardeAuto e;
             verifier(e.fichier(d.path()) == fa, "sauvegarde automatique : celle d'un plantage est proposée");
+        }
+        {   // lettres animées et effets sur le texte : titres simples, dessin de l'aperçu et du montage
+            const QSize s(960, 540);
+            Titre b = titres::parDefaut(QStringLiteral("centre"));
+            b.texte = QStringLiteral("Vacances d'été");
+            b.entree = b.sortie = QStringLiteral("aucune");
+            const QImage pose = titres::apercu(b, s, 25, 150, 75);
+            for (const auto &a : titres::arriveesTexte()) {
+                if (a.cle.isEmpty())
+                    continue;
+                Titre q = b;
+                q.entree = q.sortie = a.cle;
+                const QImage d = titres::apercu(q, s, 25, 150, 12), f = titres::apercu(q, s, 25, 150, 140);
+                verifier(d != pose && f != pose && titres::apercu(q, s, 25, 150, 75) == pose, qPrintable("lettres animées : " + a.cle));
+                int somme = 0;
+                for (const auto &x : titres::preparer(q, QSize(320, 180), 25, 20))
+                    somme += QFileInfo::exists(x.fichier) ? x.duree : 0;
+                verifier(somme == 20, "lettres animées : titre très court");
+            }
+            for (const auto &e : titres::effetsTexte()) {
+                if (e.cle.isEmpty())
+                    continue;
+                Titre q = b;
+                q.effetTexte = e.cle;
+                q.couleurEffet = QColor(1, 200, 3);
+                int somme = 0;
+                QSet<QString> fichiers;
+                for (const auto &x : titres::preparer(q, QSize(320, 180), 25, 500)) {
+                    somme += QFileInfo::exists(x.fichier) ? x.duree : 0;
+                    fichiers << x.fichier;
+                }
+                const bool autre = titres::apercu(q, s, 25, 500, 15) != pose;
+                verifier(somme == 500 && fichiers.size() <= 101 && autre && Titre::depuisJson(q.versJson()) == q,
+                         qPrintable("effet sur le texte : " + e.cle));
+            }
+            for (const QString &texte : {QStringLiteral("مرحبا بالعالم"), QStringLiteral("नमस्ते"), QStringLiteral("日本語 🎬 é"), QStringLiteral(" ")})
+                for (const char *a : {"monte", "decode", "machine", "flou", "contour", "mots"}) {
+                    Titre q = b;
+                    q.texte = texte;
+                    q.entree = QString::fromLatin1(a);
+                    q.effetTexte = QStringLiteral("souligne");
+                    titres::apercu(q, s, 25, 150, 12);
+                }
+            verifier(true, "lettres animées : autres écritures");
+            // temps pour redessiner un titre après une lettre tapée (1920 × 1080)
+            Moteur mt;
+            mt.ajouterALaFin(video);
+            for (int genre = 0; genre < 4; ++genre) {
+                Titre q = b;
+                if (genre == 1)
+                    q.entree = q.sortie = QStringLiteral("tombe");
+                if (genre == 2)
+                    q.entree = q.sortie = QStringLiteral("tombe"), q.effetTexte = QStringLiteral("lueur");
+                if (genre == 3)
+                    q = titres::parDefaut(QStringLiteral("clip"));
+                const int id = mt.ajouterTitre(q, 0);
+                QElapsedTimer ch;
+                ch.start();
+                q.texte += QString::number(QDateTime::currentMSecsSinceEpoch());
+                mt.modifierTitre(id, q);
+                std::printf("        titre animé %d : %lld ms après une lettre\n", genre, ch.elapsed());
+                if (genre == 2) { // le montage montre la même chose que l'aperçu
+                    const int n = mt.clip(id).duree();
+                    for (int i : {8, 60, n - 6}) {
+                        const QImage im = rendre(mt, i), ap = titres::apercu(q, mt.tailleImage(), mt.ips(), n, i);
+                        int opaques = 0, pareils = 0;
+                        for (int y = 0; y < ap.height(); y += 2)
+                            for (int x = 0; x < ap.width(); x += 2)
+                                if (const QColor c = ap.pixelColor(x, y); c.alpha() == 255) {
+                                    ++opaques;
+                                    const QColor v = im.pixelColor(x, y);
+                                    pareils += std::abs(v.red() - c.red()) + std::abs(v.green() - c.green()) + std::abs(v.blue() - c.blue()) < 60;
+                                }
+                        std::printf("        image %d : %d / %d pixels pareils\n", i, pareils, opaques);
+                        verifier(pareils >= opaques * 0.9, "lettres animées : le montage montre l'aperçu");
+                    }
+                }
+                mt.supprimer(id, false);
+            }
         }
         {   // modèles de titres : champs, projet, animation, modèle enregistré
             Titre b;

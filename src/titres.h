@@ -68,6 +68,11 @@ struct Titre {
     // arrivée du logo et effet autour de lui (vide : ceux du modèle), voir logo3d.h
     QString arriveeLogo, effetLogo;
 
+    // lettres animées (voir texte_anime.h) : arrivée du texte des modèles et du bandeau (vide : celle du modèle ; titres
+    // simples : « entree » et « sortie »), effet sur le texte en place (vide : aucun)
+    QString arriveeTexte, effetTexte;
+    QColor couleurEffet = QColor(0xFF, 0xB0, 0x2E);
+
     // modèle de titre (modele « modele », voir modeles_titres.h) : sa description et ce que l'utilisateur y a mis ;
     // « texte » = premier champ, « taille » en % (100 = taille du modèle)
     QJsonObject definition, valeurs;
@@ -99,6 +104,10 @@ void lireNomClip(const QString &nom, QString &artiste, QString &titre, QString &
 // Arrivées du logo et effets proposés (clé, nom montré) ; le premier (clé vide) = ceux du modèle.
 QVector<Modele> arriveesLogo();
 QVector<Modele> effetsLogo();
+
+// Lettres animées : arrivées (la première, clé vide = celle du modèle) et effets sur le texte (clé vide = aucun).
+QVector<Modele> arriveesTexte();
+QVector<Modele> effetsTexte();
 
 // Styles du visualiseur audio (clé, nom montré).
 QVector<Modele> stylesVisualiseur();

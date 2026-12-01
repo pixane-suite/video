@@ -67,6 +67,9 @@ private:
     QWidget *m_ligneContour;
     QLineEdit *m_annee;
     QComboBox *m_arrivee, *m_effet;
+    QComboBox *m_arriveeTexte, *m_effetTexte;
+    QPushButton *m_couleurEffet;
+    QWidget *m_ligneEffet;
     QWidget *m_ligneLogo;
     QPushButton *m_enleverLogo;
     QPushButton *m_couleurArtiste, *m_couleurBarre, *m_couleurTranche, *m_couleurLisere;

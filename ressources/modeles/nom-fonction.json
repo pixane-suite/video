@@ -30,9 +30,9 @@
      "ex": {"e": [[18, 0], [36, 1, "doux"]], "s": [[16, 1], [34, 0, "accel"]]}},
     {"id": "eclat", "type": "rect", "si": ["fonction"], "suit": ["t_fonction"], "marge": [22, 4, 30, 6], "couleur": "#59ffffff", "pivot": [0, 0.5], "cache": "p_fonction", "biais": 0.35,
      "ex": 0.12, "dxp": {"e": [[34, -0.3], [50, 1.2, "souple"]], "s": [[0, 1.2]]}},
-    {"type": "copie", "de": "t_nom", "cache": "p_nom", "dxp": {"e": [[13, -0.35], [34, 0, "doux"]], "s": [[20, 0], [42, -0.35, "accel"]]},
+    {"type": "copie", "de": "t_nom", "arrivee_texte": [15, 48], "sortie_texte": [2, 28], "cache": "p_nom", "dxp": {"e": [[13, -0.35], [34, 0, "doux"]], "s": [[20, 0], [42, -0.35, "accel"]]},
      "opacite": {"e": [[13, 0], [24, 1]], "s": [[30, 1], [40, 0]]}},
-    {"type": "copie", "de": "t_fonction", "cache": "p_fonction", "dxp": {"e": [[21, -0.35], [42, 0, "doux"]], "s": [[12, 0], [34, -0.35, "accel"]]},
+    {"type": "copie", "de": "t_fonction", "arrivee_texte": [20, 50], "sortie_texte": [0, 22], "cache": "p_fonction", "dxp": {"e": [[21, -0.35], [42, 0, "doux"]], "s": [[12, 0], [34, -0.35, "accel"]]},
      "opacite": {"e": [[21, 0], [32, 1]], "s": [[22, 1], [32, 0]]}}
   ]
 }

@@ -164,8 +164,41 @@ DialogueBandeau::DialogueBandeau(const QString &nomVideo, QSize taille, QWidget 
         m_effet->addItem(e.nom, e.cle);
     m_arrivee->setCurrentIndex(std::max(0, m_arrivee->findData(m_titre.arriveeLogo)));
     m_effet->setCurrentIndex(std::max(0, m_effet->findData(m_titre.effetLogo)));
-    o->addRow(tr("Arrivée du logo"), m_arrivee);
-    o->addRow(tr("Effet du logo"), m_effet);
+    m_arriveeTexte = new QComboBox(this);
+    m_effetTexte = new QComboBox(this);
+    for (const auto &a : titres::arriveesTexte())
+        m_arriveeTexte->addItem(a.nom, a.cle);
+    for (const auto &e : titres::effetsTexte())
+        m_effetTexte->addItem(e.nom, e.cle);
+    m_arriveeTexte->setCurrentIndex(std::max(0, m_arriveeTexte->findData(m_titre.arriveeTexte)));
+    m_effetTexte->setCurrentIndex(std::max(0, m_effetTexte->findData(m_titre.effetTexte)));
+    m_couleurEffet = new QPushButton(this);
+    m_couleurEffet->setFixedSize(ligne * 2 + 12, ligne + 12);
+    m_couleurEffet->setToolTip(tr("Choisir la couleur"));
+    connect(m_couleurEffet, &QPushButton::clicked, this, [this] {
+        const QColor n = QColorDialog::getColor(m_titre.couleurEffet, this, tr("Choisir la couleur"));
+        if (n.isValid())
+            m_titre.couleurEffet = n;
+        majApercu();
+    });
+    // arrivée et effet sur une même ligne
+    auto cote = [&](QWidget *a, QWidget *b, QWidget *c) {
+        auto *q = new QHBoxLayout;
+        q->setSpacing(8);
+        q->addWidget(a, 1);
+        auto *e = new QLabel(tr("Effet"), this);
+        q->addWidget(e);
+        q->addWidget(b, 1);
+        if (c)
+            q->addWidget(c);
+        return q;
+    };
+    for (auto *c : {m_arrivee, m_effet, m_arriveeTexte, m_effetTexte}) {
+        c->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+        c->setMinimumContentsLength(10);
+    }
+    o->addRow(tr("Arrivée du logo"), cote(m_arrivee, m_effet, nullptr));
+    o->addRow(tr("Arrivée du texte"), cote(m_arriveeTexte, m_effetTexte, m_couleurEffet));
     auto *lc = new QHBoxLayout;
     lc->setSpacing(8);
     const QString noms[5] = {tr("Barres"), tr("Titre"), tr("Artiste"), tr("Épaisseur du logo"), tr("Contour du logo")};
@@ -224,7 +257,7 @@ DialogueBandeau::DialogueBandeau(const QString &nomVideo, QSize taille, QWidget 
     connect(m_police, &QFontComboBox::currentFontChanged, this, &DialogueBandeau::lire);
     for (auto *c : {m_gras, m_ombre})
         connect(c, &QCheckBox::toggled, this, &DialogueBandeau::lire);
-    for (auto *c : {m_arrivee, m_effet})
+    for (auto *c : {m_arrivee, m_effet, m_arriveeTexte, m_effetTexte})
         connect(c, &QComboBox::activated, this, &DialogueBandeau::lire);
     connect(m_choisirLogo, &QPushButton::clicked, this, [this] {
         if (const QByteArray o = logo::choisir(this); !o.isEmpty()) {
@@ -250,6 +283,8 @@ void DialogueBandeau::lire()
     m_titre.ombre = m_ombre->isChecked();
     m_titre.arriveeLogo = m_arrivee->currentData().toString();
     m_titre.effetLogo = m_effet->currentData().toString();
+    m_titre.arriveeTexte = m_arriveeTexte->currentData().toString();
+    m_titre.effetTexte = m_effetTexte->currentData().toString();
     majApercu();
 }
 
@@ -259,6 +294,8 @@ void DialogueBandeau::majApercu()
                                 m_titre.couleurLisere};
     for (int i = 0; i < 5; ++i)
         EditeurTitre::peindreBouton(m_couleurs[i], couleurs[i]);
+    EditeurTitre::peindreBouton(m_couleurEffet, m_titre.couleurEffet);
+    m_couleurEffet->setEnabled(!m_titre.effetTexte.isEmpty());
     m_enleverLogo->setEnabled(!m_titre.logo.isEmpty());
     m_etatLogo->setText(m_titre.logo.isEmpty() ? tr("aucun") : QString());
 
