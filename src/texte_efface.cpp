@@ -122,13 +122,13 @@ QString chemin(const QString &source, const QVector<Couche> &couches, int rang)
         if (couches[i].debut >= 0 || couches[i].fin >= 0) // partie choisie : un autre résultat
             texte += QStringLiteral("|t%1-%2").arg(couches[i].debut, 0, 'f', 3).arg(couches[i].fin, 0, 'f', 3);
         if (couches[i].suivi >= 0)
-            texte += QStringLiteral("|s3-%1").arg(couches[i].suivi, 0, 'f', 3);
+            texte += QStringLiteral("|s4%1-%2").arg(couches[i].fines ? QStringLiteral("f") : QString()).arg(couches[i].suivi, 0, 'f', 3);
     }
     // les parties suivantes de la série comptent aussi (rien n'y est pris comme décor)
     for (const Couche &c : partiesSuivantes(couches, rang))
         texte += QStringLiteral("+") + zonesTexte(c.zones) + empreintePinceau(c.pinceau)
                  + QStringLiteral("|t%1-%2").arg(c.debut, 0, 'f', 3).arg(c.fin, 0, 'f', 3)
-                 + (c.suivi >= 0 ? QStringLiteral("|s3-%1").arg(c.suivi, 0, 'f', 3) : QString());
+                 + (c.suivi >= 0 ? QStringLiteral("|s4%1-%2").arg(c.fines ? QStringLiteral("f") : QString()).arg(c.suivi, 0, 'f', 3) : QString());
     const QByteArray cle = texte.toUtf8();
     const QString h = QString::fromLatin1(QCryptographicHash::hash(cle, QCryptographicHash::Sha1).toHex().left(12));
     return dossiers::travail(QStringLiteral("texte")) + QLatin1Char('/') + dossiers::empreinte(source) + QLatin1Char('-')
@@ -137,11 +137,11 @@ QString chemin(const QString &source, const QVector<Couche> &couches, int rang)
 
 QString cheminMasques(const QString &source, const Couche &c)
 {
-    const QString texte = QStringLiteral("suivi1|") + zonesTexte(c.zones) + empreintePinceau(c.pinceau)
+    const QString texte = QStringLiteral("suivi2|") + zonesTexte(c.zones) + empreintePinceau(c.pinceau)
                           + QStringLiteral("|%1|%2|%3").arg(c.suivi, 0, 'f', 3).arg(c.debut, 0, 'f', 3).arg(c.fin, 0, 'f', 3);
     const QString h = QString::fromLatin1(QCryptographicHash::hash(texte.toUtf8(), QCryptographicHash::Sha1).toHex().left(12));
     return dossiers::travail(QStringLiteral("texte")) + QLatin1Char('/') + dossiers::empreinte(source) + QLatin1Char('-')
-           + h + QStringLiteral(".masques");
+           + h + (c.fines ? QStringLiteral("-fines.masques") : QStringLiteral(".masques")); // « -fines » : connu de pixane-ia
 }
 
 QStringList commandeSuivi(const QString &source, const Couche &c, double t0, double t1, const QStringList &avant)
@@ -324,7 +324,8 @@ void FileTextes::suivante()
         arguments.prepend(QStringLiteral("pinceau=") + png);
     }
     if (m_actuel.suivi >= 0) {
-        const texteefface::Couche c{m_actuel.zones, 2, m_actuel.pinceau, m_actuel.debut, m_actuel.fin, false, m_actuel.suivi};
+        const texteefface::Couche c{m_actuel.zones, 2, m_actuel.pinceau, m_actuel.debut, m_actuel.fin, false, m_actuel.suivi,
+                                    m_actuel.fines};
         arguments.prepend(QStringLiteral("suivre=%1|%2|%3")
                               .arg(modelesia::dossier(), QString::number(m_actuel.suivi, 'f', 3),
                                    texteefface::cheminMasques(m_actuel.source, c)));

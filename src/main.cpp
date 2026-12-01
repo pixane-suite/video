@@ -9,6 +9,7 @@
 #include "editeur_titre.h"
 #include "editeur_visualiseur.h"
 #include "moniteur.h"
+#include "instance_unique.h"
 #include "titre_panneau.h"
 
 #include <QElapsedTimer>
@@ -149,6 +150,21 @@ int main(int argc, char *argv[])
 
     theme::appliquer(app, theme::modeDepuisNom(QSettings().value("affichage/theme", "auto").toString()));
 
+    // un seul Pixane Video ouvert (relance après un changement de réglage, /relance : l'ancien se ferme à peine)
+    InstanceUnique unique;
+    const bool relance = QApplication::arguments().contains(QStringLiteral("/relance"));
+    QStringList demandes = QApplication::arguments().mid(1);
+    demandes.removeAll(QStringLiteral("/relance"));
+    if (qEnvironmentVariableIsEmpty("PIXANE_REGLAGES") || !qEnvironmentVariableIsEmpty("PIXANE_ESSAI_UNIQUE")) {
+        if (!unique.prendre(relance ? 20000 : 0)) {
+            if (!unique.transmettre(demandes))
+                QMessageBox::information(nullptr, QStringLiteral("Pixane Video"),
+                                         QObject::tr("Pixane Video est déjà ouvert, mais il ne répond pas pour le moment.\n"
+                                                     "Attendez la fin de son travail, ou fermez-le, puis recommencez."));
+            return 0;
+        }
+    }
+
     if (!Moteur::demarrer()) {
         QMessageBox::critical(nullptr, QStringLiteral("Pixane Video"),
                               QObject::tr("Le moteur vidéo (MLT) n'a pas pu démarrer : il manque des fichiers à côté "
@@ -163,7 +179,8 @@ int main(int argc, char *argv[])
         fenetre->show();
         if (tutoscaptures::demande())
             tutoscaptures::jouer(fenetre.get());
-        fenetre->demarrerAvec(QApplication::arguments().mid(1));
+        QObject::connect(&unique, &InstanceUnique::demande, fenetre.get(), &Fenetre::ouvrirDemande, Qt::QueuedConnection);
+        fenetre->demarrerAvec(demandes);
         // essais : PIXANE_CAPTURE=<fichier.png> enregistre l'image de la fenêtre après 8 s (ou PIXANE_CAPTURE_DELAI ms),
         // puis ferme le logiciel
         if (const QString capture = qEnvironmentVariable("PIXANE_CAPTURE"); !capture.isEmpty())

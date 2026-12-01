@@ -37,6 +37,8 @@ struct Suiveur {
     };
     cv::Mat commencer(Element &e, int numero, Vue &vue); // masque 1024 x 1024 (0 / 255)
     cv::Mat suivre(Element &e, int numero, Vue &vue, int sens);
+    // Sans mémoire : l'élément montré par des points ou un cadre sur cette vue seulement.
+    cv::Mat decouper(Vue &vue, const std::vector<cv::Point2f> &points, const std::vector<int32_t> &marques);
 
 private:
     struct Decode {

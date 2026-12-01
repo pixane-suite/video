@@ -687,10 +687,17 @@ DialogueTexte::DialogueTexte(const QString &source, double t0, double t1, double
     m_voir = new QPushButton(tr("Voir le suivi"), this);
     m_voir->setToolTip(tr("Calcule le suivi et le montre en rouge : déplacez la glissière pour le vérifier"));
     ligneSuivi->addWidget(m_suivre);
+    m_fines = new QCheckBox(tr("Inclure les parties fines (cordes, fils, antennes)"), this);
+    m_fines->setToolTip(tr("Trop fines pour être suivies : tout ce qui est à l'intérieur de la silhouette tendue autour de l'élément "
+                           "est enlevé aussi (comme un élastique). Pour un bateau, une grue, un vélo… ; inutile pour une personne"));
     ligneSuivi->addWidget(m_voir);
+    ligneSuivi->addSpacing(12);
+    ligneSuivi->addWidget(m_fines);
     ligneSuivi->addStretch(1);
     m_suivre->setVisible(element);
     m_voir->setVisible(element);
+    m_fines->setVisible(element);
+    connect(m_fines, &QCheckBox::toggled, this, [this] { oublierSuivi(); });
     v->addLayout(ligneSuivi);
     connect(m_suivre, &QCheckBox::toggled, this, [this](bool coche) {
         if (coche && demanderSuivi && !demanderSuivi(this)) {
@@ -716,6 +723,7 @@ DialogueTexte::DialogueTexte(const QString &source, double t0, double t1, double
     if (suite) {
         m_reference = m_debut;
         m_suivre->setChecked(garde.suivi >= 0);
+        m_fines->setChecked(garde.fines);
     }
 
     auto *f = new QFormLayout;
@@ -843,6 +851,7 @@ void DialogueTexte::oublierSuivi()
 void DialogueTexte::majSuivi()
 {
     m_voir->setEnabled(m_suivre->isChecked());
+    m_fines->setEnabled(m_suivre->isChecked());
     m_voir->setText(m_calcul ? tr("Arrêter") : tr("Voir le suivi"));
     const bool vu = m_suivre->isChecked() && !m_suivi.z.isEmpty();
     const QImage m = vu ? m_suivi.masque(temps(m_temps->value())) : QImage();
@@ -963,6 +972,7 @@ texteefface::Couche DialogueTexte::choix() const
         c.fin = temps(m_fin);
     if (m_element && m_suivre->isChecked())
         c.suivi = temps(std::max(0, m_reference));
+    c.fines = c.suivi >= 0 && m_fines->isChecked();
     return c;
 }
 

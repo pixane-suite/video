@@ -418,6 +418,31 @@ void Fenetre::sauvegardeAuto()
         statusBar()->showMessage(tr("Sauvegarde automatique faite."), 2000);
 }
 
+void Fenetre::ouvrirDemande(const QStringList &fichiers)
+{
+    if (isMinimized())
+        setWindowState(windowState() & ~Qt::WindowMinimized);
+    show();
+    raise();
+    activateWindow();
+    if (QApplication::activeModalWidget()) // une question ou un réglage est ouvert : on ne change rien dessous
+        return;
+    QStringList medias;
+    QString projet;
+    for (const QString &f : fichiers) {
+        if (!QFileInfo::exists(f))
+            continue;
+        if (!f.endsWith(EXTENSION, Qt::CaseInsensitive))
+            medias << f;
+        else if (projet.isEmpty())
+            projet = f;
+    }
+    if (!projet.isEmpty() && QFileInfo(projet) != QFileInfo(m_projet) && demanderEnregistrer())
+        chargerProjet(projet, false);
+    if (!medias.isEmpty())
+        m_medias->importer(medias);
+}
+
 void Fenetre::demarrerAvec(const QStringList &arguments)
 {
     if (QSettings().value("maj_auto", false).toBool() && qEnvironmentVariableIsEmpty("PIXANE_CAPTURE"))

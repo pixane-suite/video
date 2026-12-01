@@ -46,6 +46,7 @@ public:
     void importer(const QStringList &chemins);
     // Au lancement : sauvegarde automatique à récupérer, projet (.pixvid) ou médias donnés.
     void demarrerAvec(const QStringList &arguments);
+    void ouvrirDemande(const QStringList &fichiers); // Pixane Video relancé : passer devant et ouvrir ces fichiers
 
 protected:
     void closeEvent(QCloseEvent *e) override;

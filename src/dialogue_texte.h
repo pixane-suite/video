@@ -61,6 +61,7 @@ private:
     QComboBox *m_mode = nullptr;
     QPushButton *m_suivante = nullptr;
     QCheckBox *m_suivre = nullptr;
+    QCheckBox *m_fines = nullptr;
     QPushButton *m_voir = nullptr;
     QProcess *m_calcul = nullptr;
     texteefface::Suivi m_suivi; // masques montrés (vide : rien)

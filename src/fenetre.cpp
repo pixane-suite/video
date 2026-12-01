@@ -1697,7 +1697,7 @@ void Fenetre::redemarrer()
     // fermeture normale (avec les questions habituelles), puis relance du programme
     if (!close())
         return;
-    QProcess::startDetached(QCoreApplication::applicationFilePath(), {});
+    QProcess::startDetached(QCoreApplication::applicationFilePath(), {QStringLiteral("/relance")});
 }
 
 void Fenetre::exporter()

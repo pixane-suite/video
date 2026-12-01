@@ -669,6 +669,83 @@ cv::Mat lirePinceau(const std::filesystem::path &chemin)
     return octets.empty() ? cv::Mat() : cv::imdecode(octets, cv::IMREAD_GRAYSCALE);
 }
 
+// Contour regardé de près : le suivi voit toute l'image réduite (un point = plusieurs pixels) et laisse échapper des bords
+// (main, chapeau, semelle). L'élément est découpé une 2e fois dans un carré autour de lui, montré par son cadre et par
+// des points bien à l'intérieur ; ce qui est trouvé tout près de lui est ajouté (rien n'est enlevé).
+cv::Mat contourDePres(Suiveur &s, const cv::Mat &image, const cv::Mat &masque)
+{
+    cv::Mat res = masque.clone(), large, lab, stats, centres;
+    const double f = double(image.cols) / masque.cols;
+    const int d = std::max(3, masque.cols / 40) | 1;
+    cv::dilate(masque, large, cv::getStructuringElement(cv::MORPH_RECT, cv::Size(d, d)));
+    const int n = cv::connectedComponentsWithStats(large, lab, stats, centres, 8, CV_32S);
+    std::vector<std::pair<int, int>> taches; // surface, numéro
+    for (int i = 1; i < n; ++i)
+        taches.emplace_back(-stats.at<int>(i, cv::CC_STAT_AREA), i);
+    std::sort(taches.begin(), taches.end());
+    if (taches.size() > 3)
+        taches.resize(3);
+    for (const auto &[surface, i] : taches) {
+        cv::Mat tache = (lab == i) & (masque > 0);
+        const cv::Rect r = cv::boundingRect(tache);
+        if (r.width < 6 || r.height < 6)
+            continue;
+        // carré : l'élément et un quart de marge, au moins 256 pixels
+        const int cote = std::min({int(std::max(256.0, 1.4 * f * std::max(r.width, r.height))), image.cols, image.rows * 2});
+        cv::Rect c(int((r.x + r.width / 2.0) * f) - cote / 2, int((r.y + r.height / 2.0) * f) - cote / 2, cote, cote);
+        c.x = std::clamp(c.x, 0, std::max(0, image.cols - cote));
+        c.y = std::clamp(c.y, 0, std::max(0, image.rows - cote));
+        c &= cv::Rect(0, 0, image.cols, image.rows);
+        if (c.area() == 0)
+            continue;
+        std::vector<cv::Point2f> points;
+        std::vector<int32_t> marques;
+        auto place = [&](double x, double y) { // repérage -> fraction du carré
+            return cv::Point2f(float(std::clamp((x * f - c.x) / c.width, 0.0, 1.0)), float(std::clamp((y * f - c.y) / c.height, 0.0, 1.0)));
+        };
+        const double marge = 0.015 * std::max(r.width, r.height);
+        points = {place(r.x - marge, r.y - marge), place(r.x + r.width + marge, r.y + r.height + marge)};
+        marques = {2, 3};
+        cv::Mat reste = tache.clone(), loin;
+        for (int k = 0; k < 5; ++k) { // des points bien à l'intérieur, éloignés les uns des autres
+            cv::copyMakeBorder(reste, loin, 1, 1, 1, 1, cv::BORDER_CONSTANT, cv::Scalar(0));
+            cv::distanceTransform(loin, loin, cv::DIST_L2, 3);
+            double mieux = 0;
+            cv::Point ou;
+            cv::minMaxLoc(loin, nullptr, &mieux, nullptr, &ou);
+            if (mieux < 3)
+                break;
+            points.push_back(place(ou.x - 0.5, ou.y - 0.5));
+            marques.push_back(1);
+            cv::circle(reste, ou - cv::Point(1, 1), int(1.5 * mieux), cv::Scalar(0), -1);
+        }
+        cv::Mat petite;
+        cv::resize(image(c), petite, cv::Size(Suiveur::COTE, Suiveur::COTE), 0, 0, c.width > Suiveur::COTE ? cv::INTER_AREA : cv::INTER_CUBIC);
+        auto vue = s.voir(petite);
+        const cv::Mat trouve = s.decouper(vue, points, marques);
+        // à la taille de repérage
+        cv::Mat plein = cv::Mat::zeros(masque.size(), CV_8U), z;
+        const cv::Rect cr = cv::Rect(int(std::lround(c.x / f)), int(std::lround(c.y / f)), int(std::lround(c.width / f)),
+                                     int(std::lround(c.height / f))) & cv::Rect(0, 0, masque.cols, masque.rows);
+        cv::resize(trouve, z, cr.size(), 0, 0, cv::INTER_AREA);
+        z = z > 90;
+        z.copyTo(plein(cr));
+        // jugé bon seulement s'il ressemble à ce qui est suivi
+        const double commun = cv::countNonZero(plein & tache), total = cv::countNonZero(tache), nouveau = cv::countNonZero(plein);
+        if (std::getenv("PIXANE_DIAG"))
+            std::fprintf(stderr, "pres %.3f %.3f\n", commun / std::max(1.0, total), commun / std::max(1.0, nouveau));
+        if (commun < 0.5 * total || commun < 0.6 * nouveau)
+            continue;
+        cv::Mat autour;
+        const int k = std::max(5, int(0.06 * std::max(r.width, r.height))) | 1;
+        cv::dilate(tache, autour, cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(2 * k + 1, 2 * k + 1)));
+        res |= plein & autour;
+    }
+    // petits creux et fentes entre deux parties de l'élément
+    cv::morphologyEx(res, res, cv::MORPH_CLOSE, cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(7, 7)));
+    return res;
+}
+
 // Suit les éléments montrés à l'image « reference » par les zones (un cadre = un élément) et les taches peintes (des
 // points dedans), de l'image a à l'image b. progres : 0 à 1.
 MasquesSuivi calculerSuivi(Ort::Env &env, const std::filesystem::path &modeles, Lecteur &v, int a, int b, int reference,
@@ -737,7 +814,7 @@ MasquesSuivi calculerSuivi(Ort::Env &env, const std::filesystem::path &modeles, 
         for (auto &e : elements)
             somme |= numero == reference ? s.commencer(e, numero, vue) : s.suivre(e, numero, vue, sens);
         poser(numero, somme);
-        progres(double(++faites) / (b - a + 1));
+        progres(0.55 * double(++faites) / (b - a + 1));
     };
     // avant l'image montrée : gardées (JPEG), suivies ensuite à reculons
     std::map<int, std::vector<uint8_t>> gardees;
@@ -778,7 +855,65 @@ MasquesSuivi calculerSuivi(Ort::Env &env, const std::filesystem::path &modeles, 
     for (int i = a + 1; i <= std::min(b, dernier); ++i)
         if (res.m.vide(i - a) && !gardees.count(i) && i < reference)
             res.m.z[size_t(i - a)] = res.m.z[size_t(i - a - 1)];
+    // 2e passage : les contours, de près
+    v.aller(double(a) / v.ips - 1.0);
+    numero = -1;
+    while (v.suivante(image, numero)) {
+        if (numero < a)
+            continue;
+        if (numero > b)
+            break;
+        if (!res.m.vide(numero - a)) {
+            Masques un;
+            un.ajouter(contourDePres(s, image, res.m.lire(numero - a)));
+            res.m.z[size_t(numero - a)] = std::move(un.z.front());
+        }
+        progres(0.55 + 0.45 * double(numero - a + 1) / (b - a + 1));
+    }
     return res;
+}
+
+// Parties trop fines pour être suivies (cordes, fils) : la silhouette tendue autour de chaque tache, comme un élastique.
+cv::Mat silhouette(const cv::Mat &m)
+{
+    cv::Mat res = m.clone(), large, lab;
+    const int d = std::max(3, m.cols / 60) | 1;
+    cv::dilate(m, large, cv::getStructuringElement(cv::MORPH_RECT, cv::Size(d, d)));
+    const int n = cv::connectedComponents(large, lab, 8, CV_32S);
+    for (int i = 1; i < n; ++i) {
+        std::vector<cv::Point> points, tour;
+        cv::findNonZero((lab == i) & (m > 0), points);
+        if (points.size() < 20)
+            continue;
+        cv::convexHull(points, tour);
+        cv::fillConvexPoly(res, tour, cv::Scalar(255));
+    }
+    cv::dilate(res, res, cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(5, 5)));
+    return res;
+}
+
+// Masques d'un fichier : relus s'ils sont là, sinon calculés et écrits. « …-fines.masques » : ceux de « ….masques » avec
+// les parties fines. Faux : écriture impossible.
+bool masquesDuFichier(MasquesSuivi &r, const std::filesystem::path &fichier, int a, int b, const std::function<MasquesSuivi()> &calcul)
+{
+    if (MasquesSuivi x; x.ouvrir(fichier) && x.couvre(a, b)) {
+        r = std::move(x);
+        return true;
+    }
+    const std::wstring fin = L"-fines.masques", nom = fichier.wstring();
+    if (nom.size() <= fin.size() || nom.compare(nom.size() - fin.size(), fin.size(), fin) != 0) {
+        r = calcul();
+        return r.ecrire(fichier);
+    }
+    if (!masquesDuFichier(r, nom.substr(0, nom.size() - fin.size()) + L".masques", a, b, calcul))
+        return false;
+    for (int i = 0; i < r.m.nombre(); ++i)
+        if (!r.m.vide(i)) {
+            Masques un;
+            un.ajouter(silhouette(r.m.lire(i)));
+            r.m.z[size_t(i)] = std::move(un.z.front());
+        }
+    return r.ecrire(fichier);
 }
 
 } // namespace
@@ -963,11 +1098,13 @@ int suivreElement(int argc, wchar_t **argv)
     Ort::Env env(ORT_LOGGING_LEVEL_FATAL, "pixane");
     try {
         bool carte = false;
-        const auto m = calculerSuivi(env, argv[3], v, a, b, int(std::lround(_wtof(argv[7]) * v.ips)),
-                                     lireZones(utf8(argv[8])), pinceau, carte, [](double x) {
+        MasquesSuivi m;
+        if (!masquesDuFichier(m, argv[4], a, b, [&] {
+                return calculerSuivi(env, argv[3], v, a, b, int(std::lround(_wtof(argv[7]) * v.ips)), lireZones(utf8(argv[8])),
+                                     pinceau, carte, [](double x) {
                                          std::printf("progression %d\n", std::clamp(int(100 * x), 0, 99));
                                      });
-        if (!m.ecrire(argv[4])) {
+            })) {
             std::printf("erreur ecriture\n");
             return 4;
         }
@@ -1121,14 +1258,13 @@ int enleverTexte(int argc, wchar_t **argv)
     try {
         if (suivi) { // avant les autres modèles : la carte graphique n'a pas tout en même temps
             const int a = std::max(premiere, presentDe), b = std::max(a, std::min(derniere, presentA));
-            if (!suivis.ouvrir(fichierSuivi) || !suivis.couvre(a, b)) {
-                bool c = false;
-                suivis = calculerSuivi(env, modelesSuivi, v, a, b, int(std::lround(secondeSuivi * ips)), zonesFrac,
-                                       peintBrut, c, [](double x) {
-                                           std::printf("progression %d\n", std::clamp(int(30 * x), 0, 30));
-                                       });
-                suivis.ecrire(fichierSuivi);
-            }
+            bool c = false;
+            masquesDuFichier(suivis, fichierSuivi, a, b, [&] {
+                return calculerSuivi(env, modelesSuivi, v, a, b, int(std::lround(secondeSuivi * ips)), zonesFrac, peintBrut, c,
+                                     [](double x) {
+                                         std::printf("progression %d\n", std::clamp(int(30 * x), 0, 30));
+                                     });
+            });
         }
         if (!rectangle)
             rep = chargerReperage(env, modeleDet, carte);
@@ -1244,6 +1380,12 @@ int enleverTexte(int argc, wchar_t **argv)
     // gardé s'il est stable (6 images sur 9), puis prolongé de 4 images, élargi autour des lettres
     const cv::Mat noyau3 = cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(3, 3));
     const cv::Mat noyau11 = cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(11, 11)); // suivi : flou de bougé, bords
+    // élément suivi : un peu plus bas aussi (ombre collée sous les pieds, les roues, la coque)
+    auto versLeBas = [](cv::Mat &m) {
+        const cv::Rect r = cv::boundingRect(m);
+        const int k = std::clamp(int(0.02 * r.height), 2, 14);
+        cv::dilate(m, m, cv::Mat::ones(k + 1, 1, CV_8U), cv::Point(0, k));
+    };
     Masques stables = rectangle ? bruts : fenetre(bruts, 4, 6, true);
     Masques etendus = rectangle ? bruts : fenetre(stables, 4, 1, false);
     {
@@ -1252,6 +1394,8 @@ int enleverTexte(int argc, wchar_t **argv)
         d.h = h;
         for (int i = 0; i < N; ++i) {
             cv::Mat m = etendus.lire(i);
+            if (suivi && !etendus.vide(i))
+                versLeBas(m);
             if (!etendus.vide(i))
                 cv::dilate(m, m, suivi ? noyau11 : rectangle ? noyau3 : noyau9); // rectangle : ce qui est tracé, presque sans marge
             // seulement dans la partie demandée
@@ -1275,6 +1419,8 @@ int enleverTexte(int argc, wchar_t **argv)
         const cv::Mat k = cv::getStructuringElement(cv::MORPH_ELLIPSE, suivi ? cv::Size(17, 17) : cv::Size(13, 13));
         for (int i = 0; i < N; ++i) {
             cv::Mat m = u.lire(i);
+            if (suivi && !u.vide(i))
+                versLeBas(m);
             if (!u.vide(i))
                 cv::dilate(m, m, k);
             if (!ailleurs.vide(i)) {

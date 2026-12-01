@@ -148,6 +148,17 @@ cv::Mat Suiveur::commencer(Element &e, int numero, Vue &vue)
     return enMasque(d.fin, d.present);
 }
 
+cv::Mat Suiveur::decouper(Vue &vue, const std::vector<cv::Point2f> &points, const std::vector<int32_t> &marques)
+{
+    Tableau traits = copie(vue.v[2]);
+    const float *sans = reels(SANS_MEMOIRE);
+    for (int c = 0; c < CANAUX; ++c)
+        for (int i = 0; i < JETONS; ++i)
+            traits[size_t(c) * JETONS + i] += sans[c];
+    Decode d = decoder(vue, traits, points, marques);
+    return enMasque(d.fin, d.present);
+}
+
 cv::Mat Suiveur::suivre(Element &e, int numero, Vue &vue, int sens)
 {
     Tableau mem, pos, ptr, ptrPos;

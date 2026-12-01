@@ -26,6 +26,7 @@ struct Couche {
     double fin = -1;
     bool suite = false; // partie suivante de la couche d'avant (même élément, un peu plus tard) : elles se connaissent
     double suivi = -1; // élément qui bouge, suivi image par image : montré à cette seconde du fichier ; -1 : pas suivi
+    bool fines = false; // suivi : parties fines comprises (cordes, fils) : toute la silhouette tendue autour de l'élément
     // Partie a – b du fichier réduite à celle de la couche ; false s'il n'en reste rien.
     bool limiter(double &a, double &b) const;
     bool operator==(const Couche &) const = default;
@@ -43,6 +44,7 @@ struct Travail {
     QStringList avant; // résultats des couches précédentes (recollés avant le calcul)
     double debut = -1, fin = -1; // partie choisie (voir Couche)
     double suivi = -1;
+    bool fines = false;
     QVector<Couche> interdits;   // parties suivantes de la série : rien n'y est pris comme décor
 };
 
