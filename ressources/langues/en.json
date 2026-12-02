@@ -1431,5 +1431,19 @@
   "bleu": "blue",
   "opacité": "opacity",
   "rouge": "red",
-  "vert": "green"
+  "vert": "green",
+  "%n marqueur(s) posé(s)": "%n marker(s) placed",
+  "%n résultat(s)": "%n result(s)",
+  "&Rechercher dans ce qui est dit…": "&Search what is said…",
+  "Clic : la tête de lecture va au mot trouvé": "Click: the playhead goes to the word found",
+  "Le montage n'a pas encore été écouté : « Écouter le montage » (calcul sur cet ordinateur, une seule fois tant que le montage ne change pas).": "The edit has not been listened to yet: \"Listen to the edit\" (computed on this computer, only once as long as the edit does not change).",
+  "Marquer les résultats": "Mark the results",
+  "Mot ou phrase à trouver…": "Word or phrase to find…",
+  "Poser un marqueur sur chaque résultat": "Place a marker on each result",
+  "Recherche dans ce qui est dit dans le montage (%n passage(s) entendu(s)).": "Searching what is said in the edit (%n passage(s) heard).",
+  "Recherche dans les sous-titres du montage. « Écouter le montage » pour chercher dans la parole elle-même (calcul sur cet ordinateur, une seule fois tant que le montage ne change pas).": "Searching the edit's subtitles. \"Listen to the edit\" to search the speech itself (computed on this computer, only once as long as the edit does not change).",
+  "Rechercher dans ce qui est dit": "Search what is said",
+  "Trouver un mot ou une phrase dite dans le montage, et y aller (Ctrl+F)": "Find a word or phrase spoken in the edit, and go there (Ctrl+F)",
+  "Écouter le montage": "Listen to the edit",
+  "Écouter à nouveau": "Listen again"
 }

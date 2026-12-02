@@ -5,6 +5,9 @@
 #include <QFile>
 #include <QFont>
 #include <QPalette>
+#include <QPointer>
+#include <QPushButton>
+#include <QTimer>
 #include <QStyleHints>
 
 #include <windows.h>
@@ -237,8 +240,49 @@ QString signatureWindows()
            + QString::number(registreNombre(CLE_THEME, L"AppsUseLightTheme"));
 }
 
+namespace {
+
+// Bouton principal (orange) écrit en gras par la feuille de style : Qt calcule sa largeur avec le texte normal et le
+// coupe (« Ajoute », « couter le montag »). Largeur minimale refaite pour le texte en gras, à chaque nouveau texte.
+class LargeurGras : public QObject
+{
+public:
+    using QObject::QObject;
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        if (e->type() != QEvent::Show && e->type() != QEvent::Paint)
+            return false;
+        auto *b = qobject_cast<QPushButton *>(o);
+        if (!b || b->text().isEmpty() || b->property("pixane_texte_mesure").toString() == b->text())
+            return false;
+        b->setProperty("pixane_texte_mesure", b->text());
+        QTimer::singleShot(0, b, [b = QPointer<QPushButton>(b)] {
+            if (!b)
+                return;
+            QFont gras = b->font();
+            gras.setWeight(QFont::DemiBold);
+            const QFontMetrics fm(gras);
+            int l = fm.horizontalAdvance(QString(b->text()).remove(QLatin1Char('&'))) + 2 * 14 + 4;
+            if (!b->icon().isNull())
+                l += b->iconSize().width() + 6;
+            b->setMinimumWidth(0);
+            if (b->sizeHint().width() < l)
+                b->setMinimumWidth(l);
+        });
+        return false;
+    }
+};
+
+} // namespace
+
 const Couleurs &appliquer(QApplication &app, Mode mode)
 {
+    static LargeurGras *largeur = [&app] {
+        auto *l = new LargeurGras(&app);
+        app.installEventFilter(l);
+        return l;
+    }();
+    Q_UNUSED(largeur);
     const bool estSombre = mode == Mode::Auto ? windowsSombre() : mode == Mode::Sombre;
     Couleurs c = estSombre ? sombre() : clair();
     const QColor a = accentWindows();

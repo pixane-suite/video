@@ -49,6 +49,21 @@ QVector<SousTitre> lireResultat(const QString &fichierJson, double ips, QString 
 
 QString programme(); // chemin de pixane-ia.exe
 
+// Recherche dans ce qui est dit : passages qui contiennent « texte » (sans tenir compte des accents, des majuscules ni
+// de la ponctuation). position : début du mot trouvé (temps des mots s'ils sont connus), sinon du sous-titre.
+struct Trouvaille {
+    int position = 0;
+    int index = 0; // sous-titre
+};
+QVector<Trouvaille> chercher(const QVector<SousTitre> &st, const QString &texte);
+QString simplifier(const QString &texte); // minuscules, sans accents, ponctuation -> espace, espaces simples
+
+// Parole entendue dans un montage, gardée dans le dossier de travail (une par montage : « empreinte » du montage).
+bool enregistrerParole(const QString &fichier, const QVector<SousTitre> &st, const QString &langue);
+QVector<SousTitre> lireParole(const QString &fichier, QString *langue = nullptr);
+QString empreinteMontage(Moteur &moteur);        // montage enregistré (MLT) ; vide si le montage est vide
+QString fichierParole(const QString &empreinte); // travailecherche\<empreinte>.json
+
 } // namespace soustitres
 
 // Création des sous-titres d'un montage : 1) le son du montage est extrait (pixane-export.exe), 2) la parole est

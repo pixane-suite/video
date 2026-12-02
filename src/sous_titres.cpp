@@ -212,6 +212,107 @@ QVector<SousTitre> lireResultat(const QString &fichierJson, double ips, QString 
     return st;
 }
 
+QString simplifier(const QString &texte)
+{
+    const QString d = texte.normalized(QString::NormalizationForm_D);
+    QString r;
+    r.reserve(d.size());
+    bool espace = true;
+    for (const QChar c : d) {
+        if (c.category() == QChar::Mark_NonSpacing)
+            continue; // accents
+        if (c.isLetterOrNumber()) {
+            r += c.toLower();
+            espace = false;
+        } else if (c == QLatin1Char('\'') || c == QChar(0x2019)) {
+            continue; // « l'homme » = « lhomme » des deux côtés : apostrophes sans effet
+        } else if (!espace) {
+            r += QLatin1Char(' ');
+            espace = true;
+        }
+    }
+    return r.trimmed();
+}
+
+QVector<Trouvaille> chercher(const QVector<SousTitre> &st, const QString &texte)
+{
+    QVector<Trouvaille> r;
+    const QString cherche = simplifier(texte);
+    if (cherche.isEmpty())
+        return r;
+    for (int i = 0; i < st.size(); ++i) {
+        const SousTitre &s = st[i];
+        // mots du sous-titre simplifiés, avec leur place dans le texte simplifié
+        const QStringList mots = simplifier(s.texte).split(QLatin1Char(' '), Qt::SkipEmptyParts);
+        const QString phrase = mots.join(QLatin1Char(' '));
+        qsizetype de = 0;
+        while ((de = phrase.indexOf(cherche, de)) >= 0) {
+            Trouvaille t{s.debut, i};
+            if (mots.size() == s.mots.size()) {
+                const int n = int(phrase.left(de).count(QLatin1Char(' '))); // mot où commence la trouvaille
+                t.position = s.mots[std::clamp(n, 0, int(s.mots.size()) - 1)].x();
+            }
+            if (r.isEmpty() || r.last().position != t.position)
+                r << t;
+            de += cherche.size();
+        }
+    }
+    return r;
+}
+
+bool enregistrerParole(const QString &fichier, const QVector<SousTitre> &st, const QString &langue)
+{
+    QJsonArray a;
+    for (const SousTitre &s : st) {
+        QJsonArray mots;
+        for (const QPoint &m : s.mots)
+            mots.append(QJsonArray{m.x(), m.y()});
+        a.append(QJsonObject{{"debut", s.debut}, {"fin", s.fin}, {"texte", s.texte}, {"mots", mots}});
+    }
+    QFile f(fichier);
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        return false;
+    f.write(QJsonDocument(QJsonObject{{"langue", langue}, {"passages", a}}).toJson(QJsonDocument::Compact));
+    return true;
+}
+
+QVector<SousTitre> lireParole(const QString &fichier, QString *langue)
+{
+    QVector<SousTitre> st;
+    QFile f(fichier);
+    if (!f.open(QIODevice::ReadOnly))
+        return st;
+    const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
+    if (langue)
+        *langue = o.value("langue").toString();
+    for (const QJsonValue &v : o.value("passages").toArray()) {
+        const QJsonObject p = v.toObject();
+        SousTitre s{p.value("debut").toInt(), p.value("fin").toInt(), p.value("texte").toString()};
+        for (const QJsonValue &m : p.value("mots").toArray())
+            s.mots << QPoint(m.toArray().at(0).toInt(), m.toArray().at(1).toInt());
+        st << s;
+    }
+    return st;
+}
+
+QString empreinteMontage(Moteur &moteur)
+{
+    if (moteur.duree() <= 0)
+        return {};
+    const QString fichier = dossiers::travail(QStringLiteral("recherche")) + QStringLiteral("/montage.mlt");
+    if (!moteur.enregistrerMontage(fichier))
+        return {};
+    QFile f(fichier);
+    if (!f.open(QIODevice::ReadOnly))
+        return {};
+    return QString::fromLatin1(QCryptographicHash::hash(f.readAll(), QCryptographicHash::Sha1).toHex().left(20));
+}
+
+QString fichierParole(const QString &empreinte)
+{
+    return dossiers::travail(QStringLiteral("recherche")) + QLatin1Char('/') + empreinte + QStringLiteral(".json");
+}
+
 QString programme()
 {
     return QCoreApplication::applicationDirPath() + QStringLiteral("/pixane-ia.exe");

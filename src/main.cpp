@@ -2,6 +2,9 @@
 // Licence Pixane 1.3 (voir LICENSE).
 
 #include "aide.h"
+#include "recherche_parole.h"
+#include "pile_effets.h"
+#include "titres.h"
 #include "dossiers.h"
 #include "cadrage.h"
 #include "dialogue_bandeau.h"
@@ -20,6 +23,8 @@
 #include <QAudioSource>
 #include <QMediaDevices>
 #include <QCheckBox>
+#include <QComboBox>
+#include <QLineEdit>
 #include <QDir>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -372,6 +377,34 @@ int main(int argc, char *argv[])
                     for (QAction *a : menu.actions())
                         if (a->menu() && a->text().startsWith(QLatin1String("So")))
                             montrer(a->menu(), QStringLiteral("-menu-son.png"));
+                }
+                // recherche dans ce qui est dit : PIXANE_RECHERCHE=<vidéo> (-recherche.png ; sous-titres d'exemple)
+                if (!qEnvironmentVariableIsEmpty("PIXANE_RECHERCHE")) {
+                    Moteur m;
+                    m.ajouterALaFin(qEnvironmentVariable("PIXANE_RECHERCHE"));
+                    const int ips = int(m.ips());
+                    m.ajouterSousTitres({{2 * ips, 4 * ips, QStringLiteral("Bonjour et bienvenue sur la plage.")},
+                                         {5 * ips, 8 * ips, QStringLiteral("Les enfants jouent dans les vagues.")},
+                                         {9 * ips, 12 * ips, QStringLiteral("Demain, retour à la plage avec le pique-nique.")}},
+                                        titres::parDefaut(QStringLiteral("legende")));
+                    DialogueRecherche d(&m, f);
+                    d.preparer();
+                    d.show();
+                    if (auto *champ = d.findChild<QLineEdit *>())
+                        champ->setText(QStringLiteral("plage"));
+                    for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < 600;)
+                        QApplication::processEvents(QEventLoop::AllEvents, 20);
+                    d.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-recherche.png")));
+                }
+                // galerie des effets, catégorie Plugins OpenFX : PIXANE_EFFETS=1 (-effets.png)
+                if (!qEnvironmentVariableIsEmpty("PIXANE_EFFETS")) {
+                    DialogueEffets d(QImage(), f);
+                    d.show();
+                    if (auto *c = d.findChild<QComboBox *>(); c && c->findData(QStringLiteral("ofx")) >= 0)
+                        c->setCurrentIndex(c->findData(QStringLiteral("ofx")));
+                    for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < 600;)
+                        QApplication::processEvents(QEventLoop::AllEvents, 20);
+                    d.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-effets.png")));
                 }
                 // multicaméra : PIXANE_MULTICAM=<vidéo a>|<vidéo b> (-multicam.png : choix, -cameras.png : panneau)
                 if (!qEnvironmentVariableIsEmpty("PIXANE_MULTICAM")) {

@@ -2382,6 +2382,28 @@ int main(int argc, char *argv[])
                      && pistes.indexOf(m.piste(piste)) == nVideo - 1,
                  "sous-titres sur une nouvelle piste vidéo, au-dessus des autres");
         verifier(m.clipsDe(piste).size() == 2 && m.sousTitres() == st.mid(0, 2), "deux sous-titres, relus à l'identique");
+        {   // recherche dans ce qui est dit
+            QVector<SousTitre> p{{100, 200, QStringLiteral("Bonjour à tous, l'été arrive !"),
+                                  {{100, 110}, {110, 120}, {120, 130}, {130, 150}, {150, 200}}},
+                                 {300, 400, QStringLiteral("Il fait CHAUD en été.")}};
+            auto t = soustitres::chercher(p, QStringLiteral("ete"));
+            verifier(t.size() == 2 && t[0].position == 130 && t[0].index == 0 && t[1].position == 300,
+                     qPrintable(QStringLiteral("recherche : « ete » trouvé deux fois, au mot exact (%1 trouvaille(s), %2)")
+                                    .arg(t.size()).arg(t.isEmpty() ? -1 : t[0].position)));
+            verifier(soustitres::chercher(p, QStringLiteral("A TOUS")).size() == 1
+                         && soustitres::chercher(p, QStringLiteral("à tous")).first().position == 110,
+                     "recherche : majuscules et accents ignorés, phrase de deux mots");
+            verifier(soustitres::chercher(p, QStringLiteral("hiver")).isEmpty() && soustitres::chercher(p, QStringLiteral(" ")).isEmpty(),
+                     "recherche : rien pour un mot absent ou un texte vide");
+            const QString fp = QDir::temp().filePath(QStringLiteral("pixane-essai-parole.json"));
+            QString langue;
+            verifier(soustitres::enregistrerParole(fp, p, QStringLiteral("fr")) && soustitres::lireParole(fp, &langue) == p
+                         && langue == QLatin1String("fr"),
+                     "recherche : parole entendue enregistrée puis relue à l'identique");
+            QFile::remove(fp);
+            const QString e1 = soustitres::empreinteMontage(m), e2 = soustitres::empreinteMontage(m);
+            verifier(!e1.isEmpty() && e1 == e2,"recherche : empreinte du montage stable");
+        }
         const QImage dessin = titres::apercu(m.clip(m.clipsDe(piste)[1].id).titre, QSize(1280, 720), ips, 60, 30);
         verifier(lumiere(dessin, QRectF(0.1, 0.70, 0.8, 0.25)) > 0.02 && lumiere(dessin, QRectF(0, 0, 1, 0.6)) < 0.001,
                  "le sous-titre est dessiné en bas de l'image");
@@ -2453,8 +2475,14 @@ int main(int argc, char *argv[])
                          "la parole est reconnue");
                 verifier(!trouves.isEmpty() && trouves.first().debut >= 40 && trouves.first().debut <= 75,
                          "le premier sous-titre commence avec la parole (vers 2 s)");
-                if (QLatin1String(c.langue) == QLatin1String("auto"))
+                if (QLatin1String(c.langue) == QLatin1String("auto")) {
                     verifier(langue == QLatin1String("fr"), "langue française reconnue toute seule");
+                    // recherche dans la vraie parole reconnue : « plage » est dit vers la fin (après 9 s)
+                    const auto t = soustitres::chercher(trouves, QStringLiteral("PLAGE"));
+                    verifier(t.size() == 1 && t[0].position > trouves[t[0].index].debut && t[0].position < trouves[t[0].index].fin,
+                             qPrintable(QStringLiteral("recherche dans la parole reconnue : « plage » trouvé au mot (image %1)")
+                                            .arg(t.isEmpty() ? -1 : t[0].position)));
+                }
                 // karaoké : un temps par mot, dans l'ordre, à l'intérieur du sous-titre
                 bool motsOk = !trouves.isEmpty();
                 for (const SousTitre &s : std::as_const(trouves)) {

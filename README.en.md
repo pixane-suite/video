@@ -854,6 +854,19 @@ and writes it as subtitles.
 - The times follow the clip: it can be moved, trimmed or split.
 - Tip: for a song, Whisper recognises the voice better when the music is not too loud.
 
+### Search what is said
+
+**Subtitles > Search what is said…** (**Ctrl+F**): type a word or phrase, the list shows each passage where it is
+said, with its time. A click (or **Enter** for the next one) takes the playhead **to the exact word**. Accents,
+capitals and punctuation do not matter ("ete" finds "été").
+
+- The search uses the **edit's subtitles** if there are any. **Listen to the edit** listens to the speech itself
+  (Whisper, like automatic subtitles, on this computer; the language is the one chosen for subtitles): the result is
+  kept as long as the edit does not change, and searching is then instant.
+- **Place a marker on each result**: a marker named after the searched word, on each passage found (one Undo removes
+  them).
+- The window stays open beside the edit while you work.
+
 ## Fades
 
 - Each clip has a **fade in** and a **fade out**, set in **PROPERTIES**: length, from / to **black**, **white** or
@@ -1019,7 +1032,8 @@ language is used the next time Pixane Video starts.
 | Enlarged preview; Esc to go back | F11, double-click on the preview |
 | Zoom in the preview; move the enlarged image | Mouse wheel; drag |
 | Guide, on the shortcuts | F1 |
-| Search the guide | Ctrl+F |
+| Search what is said (edit) | Ctrl+F |
+| Search the guide (guide window) | Ctrl+F |
 | Remove a text / an object: zoom | Wheel |
 | Remove a text / an object: move the view | Middle button, or Space + drag |
 | Remove a text / an object: brush size | Ctrl + wheel |

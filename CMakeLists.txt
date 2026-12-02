@@ -107,7 +107,7 @@ add_executable(PixaneVideo WIN32
     src/instance_unique.cpp src/instance_unique.h
     src/proprietes_clip.cpp src/proprietes_clip.h src/effets_noms.cpp src/effets_noms.h src/pile_effets.cpp src/pile_effets.h
     src/editeur_visualiseur.cpp src/editeur_visualiseur.h
-    src/dialogue_sous_titres.cpp src/dialogue_sous_titres.h
+    src/dialogue_sous_titres.cpp src/dialogue_sous_titres.h src/recherche_parole.cpp src/recherche_parole.h
     ressources/ressources.qrc
     ressources/pixane-video.rc
 )

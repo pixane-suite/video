@@ -33,7 +33,7 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 18. [ ] Images clés.
 19. [ ] « Ouvrir dans Pixane Photo ».
 20. [ ] Traduction des sous-titres (traducteur de la Suite).
-21. [ ] Recherche dans ce qui est dit.
+21. [x] Recherche dans ce qui est dit (02/12/2026).
 22. [ ] Ralenti et upscale par ComfyUI.
 - [ ] Publication (première version sur GitHub, sur accord de Christophe) : voir docs/A_PUBLIER.md.
 

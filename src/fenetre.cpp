@@ -25,6 +25,7 @@
 #include "vumetre.h"
 #include "import_montage.h"
 #include "dialogue_sous_titres.h"
+#include "recherche_parole.h"
 #include <QClipboard>
 #include <QInputDialog>
 #include <QProgressDialog>
@@ -905,6 +906,17 @@ void Fenetre::sousTitresAuto()
                                  8000);
 }
 
+void Fenetre::rechercherParole()
+{
+    m_moteur->pause();
+    if (!m_recherche)
+        m_recherche = new DialogueRecherche(m_moteur, this); // fenêtre qui reste ouverte à côté du montage
+    m_recherche->preparer();
+    m_recherche->show();
+    m_recherche->raise();
+    m_recherche->activateWindow();
+}
+
 void Fenetre::importerSrt()
 {
     const QString fichier = QFileDialog::getOpenFileName(this, tr("Importer des sous-titres"), dossiers::projets(),
@@ -958,6 +970,10 @@ void Fenetre::creerActions()
     m_aSousTitresAuto->setToolTip(tr("Écrire la parole du montage en sous-titres (intelligence artificielle, sur cet "
                                      "ordinateur)"));
     connect(m_aSousTitresAuto, &QAction::triggered, this, &Fenetre::sousTitresAuto);
+    m_aRecherche = new QAction(tr("&Rechercher dans ce qui est dit…"), this);
+    m_aRecherche->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_F));
+    m_aRecherche->setToolTip(tr("Trouver un mot ou une phrase dite dans le montage, et y aller (Ctrl+F)"));
+    connect(m_aRecherche, &QAction::triggered, this, &Fenetre::rechercherParole);
     m_aImporterSrt = new QAction(tr("&Importer des sous-titres (.srt)…"), this);
     connect(m_aImporterSrt, &QAction::triggered, this, &Fenetre::importerSrt);
     m_aExporterSrt = new QAction(tr("&Exporter les sous-titres (.srt)…"), this);
@@ -1333,6 +1349,7 @@ void Fenetre::creerMenus()
 
     m = menuBar()->addMenu(tr("&Sous-titres"));
     m->addAction(m_aSousTitresAuto);
+    m->addAction(m_aRecherche);
     m->addSeparator();
     m->addActions({m_aImporterSrt, m_aExporterSrt});
 

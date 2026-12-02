@@ -881,6 +881,19 @@ montage et l'écrit en sous-titres.
 - Les temps suivent le clip : on peut le déplacer, le rogner ou le couper.
 - Conseil : pour une chanson, Whisper reconnaît mieux la voix quand la musique n'est pas trop forte.
 
+### Rechercher dans ce qui est dit
+
+**Sous-titres > Rechercher dans ce qui est dit…** (**Ctrl+F**) : tapez un mot ou une phrase, la liste montre chaque
+passage où il est dit, avec son temps. Un clic (ou **Entrée** pour le suivant) amène la tête de lecture **au mot
+exact**. Les accents, les majuscules et la ponctuation ne comptent pas (« ete » trouve « été »).
+
+- La recherche se fait dans les **sous-titres du montage** s'il y en a. **Écouter le montage** fait écouter la parole
+  elle-même (Whisper, comme les sous-titres automatiques, sur cet ordinateur ; la langue est celle choisie pour les
+  sous-titres) : le résultat est gardé tant que le montage ne change pas, la recherche est ensuite immédiate.
+- **Poser un marqueur sur chaque résultat** : un marqueur nommé par le mot cherché, sur chaque passage trouvé (un seul
+  Annuler les retire).
+- La fenêtre reste ouverte à côté du montage pendant le travail.
+
 ## Fondus
 
 - Chaque clip a un **fondu d'ouverture** et un **fondu de fermeture**, réglables dans **PROPRIÉTÉS** : durée, depuis
@@ -1047,7 +1060,8 @@ Menu **Aide** (comme dans Pixane Photo) :
 | Aperçu agrandi ; Échap pour revenir | F11, double-clic sur l'aperçu |
 | Zoom dans l'aperçu ; déplacer l'image agrandie | Roulette ; glisser |
 | Guide, sur les raccourcis | F1 |
-| Rechercher dans le guide | Ctrl+F |
+| Rechercher dans ce qui est dit (montage) | Ctrl+F |
+| Rechercher dans le guide (fenêtre du guide) | Ctrl+F |
 | Enlever un texte / un élément : zoom | Molette |
 | Enlever un texte / un élément : déplacer la vue | Bouton du milieu, ou Espace + glisser |
 | Enlever un texte / un élément : taille du pinceau | Ctrl + molette |

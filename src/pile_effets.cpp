@@ -50,6 +50,20 @@ QImage imageExemple()
     return im;
 }
 
+// image (peut-être transparente, plugin OpenFX) posée sur un damier
+QImage surDamier(const QImage &im)
+{
+    QImage r(im.size(), QImage::Format_RGBA8888);
+    QPainter p(&r);
+    const int c = 8;
+    for (int y = 0; y < r.height(); y += c)
+        for (int x = 0; x < r.width(); x += c)
+            p.fillRect(x, y, c, c, ((x / c + y / c) % 2) ? QColor(70, 70, 70) : QColor(110, 110, 110));
+    p.drawImage(0, 0, im);
+    p.end();
+    return r;
+}
+
 QString versQt(const std::string &s) { return QString::fromStdString(s); }
 
 const ofx::Plugin *pluginOfx(const QString &id)
@@ -191,6 +205,7 @@ DialogueEffets::DialogueEffets(const QImage &image, QWidget *parent)
         const QString id = QString::fromLatin1(ofx::PREFIXE) + versQt(p.id);
         QImage im = base.copy();
         effets::appliquer(id.toStdString(), im.bits(), im.width(), im.height(), effets::valeursParDefaut(id.toStdString()), 1.3, 7);
+        im = surDamier(im);
         auto *it = new QListWidgetItem(QIcon(QPixmap::fromImage(im)), versQt(p.libelle), m_liste);
         it->setData(Qt::UserRole, id);
         it->setData(Qt::UserRole + 1, QStringLiteral("ofx"));

@@ -149,7 +149,9 @@ private:
     QString m_signatureWindows;
 
     QAction *m_aImporter, *m_aImporterMontage, *m_aExporter, *m_aQuitter;
-    QAction *m_aSousTitresAuto, *m_aImporterSrt, *m_aExporterSrt;
+    QAction *m_aSousTitresAuto, *m_aImporterSrt, *m_aExporterSrt, *m_aRecherche;
+    class DialogueRecherche *m_recherche = nullptr;
+    void rechercherParole();
     void sousTitresAuto();
     void importerSrt();
     void exporterSrt();

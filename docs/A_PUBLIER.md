@@ -12,7 +12,10 @@ Les installateurs gardent le numéro 0.19.0 jusqu'à la prochaine publication.
 - **Effets ajoutés** (PROPRIÉTÉS > EFFETS AJOUTÉS > Ajouter un effet…) : 31 effets à empiler, avec une galerie qui les montre sur l'image du clip : lumière (lueur, diffusion, fuite de lumière, rayons, halo d'objectif), flou (mouvement, radial, tournant, maquette), déformation (vagues, ondulation, tourbillon, fisheye, miroir, kaléidoscope, caméra qui tremble, mirage), style (pixeliser, demi-teinte, bande dessinée, crayon, postériser, relief, contours néon, peinture à l'huile), rétro (VHS, vieux film, vieil écran de télé, RVB décalé, duotone, noir et blanc argentique).
 - Flou plus rapide (calculé sur tous les cœurs du processeur).
 - **Plugins OpenFX** : les effets d'autres éditeurs (fichiers .ofx.bundle, installés dans le dossier OpenFX de Windows ou dans le dossier « Plugins OpenFX » des Préférences) apparaissent dans Ajouter un effet, avec leurs réglages, dans l'aperçu et à l'exportation.
+- **Rechercher dans ce qui est dit** (Sous-titres, Ctrl+F) : un mot ou une phrase, trouvé dans les sous-titres ou dans la parole du montage (écoutée une fois par Whisper), la tête de lecture va au mot exact ; marqueurs sur les résultats.
 ## Corrections
+
+- Boutons principaux (orange) : le texte en gras n'est plus coupé (« Ajoute… »).
 
 ## Le jour de la publication
 
