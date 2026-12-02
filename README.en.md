@@ -940,7 +940,8 @@ language is used the next time Pixane Video starts.
 - **Tutorials**: illustrated step-by-step pages, to follow in order or one by one (with the same search).
 - **Shortcuts** (**F1**): the guide, opened on the list of shortcuts.
 - **Check for updates…**: asks GitHub whether a newer version exists and shows what changes (new features, fixes),
-  with **Download and install**: the new version is downloaded and checked (hash), Pixane Video asks to save your edit,
+  with **Download and install**: the new version is downloaded and checked (it must carry the **author's signature** of the Pixane Suite and
+  the file must be intact; otherwise nothing is installed), Pixane Video asks to save your edit,
   closes, installs it without questions while keeping your settings, then reopens. For a copy that was not installed by
   the installer: **Download** opens the page of the version. Nothing else is sent.
 - **Check for updates at startup**: the same check, a few seconds after startup; nothing is shown if Pixane Video

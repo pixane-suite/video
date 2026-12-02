@@ -25,8 +25,24 @@ list(APPEND CMAKE_PREFIX_PATH "${PIXANE_QT}" "${PIXANE_MLT}")
 find_package(Qt6 REQUIRED COMPONENTS Widgets Svg Network Multimedia)
 find_package(Mlt7 REQUIRED)
 
+# Clé publique des mises à jour de la Suite Pixane (pas secrète ; la clé privée reste chez l'auteur, voir
+# outils/signature_pixane.py) : intégrée au programme. Sans elle (copie modifiée), pas de vérification de signature.
+set(PIXANE_CLE_MAJ_FICHIER "${CMAKE_SOURCE_DIR}/ressources/cle-publique-maj.pem")
+set(PIXANE_CLE_MAJ "")
+if(EXISTS "${PIXANE_CLE_MAJ_FICHIER}")
+    file(READ "${PIXANE_CLE_MAJ_FICHIER}" PIXANE_CLE_MAJ)
+    string(REPLACE "\r" "" PIXANE_CLE_MAJ "${PIXANE_CLE_MAJ}")
+    string(REPLACE "\n" "\\n" PIXANE_CLE_MAJ "${PIXANE_CLE_MAJ}")
+endif()
+# refaire ce fichier quand la clé apparaît ou change
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/ressources")
+configure_file(src/cle_maj.h.in "${CMAKE_BINARY_DIR}/cle_maj.h" @ONLY)
+include_directories("${CMAKE_BINARY_DIR}")
+link_libraries(bcrypt crypt32) # vérification des signatures (Windows)
+
 # moteur de montage (partagé par le logiciel et les essais automatiques)
 set(PIXANE_MOTEUR
+    src/signature_maj.cpp src/signature_maj.h
     src/moteur.cpp src/moteur.h
     src/titres.cpp src/logo3d.cpp src/titres.h
     src/modeles_titres.cpp src/modeles_titres.h src/texte_anime.cpp src/texte_anime.h ressources/modeles.qrc

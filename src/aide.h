@@ -95,6 +95,7 @@ public:
     struct Installateur {
         QString nom, url, empreinte;
         qint64 taille = 0;
+        QString manifeste, signature; // pixane-maj.json et sa signature (versions signées par l'auteur)
     };
     struct Version {
         QString numero, notes, page;

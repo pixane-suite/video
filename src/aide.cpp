@@ -1,4 +1,5 @@
 #include "aide.h"
+#include "signature_maj.h"
 
 #include "langue.h"
 
@@ -692,6 +693,14 @@ QString g_prete; // installateur vérifié, lancé à la fermeture
 MisesAJour::Installateur installateurDe(const QJsonArray &fichiers)
 {
     static const QRegularExpression nomAttendu(QStringLiteral("^Pixane-Video-Setup-[0-9.]+-64bits\\.exe$"));
+    QString manifeste, sig;
+    for (const QJsonValue &x : fichiers) {
+        const QJsonObject f = x.toObject();
+        if (f.value("name").toString() == QLatin1String("pixane-maj.json"))
+            manifeste = f.value("browser_download_url").toString();
+        else if (f.value("name").toString() == QLatin1String("pixane-maj.json.sig"))
+            sig = f.value("browser_download_url").toString();
+    }
     for (const QJsonValue &x : fichiers) {
         const QJsonObject f = x.toObject();
         const QString nom = f.value("name").toString(), empreinte = f.value("digest").toString();
@@ -699,9 +708,33 @@ MisesAJour::Installateur installateurDe(const QJsonArray &fichiers)
         const qint64 taille = qint64(f.value("size").toDouble());
         if (nomAttendu.match(nom).hasMatch() && empreinte.startsWith(QLatin1String("sha256:")) && empreinte.size() == 71
             && !url.isEmpty() && taille > 0)
-            return {nom, url, empreinte.mid(7).toLower(), taille};
+            return {nom, url, empreinte.mid(7).toLower(), taille, manifeste, sig};
     }
     return {};
+}
+
+// Petit fichier téléchargé d'un coup (manifeste et signature) ; vide en cas d'erreur.
+QByteArray telechargerPetit(QNetworkAccessManager *reseau, const QString &adresse)
+{
+    if (adresse.isEmpty())
+        return {};
+    QNetworkRequest demande{QUrl(adresse)};
+    demande.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("PixaneVideo/" PIXANE_VERSION));
+    demande.setTransferTimeout(15000);
+    QNetworkReply *r = reseau->get(demande);
+    QEventLoop boucle;
+    QObject::connect(r, &QNetworkReply::finished, &boucle, &QEventLoop::quit);
+    if (!r->isFinished())
+        boucle.exec();
+    const QByteArray d = r->error() == QNetworkReply::NoError ? r->read(1 << 20) : QByteArray();
+    r->deleteLater();
+    return d;
+}
+
+// Avec la clé de la Suite dans le programme, seule une version signée par l'auteur s'installe toute seule.
+bool installableSeul(const MisesAJour::Installateur &i)
+{
+    return !i.nom.isEmpty() && (signature::clePublique().isEmpty() || (!i.manifeste.isEmpty() && !i.signature.isEmpty()));
 }
 
 bool bonFichier(const QString &chemin, const MisesAJour::Installateur &i)
@@ -789,12 +822,33 @@ void MisesAJour::installerSiPrete()
     p.startDetached();
 }
 
-void MisesAJour::installer(const Version &v)
+void MisesAJour::installer(const Version &version)
 {
     QWidget *f = m_fenetre;
-    if (!f || v.installateur.nom.isEmpty() || portee().isEmpty())
+    if (!f || version.installateur.nom.isEmpty() || portee().isEmpty())
         return;
     const QString titre = tr("Mise à jour");
+    Version v = version;
+    if (!signature::clePublique().isEmpty()) {
+        // signature de l'auteur : l'empreinte et la taille viennent du manifeste signé, pas de GitHub
+        const QByteArray manifeste = telechargerPetit(m_reseau, v.installateur.manifeste);
+        const QByteArray sig = telechargerPetit(m_reseau, v.installateur.signature);
+        QString empreinte;
+        qint64 taille = 0;
+        if (manifeste.isEmpty() || sig.isEmpty() || !signature::verifier(manifeste, sig, signature::clePublique())
+            || !signature::fichierDuManifeste(manifeste, QStringLiteral("Pixane Video"), v.numero, v.installateur.nom,
+                                              &empreinte, &taille)) {
+            QMessageBox::warning(f, titre,
+                                 manifeste.isEmpty() || sig.isEmpty()
+                                     ? tr("La signature de cette version n'a pas pu être téléchargée (connexion à "
+                                          "Internet ?). Rien n'a été installé. Réessayez plus tard.")
+                                     : tr("La signature de cette version n'est pas celle de l'auteur de Pixane Video : "
+                                          "par sécurité, rien n'a été installé."));
+            return;
+        }
+        v.installateur.empreinte = empreinte;
+        v.installateur.taille = taille;
+    }
     const QString dossier = QDir::tempPath() + QStringLiteral("/Pixane-Video-mise-a-jour");
     QDir().mkpath(dossier);
     const QString fini = dossier + QLatin1Char('/') + v.installateur.nom, partiel = fini + QStringLiteral(".part");
@@ -930,7 +984,7 @@ void MisesAJour::chercher(bool silencieux)
         lay->addWidget(notes, 1);
         auto *boutons = new QDialogButtonBox(&d);
         // « Télécharger et installer » : logiciel installé, et version avec un installateur vérifiable ; sinon la page
-        const bool automatique = !versions.first().installateur.nom.isEmpty() && !portee().isEmpty();
+        const bool automatique = installableSeul(versions.first().installateur) && !portee().isEmpty();
         QPushButton *telecharger = boutons->addButton(automatique ? tr("Télécharger et installer") : tr("Télécharger"),
                                                       QDialogButtonBox::AcceptRole);
         telecharger->setDefault(true);

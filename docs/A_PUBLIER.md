@@ -9,6 +9,7 @@ Les installateurs gardent le numéro 0.18.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
+- Mises à jour signées : une nouvelle version ne s'installe toute seule que si elle porte la signature de l'auteur de la Suite Pixane (pixane-maj.json + .sig, vérifiés par Windows).
 - Outils de la souris dans une barre au-dessus des pistes : sélection, rasoir, rogner et décaler la suite, déplacer une coupe, glisser le contenu, tout ce qui suit, texte (touches V, R, D, X, G, A, T).
 - Pistes verrouillables (cadenas dans l'en-tête).
 - PROPRIÉTÉS : chaque partie se replie d'un clic sur son titre (retenu).
@@ -29,6 +30,8 @@ Les installateurs gardent le numéro 0.18.0 jusqu'à la prochaine publication.
 - [ ] Numéro de version (`CMakeLists.txt` et ligne en tête des guides) selon la règle A.B.C.
 - [ ] `python outils/readme.py` (guide recopié dans les README), « Ce que Pixane Video sait faire » à jour.
 - [ ] FEUILLE_DE_ROUTE : « Dernière version publiée » ; Issue « Feuille de route » sur GitHub.
+- [ ] **Signature** : après l'installateur, `signer-version.cmd` (dans D:\clone adobe premier, choix 1 = Video) puis joindre
+      `pixane-maj.json` et `pixane-maj.json.sig` (publication\installateur) à la release, avec l'installateur.
 - [ ] Installateur, push, release GitHub (pré-version tant que 0.x ; notes « ## Nouveautés » / « ## Corrections »
       puis anglais, sans pied « Generated with Claude Code ») ; page de l'organisation ; ligne au JOURNAL ; puis vider
       ce carnet.

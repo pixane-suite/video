@@ -10,6 +10,7 @@
 #include <QTemporaryDir>
 #include "../src/exportation.h"
 #include "../src/moteur.h"
+#include "../src/signature_maj.h"
 #include "../src/image_calcul.h"
 #include "../src/recadrage_auto.h"
 #include "../src/cache_apercu.h"
@@ -3496,6 +3497,33 @@ int main(int argc, char *argv[])
         verifier(mo.decaler(suite, 25) && mo.clip(b).debut == avant + 25 && sonDe(b).debut == avant + 25, "tout ce qui suit : décalé");
         verifier(mo.decalageAutorise(suite, -1000) == -25, "tout ce qui suit : pas sur le clip d'avant");
         verifier(mo.annuler() && mo.clip(b).debut == avant, "outils : annulables");
+    }
+    {   // mises à jour signées : vérification par Windows (clé jetable faite pour l'essai)
+        const QByteArray cle = "-----BEGIN PUBLIC KEY-----\n"
+                               "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEGoRbWqaxvLfCFpBavfN1tdpkLHLQ\n"
+                               "0EWgeVQRV1Rsa0rOXsIsGCdATZOZSuYjB9ufnmTcEaPuKWZvAlO8s15uHQ==\n"
+                               "-----END PUBLIC KEY-----\n";
+        const QByteArray sig = "xknda1b7RXZj3IZo//QRCU9xveTQnxzYBcSwZojVzrciRSQUfObVgRsfc5GeQTSFqP3//IZqSGdGC5IYpw5IBQ==";
+        const QByteArray donnees = "{\"produit\": \"Pixane Video\", \"version\": \"9.9.9\"}\n";
+        verifier(signature::verifier(donnees, sig, cle), "signature juste : acceptée");
+        QByteArray change = donnees;
+        change[30] = '8';
+        verifier(!signature::verifier(change, sig, cle), "manifeste modifié : refusé");
+        QByteArray autre = sig;
+        autre[5] = autre[5] == 'A' ? 'B' : 'A';
+        verifier(!signature::verifier(donnees, autre, cle), "signature modifiée : refusée");
+        verifier(!signature::verifier(donnees, sig, "pas une clé"), "clé illisible : refusée");
+        const QByteArray m = "{\"produit\": \"Pixane Video\", \"version\": \"1.2.3\", \"fichiers\": [{\"nom\": "
+                             "\"Pixane-Video-Setup-1.2.3-64bits.exe\", \"taille\": 1234, \"sha256\": \""
+                             + QByteArray(64, 'a') + "\"}]}";
+        QString e;
+        qint64 t = 0;
+        verifier(signature::fichierDuManifeste(m, "Pixane Video", "1.2.3", "Pixane-Video-Setup-1.2.3-64bits.exe", &e, &t)
+                     && t == 1234 && e == QString(64, QLatin1Char('a')),
+                 "manifeste : empreinte et taille lues");
+        verifier(!signature::fichierDuManifeste(m, "Pixane Photo", "1.2.3", "Pixane-Video-Setup-1.2.3-64bits.exe", &e, &t)
+                     && !signature::fichierDuManifeste(m, "Pixane Video", "1.2.4", "Pixane-Video-Setup-1.2.3-64bits.exe", &e, &t),
+                 "manifeste d'un autre produit ou d'une autre version : refusé");
     }
     Moteur::arreter();
     std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);

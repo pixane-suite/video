@@ -1,0 +1,3 @@
+// Fabriqué par CMake depuis ressources/cle-publique-maj.pem (clé publique de la Suite Pixane, pas secrète).
+#pragma once
+#define PIXANE_CLE_MAJ "@PIXANE_CLE_MAJ@"

@@ -868,7 +868,8 @@ Menu **Aide** (comme dans Pixane Photo) :
 - **Tutoriels** : des pas à pas illustrés, à suivre dans l'ordre ou un par un (avec la même recherche).
 - **Raccourcis** (**F1**) : le guide, ouvert sur la liste des raccourcis.
 - **Rechercher une mise à jour…** : demande à GitHub s'il existe une version plus récente et montre ce qui change
-  (nouveautés, corrections). **Télécharger et installer** : la nouvelle version est téléchargée et vérifiée (empreinte),
+  (nouveautés, corrections). **Télécharger et installer** : la nouvelle version est téléchargée et vérifiée (elle doit porter la **signature de l'auteur** de la
+  Suite Pixane, et le fichier doit être intact ; sinon rien n'est installé),
   Pixane Video demande d'enregistrer votre montage, se ferme, l'installe sans questions en gardant vos réglages, puis
   se rouvre. Pour une copie qui n'a pas été installée par l'installateur : **Télécharger** ouvre la page de la version.
   Rien d'autre n'est envoyé.

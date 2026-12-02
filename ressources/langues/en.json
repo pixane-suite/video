@@ -1320,5 +1320,7 @@
   "Feu doux": "Soft fire",
   "Rétro années 80": "1980s retro",
   "Soulignement": "Underline",
-  "Épaisseur 3D": "3D thickness"
+  "Épaisseur 3D": "3D thickness",
+  "La signature de cette version n'a pas pu être téléchargée (connexion à Internet ?). Rien n'a été installé. Réessayez plus tard.": "The signature of this version could not be downloaded (Internet connection?). Nothing was installed. Try again later.",
+  "La signature de cette version n'est pas celle de l'auteur de Pixane Video : par sécurité, rien n'a été installé.": "The signature of this version is not the one of the author of Pixane Video: for safety, nothing was installed."
 }
