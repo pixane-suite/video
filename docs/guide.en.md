@@ -354,6 +354,10 @@ For a song: remove the voice (keep the music, for karaoke or background music) o
   **logo**, your **colours**, your **texts**, the font, size and position: the animation is shown right away, then **Add**.
   The logo, colours and font are kept for next time; everything can be changed later in **PROPERTIES**. Without a logo,
   the text takes its place.
+  On the left, the categories open and close with a click: templates, lower-third families, then text and logo
+  arrivals and effects; clicking an effect tries it in the large preview, above the settings.
+- For a title already placed, **PROPERTIES > See the arrivals and effects…** opens the same window with only its
+  arrivals and effects: try them in the preview, then **Apply** (the window closes, the title changes).
   - **Artist and title lower third** (see below); **Name and role** (interview, introduction): the logo arrives in 3D, a
     bar rises and the plates of the name and role unroll. **Place and date** (travel, report): a bar rises, the plate
     unrolls, the place comes up from below and the date slides in. **Running time**, to choose: none, **timeline

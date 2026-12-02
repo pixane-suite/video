@@ -68,6 +68,7 @@ private:
     QLineEdit *m_annee;
     QComboBox *m_arrivee, *m_effet;
     QComboBox *m_arriveeTexte, *m_effetTexte;
+    QPushButton *m_galerie; // arrivées et effets avec un aperçu animé
     QPushButton *m_couleurEffet;
     QWidget *m_ligneEffet;
     QWidget *m_ligneLogo;

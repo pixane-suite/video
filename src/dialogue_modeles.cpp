@@ -3,7 +3,6 @@
 #include "champs_modele.h"
 
 #include <QCheckBox>
-#include <QComboBox>
 #include <QDialogButtonBox>
 #include <QFontComboBox>
 #include <QFormLayout>
@@ -11,7 +10,8 @@
 #include <QHBoxLayout>
 #include <QInputDialog>
 #include <QLabel>
-#include <QListWidget>
+#include <QHeaderView>
+#include <QTreeWidget>
 #include <QMessageBox>
 #include <QPainter>
 #include <QPushButton>
@@ -77,22 +77,22 @@ DialogueModeles::DialogueModeles(const QString &nomVideo, QSize taille, double i
     setWindowTitle(tr("Modèles de titres"));
     const int em = fontMetrics().horizontalAdvance(QLatin1Char('M')), ligne = fontMetrics().lineSpacing();
 
-    m_liste = new QListWidget(this);
-    m_liste->setIconSize(QSize(em * 15, em * 6));
-    m_liste->setViewMode(QListView::IconMode);
-    m_liste->setMovement(QListView::Static);
-    m_liste->setResizeMode(QListView::Adjust);
-    m_liste->setWordWrap(true);
-    m_liste->setSpacing(6);
-    m_liste->setGridSize(QSize(em * 17, em * 6 + ligne * 3));
-    m_liste->setFixedWidth(em * 18 + 30);
-    m_famille = new QComboBox(this);
-    m_famille->setFixedWidth(em * 18 + 30);
-    connect(m_famille, &QComboBox::activated, this, &DialogueModeles::filtrer);
+    // à gauche : catégories qui s'ouvrent et se ferment (modèles, bandeaux, arrivées et effets)
+    m_arbre = new QTreeWidget(this);
+    m_arbre->setHeaderHidden(true);
+    m_arbre->setIconSize(QSize(em * 9, em * 9 * 9 / 32));
+    m_arbre->setIndentation(em);
+    m_arbre->setUniformRowHeights(false);
+    m_arbre->setFixedWidth(em * 22);
+    connect(m_arbre, &QTreeWidget::itemExpanded, this, &DialogueModeles::vignettes);
 
     m_apercu = new QLabel(this);
     m_apercu->setAlignment(Qt::AlignCenter);
-    m_apercu->setFixedSize(em * 40, em * 40 * 9 / 16);
+    { // aperçu grand : la moitié de l'écran environ
+        const QRect ecran = (parent ? parent->screen() : screen())->availableGeometry();
+        const int l = std::clamp(std::min(ecran.width() - em * 22 - 120, (ecran.height() - ligne * 22) * 16 / 9), em * 40, em * 80);
+        m_apercu->setFixedSize(l, l * 9 / 16);
+    }
 
     m_champs = new ChampsModele(this);
     m_police = new QFontComboBox(this);
@@ -156,22 +156,21 @@ DialogueModeles::DialogueModeles(const QString &nomVideo, QSize taille, double i
     h->setSpacing(14);
     auto *gauche = new QVBoxLayout;
     gauche->setSpacing(6);
-    gauche->addWidget(m_famille);
-    gauche->addWidget(m_liste, 1);
+    gauche->addWidget(m_arbre, 1);
     h->addLayout(gauche);
     h->addLayout(droite, 1);
     auto *v = new QVBoxLayout(this);
     v->addLayout(h, 1);
 
     auto *bas = new QHBoxLayout;
-    auto *garder = new QPushButton(tr("Enregistrer comme mon modèle…"), this);
+    auto *garder = m_garder = new QPushButton(tr("Enregistrer comme mon modèle…"), this);
     garder->setToolTip(tr("Garde le logo, les couleurs, la police et les textes sous un nom, pour les retrouver dans la liste"));
     m_enlever = new QPushButton(tr("Enlever"), this);
     m_enlever->setToolTip(tr("Enlève ce modèle de la liste (les titres déjà posés ne changent pas)"));
     bas->addWidget(garder);
     bas->addWidget(m_enlever);
     bas->addStretch();
-    auto *ajouter = new QPushButton(tr("Ajouter"), this);
+    auto *ajouter = m_ajouter = new QPushButton(tr("Ajouter"), this);
     ajouter->setDefault(true);
     ajouter->setMinimumWidth(em * 9);
     auto *annuler = new QPushButton(tr("Annuler"), this);
@@ -186,8 +185,11 @@ DialogueModeles::DialogueModeles(const QString &nomVideo, QSize taille, double i
     connect(annuler, &QPushButton::clicked, this, &DialogueModeles::reject);
     connect(garder, &QPushButton::clicked, this, &DialogueModeles::enregistrer);
     connect(m_enlever, &QPushButton::clicked, this, &DialogueModeles::enlever);
-    connect(m_liste, &QListWidget::currentRowChanged, this, &DialogueModeles::choisirLigne);
-    connect(m_liste, &QListWidget::itemDoubleClicked, this, &DialogueModeles::accept);
+    connect(m_arbre, &QTreeWidget::currentItemChanged, this, &DialogueModeles::choisirLigne);
+    connect(m_arbre, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem *it) {
+        if (it && it->parent())
+            accept();
+    });
     connect(m_champs, &ChampsModele::modifie, this, [this] {
         m_titre = m_champs->titre();
         relancer();
@@ -237,81 +239,132 @@ DialogueModeles::~DialogueModeles()
         m_animation->arret = true;
 }
 
+namespace {
+constexpr int GENRE = Qt::UserRole, VALEUR = Qt::UserRole + 1;
+}
+
 void DialogueModeles::remplirListe(const QString &choix)
 {
-    {
-        QSignalBlocker b(m_liste);
-        m_liste->clear();
-        m_entrees = modeles::tous();
-        int ligne = 0;
-        const QString avant = m_famille->currentData().toString();
-        m_famille->clear();
-        m_famille->addItem(tr("Toutes les familles"), QStringLiteral("*"));
-        for (const auto &e : std::as_const(m_entrees)) {
-            const QString f = e.amoi ? tr("Mes modèles") : e.famille;
-            if (m_famille->findData(f) < 0)
-                m_famille->addItem(f, f);
+    QSignalBlocker b(m_arbre);
+    m_arbre->clear();
+    m_entrees = m_edition ? QVector<modeles::Entree>() : modeles::tous();
+    QHash<QString, QTreeWidgetItem *> categories;
+    auto categorie = [&](const QString &nom) {
+        QTreeWidgetItem *&c = categories[nom];
+        if (!c) {
+            c = new QTreeWidgetItem(m_arbre, {nom});
+            c->setFlags(Qt::ItemIsEnabled);
+            QFont f = c->font(0);
+            f.setBold(true);
+            c->setFont(0, f);
         }
-        for (int i = 0; i < m_entrees.size(); ++i) {
-            const auto &e = m_entrees[i];
-            auto *it = new QListWidgetItem(e.nom, m_liste); // vignette dessinée quand la ligne se montre
-            it->setToolTip(e.amoi ? tr("%1 (mon modèle)").arg(e.nom) : e.nom);
-            if (e.id == choix || (e.amoi && e.nom == choix))
-                ligne = i;
-        }
-        auto famille = [this](const modeles::Entree &e) { return e.amoi ? tr("Mes modèles") : e.famille; };
-        const QString f = !choix.isEmpty() || avant.isEmpty() ? famille(m_entrees.value(ligne)) : avant;
-        m_famille->setCurrentIndex(std::max(0, m_famille->findData(f)));
-        m_liste->setCurrentRow(ligne);
+        return c;
+    };
+    QTreeWidgetItem *choisi = nullptr;
+    for (int i = 0; i < m_entrees.size(); ++i) {
+        const auto &e = m_entrees[i];
+        auto *it = new QTreeWidgetItem(categorie(e.amoi ? tr("Mes modèles") : e.famille), {e.nom});
+        it->setData(0, GENRE, QStringLiteral("modele"));
+        it->setData(0, VALEUR, i);
+        it->setToolTip(0, e.amoi ? tr("%1 (mon modèle)").arg(e.nom) : e.nom);
+        if (!choisi || e.id == choix || (e.amoi && e.nom == choix))
+            if (!choisi || e.id == choix || e.nom == choix)
+                choisi = it;
     }
-    filtrer();
+    // arrivées et effets : changent le titre en cours, sans changer de modèle
+    const bool simple = !m_titre.estModele() && !m_titre.estClip();
+    auto options = [&](const QString &nom, const char *genre, const QVector<titres::Modele> &l) {
+        QTreeWidgetItem *c = categorie(nom);
+        for (const auto &o : l) {
+            if (simple && o.cle.isEmpty() && QByteArray(genre) == "arrivee_texte")
+                continue;
+            auto *it = new QTreeWidgetItem(c, {o.nom});
+            it->setData(0, GENRE, QString::fromLatin1(genre));
+            it->setData(0, VALEUR, o.cle);
+        }
+    };
+    if (simple)
+        options(tr("Arrivées et sorties"), "animation", titres::animations());
+    options(tr("Arrivées du texte"), "arrivee_texte", titres::arriveesTexte());
+    options(tr("Effets du texte"), "effet_texte", titres::effetsTexte());
+    bool logo = !m_edition;
+    for (const auto &c : modeles::champs(m_titre))
+        logo = logo || c.genre == modeles::Champ::Logo;
+    if (logo) {
+        options(tr("Arrivées du logo"), "arrivee_logo", titres::arriveesLogo());
+        options(tr("Effets du logo"), "effet_logo", titres::effetsLogo());
+    }
+    if (choisi) {
+        choisi->parent()->setExpanded(true);
+        m_arbre->setCurrentItem(choisi);
+    } else if (m_arbre->topLevelItemCount() > 0) {
+        m_arbre->topLevelItem(0)->setExpanded(true);
+    }
+    for (int i = 0; i < m_arbre->topLevelItemCount(); ++i)
+        if (m_arbre->topLevelItem(i)->isExpanded())
+            vignettes(m_arbre->topLevelItem(i));
+    b.unblock();
     choisirLigne();
 }
 
-void DialogueModeles::filtrer()
+void DialogueModeles::vignettes(QTreeWidgetItem *c)
 {
-    const QString f = m_famille->currentData().toString();
-    int premiere = -1;
-    for (int i = 0; i < m_liste->count() && i < m_entrees.size(); ++i) {
-        const auto &e = m_entrees[i];
-        const bool vue = f == QLatin1String("*") || f == (e.amoi ? tr("Mes modèles") : e.famille);
-        m_liste->setRowHidden(i, !vue);
-        QListWidgetItem *it = m_liste->item(i);
-        if (vue && it->icon().isNull()) {
-            const QPixmap pm = vignette(e.titre, m_liste->iconSize(), devicePixelRatioF());
-            QIcon ic(pm);
-            ic.addPixmap(pm, QIcon::Selected); // pas teintée quand elle est choisie
-            it->setIcon(ic);
-        }
-        if (vue && premiere < 0)
-            premiere = i;
+    for (int i = 0; c && i < c->childCount(); ++i) {
+        QTreeWidgetItem *it = c->child(i);
+        if (it->data(0, GENRE).toString() != QLatin1String("modele") || !it->icon(0).isNull())
+            continue;
+        const QPixmap pm = vignette(m_entrees.value(it->data(0, VALEUR).toInt()).titre, m_arbre->iconSize(), devicePixelRatioF());
+        QIcon ic(pm);
+        ic.addPixmap(pm, QIcon::Selected); // pas teintée quand elle est choisie
+        it->setIcon(0, ic);
     }
-    if (premiere >= 0 && (m_liste->currentRow() < 0 || m_liste->isRowHidden(m_liste->currentRow())))
-        m_liste->setCurrentRow(premiere);
 }
 
 void DialogueModeles::choisir(const QString &id)
 {
-    for (int i = 0; i < m_entrees.size(); ++i)
-        if (m_entrees[i].id == id)
-            m_liste->setCurrentRow(i);
+    for (QTreeWidgetItemIterator it(m_arbre); *it; ++it)
+        if ((*it)->data(0, GENRE).toString() == QLatin1String("modele") && m_entrees.value((*it)->data(0, VALEUR).toInt()).id == id) {
+            (*it)->parent()->setExpanded(true);
+            m_arbre->setCurrentItem(*it);
+        }
+}
+
+void DialogueModeles::modifier(const Titre &t)
+{
+    m_edition = true;
+    m_titre = t;
+    setWindowTitle(tr("Arrivées et effets du titre"));
+    m_ajouter->setText(tr("Appliquer"));
+    m_garder->setVisible(t.estModele());
+    m_enlever->setVisible(false);
+    remplirListe(QString());
+    montrer();
+    relancer();
 }
 
 void DialogueModeles::choisirLigne()
 {
-    const int i = m_liste->currentRow();
+    QTreeWidgetItem *it = m_arbre->currentItem();
+    if (!it || !it->parent())
+        return;
+    const QString genre = it->data(0, GENRE).toString();
+    if (genre != QLatin1String("modele")) {
+        const QString v = it->data(0, VALEUR).toString();
+        const bool simple = !m_titre.estModele() && !m_titre.estClip();
+        if (simple && (genre == QLatin1String("animation") || genre == QLatin1String("arrivee_texte")))
+            m_titre.entree = m_titre.sortie = v;
+        else
+            modeles::reglerTexte(m_titre, genre, v);
+        m_image = 0;
+        montrer();
+        relancer();
+        return;
+    }
+    const int i = it->data(0, VALEUR).toInt();
     if (i < 0 || i >= m_entrees.size())
         return;
+    m_indice = i;
     m_titre = m_entrees[i].titre;
-    if (m_titre.estClip() && !m_entrees[i].amoi) {
-        QString artiste, nom, annee;
-        titres::lireNomClip(m_nomVideo, artiste, nom, annee);
-        if (!artiste.isEmpty() || !nom.isEmpty()) {
-            m_titre.sousTexte = artiste;
-            m_titre.texte = nom;
-            m_titre.annee = annee;
-        }
-    }
     m_enlever->setEnabled(m_entrees[i].amoi);
     m_image = 0;
     montrer();
@@ -381,8 +434,8 @@ void DialogueModeles::image()
 
 void DialogueModeles::enregistrer()
 {
-    const int i = m_liste->currentRow();
-    const bool amoi = i >= 0 && m_entrees[i].amoi;
+    const int i = m_edition ? -1 : m_indice;
+    const bool amoi = i >= 0 && i < m_entrees.size() && m_entrees[i].amoi;
     bool ok = false;
     const QString nom = QInputDialog::getText(this, tr("Enregistrer comme mon modèle"), tr("Nom du modèle"), QLineEdit::Normal,
                                               amoi ? m_entrees[i].nom : QString(), &ok).simplified();
@@ -401,8 +454,8 @@ void DialogueModeles::enregistrer()
 
 void DialogueModeles::enlever()
 {
-    const int i = m_liste->currentRow();
-    if (i < 0 || !m_entrees[i].amoi)
+    const int i = m_indice;
+    if (m_edition || i < 0 || i >= m_entrees.size() || !m_entrees[i].amoi)
         return;
     if (QMessageBox::question(this, tr("Modèles de titres"), tr("Enlever « %1 » de la liste ?").arg(m_entrees[i].nom))
         != QMessageBox::Yes)
@@ -413,6 +466,7 @@ void DialogueModeles::enlever()
 
 void DialogueModeles::accept()
 {
-    modeles::garderOptions(m_titre);
+    if (!m_edition)
+        modeles::garderOptions(m_titre);
     QDialog::accept();
 }

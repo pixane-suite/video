@@ -2,6 +2,7 @@
 
 #include "champs_modele.h"
 #include "dialogue_bandeau.h"
+#include "dialogue_modeles.h"
 #include "modeles_titres.h"
 
 #include <QCheckBox>
@@ -205,6 +206,18 @@ EditeurTitre::EditeurTitre(QWidget *parent)
     f->addRow(tr("Sortie"), m_sortie);
     f->addRow(tr("Arrivée du texte"), m_arriveeTexte);
     f->addRow(tr("Effet du texte"), m_ligneEffet);
+    m_galerie = new QPushButton(tr("Voir les arrivées et les effets…"), this);
+    m_galerie->setToolTip(tr("Essayer les arrivées et les effets avec un aperçu animé, avant de les garder"));
+    f->addRow(QString(), m_galerie);
+    connect(m_galerie, &QPushButton::clicked, this, [this] {
+        DialogueModeles d(QString(), QSize(1920, 1080), 25, window());
+        d.modifier(m_titre);
+        if (d.exec() != QDialog::Accepted)
+            return;
+        m_titre = d.titre();
+        majChamps();
+        emit titreModifie(m_titre);
+    });
     f->addRow(m_etiquetteVitesse, m_vitesse);
     f->addRow(QString(), m_ligneKaraoke);
 
@@ -324,6 +337,7 @@ void EditeurTitre::majChamps()
     m_modele->setCurrentIndex(std::max(0, m_modele->findData(m_titre.modele)));
     m_champs->montrer(modele ? m_titre : Titre());
     m_formulaire->setRowVisible(m_champs, modele);
+    m_formulaire->setRowVisible(m_galerie, !m_titre.estVisualiseur() && !titres::defile(m_titre) && !m_titre.karaoke);
     if (m_texte->toPlainText() != m_titre.texte)
         m_texte->setPlainText(m_titre.texte);
     if (m_sousTexte->toPlainText() != m_titre.sousTexte)

@@ -368,6 +368,10 @@ voix.
   **logo**, vos **couleurs**, vos **textes**, la police, la taille et la position : l'animation se voit tout de suite, puis
   **Ajouter**. Le logo, les couleurs et la police sont gardés pour la fois suivante ; tout se change ensuite dans
   **PROPRIÉTÉS**. Sans logo, le texte prend sa place.
+  À gauche, les catégories s'ouvrent et se ferment d'un clic : modèles, familles de bandeaux, puis arrivées et effets
+  du texte et du logo ; un clic sur un effet l'essaie dans le grand aperçu, au-dessus des réglages.
+- Pour un titre déjà posé, **PROPRIÉTÉS > Voir les arrivées et les effets…** ouvre la même fenêtre avec seulement ses
+  arrivées et ses effets : essayez-les dans l'aperçu, puis **Appliquer** (la fenêtre se ferme, le titre change).
   - **Bandeau artiste et titre** (voir plus bas) ; **Nom et fonction** (interview, présentation) : le logo arrive en
     relief, une barre monte et les plaques du nom et de la fonction se déroulent. **Lieu et date** (voyage, reportage) :
     une barre monte, la plaque se déroule, le lieu arrive par le bas et la date glisse. **Temps qui défile**, au choix :

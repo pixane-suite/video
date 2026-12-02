@@ -190,6 +190,26 @@ int main(int argc, char *argv[])
                                    : 8000,
                                fenetre.get(), [f = fenetre.get(), capture] {
                 f->grab().save(capture);
+                if (!qEnvironmentVariableIsEmpty("PIXANE_GALERIE")) { // fenêtre des modèles et galerie d'un titre posé
+                    auto attendre = [] {
+                        for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < 6000;)
+                            QApplication::processEvents(QEventLoop::AllEvents, 50);
+                    };
+                    DialogueModeles dm(QString(), QSize(1920, 1080), 25, f);
+                    dm.choisir(qEnvironmentVariable("PIXANE_GALERIE"));
+                    dm.show();
+                    attendre();
+                    dm.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-galerie.png")));
+                    dm.hide();
+                    Titre t = titres::parDefaut(QStringLiteral("centre"));
+                    t.texte = QStringLiteral("Bar Le Soleil");
+                    t.effetTexte = QStringLiteral("neon");
+                    DialogueModeles de(QString(), QSize(1920, 1080), 25, f);
+                    de.modifier(t);
+                    de.show();
+                    attendre();
+                    de.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-galerie-titre.png")));
+                }
                 if (!qEnvironmentVariableIsEmpty("PIXANE_PANNEAUX")) { // panneaux dépliés, tous repliés, aperçu agrandi
                     auto image = [&](const char *suffixe) {
                         for (int i = 0; i < 20; ++i) {

@@ -16,7 +16,8 @@ class QCheckBox;
 class QComboBox;
 class QFontComboBox;
 class QLabel;
-class QListWidget;
+class QTreeWidget;
+class QTreeWidgetItem;
 class QPushButton;
 class QSpinBox;
 class QToolButton;
@@ -30,12 +31,14 @@ public:
     ~DialogueModeles() override;
     Titre titre() const { return m_titre; }
     void choisir(const QString &id);
+    // Galerie pour un titre déjà posé : seulement ses arrivées et ses effets ; « Appliquer » au lieu d'« Ajouter ».
+    void modifier(const Titre &t);
 
     void accept() override;
 
 private:
     void remplirListe(const QString &choix);
-    void filtrer();   // famille choisie : les autres lignes cachées, vignettes dessinées à la demande
+    void vignettes(QTreeWidgetItem *categorie); // dessinées quand la catégorie s'ouvre
     void choisirLigne();
     void montrer();   // m_titre -> champs
     void lire();      // police, gras… -> m_titre
@@ -61,8 +64,10 @@ private:
     int m_image = 0;
     QTimer m_lecture, m_attente;
 
-    QListWidget *m_liste;
-    QComboBox *m_famille;
+    QTreeWidget *m_arbre;
+    bool m_edition = false;
+    int m_indice = -1; // modèle choisi dans m_entrees
+    QPushButton *m_ajouter, *m_garder;
     QLabel *m_apercu;
     ChampsModele *m_champs;
     QFontComboBox *m_police;
