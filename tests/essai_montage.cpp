@@ -3513,6 +3513,7 @@ int main(int argc, char *argv[])
         autre[5] = autre[5] == 'A' ? 'B' : 'A';
         verifier(!signature::verifier(donnees, autre, cle), "signature modifiée : refusée");
         verifier(!signature::verifier(donnees, sig, "pas une clé"), "clé illisible : refusée");
+        verifier(signature::clePublique().startsWith("-----BEGIN PUBLIC KEY-----"), "clé de la Suite dans le programme");
         const QByteArray m = "{\"produit\": \"Pixane Video\", \"version\": \"1.2.3\", \"fichiers\": [{\"nom\": "
                              "\"Pixane-Video-Setup-1.2.3-64bits.exe\", \"taille\": 1234, \"sha256\": \""
                              + QByteArray(64, 'a') + "\"}]}";
