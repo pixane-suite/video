@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "id": "pixane.logo-seul",
+  "nom": {"fr": "Logo seul en 3D", "en": "3D logo alone"},
+  "position": 4,
+  "duree": 5,
+  "entree": 72,
+  "sortie": 62,
+  "champs": [
+    {"cle": "nom", "genre": "texte", "nom": {"fr": "Texte sous le logo", "en": "Text under the logo"}, "valeur": {"fr": "Mon entreprise", "en": "My company"}},
+    {"cle": "slogan", "genre": "texte", "nom": {"fr": "Petite ligne", "en": "Small line"}, "valeur": {"fr": "Depuis 2010", "en": "Since 2010"}},
+    {"cle": "logo", "genre": "logo", "nom": {"fr": "Logo", "en": "Logo"}},
+    {"cle": "accent", "genre": "couleur", "nom": {"fr": "Accent", "en": "Accent"}, "valeur": "#4f7cff"},
+    {"cle": "c_nom", "genre": "couleur", "nom": {"fr": "Texte", "en": "Text"}, "valeur": "#ffffff"},
+    {"cle": "c_slogan", "genre": "couleur", "nom": {"fr": "Petite ligne", "en": "Small line"}, "valeur": "#c9d2e6"},
+    {"cle": "tranche", "genre": "couleur", "nom": {"fr": "Épaisseur du logo", "en": "Logo thickness"}, "valeur": "#c6c3c6"},
+    {"cle": "lisere", "genre": "couleur", "nom": {"fr": "Contour du logo", "en": "Logo outline"}, "valeur": "#ffffff"}
+  ],
+  "calques": [
+    {"id": "logo", "type": "logo3d", "si": ["logo"], "champ": "logo", "x": 0, "y": 0, "l": 420, "h": 340,
+     "tranche": "{tranche}", "lisere": "{lisere}", "particules": "{accent}", "arrivee": "morceaux", "effet": "rayons"},
+    {"id": "t_nom", "type": "texte", "si": ["nom"], "texte": "{nom}", "centre": "logo", "y": 372, "taille": 64, "graisse": "titre",
+     "interlettre": 4, "couleur": "{c_nom}", "sans_dessin": true},
+    {"id": "trait", "type": "rect", "si": ["nom", "slogan"], "centre": "t_nom", "y": 462, "l": 160, "h": 5, "rayon": 2, "couleur": "{accent}", "pivot": [0.5, 0.5],
+     "ex": {"e": [[34, 0], [56, 1, "doux"]], "s": [[10, 1], [28, 0, "accel"]]}},
+    {"id": "t_slogan", "type": "texte", "si": ["slogan"], "texte": "{slogan}", "centre": "t_nom", "y": 484, "taille": 34, "graisse": "normal",
+     "interlettre": 8, "majuscules": true, "couleur": "{c_slogan}", "sans_dessin": true},
+    {"type": "copie", "de": "t_nom", "arrivee_texte": [26, 62], "sortie_texte": [0, 28],
+     "dyp": {"e": [[26, 0.5], [46, 0, "doux"]], "s": [[12, 0], [32, 0.5, "accel"]]}, "opacite": {"e": [[26, 0], [40, 1]], "s": [[18, 1], [32, 0]]}},
+    {"type": "copie", "de": "t_slogan", "arrivee_texte": [40, 70], "sortie_texte": [0, 22],
+     "dyp": {"e": [[40, 0.6], [58, 0, "doux"]], "s": [[4, 0], [22, 0.6, "accel"]]}, "opacite": {"e": [[40, 0], [52, 1]], "s": [[8, 1], [20, 0]]}}
+  ]
+}

@@ -711,6 +711,48 @@ int main(int argc, char *argv[])
             tr.definition = rond;
             verifier(!titres::apercu(tr, s, 25, 150, 70).isNull(), "modèle : description fausse sans danger");
         }
+        {   // tous les modèles de Pixane Video : vides au début et à la fin, quelque chose au milieu, avec et sans logo
+            QImage lo(300, 300, QImage::Format_ARGB32);
+            lo.fill(Qt::transparent);
+            {
+                QPainter pl(&lo);
+                pl.setRenderHint(QPainter::Antialiasing);
+                pl.setBrush(QColor(0x4F, 0x7C, 0xFF));
+                pl.setPen(Qt::NoPen);
+                pl.drawEllipse(20, 20, 260, 260);
+                pl.setBrush(Qt::white);
+                pl.drawPolygon(QPolygonF({QPointF(115, 85), QPointF(215, 150), QPointF(115, 215)}));
+            }
+            const QString sortie = qEnvironmentVariable("PIXANE_ESSAI_LIEU");
+            int n = 0;
+            for (const auto &e : modeles::tous()) {
+                if (e.amoi || !e.titre.estModele())
+                    continue; // le bandeau artiste et titre a ses propres essais
+                ++n;
+                for (int avecLogo = 0; avecLogo < 2; ++avecLogo) {
+                    Titre q = e.titre;
+                    for (const auto &c : modeles::champs(q))
+                        if (c.genre == modeles::Champ::Logo)
+                            modeles::reglerLogo(q, c.cle, avecLogo ? titres::logoPng(lo) : QByteArray());
+                    const QSize s(960, 540);
+                    const int d = int(modeles::secondes(q) * 25);
+                    auto plein = [&](int i) {
+                        const QImage im = titres::apercu(q, s, 25, d, i);
+                        int k = 0;
+                        for (int y = 0; y < im.height(); y += 2)
+                            for (int x = 0; x < im.width(); x += 2)
+                                k += qAlpha(im.pixel(x, y)) > 2;
+                        return k;
+                    };
+                    verifier(plein(0) == 0 && plein(d - 1) == 0 && plein(d / 2) > 500, qPrintable(QStringLiteral("modèle %1 : vide au début et à la fin").arg(e.id)));
+                    if (!sortie.isEmpty())
+                        for (int i = 0; i < d; i += 6)
+                            titres::apercu(q, QSize(1920, 1080), 25, d, i)
+                                .save(QStringLiteral("%1/m-%2-%3-%4.png").arg(sortie, e.id).arg(avecLogo).arg(i, 3, 10, QLatin1Char('0')));
+                }
+            }
+            verifier(n >= 4, "modèles : nom et fonction, lieu et date, réseaux sociaux, logo seul");
+        }
         {   // « Lieu et date » : temps qui défile (code temporel du montage, chronomètre, heure qui avance)
             Titre ld;
             for (const auto &e : modeles::tous())

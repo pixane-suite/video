@@ -3,5 +3,7 @@
     <qresource prefix="/">
         <file>modeles/nom-fonction.json</file>
         <file>modeles/lieu-date.json</file>
+        <file>modeles/reseaux.json</file>
+        <file>modeles/logo-seul.json</file>
     </qresource>
 </RCC>

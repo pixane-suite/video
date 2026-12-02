@@ -5,7 +5,7 @@
   "position": 6,
   "duree": 6,
   "entree": 48,
-  "sortie": 46,
+  "sortie": 52,
   "champs": [
     {"cle": "lieu", "genre": "texte", "nom": {"fr": "Lieu", "en": "Place"}, "valeur": {"fr": "Bruxelles, Belgique", "en": "Brussels, Belgium"}},
     {"cle": "date", "genre": "texte", "nom": {"fr": "Date", "en": "Date"}, "valeur": {"fr": "12 juillet 2026", "en": "July 12, 2026"}},
@@ -31,7 +31,7 @@
     {"id": "plaque", "type": "rect", "si": ["lieu", "date", "temps"], "suit": ["t_lieu", "t_date", "t_temps"], "marge": [30, 14, 34, 12], "rayon": 6,
      "couleur": "{plaque}", "pivot": [0, 0.5], "ex": {"e": [[6, 0], [26, 1, "doux"]], "s": [[22, 1], [42, 0, "accel"]]}},
     {"id": "barre", "type": "rect", "si": ["lieu", "date", "temps"], "x": 0, "y": -8, "l": 8, "h": 152, "rayon": 4, "couleur": "{accent}", "pivot": [0.5, 0],
-     "ey": {"e": [[0, 0], [16, 1, "doux"]], "s": [[34, 1], [46, 0, "accel"]]}},
+     "ey": {"e": [[2, 0], [18, 1, "doux"]], "s": [[34, 1], [46, 0, "accel"]]}},
     {"type": "copie", "de": "t_lieu", "arrivee_texte": [14, 46], "sortie_texte": [0, 26], "cache": "plaque",
      "dyp": {"e": [[12, 0.7], [32, 0, "doux"]], "s": [[16, 0], [34, -0.7, "accel"]]}, "opacite": {"e": [[12, 0], [24, 1]], "s": [[22, 1], [32, 0]]}},
     {"type": "copie", "de": "t_date", "arrivee_texte": [22, 48], "sortie_texte": [0, 22], "cache": "plaque",

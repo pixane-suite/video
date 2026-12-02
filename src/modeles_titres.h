@@ -4,6 +4,7 @@
 //
 // Calques (dans l'ordre du dessin) : texte, rect, ellipse, logo, logo3d, copie (dessine un calque « sans_dessin »).
 //   place   : x, y, l, h ; « apres » + « ecart » (à droite d'un autre calque) ; « suit » + « marge » (autour de calques)
+//   centre  : id d'un calque : centré horizontalement sur lui
 //   si      : champs dont l'un au moins doit être rempli
 //   cache   : le calque n'est visible que dans un autre calque, tel qu'il est à cet instant
 //   animés  : dx, dy (pixels), dxp, dyp (parts de sa taille), ex, ey (échelle, autour de « pivot »), rotation, opacite :

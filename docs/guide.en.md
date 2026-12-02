@@ -359,7 +359,10 @@ For a song: remove the voice (keep the music, for karaoke or background music) o
     unrolls, the place comes up from below and the date slides in. **Running time**, to choose: none, **timeline
     timecode** (hours:minutes:seconds:frames, the one of the timeline where the title is placed; it follows if you move the
     title), **stopwatch** (from the start of the title, to a tenth of a second) or **running clock** from the “Time” field
-    (for example 14:30 or 14h30). The digits change without moving the rest of the title.
+    (for example 14:30 or 14h30). The digits change without moving the rest of the title. **Social media**: your logo
+    arrives in 3D in a rounded plate with a line (“Follow us”) and your name or @handle; a button (“Subscribe”) appears,
+    gets clicked and becomes “Subscribed ✓” (your own texts and colours). **3D logo alone**: the logo assembles in the
+    middle of the picture, with a text and a small line centred underneath (optional).
   - **Logo arrival**: the template's, lying flat in 3D, spin, hanging and swinging, falling and bouncing, rolling in,
     assembled from pieces, outline drawn. **Logo effect**: particles, waves, sparks, confetti, light rays, dust cloud,
     light sweeping across the logo, or none. The effects use your colours. The exit is the arrival played backwards. The **logo outline** can be

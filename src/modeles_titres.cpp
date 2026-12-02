@@ -206,6 +206,11 @@ struct Scene {
                 r = s.isEmpty() ? QRectF() : QRectF(x, y, l * z, taille * 1.25);
             }
         }
+        if (const QString cs = c.value("centre").toString(); !cs.isEmpty() && !r.isEmpty()) { // centré sous / sur un autre calque
+            const QRectF ref = place(cs, parId.value(cs));
+            if (!ref.isEmpty())
+                r.moveLeft(ref.center().x() - r.width() / 2);
+        }
         --profondeur;
         if (!id.isEmpty())
             places.insert(id, r);
@@ -589,7 +594,7 @@ QVector<Entree> tous()
 {
     QVector<Entree> l;
     l << Entree{QStringLiteral("clip"), titres::nomModele(QStringLiteral("clip")), false, titres::parDefaut(QStringLiteral("clip"))};
-    for (const QString &n : {QStringLiteral("nom-fonction"), QStringLiteral("lieu-date")}) {
+    for (const QString &n : {QStringLiteral("nom-fonction"), QStringLiteral("lieu-date"), QStringLiteral("reseaux"), QStringLiteral("logo-seul")}) {
         const QJsonObject d = lire(QStringLiteral(":/modeles/%1.json").arg(n));
         if (valide(d))
             l << Entree{d.value("id").toString(), nom(d), false, nouveau(d)};
