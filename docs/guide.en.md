@@ -69,8 +69,20 @@ Each panel can be hidden or shown again from the **View** menu.
 
 - **File > Import media…** (Ctrl+I), the **Import…** button, or drag files from Explorer onto the MEDIA panel.
 - Video: MP4, MKV, MOV, AVI, WebM, MTS, MPEG, WMV…; sound: MP3, WAV, FLAC, M4A/AAC, Ogg, Opus, WMA, AIFF, AC3…;
-  pictures: JPG, PNG, BMP, TIFF, WebP.
+  pictures: JPG, PNG, BMP, TIFF, WebP; **Lottie** animations (.json).
 - You can also open a file with Pixane Video (right-click > Open with): it goes into MEDIA.
+
+### Lottie animations
+
+A Lottie animation is a small `.json` file describing shapes and their movements (animated icons, "subscribe" buttons,
+confetti, lower thirds, logos…); many can be found, for example on LottieFiles, and After Effects can make them (Bodymovin
+plug-in). Import it like a video and place it on a track **above** the edit: its background is **transparent** and it
+stays sharp at any size (it is drawn at the size of the edit, whole and centred). The clip lasts one run of the
+animation; **lengthen it** and it repeats. Move, enlarge or rotate it with the effects (zoom, position, rotation), like
+a video.
+
+Shapes, text, masks, gradients and animated paths are supported; some effects specific to After Effects (blurs,
+particles, 3D) are not.
 
 ### The project files
 

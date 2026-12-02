@@ -8,6 +8,7 @@
 #include "texte_efface.h"
 #include "dossiers.h"
 #include "filtres_pixane.h"
+#include "lottie_mlt.h"
 #include "transitions.h"
 #include "modeles_titres.h"
 
@@ -46,6 +47,21 @@ bool estFichierSon(const QString &chemin)
     static const QSet<QString> extensions = {"mp3", "wav", "flac", "m4a", "aac", "ogg", "oga", "opus", "wma",
                                              "aif", "aiff", "ac3", "eac3", "dts", "mka", "alac", "ape", "wv"};
     return extensions.contains(QFileInfo(chemin).suffix().toLower());
+}
+
+// Animation Lottie (.json) : dessinée par notre lecteur pixane_lottie
+bool estAnimation(const QString &chemin)
+{
+    return QFileInfo(chemin).suffix().compare(QLatin1String("json"), Qt::CaseInsensitive) == 0
+           && estLottie(chemin.toUtf8().constData());
+}
+
+// une animation se répète : le clip peut être rallongé (jusqu'à une heure)
+void preparerAnimation(Mlt::Producer &p, int dureeSource)
+{
+    p.set("boucle", 1);
+    p.set("length", dureeSource);
+    p.set("out", dureeSource - 1);
 }
 
 bool aUnFlux(Mlt::Producer &p, const char *genre)
@@ -349,9 +365,10 @@ int Moteur::poser(const QString &chemin, int position, int pisteVisee, const QSt
     if (video != pisteVideoId(pisteVisee))
         return 0;
 
+    const bool animation = estAnimation(chemin);
     if (!m_profilFixe) {
         // le premier clip vidéo décide de la taille et de la cadence du montage (comme les autres logiciels)
-        if (video && !image) {
+        if (video && !image && !animation) {
             const double avant = m_profil->fps();
             m_profil->from_producer(*p);
             m_profil->set_explicit(1);
@@ -392,6 +409,12 @@ int Moteur::poser(const QString &chemin, int position, int pisteVisee, const QSt
         figer(*p, *m_profil);
         modele.entree = modele.dureeSource / 2;
         modele.sortie = modele.entree + SECONDES_IMAGE * ips - 1;
+    } else if (animation) {
+        // une boucle de l'animation au départ ; elle se répète si on rallonge le clip
+        const int boucle = std::max(1, p->get_length());
+        modele.dureeSource = 3600 * ips;
+        preparerAnimation(*p, modele.dureeSource);
+        modele.sortie = boucle - 1;
     } else {
         modele.dureeSource = std::max(1, p->get_length());
         modele.sortie = modele.dureeSource - 1;
@@ -1473,7 +1496,7 @@ void Moteur::appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int d
 
 void Moteur::fixerProfil(const QString &chemin)
 {
-    if (m_profilFixe || estImageFixe(chemin) || estFichierSon(chemin))
+    if (m_profilFixe || estImageFixe(chemin) || estFichierSon(chemin) || estAnimation(chemin))
         return;
     Mlt::Producer p(*m_profil, chemin.toUtf8().constData());
     if (!p.is_valid() || !aUnFlux(p, "video"))
@@ -1881,6 +1904,8 @@ std::shared_ptr<Mlt::Producer> Moteur::creerSource(const Clip &c)
     p = std::make_shared<Mlt::Producer>(*m_profil, chemin.constData());
     if (p->is_valid() && c.estSon && !estFichierSon(c.chemin) && aUnFlux(*p, "video"))
         p->set("video_index", -1);
+    if (p->is_valid() && QString::fromUtf8(p->get("mlt_service")) == QLatin1String("pixane_lottie"))
+        preparerAnimation(*p, c.dureeSource);
     return p;
 }
 
@@ -2260,7 +2285,7 @@ void Moteur::memoriser(const QString &action, const QString &fusion)
         return; // mémorisé en une fois par finirLot()
     const qint64 maintenant = QDateTime::currentMSecsSinceEpoch();
     if (!fusion.isEmpty() && m_etat == m_historique.size() - 1 && m_etat > 0
-        && m_historique[m_etat].fusion == fusion && maintenant - m_derniereFusion < 2000) {
+        && m_historique[m_etat].fusion == fusion && maintenant - m_derniereFusion < s_delaiFusion) {
         m_historique[m_etat] = Etat{m_pistes, m_clips, m_transitions, m_marqueurs, action, fusion}; // même retouche
     } else {
         m_historique.resize(m_etat + 1); // ce qui avait été annulé est oublié

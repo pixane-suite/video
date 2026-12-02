@@ -518,7 +518,7 @@
   "Toute l'image est visible ; bandes vides si les proportions sont différentes.": "The whole picture is visible; empty bars if the proportions differ.",
   "Un pixel du fichier = un pixel du montage : ni agrandie, ni rétrécie.": "One pixel of the file = one pixel of the edit: neither enlarged nor shrunk.",
   "Vidéo ou image d'une autre taille": "Video or picture of another size",
-  "Médias (*.mp4 *.mkv *.mov *.avi *.webm *.m4v *.mts *.m2ts *.ts *.mpg *.mpeg *.wmv *.flv *.3gp *.ogv *.mxf *.mp3 *.wav *.flac *.m4a *.aac *.ogg *.opus *.wma *.aif *.aiff *.ac3 *.eac3 *.dts *.jpg *.jpeg *.png *.bmp *.tif *.tiff *.webp *.gif);;Tous les fichiers (*.*)": "Media (*.mp4 *.mkv *.mov *.avi *.webm *.m4v *.mts *.m2ts *.ts *.mpg *.mpeg *.wmv *.flv *.3gp *.ogv *.mxf *.mp3 *.wav *.flac *.m4a *.aac *.ogg *.opus *.wma *.aif *.aiff *.ac3 *.eac3 *.dts *.jpg *.jpeg *.png *.bmp *.tif *.tiff *.webp *.gif);;All files (*.*)",
+  "Médias (*.mp4 *.mkv *.mov *.json *.avi *.webm *.m4v *.mts *.m2ts *.ts *.mpg *.mpeg *.wmv *.flv *.3gp *.ogv *.mxf *.mp3 *.wav *.flac *.m4a *.aac *.ogg *.opus *.wma *.aif *.aiff *.ac3 *.eac3 *.dts *.jpg *.jpeg *.png *.bmp *.tif *.tiff *.webp *.gif);;Tous les fichiers (*.*)": "Media (*.mp4 *.mkv *.mov *.json *.avi *.webm *.m4v *.mts *.m2ts *.ts *.mpg *.mpeg *.wmv *.flv *.3gp *.ogv *.mxf *.mp3 *.wav *.flac *.m4a *.aac *.ogg *.opus *.wma *.aif *.aiff *.ac3 *.eac3 *.dts *.jpg *.jpeg *.png *.bmp *.tif *.tiff *.webp *.gif);;All files (*.*)",
   "Ne pas enregistrer": "Don't save",
   "Niveau du son pendant la lecture (crêtes, en dB). Rouge : trop fort, le son risque de saturer.": "Sound level during playback (peaks, in dB). Red: too loud, the sound may clip.",
   "Noir": "Black",

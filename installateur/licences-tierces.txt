@@ -20,7 +20,7 @@ Pixane Video uses the following libraries, unmodified except MLT (see below). Th
   LAME / mp3lame (LGPL-2.0), SVT-AV1 (BSD-3-Clause-Clear), OpenH264 (BSD-2), libvpl, AMD AMF, ffnvcodec (MIT),
   libass, fribidi (LGPL-2.1), harfbuzz, freetype (FTL), soxr (LGPL-2.1), libwebp (BSD-3), libogg / libvorbis
   (BSD-3), SDL2 (zlib), RtAudio (MIT), libebur128 (MIT), libxml2 (MIT), libiconv (LGPL-2.1), zlib, bzip2, brotli,
-  libpng, PThreads4W (Apache-2.0), dlfcn-win32 (MIT).
+  libpng, PThreads4W (Apache-2.0), dlfcn-win32 (MIT), ThorVG 1.1.3 (MIT, animations Lottie / Lottie animations).
 - whisper.cpp 1.9.5 et ggml (ggml-org) — MIT — https://github.com/ggml-org/whisper.cpp — reconnaissance de la
   parole des sous-titres automatiques (pixane-ia.exe, whisper.dll, ggml*.dll) / speech recognition for automatic
   subtitles — whisper.cpp.txt. Le modèle Whisper large-v3-turbo (OpenAI, MIT) n'est pas livré : il est téléchargé à

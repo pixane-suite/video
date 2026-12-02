@@ -1,4 +1,5 @@
 #include "filtres_pixane.h"
+#include "lottie_mlt.h"
 
 #include "couleurs_calcul.h"
 #include "image_calcul.h"
@@ -1235,6 +1236,7 @@ void enregistrerFiltresPixane(Mlt::Repository *depot)
 {
     if (!depot)
         return;
+    depot->register_service(mlt_service_producer_type, "pixane_lottie", reinterpret_cast<mlt_register_callback>(lottieInit));
     depot->register_service(mlt_service_filter_type, "pixane_fondu", reinterpret_cast<mlt_register_callback>(fonduInit));
     depot->register_service(mlt_service_filter_type, "pixane_volume",
                             reinterpret_cast<mlt_register_callback>(volumeInit));

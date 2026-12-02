@@ -74,8 +74,20 @@ Chaque panneau peut être caché ou remis par le menu **Affichage**.
 - **Fichier > Importer des médias…** (Ctrl+I), le bouton **Importer…**, ou glisser des fichiers depuis l'Explorateur
   dans le panneau MÉDIAS.
 - Vidéos : MP4, MKV, MOV, AVI, WebM, MTS, MPEG, WMV… ; sons : MP3, WAV, FLAC, M4A/AAC, Ogg, Opus, WMA, AIFF, AC3… ;
-  images : JPG, PNG, BMP, TIFF, WebP.
+  images : JPG, PNG, BMP, TIFF, WebP ; animations **Lottie** (.json).
 - On peut aussi ouvrir un fichier avec Pixane Video (clic droit > Ouvrir avec) : il arrive dans MÉDIAS.
+
+### Animations Lottie
+
+Une animation Lottie est un petit fichier `.json` qui décrit des formes et leurs mouvements (icônes animées, boutons
+« abonne-toi », confettis, bandeaux, logos…) ; on en trouve beaucoup, par exemple sur LottieFiles, et After Effects sait
+en fabriquer (module Bodymovin). Importez-la comme une vidéo et posez-la sur une piste **au-dessus** du montage : son
+fond est **transparent** et elle reste nette à toutes les tailles (elle est dessinée à la taille du montage, entière et
+centrée). Le clip dure une fois l'animation ; **rallongez-le** et elle se répète. Déplacez-la, agrandissez-la ou
+tournez-la avec les effets (zoom, position, rotation), comme une vidéo.
+
+Les formes, textes, masques, dégradés et tracés animés sont pris en charge ; certains effets propres à After Effects
+(flous, particules, 3D) ne le sont pas.
 
 ### Les fichiers du projet
 

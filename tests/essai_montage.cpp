@@ -1385,6 +1385,7 @@ int main(int argc, char *argv[])
         const QImage depart = rendre(m, 20);
         const double l0 = lumiere(depart);
         const QRectF coin(0, 0, 0.08, 0.08), centre(0.4, 0.4, 0.2, 0.2), gauche(0, 0.3, 0.2, 0.4);
+        Moteur::s_delaiFusion = 600000; // les rendus intercalés sont lents : garder une seule étape
         Effets e;
         e.luminosite = 40;
         verifier(m.reglerEffets(a, e), "effets : luminosité +40");
@@ -1705,6 +1706,7 @@ int main(int argc, char *argv[])
         while (m.annuler())
             ++n;
         verifier(n == 2 && m.clips().isEmpty(), qPrintable(QStringLiteral("effets : une étape d'annulation (%1 étapes en tout)").arg(n)));
+        Moteur::s_delaiFusion = 2000;
         m.pause();
         m2.pause();
     }
@@ -3147,6 +3149,35 @@ int main(int argc, char *argv[])
         Moteur mj;
         mj.depuisJson(j, QString());
         verifier(mj.nombreAngles() == 2 && mj.angleA(150) == 2, "multicaméra : gardée dans le projet");
+    }
+    {   // animation Lottie : un carré rouge qui va de gauche à droite en 2 s (50 images à 25 i/s), fond transparent
+        const QString json = QDir::temp().filePath(QStringLiteral("pixane-essai-animé.json"));
+        QFile f(json);
+        f.open(QIODevice::WriteOnly);
+        f.write(R"({"v":"5.7.0","fr":25,"ip":0,"op":50,"w":200,"h":200,"nm":"essai","ddd":0,"assets":[],"layers":[{"ddd":0,"ind":1,"ty":4,"nm":"carre","sr":1,"ks":{"o":{"a":0,"k":100},"r":{"a":0,"k":0},"p":{"a":1,"k":[{"t":0,"s":[40,100,0],"i":{"x":[0.5],"y":[0.5]},"o":{"x":[0.5],"y":[0.5]}},{"t":49,"s":[160,100,0]}]},"a":{"a":0,"k":[0,0,0]},"s":{"a":0,"k":[100,100,100]}},"ao":0,"shapes":[{"ty":"gr","it":[{"ty":"rc","d":1,"s":{"a":0,"k":[50,50]},"p":{"a":0,"k":[0,0]},"r":{"a":0,"k":0}},{"ty":"fl","c":{"a":0,"k":[1,0,0,1]},"o":{"a":0,"k":100}},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100}}]}],"ip":0,"op":50,"st":0,"bm":0}]})");
+        f.close();
+        Moteur ml;
+        ml.ajouterALaFin(video);
+        const int v2 = ml.ajouterPiste(true);
+        const int id = ml.poser(json, 0, v2);
+        verifier(id && ml.clip(id).duree() == 50, qPrintable(QStringLiteral("Lottie : posée, une boucle de 2 s (%1 images)").arg(id ? ml.clip(id).duree() : -1)));
+        const QImage debut = rendre(ml, 0), fin = rendre(ml, 49);
+        const double x0 = milieuRouge(debut, QRectF(0, 0, 1, 1)), x1 = milieuRouge(fin, QRectF(0, 0, 1, 1));
+        verifier(x0 > 0 && x0 < 0.45 && x1 > 0.55, qPrintable(QStringLiteral("Lottie : le carré se déplace (%1 -> %2)").arg(x0, 0, 'f', 2).arg(x1, 0, 'f', 2)));
+        // autour du carré, la vidéo du dessous se voit (bande bleue en haut de la vidéo d'essai)
+        int bleus = 0, n = 0;
+        for (int x = 0; x < debut.width(); x += 8) {
+            const QColor c = debut.pixelColor(x, debut.height() / 10);
+            bleus += c.blue() > 150 && c.red() < 100;
+            ++n;
+        }
+        verifier(n && bleus > n * 0.8, "Lottie : fond transparent");
+        verifier(ml.rogner(id, false, 125) && ml.clip(id).fin() == 125, "Lottie : clip rallongé (l'animation se répète)");
+        const double xr = milieuRouge(rendre(ml, 75), QRectF(0, 0, 1, 1));
+        verifier(xr > 0.4 && xr < 0.6, qPrintable(QStringLiteral("Lottie : 2e passage de l'animation (%1)").arg(xr, 0, 'f', 2)));
+        const InfosMedia im = ml.analyser(json);
+        verifier(im.valide && im.largeur == 200, "Lottie : reconnue à l'import (MÉDIAS)");
+        QFile::remove(json);
     }
     Moteur::arreter();
     std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);

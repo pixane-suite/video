@@ -11,6 +11,19 @@ index 669d865..125b7f3 100644
          && get_rotation(properties, self->video_format->streams[self->video_index])
                 != self->rotation) {
          // Rotation has changed. Clear any cached frames.
+diff --git a/src/modules/core/loader.dict b/src/modules/core/loader.dict
+index 32a4be7..0f7b245 100644
+--- a/src/modules/core/loader.dict
++++ b/src/modules/core/loader.dict
+@@ -26,7 +26,7 @@ plain:https://*=webvfx:plain:
+ *.jfif=qimage,pixbuf
+ *.jpg=qimage,pixbuf
+ *.jpeg=qimage,pixbuf
+-*.json=glaxnimate
++*.json=pixane_lottie,glaxnimate
+ *.jxl=qimage
+ *.kdenlivetitle=kdenlivetitle
+ *.kino=xml
 diff --git a/src/modules/rtaudio/consumer_rtaudio.cpp b/src/modules/rtaudio/consumer_rtaudio.cpp
 index 1e081a6..8db84cf 100644
 --- a/src/modules/rtaudio/consumer_rtaudio.cpp

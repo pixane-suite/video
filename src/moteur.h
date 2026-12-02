@@ -280,6 +280,7 @@ public:
     // passage du fichier ; plus long, il s'arrête au clip suivant de sa piste.
     bool reglerVitesse(int id, double vitesse, bool inverse);
     static constexpr double VITESSE_MIN = 0.1, VITESSE_MAX = 10;
+    static inline int s_delaiFusion = 2000; // ms : retouches du même objet fusionnées (les essais lents l'allongent)
     // Image figée : à partir de la position, le clip vidéo (choisi de préférence) montre une seule image, celle de
     // la position ; le son continue. Le clip est coupé à la position (sauf au tout début du clip).
     bool figerImage(int position, int idPrefere = 0);

@@ -32,7 +32,7 @@ set(PIXANE_MOTEUR
     src/modeles_titres.cpp src/modeles_titres.h src/texte_anime.cpp src/texte_anime.h ressources/modeles.qrc
     src/sauvegarde_auto.cpp src/sauvegarde_auto.h
     src/transitions.cpp src/transitions.h
-    src/filtres_pixane.cpp src/filtres_pixane.h src/couleurs_calcul.cpp src/couleurs_calcul.h src/son_calcul.cpp src/son_calcul.h src/image_calcul.cpp src/image_calcul.h
+    src/filtres_pixane.cpp src/filtres_pixane.h src/lottie_mlt.cpp src/lottie_mlt.h src/couleurs_calcul.cpp src/couleurs_calcul.h src/son_calcul.cpp src/son_calcul.h src/image_calcul.cpp src/image_calcul.h
     src/dossiers.cpp src/dossiers.h
     src/import_montage.cpp src/import_montage.h
     src/rassembler.cpp src/rassembler.h
@@ -90,7 +90,7 @@ if(MSVC)
 endif()
 # les en-têtes de MLT demandent pthread.h (PThreads4W, fourni par vcpkg)
 target_include_directories(PixaneVideo PRIVATE "${PIXANE_VCPKG}/include")
-target_link_libraries(PixaneVideo PRIVATE Qt6::Widgets Qt6::Svg Qt6::Network Qt6::Multimedia Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/ebur128.lib" advapi32 dbghelp)
+target_link_libraries(PixaneVideo PRIVATE Qt6::Widgets Qt6::Svg Qt6::Network Qt6::Multimedia Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" "${PIXANE_VCPKG}/lib/ebur128.lib" advapi32 dbghelp)
 
 # Après compilation : mettre à côté du programme tout ce qu'il faut pour le lancer
 # (MLT et ses modules, bibliothèques vcpkg, Qt).
@@ -114,11 +114,11 @@ if(MSVC)
     target_compile_options(essai_montage PRIVATE /utf-8)
 endif()
 target_include_directories(essai_montage PRIVATE "${PIXANE_VCPKG}/include")
-target_link_libraries(essai_montage PRIVATE Qt6::Gui Qt6::Network Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/ebur128.lib")
+target_link_libraries(essai_montage PRIVATE Qt6::Gui Qt6::Network Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" "${PIXANE_VCPKG}/lib/ebur128.lib")
 add_dependencies(essai_montage pixane_export)
 
 # Programme d'exportation, lancé par la file d'exportation dans un processus séparé (n'utilise que MLT et FFmpeg, LGPL)
-add_executable(pixane_export src/pixane_export.cpp src/filtres_pixane.cpp src/filtres_pixane.h src/couleurs_calcul.cpp src/couleurs_calcul.h src/son_calcul.cpp src/son_calcul.h src/image_calcul.cpp src/image_calcul.h
+add_executable(pixane_export src/pixane_export.cpp src/filtres_pixane.cpp src/filtres_pixane.h src/lottie_mlt.cpp src/lottie_mlt.h src/couleurs_calcul.cpp src/couleurs_calcul.h src/son_calcul.cpp src/son_calcul.h src/image_calcul.cpp src/image_calcul.h
     src/visu_dessin.cpp src/visu_dessin.h src/copie_son.cpp src/copie_son.h)
 set_target_properties(pixane_export PROPERTIES OUTPUT_NAME "pixane-export")
 target_compile_definitions(pixane_export PRIVATE NOMINMAX UNICODE _UNICODE)
@@ -126,7 +126,7 @@ if(MSVC)
     target_compile_options(pixane_export PRIVATE /utf-8 /W3)
 endif()
 target_include_directories(pixane_export PRIVATE "${PIXANE_VCPKG}/include")
-target_link_libraries(pixane_export PRIVATE Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib"
+target_link_libraries(pixane_export PRIVATE Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib"
     "${PIXANE_VCPKG}/lib/avformat.lib" "${PIXANE_VCPKG}/lib/avcodec.lib" "${PIXANE_VCPKG}/lib/avutil.lib")
 add_dependencies(PixaneVideo pixane_export)
 
@@ -137,7 +137,7 @@ if(MSVC)
     target_compile_options(essai_export PRIVATE /utf-8)
 endif()
 target_include_directories(essai_export PRIVATE "${PIXANE_VCPKG}/include")
-target_link_libraries(essai_export PRIVATE Qt6::Gui Qt6::Network Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/ebur128.lib")
+target_link_libraries(essai_export PRIVATE Qt6::Gui Qt6::Network Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" "${PIXANE_VCPKG}/lib/ebur128.lib")
 add_dependencies(essai_export PixaneVideo)
 
 # Essai des copies allégées (proxys) : build\essai_proxys.exe <vidéo plus haute que 1080 lignes>
@@ -148,7 +148,7 @@ if(MSVC)
     target_compile_options(essai_proxys PRIVATE /utf-8)
 endif()
 target_include_directories(essai_proxys PRIVATE "${PIXANE_VCPKG}/include")
-target_link_libraries(essai_proxys PRIVATE Qt6::Gui Qt6::Network Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/ebur128.lib")
+target_link_libraries(essai_proxys PRIVATE Qt6::Gui Qt6::Network Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" "${PIXANE_VCPKG}/lib/ebur128.lib")
 add_dependencies(essai_proxys PixaneVideo)
 
 # Programme d'intelligence artificielle (sous-titres automatiques), lancé dans un processus séparé.
@@ -171,7 +171,7 @@ endforeach()
 target_link_libraries(pixane_ia PRIVATE "${PIXANE_WHISPER}/lib/whisper.lib" "${PIXANE_WHISPER}/lib/ggml.lib"
     "${PIXANE_WHISPER}/lib/ggml-base.lib" "${PIXANE_ORT}/runtimes/win-x64/native/onnxruntime.lib"
     "${PIXANE_VCPKG}/lib/avformat.lib" "${PIXANE_VCPKG}/lib/avcodec.lib" "${PIXANE_VCPKG}/lib/avutil.lib"
-    "${PIXANE_VCPKG}/lib/swscale.lib" "${PIXANE_VCPKG}/lib/libz.lib" dxgi)
+    "${PIXANE_VCPKG}/lib/swscale.lib" "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" dxgi)
 add_custom_command(TARGET pixane_ia POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${PIXANE_WHISPER}/bin" "$<TARGET_FILE_DIR:pixane_ia>"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${PIXANE_ORT}/runtimes/win-x64/native/onnxruntime.dll"
