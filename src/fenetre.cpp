@@ -14,6 +14,8 @@
 #include <QDoubleSpinBox>
 #include <QSpinBox>
 #include <QCheckBox>
+#include <QSet>
+#include <QShortcut>
 #include <QComboBox>
 #include <QFormLayout>
 #include <QDialogButtonBox>
@@ -56,6 +58,8 @@
 #include "recadrage_auto.h"
 #include "capture.h"
 #include "cache_apercu.h"
+#include "multicam.h"
+#include "dialogue_multicam.h"
 #include "dialogue_son_piste.h"
 #include "temps.h"
 
@@ -1197,6 +1201,33 @@ void Fenetre::creerMenus()
         connect(a, &QAction::triggered, this, &Fenetre::capturer);
     }
     {
+        auto *a = m->addAction(tr("Multicaméra (caler par le son)…"));
+        a->setToolTip(tr("Plusieurs caméras ou téléphones qui ont filmé le même moment : calées par leur son, puis "
+                         "choix de la caméra montrée pendant la lecture (touches 1 à 9)"));
+        connect(a, &QAction::triggered, this, &Fenetre::multicam);
+        auto *panneau = m->addAction(tr("Panneau des caméras"));
+        panneau->setToolTip(tr("Les images de chaque caméra à la tête de lecture ; un clic montre cette caméra"));
+        connect(panneau, &QAction::triggered, this, [this] {
+            if (!m_moteur->nombreAngles()) {
+                statusBar()->showMessage(tr("Pas de multicaméra dans ce montage : Montage > Multicaméra (caler par le son)…"), 6000);
+                return;
+            }
+            if (!m_angles)
+                m_angles = new PanneauAngles(m_moteur, this);
+            m_angles->show();
+            m_angles->raise();
+        });
+        // touches 1 à 9 : changer de caméra à la tête de lecture (seulement s'il y a une multicaméra)
+        for (int k = 1; k <= 9; ++k) {
+            auto *r = new QShortcut(QKeySequence(Qt::Key_0 + k), this);
+            r->setContext(Qt::WindowShortcut);
+            connect(r, &QShortcut::activated, this, [this, k] {
+                if (k <= m_moteur->nombreAngles())
+                    m_moteur->basculerAngle(k, m_moteur->position());
+            });
+        }
+    }
+    {
         auto *a = m->addAction(tr("Format du montage et recadrage automatique…"));
         a->setToolTip(tr("Passer le montage en vertical (9:16), carré (1:1)… : chaque clip remplit l'image et le "
                          "cadre suit la personne"));
@@ -1729,6 +1760,79 @@ void Fenetre::poserCapture(const QString &ecran, const QString &webcam)
     if (idEcran || idCamera)
         m_ligneTemps->choisir(idEcran ? idEcran : idCamera);
     statusBar()->showMessage(tr("Capture posée à la tête de lecture ; fichiers dans %1").arg(QFileInfo(fichiers.first()).absolutePath()), 10000);
+}
+
+void Fenetre::multicam()
+{
+    m_moteur->pause();
+    // les vidéos de MÉDIAS et celles du montage (pas les images ni les sons seuls)
+    static const QSet<QString> pasVideo = {"jpg", "jpeg", "png", "bmp", "tif", "tiff", "webp", "tga", "psd", "qoi",
+                                           "mp3", "wav", "flac", "m4a", "aac", "ogg", "oga", "opus", "wma", "aif",
+                                           "aiff", "ac3", "eac3", "dts", "mka", "alac", "ape", "wv", "pixtitre"};
+    QStringList videos;
+    for (const QString &c : m_medias->chemins())
+        if (!videos.contains(c) && !pasVideo.contains(QFileInfo(c).suffix().toLower()))
+            videos << c;
+    for (const ClipPose &c : m_moteur->clips())
+        if (!c.chemin.isEmpty() && !videos.contains(c.chemin) && !pasVideo.contains(QFileInfo(c.chemin).suffix().toLower()))
+            videos << c.chemin;
+    if (videos.size() < 2) {
+        QMessageBox::information(this, tr("Multicaméra"),
+                                 tr("Importez d'abord dans MÉDIAS au moins deux vidéos du même moment (une par caméra)."));
+        return;
+    }
+    DialogueMulticam d(videos, this);
+    if (d.exec() != QDialog::Accepted)
+        return;
+    const QStringList fichiers = d.fichiers();
+    if (fichiers.size() < 2)
+        return;
+    // le son de chaque prise (formes d'onde, gardées pour la suite)
+    QProgressDialog attente(tr("Écoute du son des caméras…"), tr("Annuler"), 0, int(fichiers.size()), this);
+    attente.setWindowModality(Qt::WindowModal);
+    attente.setMinimumDuration(300);
+    QVector<QByteArray> pics(fichiers.size());
+    for (int k = 0; k < fichiers.size(); ++k) {
+        attente.setValue(k);
+        while (pics[k].isEmpty() && !Ondes::instance().impossible(fichiers[k])) {
+            pics[k] = Ondes::instance().pics(fichiers[k]);
+            if (pics[k].isEmpty())
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
+            if (attente.wasCanceled())
+                return;
+        }
+    }
+    attente.setValue(int(fichiers.size()));
+    // calage de chaque prise sur la première qui a du son
+    int reference = -1;
+    for (int k = 0; k < fichiers.size() && reference < 0; ++k)
+        if (!pics[k].isEmpty())
+            reference = k;
+    QVector<int> departs(fichiers.size(), 0);
+    QStringList doutes;
+    for (int k = 0; k < fichiers.size(); ++k) {
+        if (k == reference)
+            continue;
+        const multicam::Calage c = reference >= 0 ? multicam::caler(pics[reference], pics[k]) : multicam::Calage{};
+        departs[k] = c.decalage;
+        if (!c.sur())
+            doutes << tr("caméra %1 (%2)").arg(k + 1).arg(QFileInfo(fichiers[k]).fileName());
+    }
+    const int resultat = m_moteur->poserMulticam(fichiers, departs, d.son(), m_moteur->position());
+    if (!resultat) {
+        QMessageBox::warning(this, tr("Multicaméra"), tr("Les prises n'ont pas pu être posées."));
+        return;
+    }
+    if (!doutes.isEmpty())
+        QMessageBox::information(this, tr("Multicaméra"),
+                                 tr("Calage peu sûr pour : %1.\nLeur son ressemble trop peu à celui des autres (pas de son, "
+                                    "ou trop de bruit). Vérifiez-les et déplacez-les à la main si besoin.").arg(doutes.join(QStringLiteral(", "))));
+    if (!m_angles)
+        m_angles = new PanneauAngles(m_moteur, this);
+    m_angles->show();
+    m_angles->raise();
+    statusBar()->showMessage(tr("Multicaméra posée : lancez la lecture et appuyez sur 1 à %1 pour choisir la caméra montrée.")
+                                 .arg(std::min<qsizetype>(9, fichiers.size())), 12000);
 }
 
 void Fenetre::formatMontage()

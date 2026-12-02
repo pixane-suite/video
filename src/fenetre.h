@@ -74,6 +74,7 @@ private:
     void egaliserVolume(int id); // même volume perçu (EBU R128) : ce clip et ses liés, sinon tous les sons
     void capturer();             // écran et webcam (pixane-capture.exe)
     void poserCapture(const QString &ecran, const QString &webcam);
+    void multicam();             // caler plusieurs caméras par le son, puis choisir la caméra montrée
     void formatMontage();        // format vertical / carré…, recadrage automatique sur le sujet
     void enregistrerVoixOff();   // micro -> WAV posé sur une piste de son libre
     void baisserSousLaVoix();    // ducking : la musique baisse quand on entend la voix
@@ -124,6 +125,7 @@ private:
     class QLabel *m_etatProxys = nullptr;
     FileDetourage *m_detourage = nullptr;
     class CacheApercu *m_cacheApercu = nullptr;
+    class PanneauAngles *m_angles = nullptr;
     class QLabel *m_etatDetourage = nullptr;
     QStringList m_echecsDetourage;      // fichiers dont le calcul a échoué (pas relancé en boucle)
     bool m_refusModeleDetourage = false; // modèle refusé : ne pas redemander à chaque modification

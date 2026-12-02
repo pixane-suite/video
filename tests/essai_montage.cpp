@@ -13,6 +13,7 @@
 #include "../src/image_calcul.h"
 #include "../src/recadrage_auto.h"
 #include "../src/cache_apercu.h"
+#include "../src/multicam.h"
 #include <QPainter>
 #include "../src/dossiers.h"
 #include "../src/import_montage.h"
@@ -3070,6 +3071,82 @@ int main(int argc, char *argv[])
         cache.arreter();
         cache.effacer();
         verifier(!ma.morceauxPrets().contains(true), "aperçu : effacé");
+    }
+    {   // multicaméra : deux prises du même son (des bips au hasard), la 2e commence 3 s plus tard
+        const QString mlt = QDir::temp().filePath(QStringLiteral("pixane-essai-multicam.mlt"));
+        QString bips;
+        std::srand(7);
+        for (int t = 0; t < 500;) { // 20 s à 25 i/s
+            const int son = 2 + std::rand() % 6, silence = 3 + std::rand() % 15;
+            bips += QStringLiteral("<entry producer=\"a\" in=\"0\" out=\"%1\"/><blank length=\"%2\"/>").arg(son - 1).arg(silence);
+            t += son + silence;
+        }
+        QFile f(mlt);
+        f.open(QIODevice::WriteOnly);
+        f.write(QStringLiteral("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<mlt><profile width=\"640\" height=\"360\" "
+                               "frame_rate_num=\"25\" frame_rate_den=\"1\" sample_aspect_num=\"1\" sample_aspect_den=\"1\" "
+                               "display_aspect_num=\"16\" display_aspect_den=\"9\" progressive=\"1\" colorspace=\"709\"/>"
+                               "<producer id=\"v\" in=\"0\" out=\"499\"><property name=\"mlt_service\">noise</property></producer>"
+                               "<producer id=\"a\" in=\"0\" out=\"499\"><property name=\"mlt_service\">tone</property>"
+                               "<property name=\"frequency\">880</property><property name=\"level\">-6</property></producer>"
+                               "<playlist id=\"pv\"><entry producer=\"v\" in=\"0\" out=\"499\"/></playlist>"
+                               "<playlist id=\"pa\">%1</playlist>"
+                               "<tractor id=\"t\" in=\"0\" out=\"499\"><track producer=\"pv\" hide=\"audio\"/><track producer=\"pa\" hide=\"video\"/>"
+                               "<transition mlt_service=\"mix\" a_track=\"0\" b_track=\"1\"><property name=\"always_active\">1</property>"
+                               "<property name=\"sum\">1</property></transition></tractor></mlt>\n").arg(bips).toUtf8());
+        f.close();
+        const QString camA = QDir::temp().filePath(QStringLiteral("pixane-essai-cam-a.mp4"));
+        const QString camB = QDir::temp().filePath(QStringLiteral("pixane-essai-cam-b.mp4"));
+        for (const QString &c : {camA, camB})
+            QFile::remove(c);
+        const QString exe = QCoreApplication::applicationDirPath() + QStringLiteral("/pixane-export.exe");
+        const QStringList reglages = {QStringLiteral("f=mp4"), QStringLiteral("vcodec=libopenh264"), QStringLiteral("acodec=aac")};
+        QProcess::execute(exe, QStringList{mlt, camA} + reglages);
+        QProcess::execute(exe, QStringList{mlt, camB, QStringLiteral("morceau_debut=75"), QStringLiteral("morceau_fin=449")} + reglages);
+        verifier(QFileInfo(camA).size() > 1000 && QFileInfo(camB).size() > 1000, "multicaméra : deux prises fabriquées");
+        QByteArray pa, pb;
+        for (QElapsedTimer t = [] { QElapsedTimer x; x.start(); return x; }(); (pa.isEmpty() || pb.isEmpty()) && t.elapsed() < 60000;) {
+            pa = Ondes::instance().pics(camA);
+            pb = Ondes::instance().pics(camB);
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        }
+        const multicam::Calage c = multicam::caler(pa, pb);
+        verifier(std::abs(c.decalage - 300) <= 2 && c.sur(),
+                 qPrintable(QStringLiteral("multicaméra : calage par le son (%1 / 300 centièmes, confiance %2)").arg(c.decalage).arg(c.confiance, 0, 'f', 1)));
+        const multicam::Calage inverse = multicam::caler(pb, pa);
+        verifier(std::abs(inverse.decalage + 300) <= 2, "multicaméra : calage dans l'autre sens");
+        Moteur mm;
+        const int res = mm.poserMulticam({camA, camB}, {0, c.decalage}, 0, 0);
+        verifier(res && mm.nombreAngles() == 2 && mm.pisteAngle(-1) == res, "multicaméra : deux caméras et la piste du résultat");
+        const int a1 = mm.clipAngle(1, 100), a2 = mm.clipAngle(2, 100);
+        verifier(a1 && a2 && mm.clip(a2).debut - mm.clip(a1).debut == 75, "multicaméra : la 2e prise posée 3 s plus loin");
+        bool sonCoupe = false, sonGarde = false;
+        for (const PisteInfo &p : mm.pistes())
+            for (const ClipPose &x : mm.clips())
+                if (!p.video && x.piste == p.id && x.estSon) {
+                    if (x.chemin == camB)
+                        sonCoupe = p.muette;
+                    else
+                        sonGarde = !p.muette;
+                }
+        verifier(sonCoupe && sonGarde, "multicaméra : seul le son de la caméra choisie s'entend");
+        verifier(mm.angleA(100) == 1 && mm.piste(mm.pisteAngle(1)).masquee, "multicaméra : le résultat commence par la caméra 1");
+        verifier(mm.basculerAngle(2, 150) && mm.angleA(149) == 1 && mm.angleA(150) == 2 && mm.angleA(400) == 2,
+                 "multicaméra : passer à la caméra 2");
+        verifier(mm.basculerAngle(1, 300) && mm.angleA(299) == 2 && mm.angleA(300) == 1, "multicaméra : revenir à la caméra 1");
+        verifier(mm.basculerAngle(1, 200) && mm.angleA(199) == 2 && mm.angleA(250) == 1 && mm.angleA(150) == 2,
+                 "multicaméra : changer un passage du milieu");
+        verifier(!mm.basculerAngle(2, 10), "multicaméra : pas de caméra 2 avant son début");
+        mm.annuler();
+        verifier(mm.angleA(250) == 2, "multicaméra : annuler un changement d'angle");
+        {   // images des caméras (panneau)
+            const QImage im = mm.imageDuClip(mm.clipAngle(2, 120), 120, QSize(160, 90));
+            verifier(!im.isNull() && im.width() == 160, "multicaméra : image d'une caméra pour le panneau");
+        }
+        const QJsonObject j = mm.versJson(QString());
+        Moteur mj;
+        mj.depuisJson(j, QString());
+        verifier(mj.nombreAngles() == 2 && mj.angleA(150) == 2, "multicaméra : gardée dans le projet");
     }
     Moteur::arreter();
     std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);

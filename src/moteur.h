@@ -79,9 +79,11 @@ struct PisteInfo {
     bool masquee = false;  // piste vidéo cachée
     bool muette = false;   // piste audio coupée
     SonPiste son;          // égaliseur et compresseur (pistes audio)
+    int angle = 0;         // multicaméra : 0 piste ordinaire, -1 piste du résultat, 1, 2… caméra n°
     bool operator==(const PisteInfo &p) const
     {
-        return id == p.id && video == p.video && masquee == p.masquee && muette == p.muette && son == p.son;
+        return id == p.id && video == p.video && masquee == p.masquee && muette == p.muette && son == p.son
+               && angle == p.angle;
     }
 };
 
@@ -291,6 +293,16 @@ public:
     // Visualiseur audio : clip posé sur une nouvelle piste vidéo, au-dessus des autres, de « debut » à « fin »
     // (images du montage). Il dessine le son qui joue (toutes les pistes audio, ou celle choisie). Renvoie son id.
     int ajouterVisualiseur(const Titre &visu, int debut, int fin);
+    // Multicaméra : chaque prise sur sa piste vidéo (cachée) et sa piste audio (coupée, sauf celle du son choisi),
+    // calées entre elles (departs : en 1/100 s, à partir de « position ») ; au-dessus, la piste du résultat, qui commence
+    // avec la caméra du son. Une seule étape d'annulation. Renvoie l'id de la piste du résultat (0 : rien posé).
+    int poserMulticam(const QStringList &fichiers, const QVector<int> &departs, int son, int position);
+    int nombreAngles() const;                           // 0 : pas de multicaméra dans le montage
+    int pisteAngle(int angle) const;                    // id de la piste de la caméra n° angle (1…), -1 : résultat
+    int angleA(int position) const;                     // caméra montrée par le résultat à cette position (0 : aucune)
+    int clipAngle(int angle, int position) const;       // clip de cette caméra à cette position (0 : aucun)
+    // Le résultat montre la caméra « angle » à partir de « position », jusqu'au changement d'angle suivant.
+    bool basculerAngle(int angle, int position);
     // Étendue du son du montage (du début du premier clip de son à la fin du dernier) ; false s'il n'y en a pas.
     bool etendueSon(int &debut, int &fin) const;
     // Les sous-titres du montage (titres « legende »), dans l'ordre (pour les fichiers .srt).
@@ -530,6 +542,8 @@ private:
     bool m_profilFixe = false;
     int m_position = 0;
     qint64 m_derniereFusion = 0;
+    int m_pisteSonForcee = 0; // poser() : piste du son imposée (multicaméra)
+    mutable QHash<QString, std::shared_ptr<Mlt::Producer>> m_lecteursImages; // imageDuClip, gardés ouverts
 
     QVector<PisteInfo> m_pistes; // V… puis A…
     QVector<Clip> m_clips;       // triés par piste puis début, sans chevauchement sur une même piste

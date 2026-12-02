@@ -258,6 +258,26 @@ a small diamond ◇ on its right.
 - Zoom and position keyframes replace **Motion (Ken Burns)**. They follow the frames of the file: they stay in place
   when the clip is cut or trimmed.
 
+## Multi-camera (several cameras synced by sound)
+
+A concert, a wedding, an interview filmed at the same time by several cameras or phones: import the videos into
+MEDIA, put the playhead where the passage should start, then **Sequence > Multi-camera (sync by sound)…**. Tick the
+takes (drag them in the list to choose their number) and the **sound kept** (the best camera's).
+
+Pixane Video listens to the sound of each take and **syncs them with each other** to within 1/100 of a second: each
+camera is placed on its own (hidden) track, its sound on its own track (muted, except the sound kept: you can turn
+another one back on). Above them, the **result track** shows one camera at a time; it starts with the camera of the
+sound kept.
+
+Start playback and press keys **1 to 9**: the result switches to that camera from the playhead on, until the next
+switch. The **cameras panel** (Sequence > Cameras panel, opened automatically) shows the picture of every camera at
+the same moment; the camera shown has a red frame; a click chooses it. You can go back and change a passage: only that
+passage changes. Each switch can be undone (Ctrl+Z). The pieces of the result are ordinary clips: you can then trim
+them, add transitions or effects.
+
+If the sync of a take is uncertain (no sound, a lot of noise), a message says so: check it and move it by hand on its
+track.
+
 ## Rendered preview (smooth playback)
 
 When a passage needs a lot of computing (effects, colour grading, titles, transitions, several videos on top of each

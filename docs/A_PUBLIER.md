@@ -71,6 +71,7 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
 - Capture de l'écran (30 / 60 i/s, souris), de la webcam et du micro (pixane-capture.exe, H.264 par la carte graphique) ; posées à la tête de lecture, la webcam en petit dans le coin.
 - Égaliseur 5 bandes et compresseur par piste audio (réglages tout faits, écoute en direct, limiteur).
 - Aperçu calculé : les passages chargés sont calculés en tâche de fond pour une lecture fluide (trait vert / orange sous la règle), refaits seulement quand ils changent.
+- Multicaméra : plusieurs prises calées automatiquement par leur son, puis choix de la caméra montrée pendant la lecture (touches 1 à 9, panneau des caméras).
 - Effets d'image : flou, netteté, vignette, grain de film, glitch (0 à 100, avec images clés).
 - Fond vert (couleur trouvée toute seule, tolérance, bords doux, reflet retiré) et masque rectangle / ellipse (bord doux, inversé, images clés).
 - Format du montage vertical 9:16, carré 1:1, portrait 4:5 ou paysage, avec recadrage automatique : le cadre suit les personnes (IA), saute aux changements de plan.

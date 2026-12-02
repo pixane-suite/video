@@ -37,6 +37,7 @@
 #include <QTabWidget>
 #include "fenetre.h"
 #include "capture.h"
+#include "dialogue_multicam.h"
 #include "dialogue_son_piste.h"
 #include "langue.h"
 #include "moteur.h"
@@ -241,6 +242,26 @@ int main(int argc, char *argv[])
                     for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < 600;)
                         QApplication::processEvents(QEventLoop::AllEvents, 20);
                     de.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-egaliseur.png")));
+                }
+                // multicaméra : PIXANE_MULTICAM=<vidéo a>|<vidéo b> (-multicam.png : choix, -cameras.png : panneau)
+                if (!qEnvironmentVariableIsEmpty("PIXANE_MULTICAM")) {
+                    const QStringList v = qEnvironmentVariable("PIXANE_MULTICAM").split(QLatin1Char('|'));
+                    auto attendreUnPeu = [](int ms) {
+                        for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < ms;)
+                            QApplication::processEvents(QEventLoop::AllEvents, 20);
+                    };
+                    DialogueMulticam dm(v, f);
+                    dm.show();
+                    attendreUnPeu(400);
+                    dm.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-multicam.png")));
+                    Moteur m;
+                    m.poserMulticam(v, QVector<int>(v.size(), 0), 0, 0);
+                    m.basculerAngle(2, 40);
+                    m.allerA(50);
+                    PanneauAngles pa(&m, f);
+                    pa.show();
+                    attendreUnPeu(1500);
+                    pa.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-cameras.png")));
                 }
                 // capture : PIXANE_CAPTURE_ECRAN=1 : la fenêtre de choix (-capture.png)
                 if (!qEnvironmentVariableIsEmpty("PIXANE_CAPTURE_ECRAN")) {

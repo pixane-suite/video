@@ -269,6 +269,27 @@ glitch) a un petit losange ◇ à droite.
 - Les images clés de zoom et de position remplacent le **Mouvement (Ken Burns)**. Elles suivent les images du
   fichier : elles restent à leur place quand on coupe ou rogne le clip.
 
+## Multicaméra (plusieurs caméras calées par le son)
+
+Un concert, un mariage, une interview filmés en même temps par plusieurs caméras ou téléphones : importez les vidéos
+dans MÉDIAS, placez la tête de lecture où le passage doit commencer, puis **Montage > Multicaméra (caler par le
+son)…**. Cochez les prises (glissez-les dans la liste pour choisir leur numéro) et le **son gardé** (celui de la
+meilleure caméra).
+
+Pixane Video écoute le son de chaque prise et les **cale entre elles** à 1/100 de seconde près : chaque caméra est
+posée sur sa propre piste (cachée), son son sur sa propre piste (coupée, sauf le son gardé : on peut en réactiver une
+autre). Au-dessus, la **piste du résultat** montre une seule caméra à la fois ; elle commence avec la caméra du son
+gardé.
+
+Lancez la lecture et appuyez sur les touches **1 à 9** : le résultat passe à cette caméra à partir de la tête de
+lecture, jusqu'au changement suivant. Le **panneau des caméras** (Montage > Panneau des caméras, ouvert tout seul)
+montre l'image de chaque caméra au même moment ; la caméra montrée est encadrée en rouge ; un clic la choisit. On
+peut revenir en arrière et changer un passage : seul ce passage change. Chaque changement s'annule (Ctrl+Z). Les
+morceaux du résultat sont des clips ordinaires : on peut ensuite les rogner, y mettre des transitions ou des effets.
+
+Si le calage d'une prise est peu sûr (pas de son, beaucoup de bruit), un message le dit : vérifiez-la et déplacez-la à
+la main sur sa piste.
+
 ## Aperçu calculé (lecture fluide)
 
 Quand un passage demande beaucoup de calcul (effets, étalonnage, titres, transitions, plusieurs vidéos l'une sur

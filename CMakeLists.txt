@@ -39,7 +39,7 @@ set(PIXANE_MOTEUR
     src/rythme.cpp src/rythme.h
     src/sous_titres.cpp src/sous_titres.h
     src/modeles_ia.cpp src/modeles_ia.h
-    src/detourage.cpp src/detourage.h src/recadrage_auto.cpp src/recadrage_auto.h src/cache_apercu.cpp src/cache_apercu.h
+    src/detourage.cpp src/detourage.h src/recadrage_auto.cpp src/recadrage_auto.h src/cache_apercu.cpp src/cache_apercu.h src/multicam.cpp src/multicam.h
     src/texte_efface.cpp src/texte_efface.h
     src/visu_dessin.cpp src/visu_dessin.h
     src/spectres.cpp src/spectres.h src/separation.cpp src/separation.h
@@ -49,7 +49,7 @@ add_executable(PixaneVideo WIN32
     src/main.cpp
     src/theme.cpp src/theme.h
     src/etalonnage.cpp src/etalonnage.h
-    src/voix_off.cpp src/voix_off.h src/capture.cpp src/capture.h src/dialogue_son_piste.cpp src/dialogue_son_piste.h
+    src/voix_off.cpp src/voix_off.h src/capture.cpp src/capture.h src/dialogue_multicam.cpp src/dialogue_multicam.h src/dialogue_son_piste.cpp src/dialogue_son_piste.h
     src/langue.cpp src/langue.h
     src/icones.cpp src/icones.h
     src/temps.h

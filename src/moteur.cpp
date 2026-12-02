@@ -375,6 +375,8 @@ int Moteur::poser(const QString &chemin, int position, int pisteVisee, const QSt
         pisteV = pisteVideo(0);
     if (!pisteA)
         pisteA = pisteAudio(0);
+    if (m_pisteSonForcee && indexPiste(m_pisteSonForcee) >= 0)
+        pisteA = m_pisteSonForcee;
 
     Clip modele;
     modele.chemin = chemin;
@@ -1481,6 +1483,135 @@ void Moteur::fixerProfil(const QString &chemin)
     m_profilFixe = true;
 }
 
+int Moteur::poserMulticam(const QStringList &fichiers, const QVector<int> &departs, int son, int position)
+{
+    if (fichiers.size() < 2 || departs.size() != fichiers.size())
+        return 0;
+    // une seule multicaméra à la fois : les anciennes pistes redeviennent ordinaires
+    commencerLot();
+    for (PisteInfo &p : m_pistes)
+        p.angle = 0;
+    QVector<int> idsVideo(fichiers.size(), 0), pistesV, pistesA;
+    for (int k = 0; k < fichiers.size(); ++k) {
+        pistesV << ajouterPiste(true);
+        pistesA << ajouterPiste(false);
+    }
+    // la prise qui commence la première d'abord : sa place ne dépend pas de la cadence, que le premier clip vidéo
+    // décide (montage vide)
+    QVector<int> ordre(fichiers.size());
+    std::iota(ordre.begin(), ordre.end(), 0);
+    std::stable_sort(ordre.begin(), ordre.end(), [&departs](int a, int b) { return departs[a] < departs[b]; });
+    const int premier = departs[ordre.first()];
+    for (int k : std::as_const(ordre)) {
+        const int pv = pistesV[k], pa = pistesA[k];
+        m_pisteSonForcee = pa;
+        const int decale = int(std::lround((departs[k] - premier) / 100.0 * m_profil->fps()));
+        idsVideo[k] = poser(fichiers[k], position + decale, pv);
+        m_pisteSonForcee = 0;
+        m_pistes[indexPiste(pv)].angle = k + 1;
+        m_pistes[indexPiste(pv)].masquee = true; // seul le résultat se voit
+        m_pistes[indexPiste(pa)].muette = k != son; // le son d'une seule caméra
+        bool aDuSon = false;
+        for (const Clip &c : std::as_const(m_clips))
+            aDuSon |= c.piste == pa;
+        if (!aDuSon) // prise sans son : pas de piste audio vide
+            supprimerPiste(pa);
+    }
+    int resultat = 0;
+    const int i = indexDe(idsVideo.value(son));
+    if (i >= 0) {
+        resultat = ajouterPiste(true);
+        m_pistes[indexPiste(resultat)].angle = -1;
+        Clip c = m_clips[i];
+        c.id = m_prochainId++;
+        c.piste = resultat;
+        c.lien = 0;
+        m_clips << c;
+    }
+    finirLot(resultat ? tr("Multicaméra") : QString());
+    return resultat;
+}
+
+int Moteur::nombreAngles() const
+{
+    int n = 0;
+    bool resultat = false;
+    for (const PisteInfo &p : m_pistes) {
+        n = std::max(n, p.angle);
+        resultat |= p.angle == -1;
+    }
+    return resultat ? n : 0;
+}
+
+int Moteur::pisteAngle(int angle) const
+{
+    for (const PisteInfo &p : m_pistes)
+        if (p.angle == angle && p.video)
+            return p.id;
+    return 0;
+}
+
+int Moteur::clipAngle(int angle, int position) const
+{
+    const int piste = pisteAngle(angle);
+    for (const Clip &c : m_clips)
+        if (piste && c.piste == piste && !c.estSon && c.debut <= position && position < c.fin())
+            return c.id;
+    return 0;
+}
+
+int Moteur::angleA(int position) const
+{
+    const int r = clipAngle(-1, position);
+    if (!r)
+        return 0;
+    const Clip &c = m_clips[indexDe(r)];
+    for (int a = 1; a <= nombreAngles(); ++a) {
+        const int id = clipAngle(a, position);
+        if (id) {
+            const Clip &x = m_clips[indexDe(id)];
+            if (x.chemin == c.chemin && x.debut - x.entree == c.debut - c.entree)
+                return a;
+        }
+    }
+    return 0;
+}
+
+bool Moteur::basculerAngle(int angle, int position)
+{
+    const int resultat = pisteAngle(-1), ia = indexDe(clipAngle(angle, position));
+    if (!resultat || ia < 0 || angleA(position) == angle)
+        return false;
+    const Clip a = m_clips[ia];
+    // jusqu'au changement d'angle suivant (la fin du morceau montré), sans dépasser la prise
+    int fin = a.fin();
+    const int ir = indexDe(clipAngle(-1, position));
+    if (ir >= 0) {
+        fin = std::min(fin, m_clips[ir].fin());
+    } else {
+        for (const Clip &c : std::as_const(m_clips))
+            if (c.piste == resultat && c.debut > position)
+                fin = std::min(fin, c.debut);
+    }
+    if (fin <= position)
+        return false;
+    Clip c = a;
+    c.id = m_prochainId++;
+    c.piste = resultat;
+    c.lien = 0;
+    c.debut = position;
+    c.entree = a.entree + (position - a.debut);
+    c.sortie = c.entree + (fin - position) - 1;
+    c.ouverture = Fondu{};
+    c.fermeture = Fondu{};
+    liberer(resultat, position, fin, {});
+    m_clips << c;
+    trier();
+    nettoyerTransitions();
+    memoriser(tr("Changer d'angle (caméra %1)").arg(angle));
+    return true;
+}
+
 int Moteur::longueurMorceau() const
 {
     return std::max(10, int(std::lround(4 * (m_profil->fps() > 0 ? m_profil->fps() : 25))));
@@ -1680,6 +1811,7 @@ void Moteur::majLecture(bool sans)
 
 void Moteur::changerFormat(QSize taille)
 {
+    m_lecteursImages.clear();
     if (taille.width() < 16 || taille.height() < 16)
         return;
     const int l = taille.width() / 2 * 2, h = taille.height() / 2 * 2; // tailles paires (encodeurs)
@@ -2671,9 +2803,22 @@ QImage Moteur::imageDuClip(int id, int position, QSize taille) const
     if (i < 0 || m_clips[i].chemin.isEmpty() || m_clips[i].estSon || m_clips[i].estTitre)
         return {};
     const Clip &c = m_clips[i];
-    Mlt::Producer p(*m_profil, c.chemin.toUtf8().constData());
-    if (!p.is_valid())
-        return {};
+    // lecteurs gardés ouverts : demandes répétées (images des caméras pendant la lecture)
+    std::shared_ptr<Mlt::Producer> lecteur = m_lecteursImages.value(c.chemin);
+    if (!lecteur) {
+        if (m_lecteursImages.size() >= 12)
+            m_lecteursImages.clear();
+        lecteur = std::make_shared<Mlt::Producer>(*m_profil, c.chemin.toUtf8().constData());
+        if (!lecteur->is_valid())
+            return {};
+        if (c.estImage) {
+            lecteur->set("length", c.dureeSource);
+            lecteur->set("out", c.dureeSource - 1);
+        }
+        lecteur->set("audio_index", -1);
+        m_lecteursImages.insert(c.chemin, lecteur);
+    }
+    Mlt::Producer &p = *lecteur;
     const ClipPose cp = versPose(c);
     const int k = std::clamp(position - c.debut, 0, std::max(0, cp.duree() - 1));
     if (!c.estImage)
@@ -3354,6 +3499,8 @@ QJsonObject Moteur::versJson(const QString &dossier) const
             o.insert("egaliseur", b);
             o.insert("compresseur", p.son.compresseur);
         }
+        if (p.angle)
+            o.insert("angle", p.angle);
         pistes.append(o);
     }
     const QDir d(dossier);
@@ -3435,6 +3582,7 @@ void Moteur::vider()
         m_sortie->stop();
         m_sortie.reset();
     }
+    m_lecteursImages.clear();
     m_clips.clear();
     m_transitions.clear();
     m_marqueurs.clear();
@@ -3487,6 +3635,7 @@ bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringLis
         info.video = p.value("video").toBool(true);
         info.masquee = p.value("masquee").toBool();
         info.muette = p.value("muette").toBool();
+        info.angle = std::max(-1, p.value("angle").toInt());
         {
             const QJsonArray b = p.value("egaliseur").toArray();
             for (int k = 0; k < 5 && k < b.size(); ++k)

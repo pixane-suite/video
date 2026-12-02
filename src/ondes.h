@@ -21,6 +21,7 @@ public:
 
     // Crêtes d'un fichier ; vide si elles ne sont pas encore prêtes (le calcul est alors lancé).
     QByteArray pics(const QString &chemin);
+    bool impossible(const QString &chemin); // pas de son lisible dans ce fichier
     void oublier();          // dossier de travail vidé : tout est à refaire
     void arreter();          // à la fermeture du logiciel
 

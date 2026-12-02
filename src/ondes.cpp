@@ -30,6 +30,12 @@ QString fichierCache(const QString &chemin)
 }
 } // namespace
 
+bool Ondes::impossible(const QString &chemin)
+{
+    QMutexLocker garde(&m_verrou);
+    return m_impossibles.contains(chemin);
+}
+
 QByteArray Ondes::pics(const QString &chemin)
 {
     QMutexLocker garde(&m_verrou);
