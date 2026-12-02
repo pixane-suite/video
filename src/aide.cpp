@@ -657,7 +657,7 @@ APropos::APropos(QWidget *parent)
         accept();
         emit guideDemande();
     });
-    // bouton « Page GitHub » : à ajouter le jour où le dépôt pixane-suite/video sera publié
+    bouton(tr("Page GitHub"), [] { QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/%1").arg(QLatin1String(DEPOT)))); });
     lay->addLayout(liens);
     boutonFermer(this, lay);
 }

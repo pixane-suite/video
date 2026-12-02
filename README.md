@@ -1,0 +1,1015 @@
+# Pixane Video
+
+**Français** · [English](README.en.md)
+
+Fait partie de la **[Suite Pixane](https://github.com/pixane-suite)** : des logiciels gratuits qui se ressemblent et partagent le même moteur IA. Pixane Video est le deuxième, après [Pixane Photo](https://github.com/pixane-suite/photo).
+
+> [!WARNING]
+> **Version en cours de développement, pas encore finie (0.x).** Pixane Video s'ouvre, lit, monte et exporte, mais des fonctions manquent encore, d'autres peuvent changer, et il reste sûrement des défauts. La première version finie portera le numéro **1.0.0**. Gardez une copie de vos fichiers importants, et n'hésitez pas à signaler ce qui ne va pas (voir plus bas).
+
+Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence artificielle **qui tourne entièrement sur votre PC**. Interface en français et en anglais. Pour tous les usages : clips musicaux et pochettes animées, vidéos pour les réseaux sociaux, vidéos de famille et de voyage, tutoriels et captures d'écran.
+
+**Pour qui ?** Pixane Video est pensé pour celles et ceux qui débutent en montage, ou qui en ont peu l'expérience : les outils vont à l'essentiel, l'IA se charge du travail difficile, et l'aide explique chaque réglage pas à pas, avec 28 tutoriels illustrés.
+
+> **Aucune IA en ligne.** Pixane Video n'envoie jamais vos vidéos sur Internet : sous-titres, détourage, voix et musique, textes enlevés… tout est calculé sur votre ordinateur, avec des modèles installés sur votre disque. Pas de compte, pas d'abonnement, pas de filigrane, pas de limite.
+
+## Ce que Pixane Video sait faire
+
+**Montage**
+- Projets **.pixvid** : récents, sauvegarde automatique et récupération après un plantage, rassembler un projet (médias copiés à côté)
+- Import de vidéos, images et sons (MP4, MOV, MKV, WebM, AVI, MTS, ProRes, AV1, PNG, JPEG, WebP, MP3, WAV, FLAC…), clips **avec transparence** (ProRes 4444, suite PNG, WebM VP9) et **animations Lottie** (.json)
+- Ligne de temps à pistes libres : couper, déplacer, rogner, magnétisme, annuler / rétablir, copier / coller, coller les effets, son lié ou séparé, vignettes et formes d'onde
+- Marqueurs, chapitres YouTube, marqueurs posés **sur le rythme** de la musique
+- **Multicaméra** : plusieurs prises calées toutes seules par leur son, choix de la caméra pendant la lecture (touches 1 à 9)
+- Lecture J / K / L, aperçu en plein écran ou dans une fenêtre à part, zoom dans l'aperçu ; copies allégées (proxys) et **aperçu calculé** en tâche de fond pour une lecture fluide
+- Montage horizontal, **vertical 9:16**, carré ou 4:5, avec **recadrage automatique** qui suit les personnes
+- Import d'un montage **Final Cut Pro XML / EDL** (exporté par d'autres logiciels de montage)
+
+**Image**
+- Couleurs, **étalonnage** (roues, courbes, LUT .cube), histogramme et vectorscope
+- **Placer, agrandir et recadrer à la souris** dans l'aperçu ; zoom, position, rotation, Ken Burns, **images clés**
+- Effets : flou, netteté, vignette, grain, glitch ; **fond vert**, masques ; **modes de fusion** (Écran, Addition, Produit…)
+- Vitesse : ralenti, accéléré, marche arrière, image figée
+- Fondus et 17 transitions ; **particules** (neige, pluie, confettis, étincelles…, à l'essai)
+
+**Titres**
+- Titres simples et animés, texte défilant, **générique**, 11 arrivées lettre par lettre, 25 effets du texte (néon, chrome, doré, glitch…)
+- Modèles de titres (nom et fonction, lieu et date, réseaux sociaux, logo en 3D), **36 bandeaux**, bandeau « artiste et titre » avec logo pour les clips musicaux
+- **Karaoké** : les mots se colorent au moment où ils sont chantés ; **visualiseur audio** (barres, cercle, onde)
+
+**Son**
+- Volume, points de volume, niveau ; **égaliser le volume** (EBU R128) ; **baisser la musique sous la voix** automatiquement
+- Égaliseur et compresseur par piste ; **voix off** ; réduction du bruit de fond
+
+**Intelligence artificielle, sur votre PC**
+- **Sous-titres automatiques** (Whisper), .srt, temps de chaque mot
+- **Détourer une personne** (sans fond vert)
+- **Enlever la voix** d'une chanson ou garder seulement la voix (HT-Demucs)
+- **Enlever un texte ou un élément** d'une vidéo (titre incrusté, logo, passant…), même s'il bouge (SAM 2.1 + LaMa)
+
+**Capture et exportation**
+- Capture de l'écran, de la webcam et du micro
+- **File d'exportation** en arrière-plan avec préréglages (YouTube, Instagram, TikTok, famille…) : MP4, MOV, MKV, WebM, GIF, suite PNG, son seul ; H.264, H.265, AV1, VP9, ProRes… par la carte graphique (NVIDIA, Intel Quick Sync) ou le processeur ; son stéréo ou 5.1
+
+**Confort**
+- Interface en **français** et en **anglais**, thème clair ou sombre, taille de l'interface de 75 % à 200 %
+- Guide intégré avec recherche (F1) et **28 tutoriels** pas à pas illustrés ([premier tutoriel](docs/tutoriels/fr/01-premier-montage.md))
+- **Mises à jour en un clic**, vérifiées par leur empreinte
+
+![Pixane Video : un titre sur la ligne de temps, panneau PROPRIÉTÉS à droite](installateur/images/capture-fr.png)
+
+## Configuration
+
+| | Minimum | Conseillé |
+|---|---|---|
+| **Système** | Windows 10 ou 11, 64 bits | Windows 11, 64 bits |
+| **Carte graphique** | Compatible DirectX 12 (NVIDIA, AMD ou Intel) | NVIDIA RTX ou récente, 8 Go de mémoire |
+| **Mémoire vive** | 8 Go | 16 à 32 Go |
+| **Disque** | 1 Go pour le programme, 1,2 Go de plus pour tous les modèles IA | SSD, avec de la place pour les copies allégées |
+
+Pixane Video a été testé sur une **RTX 3060 Ti (8 Go) avec 32 Go de mémoire vive**. Sans carte NVIDIA, tout marche ; l'exportation H.264 / H.265 et l'IA passent alors par le processeur ou une autre carte (plus lent).
+
+## Télécharger
+
+**[Pixane Video pour Windows](../../releases)** (installateur 64 bits, `Pixane-Video-Setup-<version>-64bits.exe`, environ 65 Mo). Les versions 0.x sont marquées « Pre-release » : elles ne sont pas finies.
+
+L'installateur propose de télécharger les modèles d'IA, chacun avec sa case (et modifiable ensuite dans les Préférences) : sous-titres automatiques (Whisper large-v3-turbo, 574 Mo, MIT), détourage (MODNet, 26 Mo, Apache-2.0), voix et musique (HT-Demucs, 166 Mo, MIT), enlever un texte (PP-OCRv4 et LaMa, 213 Mo, Apache-2.0), suivre un élément (SAM 2.1 tiny, 165 Mo, Apache-2.0).
+
+> **Message « Windows a protégé votre ordinateur » :** Pixane Video est gratuit et n'est pas signé, car un certificat de signature est payant chaque année. Windows affiche donc ce message tant que le programme n'est pas assez connu. Cliquez sur **Informations complémentaires**, puis sur **Exécuter quand même**. Vérifiez que le fichier vient bien de cette page ; son empreinte SHA-256 est donnée avec chaque version.
+
+Pour demander une fonction ou signaler un problème : ouvrez une [« Issue »](../../issues) ; pour une question, les [Discussions](../../discussions). Voir [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+## À l'origine de ce projet (Pourquoi et comment ?)
+
+Après **Pixane Photo**, je voulais un logiciel de montage vidéo gratuit, simple à prendre en main, qui fasse aussi le travail difficile avec de l'IA sur le PC : sous-titres, détourage, enlever un texte ou la voix d'une chanson… sans abonnement et sans envoyer ses vidéos sur Internet. Pixane Video garde la même apparence que Pixane Photo, pour que l'on s'y retrouve tout de suite.
+
+### Une totale transparence avec vous :
+
+Je tiens à être 100 % honnête avec tout le monde : **je n'y connais absolument rien en programmation et je ne parle pas d'autre langue que le français**.
+
+**Pixane Video** a pu voir le jour, être entièrement codé et traduit en anglais grâce à l'aide de l'intelligence artificielle **Claude Code**. L'IA m'a accompagné pas à pas pour traduire mes besoins en lignes de code et pour générer la version anglaise du logiciel afin qu'il soit accessible au plus grand nombre.
+
+Le programme est partagé ici tel quel, de bon cœur, dans le seul but d'être utile. Il est entièrement gratuit, mais comme vous pourrez le lire dans la section Licence ci-dessous, il reste protégé pour garantir qu'il ne soit jamais commercialisé.
+
+Bienvenue à tous les futurs utilisateurs de Pixane Video !
+
+## Guide
+
+Ce qui suit est le guide complet. C'est le même texte que le fichier `docs\guide.fr.md` livré avec le programme et affiché dans sa fenêtre **Aide > Guide de Pixane Video** (avec une recherche ; **F1** l'ouvre sur les raccourcis). Les tutoriels sont dans [`docs/tutoriels/fr`](docs/tutoriels/fr).
+
+<!-- guide -->
+*Version 0.18.0 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
+
+## La fenêtre
+
+- **MÉDIAS** (à gauche) : les fichiers importés, en vignettes (petites, moyennes, grandes) ou en liste (nom,
+  durée, taille) : bouton d'affichage en haut à droite du panneau.
+- **Moniteur** (au centre) : l'image du montage, le temps (heures:minutes:secondes:image) et les boutons de lecture.
+- **PROJET** (sous MÉDIAS) : le fichier du projet et la liste de tous les fichiers qu'il utilise.
+- **TRANSITIONS** (sous PROJET) : les transitions, à glisser sur la ligne de temps.
+- Ces trois panneaux sont l'un au-dessus de l'autre. Un clic sur la **flèche** ou le **nom** d'un panneau le **réduit** à
+  son titre ou le **déplie** ; le choix est gardé. Au départ, PROJET et TRANSITIONS sont réduits. Les deux boutons à
+  droite détachent le panneau ou le ferment.
+- **Aperçu** : la **roulette** zoome à l'endroit de la souris (jusqu'à 20 fois) ; l'image agrandie se **déplace** en la
+  glissant. Le pourcentage s'affiche en haut à droite (100 % : un pixel de la vidéo = un pixel de l'écran) ; un clic
+  dessus remet l'image entière. Pareil dans l'aperçu agrandi (F11). L'exportation n'est pas changée.
+- **PROPRIÉTÉS** (à droite) : les informations du média choisi, ou les réglages du clip, du titre ou de la
+  transition choisis sur la ligne de temps.
+- **LIGNE DE TEMPS** (en bas) : les pistes vidéo (**V1**, **V2**… ; les titres vont sur V2) et les pistes audio
+  (**A1**, **A2**…).
+
+Chaque panneau peut être caché ou remis par le menu **Affichage**.
+
+## Projets
+
+- Un projet est un fichier **.pixvid** : il garde tout le montage (pistes, clips, coupes, titres, fondus,
+  transitions), la liste MÉDIAS et la place de la tête de lecture. Les vidéos, sons et images ne sont **pas copiés**
+  dedans : le projet retient où ils se trouvent.
+- **Fichier > Enregistrer** (**Ctrl+S**, ou le bouton disquette) ; **Enregistrer sous…** (**Ctrl+Maj+S**) pour une
+  copie sous un autre nom. Dossier proposé la première fois : `Documents\Pixane Video`.
+- **Fichier > Ouvrir un projet…** (**Ctrl+O**, ou le bouton dossier), **Projets récents**, ou double-clic sur un
+  fichier .pixvid. **Nouveau projet** (**Ctrl+N**) : un montage vide.
+- Le titre de la fenêtre montre le nom du projet ; une **\*** veut dire « modifié, pas encore enregistré ». En
+  fermant, en ouvrant un autre projet ou en commençant un nouveau, Pixane Video propose d'enregistrer.
+- Si les médias ont été déplacés **avec** le projet (dans le même dossier ou un sous-dossier), ils sont retrouvés.
+  Un fichier introuvable est signalé : ses clips sont retirés (rouvrir sans enregistrer après avoir remis le fichier
+  en place les fait revenir).
+- **Sauvegarde automatique** : chaque minute (réglable dans les Préférences) si le montage a changé, dans
+  `%LOCALAPPDATA%\Pixane\Pixane Video\sauvegardes`. Si Pixane Video s'est fermé anormalement (panne, plantage),
+  il propose au démarrage suivant de **récupérer** le montage.
+- **Un seul Pixane Video ouvert** : le relancer, ou double-cliquer sur un projet ou un média, ramène la fenêtre déjà
+  ouverte (le projet s'y ouvre, le média va dans MÉDIAS). Aucune deuxième fenêtre ne s'ouvre.
+- **Fichier > Rassembler le projet…** : copie le projet et tous les fichiers qu'il utilise (clips et panneau
+  MÉDIAS) dans un seul dossier (`<nom>.pixvid` + sous-dossier `Médias`). Pratique pour passer le montage sur un
+  autre ordinateur, un disque externe ou l'archiver. Les fichiers d'origine ne sont pas touchés ; le dossier
+  rassemblé peut ensuite être déplacé n'importe où.
+
+## Préférences
+
+**Édition > Préférences…** (**Ctrl+,**), en onglets :
+
+- **Affichage** : thème (comme Windows, clair, sombre), langue, taille de l'interface (75 à 200 %), taille des
+  icônes des outils, hauteur des pistes. La langue et la taille de l'interface changent au redémarrage (Pixane Video
+  propose de redémarrer tout de suite) ; le reste change aussitôt. Ces réglages sont aussi dans le menu Affichage.
+- **Aperçu** : l'**aperçu agrandi** (F11, double-clic sur l'aperçu) en **plein écran** ou **dans une fenêtre à
+  part** (déplaçable et redimensionnable, elle garde sa place et sa taille d'une fois à l'autre) ; l'**écran** où il
+  s'ouvre (automatique : le 2e écran s'il y en a un) ; les **copies allégées** (voir plus bas).
+- **Montage** : que faire d'une vidéo ou d'une image d'une autre taille que le montage (demander, ajuster, remplir,
+  taille d'origine).
+- **Dossiers** : projets (`Documents\Pixane Video`), exportations (`Vidéos`, ou le dernier dossier choisi en
+  exportant), sauvegardes automatiques et **dossier de travail** (`%LOCALAPPDATA%\Pixane\Pixane Video\travail`).
+  **Parcourir…** pour en choisir un autre, la flèche pour revenir au dossier de base. Le dossier de travail contient
+  des fichiers refaits automatiquement (images des titres, motifs des transitions, copies allégées, vignettes, formes
+  d'onde, calculs du détourage…). Sa taille est affichée ; **Vider le dossier de travail** libère la place sans
+  toucher aux projets, aux médias ni aux exportations.
+- **Sauvegarde** : sauvegarde automatique toutes les 1, 2, 5 ou 10 minutes, ou jamais.
+- **Intelligence artificielle** : langue parlée des vidéos (choix de départ des sous-titres automatiques) ;
+  télécharger ou supprimer les modèles des sous-titres automatiques (548 Mo), du détourage des personnes (25 Mo) et
+  de la séparation voix / musique (166 Mo).
+
+## Importer des médias
+
+- **Fichier > Importer des médias…** (Ctrl+I), le bouton **Importer…**, ou glisser des fichiers depuis l'Explorateur
+  dans le panneau MÉDIAS.
+- Vidéos : MP4, MKV, MOV, AVI, WebM, MTS, MPEG, WMV… ; sons : MP3, WAV, FLAC, M4A/AAC, Ogg, Opus, WMA, AIFF, AC3… ;
+  images : JPG, PNG, BMP, TIFF, WebP ; animations **Lottie** (.json).
+- On peut aussi ouvrir un fichier avec Pixane Video (clic droit > Ouvrir avec) : il arrive dans MÉDIAS.
+
+### Animations Lottie
+
+Une animation Lottie est un petit fichier `.json` qui décrit des formes et leurs mouvements (icônes animées, boutons
+« abonne-toi », confettis, bandeaux, logos…) ; on en trouve beaucoup, par exemple sur LottieFiles, et After Effects sait
+en fabriquer (module Bodymovin). Importez-la comme une vidéo et posez-la sur une piste **au-dessus** du montage : son
+fond est **transparent** et elle reste nette à toutes les tailles (elle est dessinée à la taille du montage, entière et
+centrée). Le clip dure une fois l'animation ; **rallongez-le** et elle se répète. Déplacez-la, agrandissez-la ou
+tournez-la avec les effets (zoom, position, rotation), comme une vidéo.
+
+Les formes, textes, masques, dégradés et tracés animés sont pris en charge ; certains effets propres à After Effects
+(flous, particules, 3D) ne le sont pas.
+
+### Les fichiers du projet
+
+Le panneau **PROJET** montre le fichier du projet (`.pixvid`, avec une étoile s'il reste des changements à enregistrer)
+et, dessous, **tous les fichiers** qu'il utilise : ceux de MÉDIAS et ceux de la ligne de temps.
+
+- Colonnes : type, nombre d'utilisations sur la ligne de temps, durée, image, taille, date, dossier. Un clic sur un titre de
+  colonne **trie** la liste ; les colonnes se déplacent et s'élargissent (le choix est gardé). Le total est en haut.
+- **Double-clic** ou **glisser** : poser le fichier sur la ligne de temps.
+- **Clic droit** : poser, **montrer sur la ligne de temps**, **afficher dans l'Explorateur**, retirer des médias.
+- Un fichier effacé ou déplacé est en **rouge** (« introuvable »).
+
+## Poser un média sur la ligne de temps
+
+- **Glisser** le média depuis MÉDIAS sur la ligne de temps : il se pose sur la piste et à l'endroit visés (sa
+  place est montrée pendant le glissement ; il s'aimante aux bords des clips et à la tête de lecture).
+- Ou : **double-clic** sur la vignette, le bouton **Sur la ligne de temps**, ou clic droit > **Poser sur la ligne
+  de temps** : le média se place à la fin de la piste V1 (un son : à la fin de A1).
+- Une image fixe dure 5 secondes.
+- Le **premier clip vidéo** décide de la taille de l'image et de la cadence du montage (affichées en bas à droite).
+- Une vidéo ou une image **d'une autre taille** que le montage : Pixane Video demande quoi faire (une seule fois si
+  plusieurs fichiers sont posés ensemble) :
+  - **Ajuster à l'image** : agrandie ou rétrécie pour être vue en entier ; bandes si les proportions sont différentes ;
+  - **Remplir l'image** : pas de bandes, les bords qui dépassent sont coupés ;
+  - **Taille d'origine** : un pixel du fichier = un pixel du montage (une petite vidéo reste petite, une grande dépasse).
+
+  **Ne plus demander** garde la réponse (modifiable dans **Préférences > Montage**). Pour un clip déjà posé : **clic
+  droit > Taille dans le montage**, ou **Taille** dans les propriétés. Le fichier n'est jamais modifié et le zoom
+  repart toujours de l'image d'origine (une vidéo 4K zoomée dans un montage 1080p reste nette) ; une vidéo plus petite
+  que le montage, agrandie, est un peu moins nette.
+
+## Lire et se déplacer
+
+| Action | Touche |
+|---|---|
+| Lecture / pause | Espace |
+| Lire en arrière / arrêter / lire en avant (plus vite à chaque appui : 2×, 4×, 8×) | J / K / L |
+| Image précédente / suivante | ← / → |
+| Début / fin du montage | Début / Fin |
+| Zoom avant / arrière sur la ligne de temps (autour de la souris) | Molette, Ctrl++ / Ctrl+- |
+| Faire défiler la ligne de temps | Maj + molette |
+| Voir tout le montage | Ctrl+0 |
+| Aperçu agrandi : plein écran ou fenêtre à part (voir Préférences) ; Échap pour revenir | F11, double-clic sur l'aperçu |
+| Zoom dans l'aperçu ; déplacer l'image agrandie | Roulette ; glisser |
+
+Cliquer ou glisser sur la ligne de temps déplace la tête de lecture.
+
+## Monter : couper, déplacer, rogner
+
+- **Choisir un clip** : clic dessus (il devient plus foncé, avec un bord épais).
+- **Couper** à la tête de lecture : **Ctrl+K** ou **S**, ou le bouton ciseaux. Le clip sous la tête de lecture est
+  coupé en deux morceaux indépendants.
+- **Déplacer** : glisser le clip. À sa nouvelle place, il **écrase** ce qui s'y trouvait (le clip touché est
+  raccourci ou coupé). Sa place d'origine est montrée en pointillé pendant le glissement.
+- **Rogner** : approcher la souris d'un bord du clip (le curseur devient ↔), puis glisser. On ne peut pas aller
+  au-delà du début ou de la fin du fichier, ni sur le clip voisin.
+- **Magnétisme** (bouton aimant, touche **N**) : en glissant, les bords s'aimantent au début du montage, à la tête
+  de lecture et aux bords des autres clips (un trait pointillé montre le repère atteint).
+- **Supprimer** le clip choisi : **Suppr** (laisse un espace vide) ; **Maj+Suppr** : supprimer et refermer
+  l'espace (les clips suivants reculent, avec leur image ou leur son lié ; rien n'est écrasé : si un autre clip est
+  dans le chemin, l'espace n'est refermé qu'en partie).
+- **Copier / coller** : **Ctrl+C** copie le clip choisi (avec son image ou son son lié) ; **Ctrl+V** le colle à la
+  tête de lecture, sur les mêmes pistes (il écrase ce qui s'y trouve).
+- **Coller les effets** (**Ctrl+Alt+V**, ou clic droit sur un clip) : le clip choisi reçoit les effets (couleurs,
+  recadrage, zoom, détourage…), le volume et les fondus du clip copié.
+- **Annuler / Rétablir** : **Ctrl+Z** / **Ctrl+Y** (ou Ctrl+Maj+Z). Le menu Édition indique ce qui sera annulé.
+
+## Marqueurs et chapitres
+
+- **M** pose un marqueur (petit drapeau dans la règle) à la tête de lecture. **Double-clic** sur le drapeau : lui
+  donner un nom et une couleur, ou le supprimer. Glisser le drapeau le déplace (il s'aimante comme les clips) ; un
+  clic y amène la tête de lecture.
+- **Maj+M** / **Ctrl+Maj+M** : aller au marqueur suivant / précédent. Clic droit dans la règle : ajouter un marqueur
+  ici, supprimer tous les marqueurs.
+- **Montage > Marqueurs > Copier les chapitres pour YouTube** : copie la liste « 0:00 Nom » des marqueurs, à coller
+  dans la description de la vidéo (YouTube en fait des chapitres).
+- Les bords des clips s'aimantent aux marqueurs : pratique pour caler les coupes sur la musique.
+- **Rythme de la musique** : clic droit sur un clip de son ou de vidéo > **Marqueurs sur le rythme de la
+  musique…** (ou Montage > Marqueurs). Pixane Video écoute la musique du clip, trouve son tempo (affiché en bas)
+  et pose un marqueur sur chaque temps, un temps sur deux ou un par mesure (les premiers temps des mesures en
+  rouge). Il suffit ensuite de glisser les clips : leurs bords s'aimantent aux temps. Marche le mieux avec une
+  musique au rythme bien marqué ; un marqueur mal placé se glisse ou se supprime.
+- Vignettes : les clips vidéo et les photos montrent de petites images du fichier quand la piste est assez haute
+  (calculées en arrière-plan la première fois).
+
+## Pistes, image et son
+
+- La ligne de temps a des **pistes vidéo** (V1, V2…, la plus haute passe devant) et des **pistes audio** (A1,
+  A2…, en vert ; leurs sons s'additionnent).
+- Une vidéo avec du son donne **deux clips liés** : l'image sur une piste vidéo, le son sur la piste audio de même
+  numéro (V2 → A2). Ils se déplacent, se rognent, se coupent et se suppriment ensemble.
+- **Délier** (Ctrl+L, menu Montage ou clic droit sur le clip) : l'image et le son deviennent indépendants, par
+  exemple pour garder le son d'une vidéo et mettre une autre image dessus.
+- Une vidéo ou une image ne va que sur une piste vidéo, un son (MP3, WAV…) que sur une piste audio.
+- **Ajouter / supprimer une piste** : clic droit sur la ligne de temps, ou **Montage > Ajouter une piste vidéo /
+  audio**. Il reste toujours au moins une piste vidéo et une piste audio.
+- **Œil** à côté du nom d'une piste vidéo : la masquer ; **haut-parleur** d'une piste audio : couper son son.
+- **Hauteur des pistes** (clic droit sur la ligne de temps, ou menu Affichage) : petite, moyenne ou grande ; ou
+  **Ctrl + molette** pour la régler finement. S'il y a trop de pistes, une barre de défilement apparaît à droite
+  (**Alt + molette** pour monter / descendre).
+
+## Le son : volume, forme d'onde, niveau
+
+- Les clips de son montrent leur **forme d'onde** (calculée la première fois en arrière-plan, puis gardée dans le
+  dossier de travail) et une **ligne jaune : le volume**.
+- **Volume d'un clip** : choisir le clip de son, puis dans PROPRIÉTÉS > VOLUME, le curseur ou la case (de muet à
+  +12 dB ; **0 dB** = volume d'origine, −6 dB = moitié). Ou bien, sur la ligne de temps, **glisser la ligne jaune**
+  vers le haut ou le bas.
+- **Volume qui change dans le temps** (baisser la musique pendant qu'on parle, faire monter un son…) :
+  **Ctrl + clic** sur la ligne jaune pose un point ; on le **glisse** pour régler son moment et son niveau. Entre deux
+  points, le volume passe doucement de l'un à l'autre. **Clic droit** sur un point : le retirer ; clic droit sur le
+  clip : « Retirer tous les points de volume » ou « Volume à 0 dB ».
+- Avec des points, le réglage de PROPRIÉTÉS monte ou baisse **toute la ligne** d'un coup.
+- **Indicateur de niveau** à droite de l'aperçu : pendant la lecture, deux barres (gauche, droite) montrent le niveau
+  du son. Vert : bien ; jaune : fort ; **rouge : trop fort**, le son risque de saturer (baisser le volume).
+- Une vidéo et son son étant liés, le volume se règle sur le **clip de son** (piste A).
+
+**Égaliser le volume** (même volume perçu partout, norme EBU R128) :
+
+- **Montage > Égaliser le volume…** : tous les sons des pistes audio non coupées ; ou clic droit sur un clip >
+  **Égaliser le volume…** : ce clip seulement (et son son lié).
+- Choisir le volume voulu : **-14 LUFS** (YouTube, Instagram, TikTok, Spotify : conseillé), **-16 LUFS** (podcasts,
+  Apple Music) ou **-23 LUFS** (télévision).
+- Pixane Video mesure le volume **perçu** de chaque clip (comme l'oreille, pas seulement les pics), puis règle son
+  volume : une musique trop forte est baissée, une voix trop faible est montée.
+- Un son n'est jamais monté au point de **saturer** : sa crête reste sous -1 dB. S'il ne peut pas atteindre le volume
+  voulu, il est monté au plus fort possible (un message le dit).
+- Le réglage se voit dans **PROPRIÉTÉS > Volume** (les points de volume suivent) ; **Annuler** remet tout d'un coup.
+- Pour une voix et une musique ensemble, égalisez d'abord, puis baissez la musique de quelques dB.
+
+**Baisser la musique sous la voix** (ducking) :
+
+- **Montage > Baisser la musique sous la voix…** : choisir la piste de la **voix** (par exemple A1, le son de la
+  vidéo) et celle de la **musique**, de combien baisser (12 dB conseillé : la musique reste audible) et la
+  **remontée** (temps pour que la musique revienne après la voix).
+- Pixane Video trouve les moments où l'on entend la voix (les courts silences entre deux phrases sont comblés), puis
+  pose des **points de volume** sur la musique : elle descend juste avant la voix et remonte doucement après.
+- Les points se voient et se retouchent sur la ligne de temps ; **Annuler** les retire tous d'un coup. Le volume
+  déjà réglé de la musique (et ses points) est gardé : la baisse s'y ajoute.
+- Pour une voix enregistrée avec de la musique (chanson, vidéo avec fond sonore), séparez d'abord la voix (**Voix
+  et musique (IA)**).
+
+## Vitesse : ralenti, accéléré, marche arrière, image figée
+
+- Choisir un clip vidéo (ou de son), puis dans PROPRIÉTÉS > VITESSE : la case en % (de 10 % à 1000 %) ou les
+  boutons **25 %, 50 %, 100 %, 200 %, 400 %**. 50 % = ralenti (le clip dure deux fois plus longtemps), 200 % =
+  accéléré. **Marche arrière** : le passage est lu à l'envers.
+- L'image et le son liés changent ensemble. Le son ralenti devient plus grave, accéléré plus aigu (on peut le
+  délier puis le couper ou le baisser).
+- Un clip ralenti s'allonge jusqu'au clip suivant de sa piste, pas plus loin : rogner ou déplacer le suivant pour
+  lui faire de la place, puis rallonger le clip ralenti par son bord droit.
+- Sur la ligne de temps, la vitesse est rappelée devant le nom du clip (« 50 % · … », « ◀ » pour la marche
+  arrière).
+- **Image figée** (Montage > Figer l'image, **Maj+F**, ou clic droit > « Figer l'image ici ») : à partir de la tête
+  de lecture, le clip montre une seule image, celle de cet instant ; le son continue. Le clip figé se rallonge ou se
+  raccourcit comme une photo.
+
+## Effets : couleurs, recadrage, zoom, rotation
+
+Choisir un clip vidéo ou une photo, puis PROPRIÉTÉS > EFFETS (un clip avec des effets porte « fx » devant son nom) :
+
+- **Luminosité, Contraste, Température** (plus chaud / plus froid) de −100 à 100 ; **Saturation** de 0 % (noir et
+  blanc) à 200 % (couleurs vives).
+- **Recadrer** : retirer les bords gauche (G), droit (D), haut (H), bas (B), en % ; ils deviennent transparents
+  (on voit la piste du dessous, ou du noir).
+- **Zoom** (100 % = taille normale), **Position** X / Y (décalage en % de l'image), **Rotation** en degrés. Ce qui
+  sort du cadre est transparent.
+- **Mouvement (Ken Burns)** : le zoom et la position ci-dessus sont ceux du **début** du clip ; régler ceux de la
+  **fin** : l'image glisse doucement de l'un à l'autre (idéal pour animer des photos).
+- **Opacité** : 100 % = normal, 0 % = invisible (on voit la piste du dessous).
+- **Fusion** : comment le clip se mélange aux pistes du dessous. **Écran** ou **Addition** : une vidéo de feu,
+  d'étincelles, de fumée, de neige ou de « fuite de lumière » filmée **sur fond noir** se pose sans le noir (posez-la sur
+  une piste au-dessus) ; **Produit** enlève le blanc (dessin, papier, texture) ; **Incrustation**, **Lumière douce**,
+  **Lumière crue** : textures et contraste ; **Éclaircir**, **Assombrir**, **Différence**. L'opacité dose l'effet.
+- **Flou**, **Netteté** (détails plus marqués), **Vignette** (bords assombris), **Grain** (grain de film qui bouge),
+  **Glitch** (couleurs séparées et bandes qui sautent par moments) : de 0 à 100. Avec des images clés, un flou peut
+  par exemple arriver ou partir doucement.
+- **Retirer les effets** remet tout à zéro (sauf la taille dans le montage). Les retouches successives d'un même clip s'annulent en une fois.
+
+### Images clés : un réglage qui change au fil du clip
+
+Chaque réglage d'EFFETS (couleurs, recadrage, zoom, position, rotation, opacité, flou, netteté, vignette, grain,
+glitch) a un petit losange ◇ à droite.
+
+1. Placez la tête de lecture dans le clip, réglez la valeur, cliquez sur le losange : il devient plein ◆ (une
+   **image clé**).
+2. Déplacez la tête de lecture, changez la valeur : une nouvelle image clé est posée toute seule.
+3. Entre deux images clés, la valeur glisse de l'une à l'autre. Le losange est jaune quand le réglage est animé ; les
+   images clés se voient en petits losanges jaunes en bas du clip, sur la ligne de temps.
+
+- **◀◆ / ◆▶** : aller à l'image clé précédente / suivante.
+- **Passage** : comment la valeur va vers l'image clé suivante : **Régulière**, **Douce** (part et arrive en
+  douceur), **Qui accélère**, **Qui ralentit**, **Par saut** (garde la valeur, puis change d'un coup).
+- Cliquer sur un losange plein retire cette image clé ; sans image clé, le réglage redevient fixe.
+- Les images clés de zoom et de position remplacent le **Mouvement (Ken Burns)**. Elles suivent les images du
+  fichier : elles restent à leur place quand on coupe ou rogne le clip.
+
+## Placer, agrandir et recadrer à la souris
+
+Choisissez un clip sur la ligne de temps (vidéo, photo, titre, bandeau, particules…) et mettez la tête de lecture
+dessus : un **cadre avec des poignées** l'entoure dans l'aperçu (pas pendant la lecture).
+
+- **Glisser l'intérieur du cadre** : le clip se déplace où vous voulez (il s'aimante au centre). Pour un titre ou un
+  bandeau, cela affine sa place en plus des 9 positions de la grille.
+- **Tirer un coin** : le clip s'agrandit ou se réduit depuis son centre.
+- **Bouton Recadrer** (à droite sous l'aperçu) : les poignées des bords et des coins retirent des bords ; la partie
+  retirée est assombrie ; glisser l'intérieur déplace la découpe. Rappuyez sur le bouton pour revenir au déplacement.
+- **Clic droit sur le cadre** : remettre le clip à sa place (taille et position d'origine), enlever le recadrage.
+
+Les valeurs vont dans PROPRIÉTÉS > EFFETS (Zoom, Position X / Y, Recadrer) ; Annuler (Ctrl+Z) défait un glisser en une
+fois. Un clip avec un mouvement animé (Ken Burns, images clés) se règle dans PROPRIÉTÉS.
+
+## Multicaméra (plusieurs caméras calées par le son)
+
+Un concert, un mariage, une interview filmés en même temps par plusieurs caméras ou téléphones : importez les vidéos
+dans MÉDIAS, placez la tête de lecture où le passage doit commencer, puis **Montage > Multicaméra (caler par le
+son)…**. Cochez les prises (glissez-les dans la liste pour choisir leur numéro) et le **son gardé** (celui de la
+meilleure caméra).
+
+Pixane Video écoute le son de chaque prise et les **cale entre elles** à 1/100 de seconde près : chaque caméra est
+posée sur sa propre piste (cachée), son son sur sa propre piste (coupée, sauf le son gardé : on peut en réactiver une
+autre). Au-dessus, la **piste du résultat** montre une seule caméra à la fois ; elle commence avec la caméra du son
+gardé.
+
+Lancez la lecture et appuyez sur les touches **1 à 9** : le résultat passe à cette caméra à partir de la tête de
+lecture, jusqu'au changement suivant. Le **panneau des caméras** (Montage > Panneau des caméras, ouvert tout seul)
+montre l'image de chaque caméra au même moment ; la caméra montrée est encadrée en rouge ; un clic la choisit. On
+peut revenir en arrière et changer un passage : seul ce passage change. Chaque changement s'annule (Ctrl+Z). Les
+morceaux du résultat sont des clips ordinaires : on peut ensuite les rogner, y mettre des transitions ou des effets.
+
+Si le calage d'une prise est peu sûr (pas de son, beaucoup de bruit), un message le dit : vérifiez-la et déplacez-la à
+la main sur sa piste.
+
+## Aperçu calculé (lecture fluide)
+
+Quand un passage demande beaucoup de calcul (effets, étalonnage, titres, transitions, plusieurs vidéos l'une sur
+l'autre, ralenti…), la lecture peut sauter des images. **Montage > Calculer l'aperçu des passages chargés** les
+calcule en tâche de fond (sans gêner le travail) : un **trait orange** sous la règle montre un passage chargé à
+calculer, un **trait vert** un passage prêt, lu tout seul et parfaitement fluide.
+
+Une fois coché, le calcul reprend tout seul après chaque modification (quelques secondes après la dernière retouche,
+quand la lecture est arrêtée). Seuls les passages modifiés sont refaits ; **Annuler** retrouve aussitôt ce qui avait
+déjà été calculé. L'aperçu calculé est plus petit que l'image finale (il ne sert qu'à l'écran) : l'exportation, elle,
+calcule toujours tout en pleine qualité. **Montage > Effacer l'aperçu calculé** libère la place (les fichiers sont
+dans le dossier de travail).
+
+## Format vertical ou carré (recadrage automatique)
+
+**Montage > Format du montage et recadrage automatique…** : choisissez **Vertical 9:16** (TikTok, Reels, Shorts,
+stories), **Carré 1:1**, **Portrait 4:5** ou **Paysage 16:9**. Le petit côté de l'image est gardé (par exemple
+1080 × 1920 pour un montage en 1920 × 1080).
+
+Avec **Recadrer chaque clip sur son sujet (IA)**, chaque vidéo et chaque image remplit la nouvelle image et le cadre
+**suit les personnes** (sans personne : ce qui bouge). Comme un cadreur, il reste immobile tant qu'elles restent au
+centre, glisse doucement quand elles se déplacent, et saute directement au bon endroit à chaque changement de plan.
+L'analyse se fait une fois par fichier (quelques secondes par minute de vidéo, par la carte graphique).
+
+Le résultat est fait d'**images clés** sur la position (X ou Y) : on peut les retoucher dans PROPRIÉTÉS. Les titres
+ne changent pas. Pour revenir, rouvrez la fenêtre et choisissez l'ancien format (les images clés du recadrage
+s'annulent avec Ctrl + Z).
+
+## Fond vert et masque
+
+Section **FOND VERT ET MASQUE** des PROPRIÉTÉS d'un clip vidéo ou d'une image.
+
+**Enlever le fond vert (ou d'une autre couleur)** : le fond uni filmé derrière la personne devient transparent ; posez
+le clip sur une piste **au-dessus** du nouveau fond (vidéo, image, titre). La couleur du fond est cherchée toute seule
+dans l'image ; **Trouver** la cherche à nouveau sous la tête de lecture, et un clic sur la couleur permet de la
+choisir. **Tolérance** : à monter si des morceaux du fond restent, à baisser si la personne devient transparente.
+**Douceur des bords** : passage progressif autour de la personne (cheveux). **Retirer le reflet** : enlève la teinte
+verte que le fond renvoie sur les bords et la peau.
+
+**Masque** (**Rectangle** ou **Ellipse**) : ne garde que l'intérieur de la forme, le reste devient transparent.
+**Centre** et **Taille** en % de l'image, **Bord doux**, **Inverser** pour garder l'extérieur. Exemples : cacher un
+élément, faire un rond autour d'un visage, montrer deux fois la même personne (deux clips filmés au même endroit,
+l'un masqué à moitié sur la piste du dessus). Avec des images clés, le masque peut suivre un mouvement.
+
+## Égaliseur et compresseur d'une piste
+
+Clic droit sur une piste audio > **Égaliseur et compresseur de la piste A…**. Les réglages s'appliquent à tous les
+clips de la piste et s'entendent tout de suite pendant la lecture.
+
+- **Égaliseur** : cinq curseurs de −12 à +12 dB : **Graves** (80 Hz), **Bas-médiums** (250 Hz), **Médiums** (1 kHz),
+  **Présence** (4 kHz), **Aigus** (12 kHz). Un clic sur le nom d'un curseur le remet à 0 dB.
+- **Réglage tout fait** : Voix plus claire, Voix plus chaude, Moins de grondement (vent, pas, ronflement), Plus de
+  graves, Musique plus brillante, Moins de sifflements, Radio / téléphone.
+- **Compresseur** (Léger, Moyen, Fort) : rapproche les passages forts et faibles ; une voix s'entend mieux et plus
+  régulièrement.
+
+Un limiteur évite la saturation quand le son est monté. **Annuler** remet les réglages d'avant ; **Tout remettre à
+plat** enlève tout. Le menu indique « (réglés) » quand une piste a un égaliseur ou un compresseur.
+
+## Capturer l'écran ou la webcam
+
+**Montage > Capturer l'écran ou la webcam…** : pour un tutoriel, une partie de jeu, une présentation.
+
+- **Écran** : l'écran à filmer (ou Aucun), **Fluidité** 30 ou 60 images par seconde, **Montrer la souris**.
+- **Webcam** : la caméra à filmer en même temps (ou Aucune).
+- **Micro** : la voix, enregistrée avec l'écran (ou avec la webcam s'il n'y a pas d'écran).
+
+**● Enregistrer** : après un décompte de 3 secondes, Pixane Video se réduit et une petite barre rouge reste en haut de
+l'écran, avec le temps écoulé et **■ Arrêter** ; elle n'apparaît pas dans la vidéo. À l'arrêt, les fichiers (MKV,
+image en H.264 par la carte graphique) sont rangés dans Documents\Pixane Video\Captures, ajoutés aux MÉDIAS et posés
+à la tête de lecture : l'écran sur une piste vidéo libre, la webcam en petit dans le coin en bas à droite, sur la
+piste du dessus (zoom et position à changer dans PROPRIÉTÉS).
+
+Si le micro ou la webcam ne s'ouvre pas, vérifiez dans Windows : Paramètres > Confidentialité et sécurité >
+Microphone ou Caméra.
+
+## Voix off et bruit de fond
+
+**Montage > Enregistrer une voix off…** : choisissez le **micro** (la barre **Niveau** montre s'il entend ; parlez
+normalement, elle doit monter aux deux tiers), puis **● Enregistrer**. Par défaut : un **décompte** de 3 secondes, le
+montage **défile** pendant que vous parlez et son **son est coupé** (pour que le micro ne l'enregistre pas ; avec un
+casque, vous pouvez le laisser). **■ Arrêter** : la voix (fichier WAV dans Documents\Pixane Video\Voix off) est posée
+à l'endroit où la tête de lecture était au départ, sur une piste de son libre (créée au besoin), et ajoutée aux MÉDIAS.
+
+Si le micro ne s'ouvre pas, vérifiez dans Windows : Paramètres > Confidentialité et sécurité > Microphone.
+
+**Réduire le bruit de fond** (PROPRIÉTÉS d'un clip de son, sous le volume) : **Un peu**, **Moyennement** ou
+**Beaucoup**. Enlève le souffle, le ronflement et les bruits constants (ventilateur, frigo, vent léger) d'une voix ;
+« Beaucoup » peut rendre la voix un peu métallique. Le bruit est appris en écoutant : il est retiré après une ou deux
+secondes de lecture.
+
+## Étalonnage des couleurs
+
+Dans **PROPRIÉTÉS** d'un clip vidéo ou d'une photo :
+
+- **Teinte** (dans EFFETS) : vers le vert (−) ou le magenta (+), en plus de la **Température**.
+- **Balance des blancs automatique** : regarde l'image sous la tête de lecture et règle la température et la teinte
+  pour que les gris redeviennent gris (photos trop jaunes, trop bleues, trop vertes).
+- **ÉTALONNAGE**, trois **roues** : **Ombres**, **Tons moyens**, **Lumières**. Tirez le point vers une couleur pour
+  teinter cette partie de l'image (par exemple des ombres bleutées et des lumières chaudes) ; le curseur sous la
+  roue la rend plus sombre ou plus claire ; double clic sur la roue : retour au centre.
+- **Courbe** : Luminance, Rouge, Vert ou Bleu. Cliquez pour ajouter un point, tirez-le ; clic droit ou double clic
+  l'enlève. Une courbe en « S » donne plus de contraste ; **Remettre droite** annule le canal choisi.
+- **LUT (.cube)…** : une table de couleurs toute faite (un « look » de film, ou la conversion d'une vidéo filmée en
+  profil plat / log). **Force de la LUT** : de 0 à 100 %. « Rassembler le projet » copie aussi le fichier .cube.
+- **Retirer l'étalonnage** remet les roues, les courbes et la LUT à zéro.
+
+**Affichage > Histogramme et vectorscope** ouvre une petite fenêtre qui mesure l'image de l'aperçu :
+l'**histogramme** (rouge, vert, bleu et luminance : à gauche les noirs, à droite les blancs) et le
+**vectorscope** (plus un point est loin du centre, plus la couleur est vive ; les carrés marquent le rouge, le jaune,
+le vert, le cyan, le bleu et le magenta ; le trait en pointillé est la ligne des tons de peau).
+
+## Détourer une personne (IA)
+
+Dans **PROPRIÉTÉS > EFFETS** d'un clip vidéo ou d'une photo, cochez **Détourer la personne (IA)** : la ou les
+personnes sont gardées, le reste devient transparent. Posez le clip sur une piste **au-dessus** d'un autre clip (un
+décor, une couleur, une autre vidéo) : on voit ce décor autour des personnes. Sans rien en dessous, le fond est noir.
+
+- Le calcul se fait **en arrière-plan** (avancement « Détourage » en bas de la fenêtre), par la carte graphique
+  (DirectML : NVIDIA, AMD ou Intel) ou, à défaut, par le processeur. Ordre d'idée : 15 images par seconde avec une
+  carte récente. Le montage reste utilisable pendant ce temps ; la découpe apparaît quand le calcul est fini.
+- Un fichier n'est calculé qu'une fois (rangé dans le dossier de travail), même s'il sert dans plusieurs clips. Les
+  autres réglages (ralenti, marche arrière, recadrage, zoom…) gardent la découpe.
+- La première fois, le modèle **MODNet** (licence Apache 2.0, 25 Mo) est téléchargé depuis Hugging Face (question
+  posée, ou bouton des Préférences, ou case de l'installateur).
+- Fait pour les personnes (portraits, danseurs, présentateurs). Les objets et les animaux ne sont pas détourés.
+
+## Enlever un texte ou un élément (IA)
+
+Pour enlever d'une vidéo un titre, un nom d'artiste ou un logo incrusté : clic droit sur le clip > **Enlever un texte
+(IA)…**. Une fenêtre montre une image du clip, avec les textes trouvés **encadrés** :
+
+- gardez les cadres des textes à enlever ; **clic droit** (ou Suppr) sur un cadre pour le retirer (par exemple une
+  enseigne qui fait partie du décor) ;
+- tracez vos propres rectangles avec la souris si un texte n'est pas trouvé ;
+- ou choisissez l'outil **Pinceau** et peignez sur le texte (forme libre : logo arrondi, texte en biais) ; la
+  **Gomme** efface une partie de la peinture ; la **taille** se règle avec la glissière ou **Ctrl + molette**.
+  Avec **tout le rectangle**, exactement ce qui est peint est enlevé ; avec **les lettres seulement**, l'IA cherche les
+  lettres dans la peinture ; avec **tout le bloc**, chaque tache peinte où il y a du texte est enlevée en entier ;
+- **zoom** : la **molette** agrandit l'image sous la souris (ou **−**, **+**, **100 %**, **Toute l'image**) ; bouton du
+  milieu, ou **Espace** + glisser, pour se déplacer dans l'image ;
+- un cadre se **déplace** en le glissant et s'**agrandit** par ses coins ;
+- **début et fin** : amenez la glissière sur la première image du texte, **Début ici**, puis sur la dernière, **Fin
+  ici** (flèches ◀ ▶ : image par image), ou tirez les bouts de la bande **Partie**. Seule cette partie est refaite :
+  utile quand plusieurs textes se suivent. **Tout le clip** revient à tout. Le texte qui apparaît en fondu : prenez le
+  fondu entier ;
+- **Enlever et passer à la partie suivante** : la fenêtre revient à l'image qui suit, avec les mêmes cadres, pour le
+  texte d'après ;
+- si le texte n'est pas encore là sur l'image montrée, choisissez une autre image avec la glissière, puis **Chercher
+  les textes sur cette image** ;
+- **À enlever** : **les lettres seulement** (titres, noms), **tout le bloc** autour du texte (logo avec un dessin) ou
+  **tout le rectangle**, même sans texte (logo d'une chaîne). Pour un logo (dessin, cadre, carré blanc…), choisissez
+  **tout le rectangle** : c'est le plus sûr.
+
+**Petit à petit** : après un premier texte, clic droit > **Enlever un autre texte (IA)…** pour en ajouter un autre
+(une ligne, puis une autre…). Les textes déjà enlevés **restent enlevés** : ils sont montrés en gris dans la fenêtre,
+et le nouveau texte est calculé sur l'image déjà nettoyée. **Remettre le dernier texte enlevé** retire seulement le
+dernier ; **Remettre l'image d'origine** les retire tous.
+
+**Enlever un élément** (objet, tache, logo, passant…) : clic droit sur le clip > **Enlever un élément (IA)…**. C'est la
+même fenêtre, sans recherche de texte : peignez l'élément (ombre et reflet compris) ou tracez un rectangle autour, puis
+choisissez le **début** et la **fin**.
+
+- L'élément **ne bouge pas** dans l'image : une seule partie, tout le temps où il est là.
+- L'élément **bouge** : cochez **Suivre l'élément qui bouge (IA)**. Choisissez une image où il se voit bien et montrez-le
+  **sur cette seule image** : un cadre par élément (un autour de la personne, **un autre autour de son ombre** : elle
+  n'est pas comprise d'office), ou un peu de peinture dessus. **Voir le suivi** calcule et montre en rouge ce qui sera
+  enlevé ; déplacez la glissière pour vérifier. S'il en manque, ajoutez un cadre sur la même image. Puis **Enlever
+  l'élément**. Les bords très flous ou une ombre très fine peuvent laisser un petit reste.
+- **Cordes, fils, antennes** : trop fins pour être suivis. Cochez **Inclure les parties fines (cordes, fils, antennes)** :
+  tout l'intérieur de la silhouette tendue autour de l'élément (comme un élastique) est enlevé. Pour un bateau, une grue,
+  un vélo… ; laissez la case décochée pour une personne.
+- **Sans le suivi**, ou s'il n'y arrive pas (élément très flou, très petit) : travaillez par **petites parties** (une demi-seconde à deux secondes). Peignez tout l'endroit où
+  il passe pendant cette partie, **Fin ici**, puis **Enlever et passer à la partie suivante** : déplacez le cadre (ou
+  repeignez), choisissez la fin, et ainsi de suite. Plus la partie est courte, plus la zone est petite et meilleur est
+  le résultat. Les parties d'une série se connaissent : aucune ne reprend l'élément comme décor, et **Remettre le
+  dernier** les retire ensemble.
+- Avant le début et après la fin, l'endroit doit être **libre** : Pixane Video y prend le vrai décor.
+- Avec le suivi, chaque endroit caché est suivi d'image en image jusqu'au moment où il est vraiment visible ; ce qui ne
+  l'est jamais est inventé **une seule fois** puis suit le mouvement de la caméra : le décor refait ne fourmille pas,
+  même quand la caméra accompagne la personne pendant tout le plan.
+- Un élément très grand, ou devant un décor qui bouge (foule, eau), se voit davantage après le calcul.
+
+Seul ce qui est dans les cadres est enlevé, pendant la partie choisie. Pour chaque endroit caché par le texte, Pixane Video
+va chercher le **vrai décor** dans les autres images de la vidéo (avant ou après, quand la caméra a bougé ou quand le
+texte n'est pas là), en pleine définition ; ce qui n'est visible dans aucune image est **inventé par l'IA** d'après ce
+qui l'entoure, petit morceau par petit morceau pour rester net.
+
+- Le calcul se fait **en arrière-plan** (avancement « Texte à enlever » ou « Objet à enlever » en bas de la fenêtre) ; le clip garde son
+  texte en attendant. Ordre d'idée : une minute par seconde de texte en 4K, beaucoup moins en HD.
+- **Votre fichier n'est pas modifié** : clic droit > **Remettre l'image d'origine** pour revenir en arrière (ou
+  Annuler). Le résultat est rangé dans le dossier de travail.
+- Meilleur résultat quand la caméra bouge ou quand le texte apparaît et disparaît : le vrai décor est alors visible
+  ailleurs. Sur un plan fixe avec un texte qui ne part jamais, le décor est entièrement inventé.
+- La première fois, deux modèles (licence Apache 2.0, 213 Mo en tout) sont téléchargés : **PP-OCRv4** pour trouver le
+  texte et **LaMa** pour refaire ce qui est caché (question posée, ou boutons des Préférences). Pour suivre un élément,
+  le modèle **SAM 2.1** (Meta, licence Apache 2.0, 165 Mo) est téléchargé en plus, de la même façon.
+- Enlevez seulement des textes sur des vidéos que vous avez le droit de modifier.
+
+## Enlever ou garder la voix (IA)
+
+Pour une chanson : enlever la voix (garder la musique, pour un karaoké ou un fond musical) ou garder seulement la
+voix.
+
+- Clic droit sur un clip de son, ou sur une vidéo avec son lié > **Voix et musique (IA)** :
+  - **Enlever la voix (garder la musique)** ;
+  - **Garder seulement la voix** ;
+  - **Son d'origine** (pour revenir en arrière ; **Annuler** marche aussi).
+- Pixane Video sépare la voix et la musique **une fois par fichier**, en arrière-plan (environ une minute et demie
+  pour une chanson de 3 min 30). L'avancement s'affiche en bas de la fenêtre ; en attendant, le son d'origine est
+  joué. Le résultat est gardé dans le dossier de travail (sous-dossier « voix ») : les autres clips du même fichier
+  sont ensuite immédiats.
+- Le choix vaut pour ce clip : on peut, par exemple, garder la voix au début et l'enlever au refrain en coupant le
+  clip en deux. La forme d'onde montre le son vraiment joué, et l'exportation utilise le son séparé.
+- La séparation est très bonne mais pas parfaite : il peut rester un léger écho de la voix ou des instruments.
+- La première fois, le modèle **HT-Demucs** (Meta, licence MIT, 166 Mo) est téléchargé depuis Hugging Face
+  (question au premier usage, ou **Édition > Préférences > Intelligence artificielle**, ou case de l'installateur).
+  Ensuite, **tout se fait sur l'ordinateur**, par le processeur (ce modèle demande plus de mémoire que n'en ont les
+  cartes graphiques courantes).
+
+## Titres
+
+- **Montage > Ajouter un titre** et choisir un modèle, ou **Ctrl+T** (titre centré), ou le bouton **Ajouter un titre**.
+  Le titre se pose sur la piste **V2**, à la tête de lecture, au-dessus de la vidéo.
+- Huit modèles : **titre centré**, **titre et sous-titre**, **bandeau** (nom et lieu, en bas à gauche), **bandeau
+  artiste et titre** (avec logo, voir plus bas), **texte
+  encadré**, **générique qui défile** (de bas en haut, pour la fin du film), **machine à écrire** (les lettres
+  apparaissent une à une) et **texte défilant** (une ligne qui traverse l'image de droite à gauche, comme une info en
+  continu ; plusieurs lignes du texte sont mises bout à bout).
+- **Montage > Modèles de titres…** : des titres animés prêts à remplir. Choisissez un modèle à gauche, mettez votre
+  **logo**, vos **couleurs**, vos **textes**, la police, la taille et la position : l'animation se voit tout de suite, puis
+  **Ajouter**. Le logo, les couleurs et la police sont gardés pour la fois suivante ; tout se change ensuite dans
+  **PROPRIÉTÉS**. Sans logo, le texte prend sa place.
+  À gauche, les catégories s'ouvrent et se ferment d'un clic : modèles, familles de bandeaux, puis arrivées et effets
+  du texte et du logo ; un clic sur un effet l'essaie dans le grand aperçu, au-dessus des réglages.
+- Pour un titre déjà posé, **PROPRIÉTÉS > Voir les arrivées et les effets…** ouvre la même fenêtre avec seulement ses
+  arrivées et ses effets : essayez-les dans l'aperçu, puis **Appliquer** (la fenêtre se ferme, le titre change).
+  - **Bandeau artiste et titre** (voir plus bas) ; **Nom et fonction** (interview, présentation) : le logo arrive en
+    relief, une barre monte et les plaques du nom et de la fonction se déroulent. **Lieu et date** (voyage, reportage) :
+    une barre monte, la plaque se déroule, le lieu arrive par le bas et la date glisse. **Temps qui défile**, au choix :
+    aucun, **code temporel du montage** (heures:minutes:secondes:images, celui de la ligne de temps à l'endroit où le titre
+    est posé ; il suit si vous déplacez le titre), **chronomètre** (depuis le début du titre, au dixième de seconde) ou
+    **heure qui avance** à partir du champ « Heure » (par exemple 14:30 ou 14h30). Les chiffres changent sans faire bouger
+    le reste du titre. **Réseaux sociaux** : votre logo arrive en relief dans une plaque arrondie avec une phrase
+    (« Suivez-nous ») et votre nom ou @pseudo ; un bouton (« S'abonner ») apparaît, se fait cliquer et devient « Abonné ✓ »
+    (textes et couleurs à vous). **Logo seul en 3D** : le logo s'assemble au centre de l'image, avec un texte et une petite
+    ligne centrés dessous (facultatifs).
+  - **36 bandeaux** (titre et sous-titre, avec un effet derrière le texte), rangés par **famille** (liste en haut de la
+    fenêtre) : *plaques* (simple, deux plaques décalées, biseautée, arrondie, coin coupé, ombre de couleur), *lignes*
+    (ligne qui se trace, double ligne, crochets, cadre qui se dessine, trait vertical, soulignement épais), *formes*
+    (bandes obliques, triangles, cercles, hexagones, vague, coup de pinceau), *dégradés et lumière* (dégradé, cadre néon,
+    reflet, halo, duo de couleurs, lumière qui balaie), *styles* (journal télévisé avec étiquette « En direct », info
+    urgente, mariage, enfants, jeux vidéo, cinéma, rétro années 80, papier déchiré, ruban, bulle de discussion, étiquette,
+    écran techno). Toutes les couleurs se changent ; les arrivées et effets du texte s'y appliquent aussi.
+  - **Arrivée du logo** : celle du modèle, posé à plat en relief, pirouette, suspendu qui se balance, qui tombe et rebondit,
+    qui arrive en roulant, assemblé en morceaux, contour dessiné. **Effet du logo** : particules, ondes, étincelles,
+    confettis, rayons de lumière, nuage de poussière, reflet qui traverse le logo, ou aucun. Les effets prennent vos
+    couleurs. La sortie est l'arrivée jouée à l'envers. Le **contour du logo** peut être transparent (« Canal alpha » dans
+    la fenêtre de couleur : 0 = invisible, 255 = plein).
+  - **Arrivée du texte** : celle du modèle, ou lettre par lettre (liste ci-dessous). **Effet du texte** : sur le texte en
+    place, avec sa **couleur d'effet**. Dans les modèles, l'effet va au texte principal.
+  - **Enregistrer comme mon modèle…** garde tous ces réglages sous un nom, dans la liste (par exemple un par client ou
+    par chaîne). **Enlever** le retire ; les titres déjà posés ne changent pas.
+- Générique et texte défilant : la **vitesse** se règle en pixels par seconde ; en changeant de modèle, la durée du
+  titre est calculée pour que tout le texte défile.
+  Quand le texte est rallongé ou raccourci, la durée le suit (tant qu'elle n'a pas été changée à la main, et sans passer
+  sur le clip suivant). Coupé en deux, le défilement continue dans le second morceau.
+- **Bandeau artiste et titre** (clips musicaux) : au moment de l'ajout, une fenêtre demande l'**artiste**, le **titre** et
+  l'**année** (facultative), avec un aperçu. Si la vidéo sous la tête de lecture s'appelle « Artiste - Titre (2015) », les
+  champs sont déjà remplis. Dans les **options**, gardées pour la prochaine fois : le **logo** (PNG, SVG, JPEG, WebP, AI
+  ou PDF ; un logo trop grand est ramené dans sa zone, sans être déformé), les **couleurs** (barres, titre, artiste,
+  épaisseur et contour du logo) et la **police**. L'animation se fait toute seule, avec n'importe quel logo : il arrive **en
+  relief**, posé à plat, se redresse de face avec des particules et un trait qui en fait le tour ; deux barres montent et
+  découvrent les textes, et tout repart avant la fin du clip (7 secondes au départ ; rallongez-le, l'animation s'adapte). Le logo est gardé dans
+  le projet. Prenez un logo à **fond transparent** : avec un fond plein (JPEG), c'est une plaque qui arrive. Tout se change ensuite dans **PROPRIÉTÉS**.
+- Le titre choisi se règle dans **PROPRIÉTÉS** : texte (plusieurs lignes), sous-titre, police, taille, gras,
+  italique, couleur, contour (avec transparence), ombre, fond (avec transparence), position (grille de 9 places), animation d'**entrée**
+  et de **sortie** (aucune, fondu, glissement, zoom, zoom avec rebond, par la gauche, la droite, le haut ou le
+  bas, ou **lettre par lettre**), **effet du texte**, vitesse du générique, du texte défilant et de la machine à écrire.
+- **Lettre par lettre** : lettres qui montent, qui tombent et rebondissent, qui pivotent en 3D, zoom lettre par lettre,
+  vague, machine à écrire (curseur), flou qui devient net, lettres éparpillées, lettres au hasard (décodage), mot par mot,
+  contour dessiné puis rempli. La sortie est la même animation jouée à l'envers. Les écritures dont les lettres se lient
+  (arabe, hindi…) arrivent par lignes entières.
+- **Effet du texte** : reflet (toutes les 5 secondes), lueur (néon) qui palpite, dégradé qui bouge, soulignement, épaisseur
+  3D, **néon en tubes** (le contour des lettres devient un tube lumineux qui s'allume lettre par lettre en grésillant ;
+  ensuite une lettre clignote de temps en temps), néon en deux couleurs (un mot sur deux prend la couleur du texte), néon
+  avec un cadre ; et aussi : glitch (l'image saute par moments), couleurs séparées, chrome, doré (avec un éclat qui
+  passe), ombre longue, double contour, lettres coupées en deux puis rejointes, tranches qui glissent, surligneur qui
+  passe, craie, pochoir, paillettes, lettres en points (LED), mots qui grossissent à tour de rôle, ondulation, lettres en
+  verre, tampon, contour en pointillés qui tourne, feu doux, rétro années 80. La couleur se choisit à côté ; pas d'effet sur le karaoké, le générique et le texte défilant.
+- Un titre se déplace, se rogne, se coupe et se supprime comme un clip. Il peut aussi aller sur la piste V1 (fond
+  noir) en le glissant.
+- Les titres sont dessinés par Pixane Video et gardés dans le dossier de travail
+  (`%LOCALAPPDATA%\Pixane\Pixane Video\travail`).
+
+## Particules (à l'essai)
+
+**Montage > Ajouter des particules (essai)** pose un clip de particules sur une nouvelle piste, au-dessus du montage, de
+la tête de lecture jusqu'à la fin (au moins 10 s). Dans **PROPRIÉTÉS**, choisissez la **sorte** : neige, pluie,
+confettis, étincelles, braises, poussière dans la lumière, bulles, étoiles scintillantes ; puis la **quantité**, la
+**taille**, la **vitesse**, le **vent** (vers la gauche ou la droite) et les deux **couleurs** (une nouvelle sorte prend
+ses couleurs conseillées). Le fond est transparent : on voit la vidéo dessous. Rallongez, coupez ou déplacez le clip
+comme un titre ; on peut en mettre plusieurs (neige légère + grosse neige…). Les particules sont calculées : l'aperçu et
+l'exportation sont identiques.
+
+Pour un feu ou une fumée réalistes, mieux vaut une vraie vidéo d'effet filmée sur fond noir, posée au-dessus en mode de
+fusion **Écran** (voir Effets).
+
+## Visualiseur audio
+
+Des barres qui bougent avec la musique, par-dessus la vidéo ou une image (pochette animée, clip musical) :
+
+- **Montage > Ajouter un visualiseur audio**, ou clic droit sur un clip de son ou de vidéo > **Ajouter un
+  visualiseur audio**. Il est posé sur une **nouvelle piste vidéo, au-dessus des autres** : sur la durée du clip
+  choisi (en écoutant sa piste audio), ou sur tout le son du montage.
+- Pixane Video écoute d'abord le son une fois (quelques secondes par chanson, en arrière-plan) ; les barres
+  apparaissent dans le moniteur quand c'est fait. Le résultat est gardé dans le dossier de travail.
+- Réglages dans le panneau **PROPRIÉTÉS** (un petit aperçu bouge avec une musique d'exemple) :
+  - **Style** : barres, barres en miroir (de part et d'autre d'une ligne), cercle (barres autour d'un rond),
+    onde (courbe remplie) ;
+  - **Son écouté** : tout le son du montage, ou une seule piste audio (par exemple la musique, sans la voix) ;
+  - **Couleurs** : un dégradé de la couleur de gauche à celle de droite (violet → bleu au départ) ;
+  - **Barres** (8 à 160), **Largeur** et **Hauteur** (en % de l'image), **Sensibilité** (les barres montent plus
+    ou moins), **Place** dans l'image (grille de 9 cases).
+- C'est un clip comme un titre : il se déplace, se rogne, se coupe, et peut avoir un fondu d'ouverture ou de
+  fermeture. Il suit toujours le son qui joue au même moment : si la musique est déplacée ou coupée, le
+  visualiseur suit.
+- **Place à gauche ou à droite** : la largeur passe à 45 % (sinon il n'y aurait pas la place de bouger) et revient au
+  milieu ; elle reste réglable. Le cercle garde sa taille.
+- Les graves sont à gauche, les aigus à droite (en haut du cercle les graves, en bas les aigus).
+
+## Sous-titres
+
+**Sous-titres automatiques** (menu **Sous-titres > Sous-titres automatiques…**) : Pixane Video écoute la parole du
+montage et l'écrit en sous-titres.
+
+- Choisir la **langue parlée** (ou « Détecter automatiquement ») : français, anglais, allemand, espagnol, italien,
+  néerlandais… (près de 30 langues dans la liste ; le modèle en connaît 99).
+- **Longueur** : deux lignes au plus (conseillé), une ligne courte (pratique pour TikTok, Instagram), ou des phrases
+  entières. Un sous-titre s'arrête aussi à chaque **silence**, et les lignes sont équilibrées (pas de mot tout seul).
+- **Créer les sous-titres** : le son de toutes les pistes audio **non coupées** est écouté. Pour ne pas écrire la
+  musique d'un clip, coupez sa piste (bouton du haut-parleur) avant de lancer.
+- Les sous-titres arrivent sur une **nouvelle piste vidéo**, au-dessus des autres. Chacun est un titre « Sous-titre
+  (paroles) » : **double-clic** pour corriger le texte ou changer la police, la couleur, la taille ; on les déplace,
+  rogne ou supprime comme les autres clips. **Annuler** retire tous les sous-titres d'un coup.
+- Ils sont **incrustés** dans la vidéo exportée. Pour exporter sans eux, cachez leur piste (bouton de l'œil).
+- La première fois, le modèle **Whisper large-v3-turbo** (OpenAI, licence MIT, 548 Mo) est téléchargé depuis
+  Hugging Face (bouton dans la fenêtre, ou dans les Préférences, ou case de l'installateur). Ensuite, **tout se fait
+  sur l'ordinateur**, rien n'est envoyé sur Internet. Le calcul passe par la carte graphique (NVIDIA, AMD ou Intel,
+  avec Vulkan) quand c'est possible : quelques secondes par minute de parole ; sinon par le processeur (plus lent).
+
+**Fichiers .srt** :
+
+- **Sous-titres > Exporter les sous-titres (.srt)…** : fichier à envoyer avec la vidéo (YouTube, Vimeo…), qui
+  permet de les afficher ou non. Seuls les sous-titres des pistes visibles sont écrits.
+- **Sous-titres > Importer des sous-titres (.srt)…** : reprendre des sous-titres faits ailleurs ; ils sont posés sur
+  une nouvelle piste, comme les sous-titres automatiques.
+- On peut aussi poser un sous-titre à la main : **Montage > Ajouter un titre > Sous-titre (paroles)**.
+
+**Karaoké** (paroles d'une chanson) : chaque mot se colore au moment où il est chanté.
+
+- Dans **Sous-titres automatiques**, cocher **Karaoké** avant de créer les sous-titres : Pixane Video note le temps de
+  chaque mot.
+- Pour un sous-titre déjà posé : **PROPRIÉTÉS > Karaoké**, et la **couleur des mots déjà dits** (jaune au départ).
+- Sans temps des mots (sous-titre écrit à la main, fichier .srt, ou texte corrigé avec un nombre de mots différent),
+  les mots sont répartis sur la durée du sous-titre, selon leur longueur.
+- Les temps suivent le clip : on peut le déplacer, le rogner ou le couper.
+- Conseil : pour une chanson, Whisper reconnaît mieux la voix quand la musique n'est pas trop forte.
+
+## Fondus
+
+- Chaque clip a un **fondu d'ouverture** et un **fondu de fermeture**, réglables dans **PROPRIÉTÉS** : durée, depuis
+  / vers le **noir**, le **blanc** ou la **transparence** (on voit la piste du dessous), et « le son suit le fondu ».
+- Sur la ligne de temps, le clip choisi montre deux **petites poignées rondes** en haut de ses coins : les glisser
+  vers l'intérieur règle la durée du fondu (une rampe en diagonale le montre sur le clip).
+
+## Transitions
+
+- Une transition se pose sur une **coupe** entre deux clips qui se touchent sur la même piste.
+- Panneau **TRANSITIONS** (sous MÉDIAS ; cliquer sur son nom pour le déplier) : 17 transitions avec un aperçu. **Glisser** une transition sur
+  une coupe, ou **double-cliquer** dessus pour la poser sur la coupe la plus proche de la tête de lecture.
+- **Ctrl+D** (ou **Montage > Ajouter une transition**) : fondu enchaîné d'une seconde sur la coupe la plus proche.
+- Transitions : fondu enchaîné, passage par le noir, passage par le blanc, volets (droite, gauche, bas, haut,
+  diagonale), cercle, losange, portes, horloge, stores, glissements (gauche, droite, haut), zoom. Le son passe d'un
+  clip à l'autre en fondu (une transition de son, en vert, se pose aussi sur la piste audio).
+- Cliquer sur la transition (bande hachurée sur la coupe) pour changer son genre ou sa durée dans **PROPRIÉTÉS** ;
+  **Suppr** pour la retirer. Glisser un **bord** de la transition change sa durée.
+- La transition est toujours **centrée sur la jonction** (à cheval sur les deux clips). Elle
+  utilise des **images en plus** des deux fichiers, de part et d'autre de la coupe. S'il en manque (clip utilisé
+  jusqu'au bout du fichier), la dernière image du clip de gauche ou la première du clip de droite est **répétée**
+  (PROPRIÉTÉS l'indique) : rogner un peu les clips l'évite. Une transition prend au plus la moitié de chaque clip.
+  La durée du montage ne change pas.
+
+## Aperçu fluide : les copies allégées
+
+- Une vidéo 4K est lourde à lire : l'aperçu peut saccader. Pixane Video fabrique donc en arrière-plan une **copie
+  allégée** (540 lignes, sans le son) de chaque grosse vidéo importée. Dès qu'elle est prête, l'aperçu la lit à la
+  place de l'original. L'avancement est montré en bas de la fenêtre (« Copies allégées : 1 à faire (45 %) »).
+- **L'exportation utilise toujours les originaux** : la qualité du film n'est jamais réduite.
+- **Affichage > Aperçu avec les copies allégées** : décocher pour voir les originaux dans l'aperçu (pour juger la
+  netteté, par exemple).
+- **Édition > Préférences > Aperçu** : copies pour les vidéos plus grandes que 1080p (réglage de base), pour toutes
+  les vidéos plus grandes que 540p, ou jamais. Les copies sont rangées dans le dossier de travail
+  (`travail\proxys`) et resservent d'une fois à l'autre ; **Vider le dossier de travail** les efface.
+- La copie est faite par la carte NVIDIA quand elle est là, sinon par le processeur. Compter quelques minutes pour
+  un clip 4K de 4 minutes ; on peut monter pendant ce temps.
+
+## Reprendre un montage d'Adobe Premiere Pro
+
+- Dans Premiere : **Fichier > Exporter > Final Cut Pro XML** (le plus complet) ou **Fichier > Exporter > EDL**.
+- Dans Pixane Video : **Fichier > Importer un montage (Premiere : XML, EDL)…** et choisir le fichier. Les clips sont
+  posés aux mêmes places, sur les mêmes pistes (après la fin du montage déjà ouvert), avec leurs fondus enchaînés.
+  Les fichiers utilisés rejoignent MÉDIAS. **Annuler** (Ctrl+Z) retire tout l'import d'un coup.
+- Les fichiers sont cherchés à leur chemin, sinon par leur nom à côté du fichier importé et dans les dossiers des
+  médias déjà importés (utile pour une EDL, qui ne donne que le nom des clips).
+- Ne sont pas repris : les effets, les titres, les changements de vitesse et le projet Premiere (.prproj, dont le
+  format n'est pas publié). Le son d'une vidéo suit son image ; les sons seuls (musique…) vont sur des pistes audio à
+  part.
+
+## Exporter
+
+- **Fichier → Exporter…** (**Ctrl+M**) ou le bouton **Exporter…** de la barre d'outils.
+- À gauche, les **préréglages** : un clic remplit tous les réglages de droite.
+  - **YouTube** : MP4, H.264 haute qualité, son AAC 320 kb/s (aussi pour Vimeo, Facebook) ;
+  - **Instagram / TikTok (vertical)** : MP4 en hauteur 1080 × 1920 (Reels, TikTok, Shorts) ; **Instagram (carré)** :
+    1080 × 1080 ; un montage en largeur reçoit des bandes noires ;
+  - **Famille (fichier léger)** : MP4 en H.265, fichier environ deux fois plus petit ;
+  - **Archive (très haute qualité)** : MKV, H.265 très haute qualité, son FLAC sans perte (gros fichier) ;
+  - **Pour un autre logiciel (ProRes)** : MOV en Apple ProRes 422 HQ, son PCM 24 bits, pour continuer le travail dans
+    un autre logiciel de montage ou d'effets spéciaux (très gros fichier) ;
+  - **Web ouvert (WebM)** : VP9 et Opus ; **AV1 (MKV)** : très bonne compression, calcul plus lent ;
+  - **GIF animé** (480 pixels, sans son) ; **Suite d'images PNG** (une image par fichier, dans un dossier) ;
+  - **Son seul (MP3)** et **Son seul (WAV)** : le son du montage sans l'image.
+- À droite, **tous les réglages**, modifiables (le préréglage devient alors **Personnalisé**) :
+  - **Fichier** : nom, dossier (retenu pour la fois suivante) et **format** : MP4, MOV, MKV, WebM, GIF, suite PNG, ou
+    son seul (WAV, MP3, FLAC, M4A, Opus, AC3, E-AC3, DTS) ;
+  - **Vidéo** : le **codec** (seuls ceux que le format accepte sont proposés : H.264, H.265, AV1, VP9, ProRes, FFV1,
+    UT Video, Animation…), le **calcul** (automatique, carte NVIDIA, Intel Quick Sync ou processeur), la **taille de
+    l'image** (celle du montage, 4K, 1440p, 1080p, 720p, 480p, vertical 9:16, carré 1:1 ou taille personnalisée) et
+    la **qualité** : curseur de **qualité constante** (conseillé) ou **débit fixe** en Mb/s ; pour ProRes, la
+    **variante** (Proxy, LT, 422, 422 HQ, 4444) ;
+  - **Son** : le codec (AAC, MP3, Opus, AC3, E-AC3, DTS, FLAC, PCM 16 ou 24 bits, ou pas de son), le débit, la
+    fréquence (48 kHz pour la vidéo, 44,1 kHz pour la musique) et les canaux : stéréo, mono ou **5.1**.
+- **AC3, E-AC3 et DTS** : sons de home cinéma, pour un ampli ou une télé (la plupart des navigateurs ne les lisent
+  pas). AC3 et E-AC3 : MP4, MOV, MKV ou son seul. DTS : MKV ou son seul, en stéréo.
+- **5.1** (AAC, Opus, AC3, E-AC3, FLAC, PCM) : les sons 5.1 du montage gardent leurs six canaux (avec le volume, les
+  fondus et le mélange des pistes) ; un son stéréo reste à l'avant. L'aperçu et le niveau restent en stéréo. Exporté
+  en stéréo, un son 5.1 est mélangé (la voix du centre est gardée).
+- **Son d'origine, recopié sans perte** : proposé quand le son du montage vient d'un seul fichier et n'a pas été
+  modifié (ni volume, ni fondu, ni vitesse, ni morceau enlevé au milieu, une seule piste de son) et que le format
+  choisi accepte ce son. Le son n'est pas réencodé ; l'image, elle, peut être modifiée (titres, effets…).
+- Le **résumé** en bas donne le fichier produit, les codecs, la taille de l'image et une **estimation de la taille du
+  fichier**.
+- **Enregistrer…** garde les réglages comme préréglage à vous (rubrique **MES PRÉRÉGLAGES**) ; **Supprimer** l'efface.
+  Les derniers réglages utilisés sont repris à l'ouverture suivante.
+- **Ajouter à la file d'exportation** : l'export se fait en arrière-plan, dans le panneau **EXPORTATIONS**
+  (progression, temps restant). On peut continuer à monter pendant ce temps : c'est le montage tel qu'il était au
+  moment du clic qui est exporté. Plusieurs exports passent l'un après l'autre.
+- Dans le panneau : le bouton **dossier** montre le fichier fini dans l'Explorateur ; la **croix** annule un export
+  (le fichier commencé est effacé) ou retire une ligne terminée.
+- Avec une **carte graphique** (NVIDIA ou Intel Quick Sync), le H.264 et le H.265 sont calculés par la carte (très
+  rapide). Sans elle, le H.264 est calculé par le processeur (OpenH264) et le H.265 est remplacé par du H.264.
+- Les encodeurs « x264 / x265 » ne sont pas fournis (licence GPL, incompatible avec la Licence Pixane).
+
+## Taille de l'interface et des icônes
+
+- **Affichage → Taille de l'interface** : de 75 % (très compacte) à 200 %. Tout change ensemble (textes, icônes,
+  boutons, panneaux), en plus de la mise à l'échelle de Windows. Utile sur un petit écran (85 % ou 75 %) ou un très
+  grand écran (125 %, 150 %…). Le changement s'applique au **redémarrage** : Pixane Video propose de redémarrer tout
+  de suite (en proposant d'abord d'enregistrer le projet).
+- **Affichage → Taille des icônes des outils** : petites, normales, grandes ou très grandes ; tout de suite.
+
+## Thème
+
+**Affichage > Thème** : comme Windows, clair ou sombre ; le bouton soleil / lune bascule entre les deux. La couleur
+d'accent est celle de Windows.
+
+## Langue
+
+**Affichage > Langue** : comme Windows (français si Windows est en français, sinon anglais), Français ou English.
+La nouvelle langue est utilisée au prochain démarrage.
+
+## Aide et mises à jour
+
+Menu **Aide** (comme dans Pixane Photo) :
+
+- **Guide de Pixane Video** : ce guide, dans sa propre fenêtre. Les chapitres sont à gauche ; la case **Rechercher
+  dans le guide** (Ctrl+F) garde les chapitres qui contiennent le mot (sans tenir compte des accents) et le surligne.
+- **Tutoriels** : des pas à pas illustrés, à suivre dans l'ordre ou un par un (avec la même recherche).
+- **Raccourcis** (**F1**) : le guide, ouvert sur la liste des raccourcis.
+- **Rechercher une mise à jour…** : demande à GitHub s'il existe une version plus récente et montre ce qui change
+  (nouveautés, corrections). **Télécharger et installer** : la nouvelle version est téléchargée et vérifiée (empreinte),
+  Pixane Video demande d'enregistrer votre montage, se ferme, l'installe sans questions en gardant vos réglages, puis
+  se rouvre. Pour une copie qui n'a pas été installée par l'installateur : **Télécharger** ouvre la page de la version.
+  Rien d'autre n'est envoyé.
+- **Vérifier les mises à jour au démarrage** : la même recherche, quelques secondes après le démarrage ; rien n'est
+  montré si Pixane Video est à jour (décoché au départ).
+- **À propos de Pixane Video** : version, auteur et licence, avec les boutons **Licence** (texte complet de la
+  Licence Pixane), **Éléments tiers** (programmes et modèles d'autres auteurs, leur rôle et leur licence) et
+  **Guide**.
+
+## Raccourcis
+
+| Action | Touche |
+|---|---|
+| Nouveau projet / ouvrir / enregistrer | Ctrl+N / Ctrl+O / Ctrl+S |
+| Enregistrer sous | Ctrl+Maj+S |
+| Importer des médias | Ctrl+I |
+| Exporter | Ctrl+M |
+| Préférences | Ctrl+, |
+| Quitter | Ctrl+Q |
+| Annuler / rétablir | Ctrl+Z / Ctrl+Y (ou Ctrl+Maj+Z) |
+| Copier / coller le clip | Ctrl+C / Ctrl+V |
+| Coller les effets | Ctrl+Alt+V |
+| Supprimer le clip / supprimer et refermer l'espace | Suppr / Maj+Suppr |
+| Couper à la tête de lecture | Ctrl+K ou S |
+| Ajouter un titre | Ctrl+T |
+| Ajouter une transition | Ctrl+D |
+| Délier l'image et le son | Ctrl+L |
+| Figer l'image | Maj+F |
+| Magnétisme | N |
+| Lecture / pause | Espace |
+| Lire en arrière / arrêter / lire en avant (plus vite à chaque appui) | J / K / L |
+| Image précédente / suivante | ← / → |
+| Début / fin du montage | Début / Fin |
+| Zoom avant / arrière sur la ligne de temps | Ctrl++ / Ctrl+-, molette |
+| Faire défiler la ligne de temps | Maj + molette |
+| Voir tout le montage | Ctrl+0 |
+| Poser un marqueur | M |
+| Marqueur suivant / précédent | Maj+M / Ctrl+Maj+M |
+| Aperçu agrandi ; Échap pour revenir | F11, double-clic sur l'aperçu |
+| Zoom dans l'aperçu ; déplacer l'image agrandie | Roulette ; glisser |
+| Guide, sur les raccourcis | F1 |
+| Rechercher dans le guide | Ctrl+F |
+| Enlever un texte / un élément : zoom | Molette |
+| Enlever un texte / un élément : déplacer la vue | Bouton du milieu, ou Espace + glisser |
+| Enlever un texte / un élément : taille du pinceau | Ctrl + molette |
+<!-- /guide -->
+
+## Questions fréquentes
+
+### Mes vidéos sont-elles envoyées sur Internet ?
+Non. L'IA tourne sur votre PC. Internet ne sert qu'à télécharger les modèles d'IA une fois, et à chercher les mises à jour si vous le voulez.
+
+### Pourquoi est-ce une version « non finie » ?
+Pixane Video est en cours de développement (versions 0.x). Il sert déjà à monter et exporter, mais des fonctions vont encore arriver ou changer. La première version finie sera la 1.0.0.
+
+### J'ai une carte AMD ou Intel. Est-ce que ça marche ?
+Oui. Le montage et l'exportation marchent avec toutes les cartes ; l'IA passe par DirectML ou Vulkan (NVIDIA, AMD, Intel), sinon par le processeur (plus lent).
+
+### Pourquoi pas de x264 ni de x265 ?
+Ils sont sous licence GPL, incompatible avec la licence de Pixane Video. Le H.264 et le H.265 sont calculés par la carte graphique (NVIDIA, Intel Quick Sync) ou par OpenH264.
+
+### Comment changer la langue ?
+Menu **Affichage > Langue**. Pixane Video l'applique au prochain démarrage.
+
+### Puis-je l'utiliser au travail ?
+Oui, gratuitement, aussi en entreprise. Il est seulement interdit de le vendre, le louer ou l'intégrer dans une offre payante.
+
+### Comment le désinstaller ?
+Paramètres de Windows > Applications > Pixane Video.
+
+## Développer
+
+Il faut Visual Studio Build Tools 2022 (C++), CMake, Qt 6.10 (msvc2022_64), vcpkg pour FFmpeg (version LGPL) et les autres bibliothèques, et MLT 7.42 compilé sans les modules GPL. Détails : [`dependances/LISEZMOI.md`](dependances/LISEZMOI.md).
+
+- `compiler.cmd` : compile `build\Pixane Video.exe` (avec les DLL copiées à côté).
+- `construire-installateur.cmd` : fabrique l'installateur (il faut [Inno Setup 7](https://jrsoftware.org/isdl.php)).
+- `build\essai_montage.exe <vidéo>` : essais automatiques (avec `PIXANE_REGLAGES=<nom>`, ils ne touchent pas à vos réglages).
+- `python outils\readme.py` : recopie le guide dans les README.
+
+| Dossier | Rôle |
+|---|---|
+| `src` | Le programme (C++ / Qt 6 / MLT / FFmpeg) |
+| `ressources` | Icône, langues, modèles de titres |
+| `installateur` | Installateur Inno Setup |
+| `docs` | Guides, tutoriels, feuille de route |
+| `tests` | Essais automatiques |
+
+## Licence
+
+![Licence Pixane : gratuit, non commercial, modifiable](ressources/licence-pixane.png)
+
+Pixane Video est publié sous la **Licence Pixane 1.3**, commune à tous les logiciels de la Suite Pixane — © 2026 Georges Christophe (chrypox). Le texte complet, seul à faire foi, est dans le fichier [`LICENSE`](LICENSE) (traduction anglaise : [`LICENSE.en.txt`](LICENSE.en.txt)). En résumé :
+
+- **Gratuit** : utilisation libre et gratuite, aussi en entreprise et en interne ; interdit de le vendre, le louer ou l'intégrer dans une offre payante.
+- **Partage** : copie et partage gratuits, avec la licence et le nom de l'auteur.
+- **Modifications permises** : chacun peut modifier Pixane Video, publier sa version modifiée (« fork ») ou réutiliser son code, à condition de garder le nom de l'auteur, d'indiquer que la version est modifiée, et de la publier sous la même licence : elle reste donc gratuite et non commerciale.
+- **Corrections** : proposées par une « Issue » (ticket) ou une demande de fusion ; l'auteur les intègre, en créditant leur auteur.
+- **Droits d'autrui** : un élément qui ne respecterait pas une licence ou vos droits ? Écrivez à admin@chrypox.be.
+
+Pixane Video utilise uniquement des composants compatibles (Qt et MLT en LGPL, FFmpeg en version LGPL, sans x264 ni x265). Les modèles d'IA restent sous leur propre licence. Liste complète : [`installateur/licences-tierces.txt`](installateur/licences-tierces.txt) et **Aide > À propos > Éléments tiers**.
+
+**Règle de conduite** : [CODE_OF_CONDUCT.md](https://github.com/pixane-suite/.github/blob/main/CODE_OF_CONDUCT.md) · **Sécurité** (signaler une faille) : [SECURITY.md](https://github.com/pixane-suite/.github/blob/main/SECURITY.md) — communes à toute la Suite Pixane.

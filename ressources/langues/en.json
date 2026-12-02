@@ -975,6 +975,7 @@
   "Lueur (néon)": "Glow (neon)",
   "Dégradé qui bouge": "Moving gradient",
   "Présentation": "Introduction",
+  "Page GitHub": "GitHub page",
   "Ce clip a un mouvement animé (Ken Burns ou images clés) : réglez-le dans PROPRIÉTÉS.": "This clip has an animated movement (Ken Burns or keyframes): adjust it in PROPERTIES.",
   "Enlever le recadrage": "Remove the crop",
   "Recadrer le clip choisi à la souris : tirez les poignées des bords (sinon, le cadre sert à déplacer et agrandir le clip)": "Crop the selected clip with the mouse: drag the edge handles (otherwise, the frame moves and resizes the clip)",

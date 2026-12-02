@@ -1,6 +1,6 @@
 # Pixane Video guide
 
-*Version 0.17.0 — first skeleton, under development.*
+*Version 0.18.0 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
 
 ## The window
 

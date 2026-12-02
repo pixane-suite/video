@@ -1,6 +1,6 @@
 # Guide de Pixane Video
 
-*Version 0.17.0 — premier squelette, en cours de développement.*
+*Version 0.18.0 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
 
 ## La fenêtre
 

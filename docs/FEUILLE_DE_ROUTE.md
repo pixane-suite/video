@@ -3,7 +3,7 @@
 Liste des étapes décidées avec Christophe (même méthode que Pixane Photo). Cocher quand c'est fait (et mettre à jour
 les guides docs/guide.fr.md et docs/guide.en.md).
 
-**Dernière version publiée : aucune.** Version de travail : 0.18.0 (02/12/2026).
+**Dernière version publiée : 0.18.0** (02/12/2026, pré-version non finie). Version de travail : 0.18.0.
 
 ## Fait
 
