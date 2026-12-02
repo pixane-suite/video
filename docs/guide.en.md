@@ -274,6 +274,21 @@ a small diamond ◇ on its right.
 - Zoom and position keyframes replace **Motion (Ken Burns)**. They follow the frames of the file: they stay in place
   when the clip is cut or trimmed.
 
+## Place, resize and crop with the mouse
+
+Select a clip on the timeline (video, photo, title, lower third, particles…) and put the playhead on it: a **frame with
+handles** surrounds it in the preview (not during playback).
+
+- **Drag inside the frame**: the clip moves wherever you want (it snaps to the centre). For a title or a lower third,
+  this fine-tunes its place on top of the 9 positions of the grid.
+- **Drag a corner**: the clip grows or shrinks from its centre.
+- **Crop button** (on the right under the preview): the edge and corner handles remove edges; the removed part is
+  darkened; dragging inside moves the cropped area. Press the button again to go back to moving.
+- **Right-click on the frame**: put the clip back in place (original size and position), remove the crop.
+
+The values go to PROPERTIES > EFFECTS (Zoom, Position X / Y, Crop); Undo (Ctrl+Z) undoes a drag in one go. A clip with
+an animated movement (Ken Burns, keyframes) is adjusted in PROPERTIES.
+
 ## Multi-camera (several cameras synced by sound)
 
 A concert, a wedding, an interview filmed at the same time by several cameras or phones: import the videos into
