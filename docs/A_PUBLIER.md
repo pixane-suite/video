@@ -64,6 +64,7 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
 - Logo des titres (bandeau et modèles) : 7 arrivées et 7 effets au choix.
 - Modèle de titre « Lieu et date », avec le temps qui défile au choix : code temporel du montage, chronomètre ou heure qui avance.
 - Effets du texte : néon en tubes (allumage en grésillant), en deux couleurs, avec un cadre.
+- 36 bandeaux (effet derrière le texte) en 5 familles ; familles dans la fenêtre « Modèles de titres ».
 - Modèles de titres « Réseaux sociaux » (bouton S'abonner qui se fait cliquer) et « Logo seul en 3D ».
 - Texte des titres (titres simples, bandeau, modèles) : 11 arrivées lettre par lettre et 5 effets (reflet, lueur, dégradé,
   soulignement, épaisseur 3D).

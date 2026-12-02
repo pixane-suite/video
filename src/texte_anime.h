@@ -45,4 +45,8 @@ double phase(const QString &effet, int i, int i0, double ips);
 
 void dessiner(QPainter &p, const QVector<Ligne> &lignes, const Style &style, const Anim &anim);
 
+// Lumière douce autour d'une forme (néon des bandeaux) ; « taille » : grandeur de la lumière, « trait » : épaisseur du tube
+// (0 = forme pleine).
+void lumiere(QPainter &p, const QPainterPath &forme, const QColor &couleur, double force, double taille, double trait = 0);
+
 } // namespace texteanime

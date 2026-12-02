@@ -33,9 +33,10 @@ struct Entree { // ce que montre la fenêtre « Modèles de titres »
     QString id, nom;
     bool amoi = false; // réglages enregistrés par l'utilisateur
     Titre titre;
+    QString famille;   // « famille » de la description (vide : mes modèles)
 };
 
-QVector<Entree> tous(); // ceux de Pixane Video, puis ceux de l'utilisateur
+QVector<Entree> tous(); // ceux de Pixane Video (« ordre » de la description), puis ceux de l'utilisateur
 QString nom(const QJsonObject &definition);
 bool valide(const QJsonObject &definition);
 

@@ -669,4 +669,14 @@ void dessiner(QPainter &p, const QVector<Ligne> &lignes, const Style &st, const 
     }
 }
 
+void lumiere(QPainter &p, const QPainterPath &forme, const QColor &couleur, double force, double taille, double trait)
+{
+    Ligne l;
+    Lettre x;
+    x.chemin = forme;
+    x.ligne = &l;
+    x.case_ = forme.boundingRect();
+    lueur(p, {x}, couleur, force, taille, trait);
+}
+
 } // namespace texteanime

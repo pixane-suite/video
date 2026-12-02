@@ -1,0 +1,335 @@
+{
+ "format": 1,
+ "ordre": 128,
+ "famille": {
+  "fr": "Bandeaux : styles",
+  "en": "Lower thirds: styles"
+ },
+ "id": "pixane.b-jeux",
+ "nom": {
+  "fr": "Jeux vidéo (pixels)",
+  "en": "Video games (pixels)"
+ },
+ "position": 6,
+ "duree": 6,
+ "entree": 59,
+ "sortie": 44,
+ "champs": [
+  {
+   "cle": "titre",
+   "genre": "texte",
+   "nom": {
+    "fr": "Titre",
+    "en": "Title"
+   },
+   "valeur": {
+    "fr": "Camille Martin",
+    "en": "Camille Martin"
+   }
+  },
+  {
+   "cle": "sous",
+   "genre": "texte",
+   "nom": {
+    "fr": "Sous-titre",
+    "en": "Subtitle"
+   },
+   "valeur": {
+    "fr": "Photographe",
+    "en": "Photographer"
+   }
+  },
+  {
+   "cle": "accent",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Accent",
+    "en": "Accent"
+   },
+   "valeur": "#38e07b"
+  },
+  {
+   "cle": "accent2",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Deuxième couleur",
+    "en": "Second colour"
+   },
+   "valeur": "#ffd23f"
+  },
+  {
+   "cle": "plaque",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Plaque",
+    "en": "Plate"
+   },
+   "valeur": "#e00a0e14"
+  },
+  {
+   "cle": "c_titre",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Titre",
+    "en": "Title"
+   },
+   "valeur": "#ffffff"
+  },
+  {
+   "cle": "c_sous",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Sous-titre",
+    "en": "Subtitle"
+   },
+   "valeur": "#dfe5f5"
+  }
+ ],
+ "calques": [
+  {
+   "id": "t_titre",
+   "type": "texte",
+   "si": [
+    "titre"
+   ],
+   "texte": "{titre}",
+   "x": 0,
+   "y": 0,
+   "taille": 54,
+   "graisse": "titre",
+   "couleur": "{c_titre}",
+   "sans_dessin": true,
+   "apres": "pix",
+   "ecart": 40
+  },
+  {
+   "id": "t_sous",
+   "type": "texte",
+   "si": [
+    "sous"
+   ],
+   "texte": "{sous}",
+   "x": 2,
+   "y": 78,
+   "taille": 32,
+   "graisse": "normal",
+   "couleur": "{c_sous}",
+   "sans_dessin": true,
+   "apres": "pix",
+   "ecart": 42
+  },
+  {
+   "id": "pix",
+   "type": "rect",
+   "si": [
+    "titre",
+    "sous"
+   ],
+   "x": 0,
+   "y": 0,
+   "l": 22,
+   "h": 22,
+   "couleur": "{accent}",
+   "copies": {
+    "n": 5,
+    "dy": 26,
+    "retard": 2
+   },
+   "opacite": {
+    "e": [
+     [
+      3,
+      0
+     ],
+     [
+      4,
+      1
+     ]
+    ],
+    "s": [
+     [
+      20,
+      1
+     ],
+     [
+      21,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "id": "pix2",
+   "type": "rect",
+   "si": [
+    "titre",
+    "sous"
+   ],
+   "x": 26,
+   "y": 52,
+   "l": 22,
+   "h": 22,
+   "couleur": "{accent2}",
+   "copies": {
+    "n": 3,
+    "dy": 26,
+    "retard": 2
+   },
+   "opacite": {
+    "e": [
+     [
+      9,
+      0
+     ],
+     [
+      10,
+      1
+     ]
+    ],
+    "s": [
+     [
+      16,
+      1
+     ],
+     [
+      17,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "id": "plaque",
+   "type": "rect",
+   "si": [
+    "titre",
+    "sous"
+   ],
+   "suit": [
+    "t_titre",
+    "t_sous"
+   ],
+   "marge": [
+    14,
+    10,
+    30,
+    10
+   ],
+   "couleur": "{plaque}",
+   "pivot": [
+    0,
+    0.5
+   ],
+   "ex": {
+    "e": [
+     [
+      11,
+      0
+     ],
+     [
+      13,
+      0.25
+     ],
+     [
+      15,
+      0.5
+     ],
+     [
+      17,
+      0.75
+     ],
+     [
+      19,
+      1
+     ]
+    ],
+    "s": [
+     [
+      22,
+      1
+     ],
+     [
+      24,
+      0.66
+     ],
+     [
+      26,
+      0.33
+     ],
+     [
+      28,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "type": "copie",
+   "de": "t_titre",
+   "arrivee_texte": [
+    21,
+    53
+   ],
+   "sortie_texte": [
+    4,
+    28
+   ],
+   "opacite": {
+    "e": [
+     [
+      21,
+      0
+     ],
+     [
+      22,
+      1
+     ]
+    ],
+    "s": [
+     [
+      14,
+      1
+     ],
+     [
+      15,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "type": "copie",
+   "de": "t_sous",
+   "arrivee_texte": [
+    27,
+    59
+   ],
+   "sortie_texte": [
+    0,
+    24
+   ],
+   "opacite": {
+    "e": [
+     [
+      27,
+      0
+     ],
+     [
+      28,
+      1
+     ]
+    ],
+    "s": [
+     [
+      14,
+      1
+     ],
+     [
+      15,
+      0
+     ]
+    ]
+   }
+  }
+ ]
+}

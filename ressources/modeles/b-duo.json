@@ -1,0 +1,328 @@
+{
+ "format": 1,
+ "ordre": 122,
+ "famille": {
+  "fr": "Bandeaux : dégradés et lumière",
+  "en": "Lower thirds: gradients and light"
+ },
+ "id": "pixane.b-duo",
+ "nom": {
+  "fr": "Duo de couleurs",
+  "en": "Two colours"
+ },
+ "position": 6,
+ "duree": 6,
+ "entree": 59,
+ "sortie": 44,
+ "champs": [
+  {
+   "cle": "titre",
+   "genre": "texte",
+   "nom": {
+    "fr": "Titre",
+    "en": "Title"
+   },
+   "valeur": {
+    "fr": "Camille Martin",
+    "en": "Camille Martin"
+   }
+  },
+  {
+   "cle": "sous",
+   "genre": "texte",
+   "nom": {
+    "fr": "Sous-titre",
+    "en": "Subtitle"
+   },
+   "valeur": {
+    "fr": "Photographe",
+    "en": "Photographer"
+   }
+  },
+  {
+   "cle": "accent",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Accent",
+    "en": "Accent"
+   },
+   "valeur": "#ff3b5c"
+  },
+  {
+   "cle": "accent2",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Deuxième couleur",
+    "en": "Second colour"
+   },
+   "valeur": "#2e1a47"
+  },
+  {
+   "cle": "plaque",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Plaque",
+    "en": "Plate"
+   },
+   "valeur": "#d8161a24"
+  },
+  {
+   "cle": "c_titre",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Titre",
+    "en": "Title"
+   },
+   "valeur": "#ffffff"
+  },
+  {
+   "cle": "c_sous",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Sous-titre",
+    "en": "Subtitle"
+   },
+   "valeur": "#dfe5f5"
+  }
+ ],
+ "calques": [
+  {
+   "id": "t_titre",
+   "type": "texte",
+   "si": [
+    "titre"
+   ],
+   "texte": "{titre}",
+   "x": 0,
+   "y": 0,
+   "taille": 54,
+   "graisse": "titre",
+   "couleur": "{c_titre}",
+   "sans_dessin": true
+  },
+  {
+   "id": "t_sous",
+   "type": "texte",
+   "si": [
+    "sous"
+   ],
+   "texte": "{sous}",
+   "x": 2,
+   "y": 84,
+   "taille": 32,
+   "graisse": "normal",
+   "couleur": "{c_sous}",
+   "sans_dessin": true
+  },
+  {
+   "id": "p1",
+   "type": "rect",
+   "si": [
+    "titre",
+    "sous"
+   ],
+   "suit": [
+    "t_titre"
+   ],
+   "marge": [
+    24,
+    8,
+    30,
+    8
+   ],
+   "couleur": "{accent}",
+   "pivot": [
+    0,
+    0.5
+   ],
+   "ex": {
+    "e": [
+     [
+      3,
+      0
+     ],
+     [
+      23,
+      1,
+      "doux"
+     ]
+    ],
+    "s": [
+     [
+      22,
+      1
+     ],
+     [
+      40,
+      0,
+      "accel"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "p2",
+   "type": "rect",
+   "si": [
+    "titre",
+    "sous"
+   ],
+   "suit": [
+    "t_sous"
+   ],
+   "marge": [
+    24,
+    6,
+    30,
+    6
+   ],
+   "couleur": "{accent2}",
+   "pivot": [
+    1,
+    0.5
+   ],
+   "ex": {
+    "e": [
+     [
+      11,
+      0
+     ],
+     [
+      31,
+      1,
+      "doux"
+     ]
+    ],
+    "s": [
+     [
+      16,
+      1
+     ],
+     [
+      34,
+      0,
+      "accel"
+     ]
+    ]
+   }
+  },
+  {
+   "type": "copie",
+   "de": "t_titre",
+   "arrivee_texte": [
+    19,
+    51
+   ],
+   "sortie_texte": [
+    4,
+    28
+   ],
+   "opacite": {
+    "e": [
+     [
+      19,
+      0
+     ],
+     [
+      29,
+      1
+     ]
+    ],
+    "s": [
+     [
+      10,
+      1
+     ],
+     [
+      22,
+      0
+     ]
+    ]
+   },
+   "dxp": {
+    "e": [
+     [
+      19,
+      -0.3
+     ],
+     [
+      39,
+      0,
+      "doux"
+     ]
+    ],
+    "s": [
+     [
+      4,
+      0
+     ],
+     [
+      22,
+      -0.3,
+      "accel"
+     ]
+    ]
+   },
+   "cache": "p1"
+  },
+  {
+   "type": "copie",
+   "de": "t_sous",
+   "arrivee_texte": [
+    29,
+    61
+   ],
+   "sortie_texte": [
+    0,
+    24
+   ],
+   "opacite": {
+    "e": [
+     [
+      29,
+      0
+     ],
+     [
+      39,
+      1
+     ]
+    ],
+    "s": [
+     [
+      6,
+      1
+     ],
+     [
+      18,
+      0
+     ]
+    ]
+   },
+   "dxp": {
+    "e": [
+     [
+      29,
+      -0.3
+     ],
+     [
+      49,
+      0,
+      "doux"
+     ]
+    ],
+    "s": [
+     [
+      0,
+      0
+     ],
+     [
+      18,
+      -0.3,
+      "accel"
+     ]
+    ]
+   },
+   "cache": "p2"
+  }
+ ]
+}

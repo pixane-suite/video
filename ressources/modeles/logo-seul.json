@@ -1,5 +1,7 @@
 {
   "format": 1,
+  "ordre": 4,
+  "famille": {"fr": "Présentation", "en": "Introduction"},
   "id": "pixane.logo-seul",
   "nom": {"fr": "Logo seul en 3D", "en": "3D logo alone"},
   "position": 4,

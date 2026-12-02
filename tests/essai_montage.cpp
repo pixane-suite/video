@@ -745,8 +745,8 @@ int main(int argc, char *argv[])
                         return k;
                     };
                     verifier(plein(0) == 0 && plein(d - 1) == 0 && plein(d / 2) > 500, qPrintable(QStringLiteral("modèle %1 : vide au début et à la fin").arg(e.id)));
-                    if (!sortie.isEmpty())
-                        for (int i = 0; i < d; i += 6)
+                    if (!sortie.isEmpty() && avecLogo)
+                        for (int i : {6, 14, 22, 32, std::min(d / 2, int(modeles::dureeEntree(q)) + 6), d - 22, d - 10})
                             titres::apercu(q, QSize(1920, 1080), 25, d, i)
                                 .save(QStringLiteral("%1/m-%2-%3-%4.png").arg(sortie, e.id).arg(avecLogo).arg(i, 3, 10, QLatin1Char('0')));
                 }

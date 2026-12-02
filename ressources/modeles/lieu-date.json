@@ -1,5 +1,7 @@
 {
   "format": 1,
+  "ordre": 2,
+  "famille": {"fr": "Présentation", "en": "Introduction"},
   "id": "pixane.lieu-date",
   "nom": {"fr": "Lieu et date", "en": "Place and date"},
   "position": 6,

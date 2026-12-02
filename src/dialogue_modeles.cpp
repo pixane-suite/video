@@ -3,6 +3,7 @@
 #include "champs_modele.h"
 
 #include <QCheckBox>
+#include <QComboBox>
 #include <QDialogButtonBox>
 #include <QFontComboBox>
 #include <QFormLayout>
@@ -36,7 +37,10 @@ void peindreFond(QPainter &p, const QRect &r)
 // vignette : la partie occupée par le titre
 QPixmap vignette(const Titre &t, QSize s, double dpr)
 {
-    const QImage im = titres::apercu(t, QSize(960, 540), 25, 150, 60);
+    // un moment où tout est arrivé
+    const int duree = t.estModele() ? int(modeles::secondes(t) * 25) : 150;
+    const int image = t.estModele() ? std::min(duree / 2, int(modeles::dureeEntree(t)) + 6) : 60;
+    const QImage im = titres::apercu(t, QSize(960, 540), 25, duree, image);
     QPixmap pm(s * dpr);
     QPainter p(&pm);
     p.setRenderHint(QPainter::SmoothPixmapTransform);
@@ -82,6 +86,9 @@ DialogueModeles::DialogueModeles(const QString &nomVideo, QSize taille, double i
     m_liste->setSpacing(6);
     m_liste->setGridSize(QSize(em * 17, em * 6 + ligne * 3));
     m_liste->setFixedWidth(em * 18 + 30);
+    m_famille = new QComboBox(this);
+    m_famille->setFixedWidth(em * 18 + 30);
+    connect(m_famille, &QComboBox::activated, this, &DialogueModeles::filtrer);
 
     m_apercu = new QLabel(this);
     m_apercu->setAlignment(Qt::AlignCenter);
@@ -147,7 +154,11 @@ DialogueModeles::DialogueModeles(const QString &nomVideo, QSize taille, double i
     droite->addWidget(defile, 1);
     auto *h = new QHBoxLayout;
     h->setSpacing(14);
-    h->addWidget(m_liste);
+    auto *gauche = new QVBoxLayout;
+    gauche->setSpacing(6);
+    gauche->addWidget(m_famille);
+    gauche->addWidget(m_liste, 1);
+    h->addLayout(gauche);
     h->addLayout(droite, 1);
     auto *v = new QVBoxLayout(this);
     v->addLayout(h, 1);
@@ -233,19 +244,50 @@ void DialogueModeles::remplirListe(const QString &choix)
         m_liste->clear();
         m_entrees = modeles::tous();
         int ligne = 0;
+        const QString avant = m_famille->currentData().toString();
+        m_famille->clear();
+        m_famille->addItem(tr("Toutes les familles"), QStringLiteral("*"));
+        for (const auto &e : std::as_const(m_entrees)) {
+            const QString f = e.amoi ? tr("Mes modèles") : e.famille;
+            if (m_famille->findData(f) < 0)
+                m_famille->addItem(f, f);
+        }
         for (int i = 0; i < m_entrees.size(); ++i) {
             const auto &e = m_entrees[i];
-            const QPixmap pm = vignette(e.titre, m_liste->iconSize(), devicePixelRatioF());
-            QIcon ic(pm);
-            ic.addPixmap(pm, QIcon::Selected); // pas teintée quand elle est choisie
-            auto *it = new QListWidgetItem(ic, e.nom, m_liste);
+            auto *it = new QListWidgetItem(e.nom, m_liste); // vignette dessinée quand la ligne se montre
             it->setToolTip(e.amoi ? tr("%1 (mon modèle)").arg(e.nom) : e.nom);
             if (e.id == choix || (e.amoi && e.nom == choix))
                 ligne = i;
         }
+        auto famille = [this](const modeles::Entree &e) { return e.amoi ? tr("Mes modèles") : e.famille; };
+        const QString f = !choix.isEmpty() || avant.isEmpty() ? famille(m_entrees.value(ligne)) : avant;
+        m_famille->setCurrentIndex(std::max(0, m_famille->findData(f)));
         m_liste->setCurrentRow(ligne);
     }
+    filtrer();
     choisirLigne();
+}
+
+void DialogueModeles::filtrer()
+{
+    const QString f = m_famille->currentData().toString();
+    int premiere = -1;
+    for (int i = 0; i < m_liste->count() && i < m_entrees.size(); ++i) {
+        const auto &e = m_entrees[i];
+        const bool vue = f == QLatin1String("*") || f == (e.amoi ? tr("Mes modèles") : e.famille);
+        m_liste->setRowHidden(i, !vue);
+        QListWidgetItem *it = m_liste->item(i);
+        if (vue && it->icon().isNull()) {
+            const QPixmap pm = vignette(e.titre, m_liste->iconSize(), devicePixelRatioF());
+            QIcon ic(pm);
+            ic.addPixmap(pm, QIcon::Selected); // pas teintée quand elle est choisie
+            it->setIcon(ic);
+        }
+        if (vue && premiere < 0)
+            premiere = i;
+    }
+    if (premiere >= 0 && (m_liste->currentRow() < 0 || m_liste->isRowHidden(m_liste->currentRow())))
+        m_liste->setCurrentRow(premiere);
 }
 
 void DialogueModeles::choisir(const QString &id)

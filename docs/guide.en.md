@@ -363,6 +363,13 @@ For a song: remove the voice (keep the music, for karaoke or background music) o
     arrives in 3D in a rounded plate with a line (“Follow us”) and your name or @handle; a button (“Subscribe”) appears,
     gets clicked and becomes “Subscribed ✓” (your own texts and colours). **3D logo alone**: the logo assembles in the
     middle of the picture, with a text and a small line centred underneath (optional).
+  - **36 lower thirds** (title and subtitle, with an effect behind the text), sorted by **family** (list at the top of
+    the window): *plates* (simple, two offset plates, bevelled, rounded, cut corner, coloured shadow), *lines* (line
+    drawing itself, double line, brackets, frame drawing itself, vertical stroke, thick underline), *shapes* (slanted
+    stripes, triangles, circles, hexagons, wave, brush stroke), *gradients and light* (gradient, neon frame, light sweep,
+    halo, two colours, sweeping light), *styles* (TV news with a “Live” label, breaking news, wedding, kids, video games,
+    cinema, 1980s retro, torn paper, ribbon, speech bubble, tag, tech screen). All colours can be changed; the text
+    arrivals and effects work on them too.
   - **Logo arrival**: the template's, lying flat in 3D, spin, hanging and swinging, falling and bouncing, rolling in,
     assembled from pieces, outline drawn. **Logo effect**: particles, waves, sparks, confetti, light rays, dust cloud,
     light sweeping across the logo, or none. The effects use your colours. The exit is the arrival played backwards. The **logo outline** can be

@@ -1,0 +1,445 @@
+{
+ "format": 1,
+ "ordre": 115,
+ "famille": {
+  "fr": "Bandeaux : formes",
+  "en": "Lower thirds: shapes"
+ },
+ "id": "pixane.b-hexagones",
+ "nom": {
+  "fr": "Hexagones",
+  "en": "Hexagons"
+ },
+ "position": 6,
+ "duree": 6,
+ "entree": 59,
+ "sortie": 44,
+ "champs": [
+  {
+   "cle": "titre",
+   "genre": "texte",
+   "nom": {
+    "fr": "Titre",
+    "en": "Title"
+   },
+   "valeur": {
+    "fr": "Camille Martin",
+    "en": "Camille Martin"
+   }
+  },
+  {
+   "cle": "sous",
+   "genre": "texte",
+   "nom": {
+    "fr": "Sous-titre",
+    "en": "Subtitle"
+   },
+   "valeur": {
+    "fr": "Photographe",
+    "en": "Photographer"
+   }
+  },
+  {
+   "cle": "accent",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Accent",
+    "en": "Accent"
+   },
+   "valeur": "#4f7cff"
+  },
+  {
+   "cle": "accent2",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Deuxième couleur",
+    "en": "Second colour"
+   },
+   "valeur": "#a78bfa"
+  },
+  {
+   "cle": "plaque",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Plaque",
+    "en": "Plate"
+   },
+   "valeur": "#d8161a24"
+  },
+  {
+   "cle": "c_titre",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Titre",
+    "en": "Title"
+   },
+   "valeur": "#ffffff"
+  },
+  {
+   "cle": "c_sous",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Sous-titre",
+    "en": "Subtitle"
+   },
+   "valeur": "#dfe5f5"
+  }
+ ],
+ "calques": [
+  {
+   "id": "t_titre",
+   "type": "texte",
+   "si": [
+    "titre"
+   ],
+   "texte": "{titre}",
+   "x": 0,
+   "y": 0,
+   "taille": 54,
+   "graisse": "titre",
+   "couleur": "{c_titre}",
+   "sans_dessin": true,
+   "apres": "h1",
+   "ecart": 36
+  },
+  {
+   "id": "t_sous",
+   "type": "texte",
+   "si": [
+    "sous"
+   ],
+   "texte": "{sous}",
+   "x": 2,
+   "y": 78,
+   "taille": 32,
+   "graisse": "normal",
+   "couleur": "{c_sous}",
+   "sans_dessin": true,
+   "apres": "h1",
+   "ecart": 38
+  },
+  {
+   "id": "h1",
+   "type": "rect",
+   "si": [
+    "titre",
+    "sous"
+   ],
+   "x": 0,
+   "y": 4,
+   "l": 104,
+   "h": 116,
+   "points": [
+    [
+     0.9330127018922194,
+     0.75
+    ],
+    [
+     0.5,
+     1.0
+    ],
+    [
+     0.06698729810778065,
+     0.75
+    ],
+    [
+     0.0669872981077807,
+     0.24999999999999994
+    ],
+    [
+     0.4999999999999999,
+     0.0
+    ],
+    [
+     0.9330127018922192,
+     0.24999999999999978
+    ]
+   ],
+   "couleur": "{accent}",
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "rotation": {
+    "e": [
+     [
+      3,
+      -90
+     ],
+     [
+      25,
+      0,
+      "doux"
+     ]
+    ],
+    "s": [
+     [
+      18,
+      0
+     ],
+     [
+      36,
+      90,
+      "accel"
+     ]
+    ]
+   },
+   "ex": {
+    "e": [
+     [
+      3,
+      0
+     ],
+     [
+      23,
+      1,
+      "doux"
+     ]
+    ],
+    "s": [
+     [
+      20,
+      1
+     ],
+     [
+      36,
+      0,
+      "accel"
+     ]
+    ]
+   },
+   "ey": {
+    "e": [
+     [
+      3,
+      0
+     ],
+     [
+      23,
+      1,
+      "doux"
+     ]
+    ],
+    "s": [
+     [
+      20,
+      1
+     ],
+     [
+      36,
+      0,
+      "accel"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "h2",
+   "type": "rect",
+   "si": [
+    "titre",
+    "sous"
+   ],
+   "x": 64,
+   "y": -20,
+   "l": 60,
+   "h": 68,
+   "points": [
+    [
+     0.9330127018922194,
+     0.75
+    ],
+    [
+     0.5,
+     1.0
+    ],
+    [
+     0.06698729810778065,
+     0.75
+    ],
+    [
+     0.0669872981077807,
+     0.24999999999999994
+    ],
+    [
+     0.4999999999999999,
+     0.0
+    ],
+    [
+     0.9330127018922192,
+     0.24999999999999978
+    ]
+   ],
+   "trait": 4,
+   "couleur": "{accent2}",
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "ex": {
+    "e": [
+     [
+      13,
+      0
+     ],
+     [
+      29,
+      1,
+      "rebond"
+     ]
+    ],
+    "s": [
+     [
+      14,
+      1
+     ],
+     [
+      30,
+      0,
+      "accel"
+     ]
+    ]
+   },
+   "ey": {
+    "e": [
+     [
+      13,
+      0
+     ],
+     [
+      29,
+      1,
+      "rebond"
+     ]
+    ],
+    "s": [
+     [
+      14,
+      1
+     ],
+     [
+      30,
+      0,
+      "accel"
+     ]
+    ]
+   }
+  },
+  {
+   "type": "copie",
+   "de": "t_titre",
+   "arrivee_texte": [
+    19,
+    51
+   ],
+   "sortie_texte": [
+    4,
+    28
+   ],
+   "opacite": {
+    "e": [
+     [
+      19,
+      0
+     ],
+     [
+      29,
+      1
+     ]
+    ],
+    "s": [
+     [
+      10,
+      1
+     ],
+     [
+      22,
+      0
+     ]
+    ]
+   },
+   "dxp": {
+    "e": [
+     [
+      19,
+      -0.3
+     ],
+     [
+      39,
+      0,
+      "doux"
+     ]
+    ],
+    "s": [
+     [
+      4,
+      0
+     ],
+     [
+      22,
+      -0.3,
+      "accel"
+     ]
+    ]
+   }
+  },
+  {
+   "type": "copie",
+   "de": "t_sous",
+   "arrivee_texte": [
+    27,
+    59
+   ],
+   "sortie_texte": [
+    0,
+    24
+   ],
+   "opacite": {
+    "e": [
+     [
+      27,
+      0
+     ],
+     [
+      37,
+      1
+     ]
+    ],
+    "s": [
+     [
+      6,
+      1
+     ],
+     [
+      18,
+      0
+     ]
+    ]
+   },
+   "dxp": {
+    "e": [
+     [
+      27,
+      -0.3
+     ],
+     [
+      47,
+      0,
+      "doux"
+     ]
+    ],
+    "s": [
+     [
+      0,
+      0
+     ],
+     [
+      18,
+      -0.3,
+      "accel"
+     ]
+    ]
+   }
+  }
+ ]
+}

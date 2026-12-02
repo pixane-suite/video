@@ -5,5 +5,41 @@
         <file>modeles/lieu-date.json</file>
         <file>modeles/reseaux.json</file>
         <file>modeles/logo-seul.json</file>
+        <file>modeles/b-plaque.json</file>
+    <file>modeles/b-deux-plaques.json</file>
+    <file>modeles/b-biseau.json</file>
+    <file>modeles/b-pilule.json</file>
+    <file>modeles/b-coin-coupe.json</file>
+    <file>modeles/b-ombre-portee.json</file>
+    <file>modeles/b-ligne-tracee.json</file>
+    <file>modeles/b-double-ligne.json</file>
+    <file>modeles/b-crochets.json</file>
+    <file>modeles/b-cadre.json</file>
+    <file>modeles/b-trait-vertical.json</file>
+    <file>modeles/b-surligne.json</file>
+    <file>modeles/b-bandes.json</file>
+    <file>modeles/b-triangles.json</file>
+    <file>modeles/b-cercles.json</file>
+    <file>modeles/b-hexagones.json</file>
+    <file>modeles/b-vague.json</file>
+    <file>modeles/b-pinceau.json</file>
+    <file>modeles/b-degrade.json</file>
+    <file>modeles/b-neon-plaque.json</file>
+    <file>modeles/b-reflet.json</file>
+    <file>modeles/b-halo.json</file>
+    <file>modeles/b-duo.json</file>
+    <file>modeles/b-balayage.json</file>
+    <file>modeles/b-journal.json</file>
+    <file>modeles/b-urgent.json</file>
+    <file>modeles/b-mariage.json</file>
+    <file>modeles/b-enfants.json</file>
+    <file>modeles/b-jeux.json</file>
+    <file>modeles/b-cinema.json</file>
+    <file>modeles/b-retro.json</file>
+    <file>modeles/b-papier.json</file>
+    <file>modeles/b-ruban.json</file>
+    <file>modeles/b-bulle.json</file>
+    <file>modeles/b-etiquette.json</file>
+    <file>modeles/b-techno.json</file>
     </qresource>
 </RCC>

@@ -1,0 +1,403 @@
+{
+ "format": 1,
+ "ordre": 132,
+ "famille": {
+  "fr": "Bandeaux : styles",
+  "en": "Lower thirds: styles"
+ },
+ "id": "pixane.b-ruban",
+ "nom": {
+  "fr": "Ruban",
+  "en": "Ribbon"
+ },
+ "position": 6,
+ "duree": 6,
+ "entree": 59,
+ "sortie": 44,
+ "champs": [
+  {
+   "cle": "titre",
+   "genre": "texte",
+   "nom": {
+    "fr": "Titre",
+    "en": "Title"
+   },
+   "valeur": {
+    "fr": "Camille Martin",
+    "en": "Camille Martin"
+   }
+  },
+  {
+   "cle": "sous",
+   "genre": "texte",
+   "nom": {
+    "fr": "Sous-titre",
+    "en": "Subtitle"
+   },
+   "valeur": {
+    "fr": "Photographe",
+    "en": "Photographer"
+   }
+  },
+  {
+   "cle": "accent",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Accent",
+    "en": "Accent"
+   },
+   "valeur": "#e0242c"
+  },
+  {
+   "cle": "accent2",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Deuxième couleur",
+    "en": "Second colour"
+   },
+   "valeur": "#8a1018"
+  },
+  {
+   "cle": "plaque",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Plaque",
+    "en": "Plate"
+   },
+   "valeur": "#d8161a24"
+  },
+  {
+   "cle": "c_titre",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Titre",
+    "en": "Title"
+   },
+   "valeur": "#ffffff"
+  },
+  {
+   "cle": "c_sous",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Sous-titre",
+    "en": "Subtitle"
+   },
+   "valeur": "#dfe5f5"
+  }
+ ],
+ "calques": [
+  {
+   "id": "t_titre",
+   "type": "texte",
+   "si": [
+    "titre"
+   ],
+   "texte": "{titre}",
+   "x": 40,
+   "y": 0,
+   "taille": 54,
+   "graisse": "titre",
+   "couleur": "{c_titre}",
+   "sans_dessin": true
+  },
+  {
+   "id": "t_sous",
+   "type": "texte",
+   "si": [
+    "sous"
+   ],
+   "texte": "{sous}",
+   "x": 42,
+   "y": 78,
+   "taille": 32,
+   "graisse": "normal",
+   "couleur": "{c_sous}",
+   "sans_dessin": true
+  },
+  {
+   "id": "bout_g",
+   "type": "rect",
+   "si": [
+    "titre",
+    "sous"
+   ],
+   "suit": [
+    "t_titre",
+    "t_sous"
+   ],
+   "marge": [
+    96,
+    2,
+    0,
+    -26
+   ],
+   "couleur": "{accent2}",
+   "points": [
+    [
+     0,
+     0.3
+    ],
+    [
+     0.08,
+     0.3
+    ],
+    [
+     0.08,
+     1.15
+    ],
+    [
+     0,
+     1.15
+    ],
+    [
+     0.03,
+     0.72
+    ]
+   ],
+   "dy": 18,
+   "opacite": {
+    "e": [
+     [
+      17,
+      0
+     ],
+     [
+      21,
+      1
+     ]
+    ],
+    "s": [
+     [
+      18,
+      1
+     ],
+     [
+      22,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "id": "plaque",
+   "type": "rect",
+   "si": [
+    "titre",
+    "sous"
+   ],
+   "suit": [
+    "t_titre",
+    "t_sous"
+   ],
+   "marge": [
+    40,
+    12,
+    50,
+    12
+   ],
+   "couleur": "{accent}",
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "ex": {
+    "e": [
+     [
+      3,
+      0
+     ],
+     [
+      21,
+      1,
+      "souple"
+     ]
+    ],
+    "s": [
+     [
+      22,
+      1
+     ],
+     [
+      40,
+      0,
+      "accel"
+     ]
+    ]
+   }
+  },
+  {
+   "type": "copie",
+   "de": "t_titre",
+   "arrivee_texte": [
+    17,
+    49
+   ],
+   "sortie_texte": [
+    4,
+    28
+   ],
+   "opacite": {
+    "e": [
+     [
+      17,
+      0
+     ],
+     [
+      27,
+      1
+     ]
+    ],
+    "s": [
+     [
+      10,
+      1
+     ],
+     [
+      22,
+      0
+     ]
+    ]
+   },
+   "cache": "plaque",
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "ex": {
+    "e": [
+     [
+      20,
+      0.6
+     ],
+     [
+      40,
+      1,
+      "rebond"
+     ]
+    ],
+    "s": [
+     [
+      4,
+      1
+     ],
+     [
+      22,
+      0.7,
+      "accel"
+     ]
+    ]
+   },
+   "ey": {
+    "e": [
+     [
+      20,
+      0.6
+     ],
+     [
+      40,
+      1,
+      "rebond"
+     ]
+    ],
+    "s": [
+     [
+      4,
+      1
+     ],
+     [
+      22,
+      0.7,
+      "accel"
+     ]
+    ]
+   }
+  },
+  {
+   "type": "copie",
+   "de": "t_sous",
+   "arrivee_texte": [
+    25,
+    57
+   ],
+   "sortie_texte": [
+    0,
+    24
+   ],
+   "opacite": {
+    "e": [
+     [
+      25,
+      0
+     ],
+     [
+      35,
+      1
+     ]
+    ],
+    "s": [
+     [
+      6,
+      1
+     ],
+     [
+      18,
+      0
+     ]
+    ]
+   },
+   "cache": "plaque",
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "ex": {
+    "e": [
+     [
+      28,
+      0.6
+     ],
+     [
+      48,
+      1,
+      "rebond"
+     ]
+    ],
+    "s": [
+     [
+      0,
+      1
+     ],
+     [
+      18,
+      0.7,
+      "accel"
+     ]
+    ]
+   },
+   "ey": {
+    "e": [
+     [
+      28,
+      0.6
+     ],
+     [
+      48,
+      1,
+      "rebond"
+     ]
+    ],
+    "s": [
+     [
+      0,
+      1
+     ],
+     [
+      18,
+      0.7,
+      "accel"
+     ]
+    ]
+   }
+  }
+ ]
+}

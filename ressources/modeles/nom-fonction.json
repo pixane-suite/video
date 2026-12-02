@@ -1,5 +1,7 @@
 {
   "format": 1,
+  "ordre": 1,
+  "famille": {"fr": "Présentation", "en": "Introduction"},
   "id": "pixane.nom-fonction",
   "nom": {"fr": "Nom et fonction", "en": "Name and role"},
   "position": 6,

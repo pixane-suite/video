@@ -1,0 +1,334 @@
+{
+ "format": 1,
+ "ordre": 105,
+ "famille": {
+  "fr": "Bandeaux : plaques",
+  "en": "Lower thirds: plates"
+ },
+ "id": "pixane.b-ombre-portee",
+ "nom": {
+  "fr": "Plaque et son ombre de couleur",
+  "en": "Plate with a coloured shadow"
+ },
+ "position": 6,
+ "duree": 6,
+ "entree": 59,
+ "sortie": 44,
+ "champs": [
+  {
+   "cle": "titre",
+   "genre": "texte",
+   "nom": {
+    "fr": "Titre",
+    "en": "Title"
+   },
+   "valeur": {
+    "fr": "Camille Martin",
+    "en": "Camille Martin"
+   }
+  },
+  {
+   "cle": "sous",
+   "genre": "texte",
+   "nom": {
+    "fr": "Sous-titre",
+    "en": "Subtitle"
+   },
+   "valeur": {
+    "fr": "Photographe",
+    "en": "Photographer"
+   }
+  },
+  {
+   "cle": "accent",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Accent",
+    "en": "Accent"
+   },
+   "valeur": "#4f7cff"
+  },
+  {
+   "cle": "accent2",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Deuxième couleur",
+    "en": "Second colour"
+   },
+   "valeur": "#a78bfa"
+  },
+  {
+   "cle": "plaque",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Plaque",
+    "en": "Plate"
+   },
+   "valeur": "#f0f3f7fa"
+  },
+  {
+   "cle": "c_titre",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Titre",
+    "en": "Title"
+   },
+   "valeur": "#141820"
+  },
+  {
+   "cle": "c_sous",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Sous-titre",
+    "en": "Subtitle"
+   },
+   "valeur": "#4a5468"
+  }
+ ],
+ "calques": [
+  {
+   "id": "t_titre",
+   "type": "texte",
+   "si": [
+    "titre"
+   ],
+   "texte": "{titre}",
+   "x": 0,
+   "y": 0,
+   "taille": 54,
+   "graisse": "titre",
+   "couleur": "{c_titre}",
+   "sans_dessin": true
+  },
+  {
+   "id": "t_sous",
+   "type": "texte",
+   "si": [
+    "sous"
+   ],
+   "texte": "{sous}",
+   "x": 2,
+   "y": 78,
+   "taille": 32,
+   "graisse": "normal",
+   "couleur": "{c_sous}",
+   "sans_dessin": true
+  },
+  {
+   "id": "ombre",
+   "type": "rect",
+   "si": [
+    "titre",
+    "sous"
+   ],
+   "suit": [
+    "t_titre",
+    "t_sous"
+   ],
+   "marge": [
+    28,
+    14,
+    40,
+    14
+   ],
+   "couleur": "{accent}",
+   "rayon": 6,
+   "dx": 12,
+   "dy": 12,
+   "pivot": [
+    0,
+    0.5
+   ],
+   "ex": {
+    "e": [
+     [
+      11,
+      0
+     ],
+     [
+      29,
+      1,
+      "doux"
+     ]
+    ],
+    "s": [
+     [
+      14,
+      1
+     ],
+     [
+      32,
+      0,
+      "accel"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "plaque",
+   "type": "rect",
+   "si": [
+    "titre",
+    "sous"
+   ],
+   "suit": [
+    "t_titre",
+    "t_sous"
+   ],
+   "marge": [
+    28,
+    14,
+    40,
+    14
+   ],
+   "couleur": "{plaque}",
+   "rayon": 6,
+   "pivot": [
+    0,
+    0.5
+   ],
+   "ex": {
+    "e": [
+     [
+      3,
+      0
+     ],
+     [
+      23,
+      1,
+      "doux"
+     ]
+    ],
+    "s": [
+     [
+      22,
+      1
+     ],
+     [
+      40,
+      0,
+      "accel"
+     ]
+    ]
+   }
+  },
+  {
+   "type": "copie",
+   "de": "t_titre",
+   "arrivee_texte": [
+    17,
+    49
+   ],
+   "sortie_texte": [
+    4,
+    28
+   ],
+   "opacite": {
+    "e": [
+     [
+      17,
+      0
+     ],
+     [
+      27,
+      1
+     ]
+    ],
+    "s": [
+     [
+      10,
+      1
+     ],
+     [
+      22,
+      0
+     ]
+    ]
+   },
+   "cache": "plaque",
+   "dyp": {
+    "e": [
+     [
+      17,
+      0.9
+     ],
+     [
+      37,
+      0,
+      "doux"
+     ]
+    ],
+    "s": [
+     [
+      4,
+      0
+     ],
+     [
+      22,
+      0.9,
+      "accel"
+     ]
+    ]
+   }
+  },
+  {
+   "type": "copie",
+   "de": "t_sous",
+   "arrivee_texte": [
+    25,
+    57
+   ],
+   "sortie_texte": [
+    0,
+    24
+   ],
+   "opacite": {
+    "e": [
+     [
+      25,
+      0
+     ],
+     [
+      35,
+      1
+     ]
+    ],
+    "s": [
+     [
+      6,
+      1
+     ],
+     [
+      18,
+      0
+     ]
+    ]
+   },
+   "cache": "plaque",
+   "dyp": {
+    "e": [
+     [
+      25,
+      0.9
+     ],
+     [
+      45,
+      0,
+      "doux"
+     ]
+    ],
+    "s": [
+     [
+      0,
+      0
+     ],
+     [
+      18,
+      0.9,
+      "accel"
+     ]
+    ]
+   }
+  }
+ ]
+}

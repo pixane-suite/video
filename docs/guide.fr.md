@@ -378,6 +378,13 @@ voix.
     (« Suivez-nous ») et votre nom ou @pseudo ; un bouton (« S'abonner ») apparaît, se fait cliquer et devient « Abonné ✓ »
     (textes et couleurs à vous). **Logo seul en 3D** : le logo s'assemble au centre de l'image, avec un texte et une petite
     ligne centrés dessous (facultatifs).
+  - **36 bandeaux** (titre et sous-titre, avec un effet derrière le texte), rangés par **famille** (liste en haut de la
+    fenêtre) : *plaques* (simple, deux plaques décalées, biseautée, arrondie, coin coupé, ombre de couleur), *lignes*
+    (ligne qui se trace, double ligne, crochets, cadre qui se dessine, trait vertical, soulignement épais), *formes*
+    (bandes obliques, triangles, cercles, hexagones, vague, coup de pinceau), *dégradés et lumière* (dégradé, cadre néon,
+    reflet, halo, duo de couleurs, lumière qui balaie), *styles* (journal télévisé avec étiquette « En direct », info
+    urgente, mariage, enfants, jeux vidéo, cinéma, rétro années 80, papier déchiré, ruban, bulle de discussion, étiquette,
+    écran techno). Toutes les couleurs se changent ; les arrivées et effets du texte s'y appliquent aussi.
   - **Arrivée du logo** : celle du modèle, posé à plat en relief, pirouette, suspendu qui se balance, qui tombe et rebondit,
     qui arrive en roulant, assemblé en morceaux, contour dessiné. **Effet du logo** : particules, ondes, étincelles,
     confettis, rayons de lumière, nuage de poussière, reflet qui traverse le logo, ou aucun. Les effets prennent vos

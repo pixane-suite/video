@@ -13,6 +13,7 @@
 
 class ChampsModele;
 class QCheckBox;
+class QComboBox;
 class QFontComboBox;
 class QLabel;
 class QListWidget;
@@ -34,6 +35,7 @@ public:
 
 private:
     void remplirListe(const QString &choix);
+    void filtrer();   // famille choisie : les autres lignes cachées, vignettes dessinées à la demande
     void choisirLigne();
     void montrer();   // m_titre -> champs
     void lire();      // police, gras… -> m_titre
@@ -60,6 +62,7 @@ private:
     QTimer m_lecture, m_attente;
 
     QListWidget *m_liste;
+    QComboBox *m_famille;
     QLabel *m_apercu;
     ChampsModele *m_champs;
     QFontComboBox *m_police;

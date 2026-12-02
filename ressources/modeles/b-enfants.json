@@ -1,0 +1,491 @@
+{
+ "format": 1,
+ "ordre": 127,
+ "famille": {
+  "fr": "Bandeaux : styles",
+  "en": "Lower thirds: styles"
+ },
+ "id": "pixane.b-enfants",
+ "nom": {
+  "fr": "Enfants",
+  "en": "Kids"
+ },
+ "position": 6,
+ "duree": 6,
+ "entree": 59,
+ "sortie": 44,
+ "champs": [
+  {
+   "cle": "titre",
+   "genre": "texte",
+   "nom": {
+    "fr": "Titre",
+    "en": "Title"
+   },
+   "valeur": {
+    "fr": "Anniversaire de Jules",
+    "en": "Jules's birthday"
+   }
+  },
+  {
+   "cle": "sous",
+   "genre": "texte",
+   "nom": {
+    "fr": "Sous-titre",
+    "en": "Subtitle"
+   },
+   "valeur": {
+    "fr": "6 ans",
+    "en": "6 years old"
+   }
+  },
+  {
+   "cle": "accent",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Accent",
+    "en": "Accent"
+   },
+   "valeur": "#ff5a5f"
+  },
+  {
+   "cle": "accent2",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Deuxième couleur",
+    "en": "Second colour"
+   },
+   "valeur": "#3ccfcf"
+  },
+  {
+   "cle": "plaque",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Plaque",
+    "en": "Plate"
+   },
+   "valeur": "#ffd23f"
+  },
+  {
+   "cle": "c_titre",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Titre",
+    "en": "Title"
+   },
+   "valeur": "#2a1a4a"
+  },
+  {
+   "cle": "c_sous",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Sous-titre",
+    "en": "Subtitle"
+   },
+   "valeur": "#4a3366"
+  }
+ ],
+ "calques": [
+  {
+   "id": "t_titre",
+   "type": "texte",
+   "si": [
+    "titre"
+   ],
+   "texte": "{titre}",
+   "x": 30,
+   "y": 0,
+   "taille": 54,
+   "graisse": "titre",
+   "couleur": "{c_titre}",
+   "sans_dessin": true
+  },
+  {
+   "id": "t_sous",
+   "type": "texte",
+   "si": [
+    "sous"
+   ],
+   "texte": "{sous}",
+   "x": 32,
+   "y": 78,
+   "taille": 32,
+   "graisse": "normal",
+   "couleur": "{c_sous}",
+   "sans_dessin": true
+  },
+  {
+   "id": "plaque",
+   "type": "rect",
+   "si": [
+    "titre",
+    "sous"
+   ],
+   "suit": [
+    "t_titre",
+    "t_sous"
+   ],
+   "marge": [
+    40,
+    18,
+    50,
+    18
+   ],
+   "couleur": "{plaque}",
+   "rayon": 60,
+   "pivot": [
+    0.1,
+    0.5
+   ],
+   "ex": {
+    "e": [
+     [
+      3,
+      0
+     ],
+     [
+      21,
+      1,
+      "rebond"
+     ]
+    ],
+    "s": [
+     [
+      20,
+      1
+     ],
+     [
+      36,
+      0,
+      "accel"
+     ]
+    ]
+   },
+   "ey": {
+    "e": [
+     [
+      3,
+      0
+     ],
+     [
+      21,
+      1,
+      "rebond"
+     ]
+    ],
+    "s": [
+     [
+      20,
+      1
+     ],
+     [
+      36,
+      0,
+      "accel"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "b1",
+   "type": "ellipse",
+   "si": [
+    "titre"
+   ],
+   "x": -26,
+   "y": -40,
+   "l": 64,
+   "h": 64,
+   "couleur": "{accent}",
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "ex": {
+    "e": [
+     [
+      13,
+      0
+     ],
+     [
+      25,
+      1,
+      "rebond"
+     ]
+    ],
+    "s": [
+     [
+      14,
+      1
+     ],
+     [
+      26,
+      0,
+      "accel"
+     ]
+    ]
+   },
+   "ey": {
+    "e": [
+     [
+      13,
+      0
+     ],
+     [
+      25,
+      1,
+      "rebond"
+     ]
+    ],
+    "s": [
+     [
+      14,
+      1
+     ],
+     [
+      26,
+      0,
+      "accel"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "b2",
+   "type": "ellipse",
+   "si": [
+    "titre"
+   ],
+   "apres": "t_titre",
+   "ecart": 10,
+   "y": -36,
+   "l": 44,
+   "h": 44,
+   "couleur": "{accent2}",
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "ex": {
+    "e": [
+     [
+      17,
+      0
+     ],
+     [
+      29,
+      1,
+      "rebond"
+     ]
+    ],
+    "s": [
+     [
+      10,
+      1
+     ],
+     [
+      22,
+      0,
+      "accel"
+     ]
+    ]
+   },
+   "ey": {
+    "e": [
+     [
+      17,
+      0
+     ],
+     [
+      29,
+      1,
+      "rebond"
+     ]
+    ],
+    "s": [
+     [
+      10,
+      1
+     ],
+     [
+      22,
+      0,
+      "accel"
+     ]
+    ]
+   }
+  },
+  {
+   "type": "copie",
+   "de": "t_titre",
+   "arrivee_texte": [
+    15,
+    47
+   ],
+   "sortie_texte": [
+    4,
+    28
+   ],
+   "opacite": {
+    "e": [
+     [
+      15,
+      0
+     ],
+     [
+      25,
+      1
+     ]
+    ],
+    "s": [
+     [
+      10,
+      1
+     ],
+     [
+      22,
+      0
+     ]
+    ]
+   },
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "ex": {
+    "e": [
+     [
+      18,
+      0.6
+     ],
+     [
+      38,
+      1,
+      "rebond"
+     ]
+    ],
+    "s": [
+     [
+      4,
+      1
+     ],
+     [
+      22,
+      0.7,
+      "accel"
+     ]
+    ]
+   },
+   "ey": {
+    "e": [
+     [
+      18,
+      0.6
+     ],
+     [
+      38,
+      1,
+      "rebond"
+     ]
+    ],
+    "s": [
+     [
+      4,
+      1
+     ],
+     [
+      22,
+      0.7,
+      "accel"
+     ]
+    ]
+   }
+  },
+  {
+   "type": "copie",
+   "de": "t_sous",
+   "arrivee_texte": [
+    23,
+    55
+   ],
+   "sortie_texte": [
+    0,
+    24
+   ],
+   "opacite": {
+    "e": [
+     [
+      23,
+      0
+     ],
+     [
+      33,
+      1
+     ]
+    ],
+    "s": [
+     [
+      6,
+      1
+     ],
+     [
+      18,
+      0
+     ]
+    ]
+   },
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "ex": {
+    "e": [
+     [
+      26,
+      0.6
+     ],
+     [
+      46,
+      1,
+      "rebond"
+     ]
+    ],
+    "s": [
+     [
+      0,
+      1
+     ],
+     [
+      18,
+      0.7,
+      "accel"
+     ]
+    ]
+   },
+   "ey": {
+    "e": [
+     [
+      26,
+      0.6
+     ],
+     [
+      46,
+      1,
+      "rebond"
+     ]
+    ],
+    "s": [
+     [
+      0,
+      1
+     ],
+     [
+      18,
+      0.7,
+      "accel"
+     ]
+    ]
+   }
+  }
+ ]
+}

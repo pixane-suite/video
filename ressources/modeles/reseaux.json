@@ -1,5 +1,7 @@
 {
   "format": 1,
+  "ordre": 3,
+  "famille": {"fr": "Présentation", "en": "Introduction"},
   "id": "pixane.reseaux",
   "nom": {"fr": "Réseaux sociaux", "en": "Social media"},
   "position": 7,

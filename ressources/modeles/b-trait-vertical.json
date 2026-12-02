@@ -1,0 +1,300 @@
+{
+ "format": 1,
+ "ordre": 110,
+ "famille": {
+  "fr": "Bandeaux : lignes",
+  "en": "Lower thirds: lines"
+ },
+ "id": "pixane.b-trait-vertical",
+ "nom": {
+  "fr": "Trait vertical",
+  "en": "Vertical stroke"
+ },
+ "position": 6,
+ "duree": 6,
+ "entree": 59,
+ "sortie": 48,
+ "champs": [
+  {
+   "cle": "titre",
+   "genre": "texte",
+   "nom": {
+    "fr": "Titre",
+    "en": "Title"
+   },
+   "valeur": {
+    "fr": "Camille Martin",
+    "en": "Camille Martin"
+   }
+  },
+  {
+   "cle": "sous",
+   "genre": "texte",
+   "nom": {
+    "fr": "Sous-titre",
+    "en": "Subtitle"
+   },
+   "valeur": {
+    "fr": "Photographe",
+    "en": "Photographer"
+   }
+  },
+  {
+   "cle": "accent",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Accent",
+    "en": "Accent"
+   },
+   "valeur": "#4f7cff"
+  },
+  {
+   "cle": "accent2",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Deuxième couleur",
+    "en": "Second colour"
+   },
+   "valeur": "#a78bfa"
+  },
+  {
+   "cle": "plaque",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Plaque",
+    "en": "Plate"
+   },
+   "valeur": "#d8161a24"
+  },
+  {
+   "cle": "c_titre",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Titre",
+    "en": "Title"
+   },
+   "valeur": "#ffffff"
+  },
+  {
+   "cle": "c_sous",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Sous-titre",
+    "en": "Subtitle"
+   },
+   "valeur": "#dfe5f5"
+  }
+ ],
+ "calques": [
+  {
+   "id": "t_titre",
+   "type": "texte",
+   "si": [
+    "titre"
+   ],
+   "texte": "{titre}",
+   "x": 0,
+   "y": 0,
+   "taille": 54,
+   "graisse": "titre",
+   "couleur": "{c_titre}",
+   "sans_dessin": true,
+   "apres": "barre",
+   "ecart": 26
+  },
+  {
+   "id": "t_sous",
+   "type": "texte",
+   "si": [
+    "sous"
+   ],
+   "texte": "{sous}",
+   "x": 2,
+   "y": 78,
+   "taille": 32,
+   "graisse": "normal",
+   "couleur": "{c_sous}",
+   "sans_dessin": true,
+   "apres": "barre",
+   "ecart": 28
+  },
+  {
+   "id": "barre",
+   "type": "rect",
+   "si": [
+    "titre",
+    "sous"
+   ],
+   "x": 0,
+   "y": -6,
+   "l": 6,
+   "h": 134,
+   "couleur": "{accent}",
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "ey": {
+    "e": [
+     [
+      3,
+      0
+     ],
+     [
+      17,
+      1,
+      "doux"
+     ]
+    ],
+    "s": [
+     [
+      30,
+      1
+     ],
+     [
+      44,
+      0,
+      "accel"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "z",
+   "type": "rect",
+   "si": [
+    "titre",
+    "sous"
+   ],
+   "suit": [
+    "t_titre",
+    "t_sous"
+   ],
+   "marge": [
+    8,
+    30,
+    400,
+    30
+   ],
+   "couleur": "#00000000"
+  },
+  {
+   "type": "copie",
+   "de": "t_titre",
+   "arrivee_texte": [
+    15,
+    47
+   ],
+   "sortie_texte": [
+    4,
+    28
+   ],
+   "opacite": {
+    "e": [
+     [
+      15,
+      0
+     ],
+     [
+      25,
+      1
+     ]
+    ],
+    "s": [
+     [
+      10,
+      1
+     ],
+     [
+      22,
+      0
+     ]
+    ]
+   },
+   "cache": "z",
+   "dxp": {
+    "e": [
+     [
+      15,
+      -1.05
+     ],
+     [
+      37,
+      0,
+      "doux"
+     ]
+    ],
+    "s": [
+     [
+      4,
+      0
+     ],
+     [
+      24,
+      -1.05,
+      "accel"
+     ]
+    ]
+   }
+  },
+  {
+   "type": "copie",
+   "de": "t_sous",
+   "arrivee_texte": [
+    21,
+    53
+   ],
+   "sortie_texte": [
+    0,
+    24
+   ],
+   "opacite": {
+    "e": [
+     [
+      21,
+      0
+     ],
+     [
+      31,
+      1
+     ]
+    ],
+    "s": [
+     [
+      6,
+      1
+     ],
+     [
+      18,
+      0
+     ]
+    ]
+   },
+   "cache": "z",
+   "dxp": {
+    "e": [
+     [
+      21,
+      -1.05
+     ],
+     [
+      43,
+      0,
+      "doux"
+     ]
+    ],
+    "s": [
+     [
+      0,
+      0
+     ],
+     [
+      20,
+      -1.05,
+      "accel"
+     ]
+    ]
+   }
+  }
+ ]
+}
