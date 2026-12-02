@@ -85,9 +85,9 @@ After **Pixane Photo**, I wanted a free video editing program, easy to pick up, 
 
 ### Full transparency with you:
 
-I want to be 100 % honest with everyone: **I know absolutely nothing about programming and I speak no language other than French**.
+I want to be 100 % honest with everyone: **I am not a programmer and I speak no language other than French**.
 
-**Pixane Video** came to life, was entirely coded and translated into English thanks to the help of the artificial intelligence **Claude Code**. The AI guided me step by step to turn my needs into lines of code and to produce the English version of the software, so that it is accessible to as many people as possible.
+To bring **Pixane Video** to life, I was helped by the artificial intelligence **Claude Code**: it supported me throughout the project, to turn my ideas into a program and to prepare the English version, so that the software is accessible to as many people as possible.
 
 The program is shared here as it is, wholeheartedly, with the sole aim of being useful. It is entirely free, but as you can read in the Licence section below, it remains protected to make sure it is never sold.
 
