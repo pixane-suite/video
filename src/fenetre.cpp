@@ -1201,6 +1201,20 @@ void Fenetre::creerMenus()
         connect(a, &QAction::triggered, this, &Fenetre::capturer);
     }
     {
+        auto *a = m->addAction(tr("Ajouter des particules (essai)"));
+        a->setToolTip(tr("Neige, pluie, confettis, étincelles, braises, poussière, bulles, étoiles : sur une piste "
+                         "au-dessus du montage, à la tête de lecture (réglages dans PROPRIÉTÉS)"));
+        connect(a, &QAction::triggered, this, [this] {
+            const int debut = m_moteur->position();
+            const int ips = std::max(1, int(std::lround(m_moteur->ips() > 0 ? m_moteur->ips() : 25)));
+            // jusqu'à la fin du montage (au moins 10 s)
+            const int fin = std::max(debut + 10 * ips, m_moteur->duree());
+            const int id = m_moteur->ajouterParticules(titres::parDefaut(QStringLiteral("particules")), debut, fin);
+            if (id)
+                m_ligneTemps->choisir(id);
+        });
+    }
+    {
         auto *a = m->addAction(tr("Multicaméra (caler par le son)…"));
         a->setToolTip(tr("Plusieurs caméras ou téléphones qui ont filmé le même moment : calées par leur son, puis "
                          "choix de la caméra montrée pendant la lecture (touches 1 à 9)"));

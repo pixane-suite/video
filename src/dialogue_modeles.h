@@ -51,6 +51,7 @@ private:
         std::atomic<bool> arret{false};
         std::vector<QImage> images;
         std::vector<std::atomic<bool>> prete;
+        QRect cadre; // partie montrée (zoom sur le titre), trouvée sur l'image du milieu
         explicit Animation(size_t n) : images(n), prete(n) {}
     };
 
@@ -72,6 +73,7 @@ private:
     ChampsModele *m_champs;
     QFontComboBox *m_police;
     QCheckBox *m_gras, *m_ombre;
+    QCheckBox *m_zoom; // aperçu agrandi sur le titre
     QSpinBox *m_tailleTitre;
     QToolButton *m_positions[9];
     QWidget *m_grille;

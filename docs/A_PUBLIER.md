@@ -74,6 +74,7 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
 - Multicaméra : plusieurs prises calées automatiquement par leur son, puis choix de la caméra montrée pendant la lecture (touches 1 à 9, panneau des caméras).
 - Animations Lottie (.json) : posées comme une vidéo, fond transparent, nettes à toutes les tailles, répétées si le clip est rallongé (ThorVG, MIT).
 - Modes de fusion (Écran, Addition, Produit, Incrustation, Lumière douce / crue, Éclaircir, Assombrir, Différence) : vidéos de feu, fumée, étincelles sur fond noir posées sans le noir.
+- Particules (à l'essai) : neige, pluie, confettis, étincelles, braises, poussière, bulles, étoiles ; quantité, taille, vitesse, vent, couleurs.
 - Effets d'image : flou, netteté, vignette, grain de film, glitch (0 à 100, avec images clés).
 - Fond vert (couleur trouvée toute seule, tolérance, bords doux, reflet retiré) et masque rectangle / ellipse (bord doux, inversé, images clés).
 - Format du montage vertical 9:16, carré 1:1, portrait 4:5 ou paysage, avec recadrage automatique : le cadre suit les personnes (IA), saute aux changements de plan.
@@ -90,6 +91,8 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
   demande ou au démarrage), À propos avec Licence et Éléments tiers.
 
 ## Corrections
+
+- Fenêtre des arrivées et effets des titres : l'aperçu agrandit le titre (les arrivées se ressemblaient quand le bandeau était tout petit dans l'image).
 
 - Suivre l'élément : contour regardé de près à chaque image (bord du chapeau, mains, semelles n'étaient pas pris). Les
   anciens résultats sont refaits à l'ouverture du projet.

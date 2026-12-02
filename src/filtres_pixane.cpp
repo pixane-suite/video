@@ -3,6 +3,7 @@
 
 #include "couleurs_calcul.h"
 #include "image_calcul.h"
+#include "particules.h"
 #include "son_calcul.h"
 
 #include "visu_dessin.h"
@@ -1230,6 +1231,50 @@ mlt_filter visualiseurInit(mlt_profile, mlt_service_type, const char *, const vo
     return f;
 }
 
+// --- pixane_particules : neige, pluie, confettis… (voir particules.h) ; « depart » = secondes à la position 0
+int particulesImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *largeur, int *hauteur, int)
+{
+    auto filtre = static_cast<mlt_filter>(mlt_frame_pop_service(trame));
+    mlt_properties p = MLT_FILTER_PROPERTIES(filtre);
+    const mlt_position pos = mlt_filter_get_position(filtre, trame);
+    *format = mlt_image_rgba;
+    const int erreur = mlt_frame_get_image(trame, image, format, largeur, hauteur, 1);
+    if (erreur || !*image || *format != mlt_image_rgba)
+        return erreur;
+    const double ips = mlt_properties_get_double(p, "ips") > 0 ? mlt_properties_get_double(p, "ips") : 25.0;
+    particules::Reglages r;
+    r.type = std::max(0, particules::typeDe(mlt_properties_get(p, "type")));
+    uint8_t c[3] = {255, 255, 255}, c2[3] = {255, 176, 46};
+    lireCouleur(mlt_properties_get(p, "couleur"), c);
+    lireCouleur(mlt_properties_get(p, "couleur2"), c2);
+    r.couleur = uint32_t(c[0]) << 16 | uint32_t(c[1]) << 8 | c[2];
+    r.couleur2 = uint32_t(c2[0]) << 16 | uint32_t(c2[1]) << 8 | c2[2];
+    if (mlt_properties_get(p, "quantite"))
+        r.quantite = mlt_properties_get_double(p, "quantite");
+    if (mlt_properties_get(p, "taille"))
+        r.taille = mlt_properties_get_double(p, "taille");
+    if (mlt_properties_get(p, "vitesse"))
+        r.vitesse = mlt_properties_get_double(p, "vitesse");
+    r.vent = mlt_properties_get_double(p, "vent");
+    particules::dessiner(*image, *largeur, *hauteur, mlt_properties_get_double(p, "depart") + pos / ips, r);
+    return 0;
+}
+
+mlt_frame particulesProcess(mlt_filter filtre, mlt_frame trame)
+{
+    mlt_frame_push_service(trame, filtre);
+    mlt_frame_push_get_image(trame, particulesImage);
+    return trame;
+}
+
+mlt_filter particulesInit(mlt_profile, mlt_service_type, const char *, const void *)
+{
+    mlt_filter f = mlt_filter_new();
+    if (f)
+        f->process = particulesProcess;
+    return f;
+}
+
 // --- pixane_mode : marque les images du clip avec son mode de fusion (lu par pixane_melange)
 mlt_frame modeProcess(mlt_filter filter, mlt_frame frame)
 {
@@ -1303,6 +1348,7 @@ void enregistrerFiltresPixane(Mlt::Repository *depot)
     depot->register_service(mlt_service_producer_type, "pixane_lottie", reinterpret_cast<mlt_register_callback>(lottieInit));
     depot->register_service(mlt_service_filter_type, "pixane_fondu", reinterpret_cast<mlt_register_callback>(fonduInit));
     depot->register_service(mlt_service_filter_type, "pixane_mode", reinterpret_cast<mlt_register_callback>(modeInit));
+    depot->register_service(mlt_service_filter_type, "pixane_particules", reinterpret_cast<mlt_register_callback>(particulesInit));
     depot->register_service(mlt_service_transition_type, "pixane_melange", reinterpret_cast<mlt_register_callback>(melangeInit));
     depot->register_service(mlt_service_filter_type, "pixane_volume",
                             reinterpret_cast<mlt_register_callback>(volumeInit));

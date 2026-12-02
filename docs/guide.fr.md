@@ -601,6 +601,19 @@ voix.
 - Les titres sont dessinés par Pixane Video et gardés dans le dossier de travail
   (`%LOCALAPPDATA%\Pixane\Pixane Video\travail`).
 
+## Particules (à l'essai)
+
+**Montage > Ajouter des particules (essai)** pose un clip de particules sur une nouvelle piste, au-dessus du montage, de
+la tête de lecture jusqu'à la fin (au moins 10 s). Dans **PROPRIÉTÉS**, choisissez la **sorte** : neige, pluie,
+confettis, étincelles, braises, poussière dans la lumière, bulles, étoiles scintillantes ; puis la **quantité**, la
+**taille**, la **vitesse**, le **vent** (vers la gauche ou la droite) et les deux **couleurs** (une nouvelle sorte prend
+ses couleurs conseillées). Le fond est transparent : on voit la vidéo dessous. Rallongez, coupez ou déplacez le clip
+comme un titre ; on peut en mettre plusieurs (neige légère + grosse neige…). Les particules sont calculées : l'aperçu et
+l'exportation sont identiques.
+
+Pour un feu ou une fumée réalistes, mieux vaut une vraie vidéo d'effet filmée sur fond noir, posée au-dessus en mode de
+fusion **Écran** (voir Effets).
+
 ## Visualiseur audio
 
 Des barres qui bougent avec la musique, par-dessus la vidéo ou une image (pochette animée, clip musical) :

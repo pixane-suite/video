@@ -38,6 +38,9 @@
 #include "fenetre.h"
 #include "capture.h"
 #include "dialogue_multicam.h"
+#include "modeles_titres.h"
+#include <QLabel>
+#include <QTreeWidget>
 #include "dialogue_son_piste.h"
 #include "langue.h"
 #include "moteur.h"
@@ -203,6 +206,43 @@ int main(int argc, char *argv[])
                                    : 8000,
                                fenetre.get(), [f = fenetre.get(), capture] {
                 f->grab().save(capture);
+                // aperçu animé de la galerie d'un modèle : PIXANE_ARRIVEES=<nom du modèle> (-arrivee-<clé>.png : images
+                // successives de l'aperçu pour quelques arrivées du texte)
+                if (!qEnvironmentVariableIsEmpty("PIXANE_ARRIVEES")) {
+                    auto attendreUnPeu = [](int ms) {
+                        for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < ms;)
+                            QApplication::processEvents(QEventLoop::AllEvents, 10);
+                    };
+                    Titre t;
+                    for (const modeles::Entree &e : modeles::tous())
+                        if (e.nom == qEnvironmentVariable("PIXANE_ARRIVEES"))
+                            t = e.titre;
+                    DialogueModeles de(QString(), QSize(1920, 1080), 25, f);
+                    de.modifier(t);
+                    de.show();
+                    attendreUnPeu(1500);
+                    auto *arbre = de.findChild<QTreeWidget *>();
+                    QLabel *apercu = nullptr;
+                    for (QLabel *l : de.findChildren<QLabel *>())
+                        if (!apercu || l->width() * l->height() > apercu->width() * apercu->height())
+                            apercu = l;
+                    for (QTreeWidgetItemIterator it(arbre); *it; ++it) {
+                        const QString cle = (*it)->data(0, Qt::UserRole + 1).toString();
+                        if ((*it)->parent() && (cle == QLatin1String("tombe") || cle == QLatin1String("machine") || cle == QLatin1String("eparpille"))
+                            && (*it)->parent()->text(0).contains(QStringLiteral("texte"))) {
+                            arbre->setCurrentItem(*it);
+                            attendreUnPeu(400);
+                            QImage bande(240 * 12, 135, QImage::Format_RGB32);
+                            QPainter pb(&bande);
+                            for (int j = 0; j < 12; ++j) {
+                                pb.drawPixmap(QRect(240 * j, 0, 240, 135), apercu->grab());
+                                attendreUnPeu(120);
+                            }
+                            pb.end();
+                            bande.save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-arrivee-%1.png").arg(cle)));
+                        }
+                    }
+                }
                 if (!qEnvironmentVariableIsEmpty("PIXANE_GALERIE")) { // fenêtre des modèles et galerie d'un titre posé
                     auto attendre = [] {
                         for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < 6000;)

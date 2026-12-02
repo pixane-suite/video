@@ -12,6 +12,7 @@
 
 class EditeurTitre;
 class EditeurVisualiseur;
+class EditeurParticules;
 class Moteur;
 class QCheckBox;
 class QComboBox;
@@ -59,6 +60,8 @@ private:
     QWidget *m_blocTitre;
     EditeurVisualiseur *m_editeurVisu;
     QWidget *m_blocVisu;
+    EditeurParticules *m_editeurParticules;
+    QWidget *m_blocParticules;
     Titre titreEnCours() const; // titre ou visualiseur en cours de retouche
     // volume (clips de son)
     QWidget *m_blocVolume;

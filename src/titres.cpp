@@ -751,6 +751,11 @@ QJsonObject Titre::versJson() const
         o.insert("effet_logo", effetLogo);
     if (estModele())
         o.insert("modele_titre", QJsonObject{{"definition", definition}, {"valeurs", valeurs}});
+    if (estParticules())
+        o.insert("particules", QJsonObject{{"sorte", style},
+                                           {"couleur2", couleur2.name(QColor::HexRgb)},
+                                           {"quantite", quantite},
+                                           {"vent", vent}});
     if (estVisualiseur()) // le visualiseur audio garde ses réglages à part
         o.insert("visualiseur", QJsonObject{{"style", style},
                                             {"couleur2", couleur2.name(QColor::HexRgb)},
@@ -783,6 +788,14 @@ Titre Titre::depuisJson(const QJsonObject &o)
     t.entree = o.value("entree").toString(t.entree);
     t.sortie = o.value("sortie").toString(t.sortie);
     t.vitesse = o.value("vitesse").toInt(t.vitesse);
+    if (t.estParticules()) {
+        const QJsonObject pa = o.value("particules").toObject();
+        t.style = pa.value("sorte").toString(QStringLiteral("neige"));
+        t.couleur2 = QColor(pa.value("couleur2").toString(t.couleur2.name(QColor::HexRgb)));
+        t.quantite = std::clamp(pa.value("quantite").toInt(t.quantite), 0, 100);
+        t.vent = std::clamp(pa.value("vent").toInt(t.vent), -100, 100);
+        return t;
+    }
     const QJsonObject v = o.value("visualiseur").toObject();
     t.style = v.value("style").toString(t.style);
     t.couleur2 = QColor(v.value("couleur2").toString(t.couleur2.name(QColor::HexRgb)));
@@ -835,8 +848,19 @@ QString nomModele(const QString &cle)
     return cle;
 }
 
+QVector<Modele> sortesParticules()
+{
+    return {{"neige", tr("Neige")},           {"pluie", tr("Pluie")},       {"confettis", tr("Confettis")},
+            {"etincelles", tr("Étincelles")}, {"braises", tr("Braises")},   {"poussiere", tr("Poussière dans la lumière")},
+            {"bulles", tr("Bulles")},         {"etoiles", tr("Étoiles scintillantes")}};
+}
+
 QString nomTitre(const Titre &t)
 {
+    if (t.estParticules())
+        for (const Modele &m : sortesParticules())
+            if (m.cle == t.style)
+                return tr("Particules : %1").arg(m.nom);
     if (t.estModele())
         if (const QString n = modeles::nom(t.definition); !n.isEmpty())
             return n;
@@ -921,6 +945,15 @@ Titre parDefaut(const QString &modele)
 {
     Titre t;
     t.modele = modele;
+    if (modele == QLatin1String("particules")) {
+        t.style = QStringLiteral("neige");
+        t.taille = 100;
+        t.vitesse = 100;
+        t.couleur = Qt::white;
+        t.couleur2 = QColor(0xDD, 0xEE, 0xFF);
+        t.entree = t.sortie = QStringLiteral("aucune");
+        return t;
+    }
     if (modele == QLatin1String("visualiseur")) {
         t.couleur = QColor(0xA7, 0x8B, 0xFA); // violet -> bleu, comme le logo de Pixane Video
         t.position = 7;                       // en bas, au centre

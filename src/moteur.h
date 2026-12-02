@@ -298,6 +298,8 @@ public:
     // Visualiseur audio : clip posé sur une nouvelle piste vidéo, au-dessus des autres, de « debut » à « fin »
     // (images du montage). Il dessine le son qui joue (toutes les pistes audio, ou celle choisie). Renvoie son id.
     int ajouterVisualiseur(const Titre &visu, int debut, int fin);
+    // Particules (à l'essai) : clip transparent posé sur une nouvelle piste vidéo, au-dessus des autres. Renvoie son id.
+    int ajouterParticules(const Titre &particules, int debut, int fin);
     // Multicaméra : chaque prise sur sa piste vidéo (cachée) et sa piste audio (coupée, sauf celle du son choisi),
     // calées entre elles (departs : en 1/100 s, à partir de « position ») ; au-dessus, la piste du résultat, qui commence
     // avec la caméra du son. Une seule étape d'annulation. Renvoie l'id de la piste du résultat (0 : rien posé).
@@ -518,6 +520,7 @@ private:
     int rognageSeul(const Clip &c, bool gauche, int position) const;
     QVector<int> membres(int id) const;          // le clip et ses liés (ids)
     std::shared_ptr<Mlt::Producer> producteurTitre(const Clip &c, int avant, int apres);
+    std::shared_ptr<Mlt::Producer> producteurParticules(const Clip &c, int avant, int apres);
     std::shared_ptr<Mlt::Producer> producteurVisualiseur(const Clip &c, int avant, int apres);
     std::shared_ptr<Mlt::Producer> imageFigee(const Clip &c, int image); // une image du fichier, répétée
     std::shared_ptr<Mlt::Producer> creerSource(const Clip &c);

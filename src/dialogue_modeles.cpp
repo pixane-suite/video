@@ -150,6 +150,12 @@ DialogueModeles::DialogueModeles(const QString &nomVideo, QSize taille, double i
 
     auto *droite = new QVBoxLayout;
     droite->addWidget(m_apercu, 0, Qt::AlignHCenter);
+    m_zoom = new QCheckBox(tr("Agrandir le titre dans l'aperçu"), this);
+    m_zoom->setChecked(true);
+    m_zoom->setToolTip(tr("Montre le titre en grand pour bien voir son arrivée et ses effets ; décoché : l'image entière, "
+                          "à sa place"));
+    connect(m_zoom, &QCheckBox::toggled, this, [this] { relancer(); });
+    droite->addWidget(m_zoom, 0, Qt::AlignHCenter);
     droite->addSpacing(ligne / 2);
     droite->addWidget(defile, 1);
     auto *h = new QHBoxLayout;
@@ -206,7 +212,8 @@ DialogueModeles::DialogueModeles(const QString &nomVideo, QSize taille, double i
         // 25 images par seconde, la durée conseillée du titre
         const int n = std::max(2, titres::dureeConseillee(m_titre, m_taille, 25));
         auto a = m_animation = std::make_shared<Animation>(size_t(n));
-        const QSize s = m_taille.scaled(m_apercu->size() * devicePixelRatioF(), Qt::KeepAspectRatio);
+        // agrandi : dessiné deux fois plus grand (le zoom reste net)
+        const QSize s = m_taille.scaled(m_apercu->size() * devicePixelRatioF() * (m_zoom->isChecked() ? 2 : 1), Qt::KeepAspectRatio);
         const int milieu = n / 2;
         QVector<int> ordre{milieu}; // l'image du milieu d'abord : on voit tout de suite le résultat
         for (int i = 0; i < n; ++i)
@@ -424,9 +431,49 @@ void DialogueModeles::image()
     pm.fill(Qt::black);
     QPainter p(&pm);
     const QImage &im = a->images[q];
-    const QRect r(QPoint((pm.width() - im.width()) / 2, (pm.height() - im.height()) / 2), im.size());
+    if (m_zoom->isChecked()) {
+        // zoom sur le titre : sa place sur l'image du milieu (tout est arrivé), avec de la marge pour les arrivées
+        const size_t milieu = size_t(n / 2);
+        if (a->cadre.isNull() && a->prete[milieu]) {
+            const QImage &m = a->images[milieu];
+            int x0 = m.width(), y0 = m.height(), x1 = -1, y1 = -1;
+            for (int y = 0; y < m.height(); y += 2) {
+                const QRgb *l = reinterpret_cast<const QRgb *>(m.constScanLine(y));
+                for (int x = 0; x < m.width(); x += 2)
+                    if (qAlpha(l[x]) > 16) {
+                        x0 = std::min(x0, x);
+                        x1 = std::max(x1, x);
+                        y0 = std::min(y0, y);
+                        y1 = y;
+                    }
+            }
+            QRectF c = x1 >= x0 ? QRectF(x0, y0, x1 - x0 + 1, y1 - y0 + 1) : QRectF(m.rect());
+            c.adjust(-c.width() * 0.15 - 8, -c.height() * 0.6 - 8, c.width() * 0.15 + 8, c.height() * 0.6 + 8);
+            // proportions de l'aperçu, au moins 40 % de l'image
+            const double ratio = double(pm.width()) / pm.height();
+            double l = std::max({c.width(), c.height() * ratio, m.width() * 0.4});
+            l = std::min(l, double(m.width()));
+            const double h = l / ratio;
+            QRectF z(c.center().x() - l / 2, c.center().y() - h / 2, l, h);
+            z.moveLeft(std::clamp(z.left(), 0.0, std::max(0.0, m.width() - l)));
+            z.moveTop(std::clamp(z.top(), 0.0, std::max(0.0, m.height() - h)));
+            a->cadre = z.toRect();
+        }
+        if (!a->cadre.isNull()) {
+            const QRect r(QPoint(), pm.size());
+            peindreFond(p, r);
+            p.setRenderHint(QPainter::SmoothPixmapTransform);
+            p.drawImage(r, im, a->cadre);
+            p.end();
+            pm.setDevicePixelRatio(dpr);
+            m_apercu->setPixmap(pm);
+            return;
+        }
+    }
+    const QImage vue = im.size() == pm.size() || im.width() <= pm.width() ? im : im.scaled(pm.size(), Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    const QRect r(QPoint((pm.width() - vue.width()) / 2, (pm.height() - vue.height()) / 2), vue.size());
     peindreFond(p, r);
-    p.drawImage(r.topLeft(), im);
+    p.drawImage(r.topLeft(), vue);
     p.end();
     pm.setDevicePixelRatio(dpr);
     m_apercu->setPixmap(pm);

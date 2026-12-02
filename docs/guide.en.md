@@ -579,6 +579,18 @@ For a song: remove the voice (keep the music, for karaoke or background music) o
   dragging it.
 - Titles are drawn by Pixane Video and kept in the work folder (`%LOCALAPPDATA%\Pixane\Pixane Video\travail`).
 
+## Particles (trial)
+
+**Sequence > Add particles (trial)** places a particle clip on a new track above the edit, from the playhead to the end
+(at least 10 s). In **PROPERTIES**, choose the **kind**: snow, rain, confetti, sparks, embers, dust in the light, bubbles,
+twinkling stars; then the **amount**, **size**, **speed**, **wind** (to the left or right) and the two **colours** (a
+new kind takes its suggested colours). The background is transparent: the video shows underneath. Lengthen, cut or move
+the clip like a title; you can stack several (light snow + big snow…). Particles are computed: the preview and the
+export are identical.
+
+For realistic fire or smoke, a real effect video filmed on a black background works better, placed above with the
+**Screen** blend mode (see Effects).
+
 ## Audio visualizer
 
 Bars that move with the music, over the video or a picture (animated cover, music video):

@@ -590,6 +590,22 @@ int Moteur::ajouterVisualiseur(const Titre &visu, int debut, int fin)
     return c.id;
 }
 
+int Moteur::ajouterParticules(const Titre &particules, int debut, int fin)
+{
+    if (fin <= debut)
+        return 0;
+    commencerLot();
+    const int id = ajouterVisualiseur(particules, debut, fin);
+    if (id) {
+        Clip &c = m_clips[indexDe(id)];
+        c.titre = particules;
+        c.titre.modele = QStringLiteral("particules");
+        c.nom = titres::nomTitre(c.titre);
+    }
+    finirLot(id ? tr("Ajouter des particules") : QString());
+    return id;
+}
+
 QColor Moteur::couleurMarqueur(int couleur)
 {
     static const QColor couleurs[COULEURS_MARQUEUR] = {QColor(0xF5, 0xC5, 0x42), QColor(0xEF, 0x5B, 0x5B),
@@ -2501,6 +2517,32 @@ std::shared_ptr<Mlt::Producer> Moteur::producteurTitre(const Clip &c, int avant,
     return p;
 }
 
+std::shared_ptr<Mlt::Producer> Moteur::producteurParticules(const Clip &c, int avant, int apres)
+{
+    // image transparente sur laquelle le filtre dessine ; le temps suit l'entrée du clip (coupé, il continue)
+    const int longueur = avant + c.duree() + apres;
+    auto p = std::make_shared<Mlt::Producer>(*m_profil, "color", "#00000000");
+    p->set("length", longueur);
+    p->set("out", longueur - 1);
+    m_vivants.push_back(p);
+    Mlt::Filter f(*m_profil, "pixane_particules");
+    if (!f.is_valid())
+        return p;
+    const Titre &t = c.titre;
+    const double ips = m_profil->fps() > 0 ? m_profil->fps() : 25;
+    f.set("type", t.style.toUtf8().constData());
+    f.set("couleur", t.couleur.name(QColor::HexRgb).toUtf8().constData());
+    f.set("couleur2", t.couleur2.name(QColor::HexRgb).toUtf8().constData());
+    f.set("quantite", t.quantite);
+    f.set("taille", t.taille);
+    f.set("vitesse", t.vitesse);
+    f.set("vent", t.vent);
+    f.set("ips", ips);
+    f.set("depart", (c.entree - c.dureeSource / 2 - avant) / ips);
+    p->attach(f);
+    return p;
+}
+
 std::shared_ptr<Mlt::Producer> Moteur::producteurVisualiseur(const Clip &c, int avant, int apres)
 {
     // image transparente sur laquelle le filtre dessine les barres
@@ -2639,8 +2681,9 @@ void Moteur::reconstruire()
             }
             Mlt::Playlist *cible = enveloppe ? enveloppe.get() : &liste;
             if (c.estTitre) {
-                auto p = c.titre.estVisualiseur() ? producteurVisualiseur(c, avant, apres)
-                                                  : producteurTitre(c, avant, apres);
+                auto p = c.titre.estVisualiseur()   ? producteurVisualiseur(c, avant, apres)
+                         : c.titre.estParticules() ? producteurParticules(c, avant, apres)
+                                                   : producteurTitre(c, avant, apres);
                 liste.append(*p, 0, avant + c.duree() + apres - 1);
             } else if (c.estImage || c.figee >= 0) {
                 // image fixe : toujours depuis le début du fichier (le filtre « freeze » la répète)

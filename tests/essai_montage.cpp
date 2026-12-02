@@ -14,6 +14,7 @@
 #include "../src/recadrage_auto.h"
 #include "../src/cache_apercu.h"
 #include "../src/multicam.h"
+#include "../src/particules.h"
 #include <QPainter>
 #include "../src/dossiers.h"
 #include "../src/import_montage.h"
@@ -3221,6 +3222,131 @@ int main(int argc, char *argv[])
         verifier(mj.clip(id2).effets.fusion == 2, "fusion gardée dans le projet");
         QFile::remove(noir);
         QFile::remove(blanc);
+    }
+    {   // particules (à l'essai) : les 8 sortes se dessinent, toujours pareil au même instant, et bougent
+        const int l = 480, h = 270;
+        bool toutes = true, pareilles = true, bougent = true;
+        QString detail;
+        for (int type = 0; type < particules::NombreTypes; ++type) {
+            particules::Reglages r;
+            r.type = type;
+            auto image = [&](double t) {
+                std::vector<uint8_t> px(size_t(l) * h * 4, 0);
+                particules::dessiner(px.data(), l, h, t, r);
+                return px;
+            };
+            const auto a = image(3.0), b = image(3.0), c = image(3.4);
+            int visibles = 0;
+            for (size_t i = 3; i < a.size(); i += 4)
+                visibles += a[i] > 20;
+            detail += QStringLiteral("%1:%2 ").arg(QString::fromLatin1(particules::cle(type))).arg(visibles);
+            toutes &= visibles > 30;
+            pareilles &= a == b;
+            bougent &= a != c;
+        }
+        verifier(toutes, qPrintable(QStringLiteral("particules : les 8 sortes se dessinent (%1)").arg(detail.trimmed())));
+        verifier(pareilles, "particules : la même image au même instant (aperçu = exportation)");
+        verifier(bougent, "particules : elles bougent");
+        // dans le montage : sur une image noire
+        const QString noir = QDir::temp().filePath(QStringLiteral("pixane-essai-noir2.png"));
+        {
+            QImage n(320, 180, QImage::Format_RGB32);
+            n.fill(Qt::black);
+            n.save(noir);
+        }
+        Moteur mp;
+        mp.ajouterALaFin(video);
+        mp.poser(noir, 0, mp.pisteVideo(0));
+        const double sans = lumiere(rendre(mp, 30));
+        Titre t = titres::parDefaut(QStringLiteral("particules"));
+        const int id = mp.ajouterParticules(t, 0, 100);
+        const double avec = lumiere(rendre(mp, 30));
+        verifier(id && avec > sans + 0.2, qPrintable(QStringLiteral("particules : neige posée sur le montage (%1 -> %2)").arg(sans).arg(avec)));
+        verifier(mp.piste(mp.clip(id).piste).nom == QStringLiteral("V2") || mp.clip(id).piste != mp.pisteVideo(0),
+                 "particules : sur leur propre piste");
+        t = mp.clip(id).titre;
+        t.style = QStringLiteral("etincelles");
+        t.quantite = 80;
+        verifier(mp.modifierTitre(id, t) && mp.clip(id).nom.contains(QStringLiteral("Étincelles")), "particules : changer de sorte");
+        Moteur mj;
+        mj.depuisJson(mp.versJson(QString()), QString());
+        verifier(mj.clip(id).titre.estParticules() && mj.clip(id).titre.style == QStringLiteral("etincelles")
+                     && mj.clip(id).titre.quantite == 80,
+                 "particules : gardées dans le projet");
+        QFile::remove(noir);
+    }
+    {   // arrivées, sorties et effets des titres : chaque choix donne une animation différente
+        auto differentes = [](const Titre &base, const char *genre, const QVector<titres::Modele> &choix, bool simple) {
+            QVector<QImage> images;
+            int pareilles = 0;
+            QString noms;
+            for (const titres::Modele &o : choix) {
+                if (o.cle.isEmpty())
+                    continue;
+                Titre t = base;
+                if (simple)
+                    t.entree = t.sortie = o.cle;
+                else
+                    modeles::reglerTexte(t, QString::fromLatin1(genre), o.cle);
+                const int n = std::max(10, titres::dureeConseillee(t, QSize(1920, 1080), 25));
+                // au début (arrivée) ; pour les effets, au milieu
+                // toute la première moitié (une image sur trois), petite : l'arrivée peut commencer après un temps
+                QImage im(160 * 13, 90, QImage::Format_ARGB32_Premultiplied);
+                im.fill(Qt::transparent);
+                {
+                    QPainter pe(&im);
+                    for (int j = 0; j < 13; ++j)
+                        pe.drawImage(160 * j, 0, titres::apercu(t, QSize(160, 90), 25, n, std::min(n - 1, j * std::max(1, n / 26))));
+                }
+                for (const QImage &x : std::as_const(images))
+                    if (x == im) {
+                        ++pareilles;
+                        noms += o.cle + QLatin1Char(' ');
+                        break;
+                    }
+                images << im;
+            }
+            return QStringLiteral("%1 sur %2 en double (%3)").arg(pareilles).arg(images.size()).arg(noms.trimmed());
+        };
+        Titre simple = titres::parDefaut(QStringLiteral("centre"));
+        simple.texte = QStringLiteral("Bonjour Pixane");
+        const QString r1 = differentes(simple, "animation", titres::animations(), true);
+        std::printf("        titre simple, arrivées : %s\n", qPrintable(r1));
+        verifier(r1.startsWith(QLatin1String("0 ")), qPrintable(QStringLiteral("titres : arrivées différentes (%1)").arg(r1)));
+        const QVector<modeles::Entree> tous = modeles::tous();
+        int verifies = 0;
+        {   // dans le montage : un modèle avec deux arrivées du texte différentes
+            for (const modeles::Entree &e : modeles::tous()) {
+                if (e.amoi || e.nom != QStringLiteral("Nom et fonction"))
+                    continue;
+                QVector<QImage> vues;
+                for (const char *arrivee : {"tombe", "machine", "eparpille"}) {
+                    Moteur mt;
+                    mt.ajouterALaFin(video);
+                    Titre t = e.titre;
+                    modeles::reglerTexte(t, QStringLiteral("arrivee_texte"), QString::fromLatin1(arrivee));
+                    mt.ajouterTitre(t, 0);
+                    QImage bande(64 * 8, 36, QImage::Format_RGB32);
+                    QPainter pe(&bande);
+                    for (int j = 0; j < 8; ++j)
+                        pe.drawImage(64 * j, 0, rendre(mt, 3 + j * 4).scaled(64, 36));
+                    pe.end();
+                    vues << bande;
+                }
+                verifier(vues.size() == 3 && vues[0] != vues[1] && vues[1] != vues[2],
+                         qPrintable(QStringLiteral("titres : dans le montage, arrivées différentes (%1 %2)").arg(ecart(vues.value(0), vues.value(1))).arg(ecart(vues.value(1), vues.value(2)))));
+            }
+        }
+        for (const modeles::Entree &e : tous) {
+            if (e.amoi || verifies >= 3)
+                continue;
+            ++verifies;
+            for (const char *genre : {"arrivee_texte", "effet_texte"}) {
+                const QString r = differentes(e.titre, genre, QByteArray(genre) == "arrivee_texte" ? titres::arriveesTexte() : titres::effetsTexte(), false);
+                std::printf("        modèle %s, %s : %s\n", qPrintable(e.nom), genre, qPrintable(r));
+                verifier(r.startsWith(QLatin1String("0 ")), qPrintable(QStringLiteral("titres : %1 différentes pour « %2 » (%3)").arg(QString::fromLatin1(genre), e.nom, r)));
+            }
+        }
     }
     Moteur::arreter();
     std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);

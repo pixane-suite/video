@@ -1,4 +1,5 @@
 #include "proprietes_clip.h"
+#include "editeur_particules.h"
 
 #include "editeur_visualiseur.h"
 
@@ -107,6 +108,15 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     m_editeurVisu = new EditeurVisualiseur(m_blocVisu);
     vz->addWidget(m_editeurVisu);
     vc->addWidget(m_blocVisu);
+    m_blocParticules = new QWidget(pageClip);
+    {
+        auto *vp = new QVBoxLayout(m_blocParticules);
+        vp->setContentsMargins(0, 0, 0, 0);
+        vp->addWidget(titreSection(tr("PARTICULES"), m_blocParticules));
+        m_editeurParticules = new EditeurParticules(m_blocParticules);
+        vp->addWidget(m_editeurParticules);
+    }
+    vc->addWidget(m_blocParticules);
 
     // volume d'un clip de son
     m_blocVolume = new QWidget(pageClip);
@@ -608,6 +618,7 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     connect(m_attente, &QTimer::timeout, this, [this] { m_moteur->modifierTitre(m_clip, titreEnCours()); });
     connect(m_editeur, &EditeurTitre::titreModifie, this, [this] { m_attente->start(); });
     connect(m_editeurVisu, &EditeurVisualiseur::titreModifie, this, [this] { m_attente->start(); });
+    connect(m_editeurParticules, &EditeurParticules::titreModifie, this, [this] { m_attente->start(); });
 
     // page 2 : une transition
     auto *pageTrans = new QWidget(this);
@@ -945,6 +956,7 @@ void ProprietesClip::montrerClip(int id)
             pistes << qMakePair(p.id, p.nom);
     m_editeurVisu->setPistes(pistes);
     m_editeurVisu->montrer(c.titre);
+    m_editeurParticules->montrer(c.titre);
     m_pages->setCurrentIndex(1);
     majClip();
 }
@@ -961,8 +973,9 @@ void ProprietesClip::majClip()
     m_titreClip->setText(QStringLiteral("<b style='font-size:11pt'>%1</b><br><span>%2 · %3</span>")
                              .arg(c.nom.toHtmlEscaped(), m_moteur->piste(c.piste).nom,
                                   temps::code(c.duree(), ips)));
-    m_blocTitre->setVisible(c.estTitre && !c.titre.estVisualiseur());
+    m_blocTitre->setVisible(c.estTitre && !c.titre.estVisualiseur() && !c.titre.estParticules());
     m_blocVisu->setVisible(c.estTitre && c.titre.estVisualiseur());
+    m_blocParticules->setVisible(c.estTitre && c.titre.estParticules());
     m_blocVolume->setVisible(c.estSon);
     m_debruitage->setCurrentIndex(std::clamp(c.debruitage, 0, 3));
     m_blocVitesse->setVisible(!c.estTitre && !c.estImage && c.figee < 0);
@@ -1023,6 +1036,7 @@ void ProprietesClip::majClip()
     if (c.estTitre && !m_attente->isActive() && !(titreEnCours() == c.titre)) { // Annuler / Rétablir
         m_editeur->montrer(c.titre);
         m_editeurVisu->montrer(c.titre);
+        m_editeurParticules->montrer(c.titre);
     }
     for (bool ouverture : {true, false}) {
         const ReglageFondu &r = ouverture ? m_ouverture : m_fermeture;
@@ -1083,5 +1097,6 @@ void ProprietesClip::majTransition()
 
 Titre ProprietesClip::titreEnCours() const
 {
-    return m_moteur->clip(m_clip).titre.estVisualiseur() ? m_editeurVisu->titre() : m_editeur->titre();
+    const Titre t = m_moteur->clip(m_clip).titre;
+    return t.estVisualiseur() ? m_editeurVisu->titre() : t.estParticules() ? m_editeurParticules->titre() : m_editeur->titre();
 }

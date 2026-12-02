@@ -48,6 +48,10 @@ struct Titre {
     int gain = 100;                // %
     int pisteSon = 0;              // id de la piste audio écoutée ; 0 = tout le son du montage
     bool estVisualiseur() const { return modele == QLatin1String("visualiseur"); }
+    // particules (modèle « particules », à l'essai, voir particules.h) : « style » = sorte (neige…), « couleur » et
+    // « couleur2 », « taille » et « vitesse » en %, quantité 0 à 100, vent -100 à 100
+    int quantite = 50, vent = 0;
+    bool estParticules() const { return modele == QLatin1String("particules"); }
     // karaoké (sous-titres) : les mots se colorent dans « couleurChantee » au moment où ils sont dits. « mots » :
     // début (x) et fin (y) de chaque mot, en images depuis le début du clip tel qu'il a été posé (la moitié de sa
     // durée source) ; vide ou ne correspondant plus au texte : les mots sont répartis sur la durée du clip.
@@ -108,6 +112,9 @@ QVector<Modele> effetsLogo();
 // Lettres animées : arrivées (la première, clé vide = celle du modèle) et effets sur le texte (clé vide = aucun).
 QVector<Modele> arriveesTexte();
 QVector<Modele> effetsTexte();
+
+// Sortes de particules (clé, nom montré).
+QVector<Modele> sortesParticules();
 
 // Styles du visualiseur audio (clé, nom montré).
 QVector<Modele> stylesVisualiseur();
