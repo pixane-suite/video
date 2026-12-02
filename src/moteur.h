@@ -8,6 +8,7 @@
 // superposées au fond par la transition « affine » (gère la transparence), le son des pistes audio est additionné.
 #pragma once
 
+#include "couleurs_calcul.h"
 #include "sous_titres.h"
 #include "texte_efface.h"
 #include "titres.h"
@@ -93,6 +94,13 @@ QStringList formes();                                  // noms des formes, dans 
 struct Effets {
     // couleurs : -100 à 100 (saturation : 0 à 200, 100 = inchangée)
     double luminosite = 0, contraste = 0, saturation = 100, temperature = 0;
+    double teinte = 0; // vert (-100) à magenta (+100)
+    // étalonnage : roues des ombres, des tons moyens et des lumières ; courbes (0 luminance, 1 rouge, 2 vert,
+    // 3 bleu ; vide = droite) ; LUT 3D (fichier .cube) et sa force en %
+    couleurs::Roue ombres, moyens, lumieres;
+    couleurs::Courbe courbes[4];
+    QString lut;
+    double forceLut = 100;
     // recadrage : bords retirés, en % de l'image (deviennent transparents)
     double gauche = 0, droite = 0, haut = 0, bas = 0;
     // cadre : zoom en %, décalage du centre en % de la largeur / hauteur ; « anime » = du début (zoom, x, y) à la
@@ -223,6 +231,8 @@ public:
     bool supprimer(int id, bool refermer, int *reste = nullptr);
     bool delier(int id);                                // sépare l'image et le son
     QVector<int> lies(int id) const;                    // le clip et ses clips liés
+    // image du fichier d'un clip (sans ses effets) à une position du montage, réduite à « taille »
+    QImage imageDuClip(int id, int position, QSize taille) const;
     bool reglerFondu(int id, bool ouverture, const Fondu &fondu);
     // volume d'un clip de son (-60 à +12 dB ; points : image du fichier -> dB, vides = volume constant)
     bool reglerVolume(int id, double db, const QMap<int, double> &points);

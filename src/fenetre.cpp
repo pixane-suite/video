@@ -1,4 +1,6 @@
 #include "fenetre.h"
+
+#include "etalonnage.h"
 #include "dossiers.h"
 #include "proxys.h"
 #include "ondes.h"
@@ -1249,6 +1251,22 @@ void Fenetre::creerMenus()
 
     m = menuBar()->addMenu(tr("&Affichage"));
     m->addAction(m_aProxys);
+    m->addAction(tr("Histogramme et vectorscope"), this, [this] {
+        if (!m_mesures) { // fenêtre d'outil à côté de la fenêtre principale, suit l'aperçu
+            m_mesures = new Mesures(this);
+            m_mesures->setWindowFlag(Qt::Tool);
+            m_mesures->resize(m_mesures->sizeHint());
+            connect(m_moteur, &Moteur::imagePrete, m_mesures, [this](const QImage &image) {
+                if (m_mesuresMontre.elapsed() < 120 && m_mesuresMontre.isValid()) // pas plus de 8 fois par seconde
+                    return;
+                m_mesuresMontre.start();
+                m_mesures->montrer(image);
+            });
+        }
+        m_mesures->show();
+        m_mesures->raise();
+        m_moteur->allerA(m_moteur->position()); // une image tout de suite
+    });
     m->addSeparator();
     auto *mh = m->addMenu(tr("Hauteur des pistes"));
     for (const auto &[pc, nom] : {std::pair{60, tr("Petite")}, std::pair{100, tr("Moyenne")}, std::pair{150, tr("Grande")}}) {

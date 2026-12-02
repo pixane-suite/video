@@ -1,5 +1,7 @@
 #include "filtres_pixane.h"
 
+#include "couleurs_calcul.h"
+
 #include "visu_dessin.h"
 
 #include <Mlt.h>
@@ -188,8 +190,33 @@ int couleurImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int
     const double lum = std::clamp(lire("luminosite"), -100.0, 100.0) / 100;
     const double con = std::clamp(lire("contraste"), -100.0, 100.0) / 100;
     const double tem = std::clamp(lire("temperature"), -100.0, 100.0) / 100;
+    const double tei = std::clamp(lire("teinte"), -100.0, 100.0) / 100;
     const int sat = int(std::lround(std::clamp(lire("saturation"), 0.0, 200.0) * 256 / 100));
-    if (std::abs(lum) < 1e-4 && std::abs(con) < 1e-4 && std::abs(tem) < 1e-4 && sat == 256)
+    // étalonnage : roues (« x y niveau » × 3), courbes (luminance, rouge, vert, bleu), LUT 3D
+    couleurs::Roue roues[3];
+    bool avecRoues = false;
+    if (const char *r = mlt_properties_get(p, "roues"); r && *r) {
+        double v[9] = {};
+        std::sscanf(r, "%lf %lf %lf %lf %lf %lf %lf %lf %lf", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5], &v[6], &v[7], &v[8]);
+        for (int k = 0; k < 3; ++k) {
+            roues[k] = {v[3 * k], v[3 * k + 1], v[3 * k + 2]};
+            avecRoues = avecRoues || !roues[k].neutre();
+        }
+    }
+    couleurs::Courbe courbes[4];
+    bool avecCourbes = false;
+    for (int k = 0; k < 4; ++k) {
+        char nom[16];
+        std::snprintf(nom, sizeof nom, "courbe%d", k);
+        courbes[k] = couleurs::lireCourbe(mlt_properties_get(p, nom));
+        avecCourbes = avecCourbes || courbes[k].size() >= 2;
+    }
+    std::shared_ptr<const couleurs::Lut3d> lut;
+    if (const char *l = mlt_properties_get(p, "lut"); l && *l)
+        lut = couleurs::lut(l);
+    const double forceLut = std::clamp(mlt_properties_get(p, "force_lut") ? mlt_properties_get_double(p, "force_lut") : 100.0, 0.0, 100.0) / 100;
+    if (std::abs(lum) < 1e-4 && std::abs(con) < 1e-4 && std::abs(tem) < 1e-4 && std::abs(tei) < 1e-4 && sat == 256
+        && !avecRoues && !avecCourbes && !(lut && forceLut > 0))
         return mlt_frame_get_image(trame, image, format, largeur, hauteur, ecriture);
 
     *format = mlt_image_rgba;
@@ -197,15 +224,25 @@ int couleurImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int
     if (erreur || !*image || *format != mlt_image_rgba)
         return erreur;
 
-    // une table par couleur : contraste autour du gris moyen, puis luminosité, puis température (rouge / bleu)
+    // une table par couleur : contraste autour du gris moyen, puis luminosité, puis température (rouge / bleu) et
+    // teinte (vert / magenta), puis les roues, puis les courbes (la couleur, puis la luminance)
     const double facteur = con >= 0 ? 1 + 2 * con : 1 + con;
+    uint8_t tRoues[3][256], tCourbe[4][256];
+    if (avecRoues)
+        couleurs::tablesRoues(roues[0], roues[1], roues[2], tRoues);
+    for (int k = 0; k < 4; ++k)
+        couleurs::table(courbes[k], tCourbe[k]);
     uint8_t table[3][256];
     for (int k = 0; k < 3; ++k) {
-        const double gainTemp = k == 0 ? 1 + 0.18 * tem : k == 2 ? 1 - 0.18 * tem : 1;
+        const double gainTemp = (k == 0 ? 1 + 0.18 * tem : k == 2 ? 1 - 0.18 * tem : 1) * (k == 1 ? 1 - 0.18 * tei : 1);
         for (int v = 0; v < 256; ++v) {
             double x = (v / 255.0 - 0.5) * facteur + 0.5 + 0.5 * lum;
             x *= gainTemp;
-            table[k][v] = uint8_t(std::clamp(int(std::lround(x * 255)), 0, 255));
+            int u = std::clamp(int(std::lround(x * 255)), 0, 255);
+            if (avecRoues)
+                u = tRoues[k][u];
+            u = tCourbe[0][tCourbe[k + 1][u]];
+            table[k][v] = uint8_t(u);
         }
     }
     const int n = *largeur * *hauteur;
@@ -222,6 +259,8 @@ int couleurImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int
         px[1] = table[1][v];
         px[2] = table[2][b];
     }
+    if (lut && forceLut > 0)
+        lut->appliquer(*image, n, forceLut);
     return 0;
 }
 
@@ -241,6 +280,7 @@ mlt_filter couleurInit(mlt_profile, mlt_service_type, const char *, const void *
         mlt_properties_set(MLT_FILTER_PROPERTIES(f), "contraste", "0");
         mlt_properties_set(MLT_FILTER_PROPERTIES(f), "saturation", "100");
         mlt_properties_set(MLT_FILTER_PROPERTIES(f), "temperature", "0");
+        mlt_properties_set(MLT_FILTER_PROPERTIES(f), "teinte", "0");
     }
     return f;
 }

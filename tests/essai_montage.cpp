@@ -1448,6 +1448,82 @@ int main(int argc, char *argv[])
             verifier(m3.clip(a).effets == k, "images clés gardées dans le projet");
             m.reglerEffets(a, e);
         }
+        {   // étalonnage : roues, courbes, LUT, teinte
+            const QImage ref = rendre(m, 20);
+            const QColor c0 = ref.pixelColor(ref.width() / 2, ref.height() / 2);
+            Effets g;
+            g.lumieres.niveau = 60;
+            m.reglerEffets(a, g);
+            verifier(lumiere(rendre(m, 20)) > lumiere(ref) + 15, "étalonnage : roue des lumières +60 éclaircit");
+            g = Effets{};
+            g.moyens = {1, 0, 0}; // vers le rouge
+            m.reglerEffets(a, g);
+            {
+                const QImage i = rendre(m, 20);
+                const QColor c = i.pixelColor(i.width() / 2, i.height() / 2);
+                verifier(c.red() - c.blue() > c0.red() - c0.blue() + 20, "étalonnage : roue des tons moyens vers le rouge");
+            }
+            g = Effets{};
+            g.courbes[0] = {{0, 1}, {1, 0}}; // négatif
+            m.reglerEffets(a, g);
+            {
+                const QImage i = rendre(m, 20);
+                const QColor c = i.pixelColor(i.width() / 2, i.height() / 2);
+                verifier(std::abs(c.red() - (255 - c0.red())) < 8 && std::abs(c.blue() - (255 - c0.blue())) < 8,
+                         "étalonnage : courbe inversée = négatif");
+            }
+            verifier(std::abs(couleurs::courbe({{0, 0}, {0.5, 0.7}, {1, 1}}, 0.5) - 0.7) < 1e-9
+                         && couleurs::courbe({{0, 0}, {0.5, 0.7}, {1, 1}}, 0.25) > 0.25,
+                     "courbe : passe par ses points");
+            // LUT 2×2×2 qui échange le rouge et le bleu
+            const QString cube = QDir::temp().filePath(QStringLiteral("pixane-essai-é.cube"));
+            {
+                QFile f(cube);
+                f.open(QIODevice::WriteOnly);
+                QByteArray t = "TITLE \"essai\"\nLUT_3D_SIZE 2\n";
+                for (int b = 0; b < 2; ++b)
+                    for (int v = 0; v < 2; ++v)
+                        for (int r = 0; r < 2; ++r)
+                            t += QByteArray::number(b) + ' ' + QByteArray::number(v) + ' ' + QByteArray::number(r) + '\n';
+                f.write(t);
+            }
+            g = Effets{};
+            g.lut = cube;
+            m.reglerEffets(a, g);
+            {
+                const QImage i = rendre(m, 20);
+                const QColor c = i.pixelColor(i.width() / 2, i.height() / 2);
+                verifier(std::abs(c.red() - c0.blue()) < 10 && std::abs(c.blue() - c0.red()) < 10,
+                         qPrintable(QStringLiteral("LUT .cube (nom avec accent) : rouge et bleu échangés (%1,%2 -> %3,%4)")
+                                        .arg(c0.red()).arg(c0.blue()).arg(c.red()).arg(c.blue())));
+            }
+            g.forceLut = 0;
+            m.reglerEffets(a, g);
+            {
+                const QImage i = rendre(m, 20);
+                const QColor c = i.pixelColor(i.width() / 2, i.height() / 2);
+                verifier(std::abs(c.red() - c0.red()) < 8 && std::abs(c.blue() - c0.blue()) < 9, qPrintable(QStringLiteral("LUT à 0 % : rien ne change (%1 %2 %3 / %4 %5 %6)").arg(c.red()).arg(c.green()).arg(c.blue()).arg(c0.red()).arg(c0.green()).arg(c0.blue())));
+            }
+            g = Effets{};
+            g.teinte = 100;
+            m.reglerEffets(a, g);
+            {
+                const QImage i = rendre(m, 20);
+                const QColor c = i.pixelColor(i.width() / 2, i.height() / 2);
+                verifier(c.green() < c0.green() - 7, qPrintable(QStringLiteral("teinte +100 : moins de vert (%1 -> %2)").arg(c0.green()).arg(c.green())));
+            }
+            g.ombres = {0.3, -0.2, 10};
+            g.courbes[2] = {{0, 0.1}, {1, 0.9}};
+            g.lut = cube;
+            g.forceLut = 40;
+            m.reglerEffets(a, g);
+            Moteur m3;
+            m3.depuisJson(m.versJson(QDir::tempPath()), QDir::tempPath());
+            verifier(m3.clip(a).effets == g, "étalonnage gardé dans le projet");
+            verifier(!m.imageDuClip(a, 20, QSize(96, 54)).isNull(), "image du clip sans ses effets (balance des blancs)");
+            QFile::remove(cube);
+            m.reglerEffets(a, e);
+        }
         Moteur m2;
         m2.depuisJson(m.versJson(QDir::tempPath()), QDir::tempPath());
         verifier(m2.clip(a).effets == e, "effets gardés dans le projet");

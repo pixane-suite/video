@@ -1310,6 +1310,21 @@ void Moteur::appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int d
         regler(f, "contraste", e.contraste);
         regler(f, "saturation", e.saturation);
         regler(f, "temperature", e.temperature);
+        regler(f, "teinte", e.teinte);
+        if (!e.ombres.neutre() || !e.moyens.neutre() || !e.lumieres.neutre()) {
+            QByteArray r;
+            for (const couleurs::Roue *w : {&e.ombres, &e.moyens, &e.lumieres})
+                r += QByteArray::number(w->x, 'f', 4) + ' ' + QByteArray::number(w->y, 'f', 4) + ' '
+                     + QByteArray::number(w->niveau, 'f', 3) + ' ';
+            f.set("roues", r.trimmed().constData());
+        }
+        for (int k = 0; k < 4; ++k)
+            if (e.courbes[k].size() >= 2)
+                f.set(QByteArray("courbe").append(char('0' + k)).constData(), couleurs::ecrireCourbe(e.courbes[k]).c_str());
+        if (!e.lut.isEmpty()) {
+            f.set("lut", e.lut.toUtf8().constData());
+            f.set("force_lut", e.forceLut);
+        }
         p.attach(f);
     }
     if (e.recadre()) {
@@ -2323,6 +2338,30 @@ void Moteur::reconstruire()
 // ---------------------------------------------------------------------------------------------------------------
 // Questions sur le montage
 
+QImage Moteur::imageDuClip(int id, int position, QSize taille) const
+{
+    const int i = indexDe(id);
+    if (i < 0 || m_clips[i].chemin.isEmpty() || m_clips[i].estSon || m_clips[i].estTitre)
+        return {};
+    const Clip &c = m_clips[i];
+    Mlt::Producer p(*m_profil, c.chemin.toUtf8().constData());
+    if (!p.is_valid())
+        return {};
+    const ClipPose cp = versPose(c);
+    const int k = std::clamp(position - c.debut, 0, std::max(0, cp.duree() - 1));
+    if (!c.estImage)
+        p.seek(int(std::lround(cp.imageFichier(c.entree + k))));
+    std::unique_ptr<Mlt::Frame> f(p.get_frame());
+    if (!f)
+        return {};
+    mlt_image_format format = mlt_image_rgba;
+    int l = taille.width(), h = taille.height();
+    const uint8_t *o = f->get_image(format, l, h);
+    if (!o || format != mlt_image_rgba)
+        return {};
+    return QImage(o, l, h, l * 4, QImage::Format_RGBA8888).copy();
+}
+
 ClipPose Moteur::versPose(const Clip &c)
 {
     ClipPose p;
@@ -2387,6 +2426,7 @@ const std::vector<std::pair<QString, double Effets::*>> &effetsAnimables()
     static const std::vector<std::pair<QString, double Effets::*>> l{
         {QStringLiteral("luminosite"), &Effets::luminosite}, {QStringLiteral("contraste"), &Effets::contraste},
         {QStringLiteral("saturation"), &Effets::saturation}, {QStringLiteral("temperature"), &Effets::temperature},
+        {QStringLiteral("teinte"), &Effets::teinte},
         {QStringLiteral("gauche"), &Effets::gauche},         {QStringLiteral("droite"), &Effets::droite},
         {QStringLiteral("haut"), &Effets::haut},             {QStringLiteral("bas"), &Effets::bas},
         {QStringLiteral("zoom"), &Effets::zoom},             {QStringLiteral("x"), &Effets::x},
@@ -2405,11 +2445,15 @@ double Effets::a(const QString &nom, int image) const
 
 bool Effets::couleurs() const
 {
-    for (const char *n : {"luminosite", "contraste", "saturation", "temperature"})
+    for (const char *n : {"luminosite", "contraste", "saturation", "temperature", "teinte"})
         if (aDesCles(QLatin1String(n)))
             return true;
+    for (const auto &c : courbes)
+        if (c.size() >= 2)
+            return true;
     return std::abs(luminosite) > 0.01 || std::abs(contraste) > 0.01 || std::abs(saturation - 100) > 0.01
-           || std::abs(temperature) > 0.01;
+           || std::abs(temperature) > 0.01 || std::abs(teinte) > 0.01 || !ombres.neutre() || !moyens.neutre()
+           || !lumieres.neutre() || !lut.isEmpty();
 }
 
 bool Effets::recadre() const
@@ -2441,6 +2485,32 @@ QJsonObject Effets::versJson() const
     mettre("contraste", contraste, 0);
     mettre("saturation", saturation, 100);
     mettre("temperature", temperature, 0);
+    mettre("teinte", teinte, 0);
+    {
+        QJsonArray roues;
+        bool utile = false;
+        for (const couleurs::Roue *w : {&ombres, &moyens, &lumieres}) {
+            roues.append(QJsonArray{w->x, w->y, w->niveau});
+            utile = utile || !w->neutre();
+        }
+        if (utile)
+            o.insert("roues", roues);
+        QJsonArray lc;
+        bool courbe = false;
+        for (const auto &c : courbes) {
+            QJsonArray pts;
+            for (const auto &[x, y] : c)
+                pts.append(QJsonArray{x, y});
+            lc.append(pts);
+            courbe = courbe || c.size() >= 2;
+        }
+        if (courbe)
+            o.insert("courbes", lc);
+        if (!lut.isEmpty()) {
+            o.insert("lut", lut);
+            mettre("force_lut", forceLut, 100);
+        }
+    }
     mettre("gauche", gauche, 0);
     mettre("droite", droite, 0);
     mettre("haut", haut, 0);
@@ -2506,6 +2576,28 @@ Effets Effets::depuisJson(const QJsonObject &o)
     e.contraste = lire("contraste", 0, -100, 100);
     e.saturation = lire("saturation", 100, 0, 200);
     e.temperature = lire("temperature", 0, -100, 100);
+    e.teinte = lire("teinte", 0, -100, 100);
+    {
+        const QJsonArray roues = o.value("roues").toArray();
+        couleurs::Roue *w[3] = {&e.ombres, &e.moyens, &e.lumieres};
+        for (int k = 0; k < 3 && k < roues.size(); ++k) {
+            const QJsonArray a = roues[k].toArray();
+            if (a.size() == 3)
+                *w[k] = {std::clamp(a[0].toDouble(), -1.0, 1.0), std::clamp(a[1].toDouble(), -1.0, 1.0),
+                         std::clamp(a[2].toDouble(), -100.0, 100.0)};
+        }
+        const QJsonArray lc = o.value("courbes").toArray();
+        for (int k = 0; k < 4 && k < lc.size(); ++k) {
+            for (const QJsonValue &v : lc[k].toArray()) {
+                const QJsonArray a = v.toArray();
+                if (a.size() == 2)
+                    e.courbes[k].emplace_back(std::clamp(a[0].toDouble(), 0.0, 1.0), std::clamp(a[1].toDouble(), 0.0, 1.0));
+            }
+            std::sort(e.courbes[k].begin(), e.courbes[k].end());
+        }
+        e.lut = o.value("lut").toString();
+        e.forceLut = lire("force_lut", 100, 0, 100);
+    }
     e.gauche = lire("gauche", 0, 0, 100);
     e.droite = lire("droite", 0, 0, 100);
     e.haut = lire("haut", 0, 0, 100);

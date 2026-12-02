@@ -265,6 +265,27 @@ Chaque réglage d'EFFETS (couleurs, recadrage, zoom, position, rotation, opacit�
 - Les images clés de zoom et de position remplacent le **Mouvement (Ken Burns)**. Elles suivent les images du
   fichier : elles restent à leur place quand on coupe ou rogne le clip.
 
+## Étalonnage des couleurs
+
+Dans **PROPRIÉTÉS** d'un clip vidéo ou d'une photo :
+
+- **Teinte** (dans EFFETS) : vers le vert (−) ou le magenta (+), en plus de la **Température**.
+- **Balance des blancs automatique** : regarde l'image sous la tête de lecture et règle la température et la teinte
+  pour que les gris redeviennent gris (photos trop jaunes, trop bleues, trop vertes).
+- **ÉTALONNAGE**, trois **roues** : **Ombres**, **Tons moyens**, **Lumières**. Tirez le point vers une couleur pour
+  teinter cette partie de l'image (par exemple des ombres bleutées et des lumières chaudes) ; le curseur sous la
+  roue la rend plus sombre ou plus claire ; double clic sur la roue : retour au centre.
+- **Courbe** : Luminance, Rouge, Vert ou Bleu. Cliquez pour ajouter un point, tirez-le ; clic droit ou double clic
+  l'enlève. Une courbe en « S » donne plus de contraste ; **Remettre droite** annule le canal choisi.
+- **LUT (.cube)…** : une table de couleurs toute faite (un « look » de film, ou la conversion d'une vidéo filmée en
+  profil plat / log). **Force de la LUT** : de 0 à 100 %. « Rassembler le projet » copie aussi le fichier .cube.
+- **Retirer l'étalonnage** remet les roues, les courbes et la LUT à zéro.
+
+**Affichage > Histogramme et vectorscope** ouvre une petite fenêtre qui mesure l'image de l'aperçu :
+l'**histogramme** (rouge, vert, bleu et luminance : à gauche les noirs, à droite les blancs) et le
+**vectorscope** (plus un point est loin du centre, plus la couleur est vive ; les carrés marquent le rouge, le jaune,
+le vert, le cyan, le bleu et le magenta ; le trait en pointillé est la ligne des tons de peau).
+
 ## Détourer une personne (IA)
 
 Dans **PROPRIÉTÉS > EFFETS** d'un clip vidéo ou d'une photo, cochez **Détourer la personne (IA)** : la ou les

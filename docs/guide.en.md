@@ -254,6 +254,27 @@ Each EFFECTS setting (colours, crop, zoom, position, rotation, opacity) has a sm
 - Zoom and position keyframes replace **Motion (Ken Burns)**. They follow the frames of the file: they stay in place
   when the clip is cut or trimmed.
 
+## Colour grading
+
+In the **PROPERTIES** of a video clip or photo:
+
+- **Tint** (in EFFECTS): towards green (−) or magenta (+), in addition to **Temperature**.
+- **Automatic white balance**: looks at the picture under the playhead and sets the temperature and tint so that
+  greys become grey again (photos that are too yellow, too blue, too green).
+- **COLOUR GRADING**, three **wheels**: **Shadows**, **Midtones**, **Highlights**. Drag the point towards a colour
+  to tint that part of the picture (for example bluish shadows and warm highlights); the slider under the wheel makes
+  it darker or lighter; double-click the wheel: back to the centre.
+- **Curve**: Luminance, Red, Green or Blue. Click to add a point, drag it; right-click or double-click removes it.
+  An “S” curve gives more contrast; **Reset to straight** cancels the chosen channel.
+- **LUT (.cube)…**: a ready-made colour table (a film “look”, or the conversion of a video shot in a flat / log
+  profile). **LUT strength**: from 0 to 100 %. “Collect the project” also copies the .cube file.
+- **Remove the colour grading** resets the wheels, curves and LUT.
+
+**View > Histogram and vectorscope** opens a small window measuring the preview picture: the **histogram** (red,
+green, blue and luminance: blacks on the left, whites on the right) and the **vectorscope** (the further a point is
+from the centre, the more vivid the colour; the squares mark red, yellow, green, cyan, blue and magenta; the dotted
+line is the skin-tone line).
+
 ## Cutting out a person (AI)
 
 In **PROPERTIES > EFFECTS** of a video clip or photo, tick **Cut out the person (AI)**: the person or people are

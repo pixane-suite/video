@@ -32,7 +32,7 @@ set(PIXANE_MOTEUR
     src/modeles_titres.cpp src/modeles_titres.h src/texte_anime.cpp src/texte_anime.h ressources/modeles.qrc
     src/sauvegarde_auto.cpp src/sauvegarde_auto.h
     src/transitions.cpp src/transitions.h
-    src/filtres_pixane.cpp src/filtres_pixane.h
+    src/filtres_pixane.cpp src/filtres_pixane.h src/couleurs_calcul.cpp src/couleurs_calcul.h
     src/dossiers.cpp src/dossiers.h
     src/import_montage.cpp src/import_montage.h
     src/rassembler.cpp src/rassembler.h
@@ -48,6 +48,7 @@ set(PIXANE_MOTEUR
 add_executable(PixaneVideo WIN32
     src/main.cpp
     src/theme.cpp src/theme.h
+    src/etalonnage.cpp src/etalonnage.h
     src/langue.cpp src/langue.h
     src/icones.cpp src/icones.h
     src/temps.h
@@ -115,7 +116,7 @@ target_link_libraries(essai_montage PRIVATE Qt6::Gui Qt6::Network Mlt7::mlt++ "$
 add_dependencies(essai_montage pixane_export)
 
 # Programme d'exportation, lancé par la file d'exportation dans un processus séparé (n'utilise que MLT et FFmpeg, LGPL)
-add_executable(pixane_export src/pixane_export.cpp src/filtres_pixane.cpp src/filtres_pixane.h
+add_executable(pixane_export src/pixane_export.cpp src/filtres_pixane.cpp src/filtres_pixane.h src/couleurs_calcul.cpp src/couleurs_calcul.h
     src/visu_dessin.cpp src/visu_dessin.h src/copie_son.cpp src/copie_son.h)
 set_target_properties(pixane_export PROPERTIES OUTPUT_NAME "pixane-export")
 target_compile_definitions(pixane_export PRIVATE NOMINMAX UNICODE _UNICODE)

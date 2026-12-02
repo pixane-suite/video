@@ -93,6 +93,16 @@ private:
     void basculerCle(const CaseEffet &c);
     void allerCle(bool suivante);
     void majCles(const struct ClipPose &c);
+    // étalonnage
+    QWidget *m_blocEtalonnage;
+    class RoueCouleur *m_roues[3];
+    class EditeurCourbe *m_courbe;
+    QComboBox *m_canal;
+    QLabel *m_nomLut;
+    QSlider *m_forceLut;
+    QPushButton *m_retirerLut;
+    void envoyerEtalonnage();
+    void balanceAuto();
     ReglageFondu m_ouverture, m_fermeture;
     int m_clip = 0;
     QTimer *m_attente;      // retouches de titre envoyées après une courte pause (le dessin prend du temps)

@@ -7,6 +7,7 @@
 #include "theme.h"
 
 #include <QJsonObject>
+#include <QElapsedTimer>
 #include <QMainWindow>
 #include <QSet>
 #include <QPointer>
@@ -160,4 +161,6 @@ private:
     QAction *m_aZoomPlus, *m_aZoomMoins, *m_aAjuster;
     QAction *m_aThemeAuto, *m_aThemeClair, *m_aThemeSombre, *m_aBasculerTheme;
     QAction *m_aAPropos, *m_aGuide, *m_aTutoriels, *m_aRaccourcis, *m_aChercherMaj, *m_aMajAuto;
+    class Mesures *m_mesures = nullptr; // histogramme et vectorscope
+    QElapsedTimer m_mesuresMontre;
 };

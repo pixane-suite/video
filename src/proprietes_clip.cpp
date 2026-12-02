@@ -3,6 +3,7 @@
 #include "editeur_visualiseur.h"
 
 #include "editeur_titre.h"
+#include "etalonnage.h"
 #include "cadrage.h"
 #include "detourage.h"
 #include "moteur.h"
@@ -12,10 +13,13 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDoubleSpinBox>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QFormLayout>
 #include <QFrame>
 #include <QLabel>
 #include <QLocale>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QHBoxLayout>
 #include <QScrollArea>
@@ -273,6 +277,14 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     fe->addRow(tr("Contraste"), caseEffet(m_blocEffets, &Effets::contraste, -100, 100, QString(), true));
     fe->addRow(tr("Saturation"), caseEffet(m_blocEffets, &Effets::saturation, 0, 200, tr(" %"), true));
     fe->addRow(tr("Température"), caseEffet(m_blocEffets, &Effets::temperature, -100, 100, QString(), true));
+    fe->addRow(tr("Teinte"), caseEffet(m_blocEffets, &Effets::teinte, -100, 100, QString(), true));
+    {
+        auto *auto_ = new QPushButton(tr("Balance des blancs automatique"), m_blocEffets);
+        auto_->setToolTip(tr("Règle la température et la teinte pour que les gris de l'image sous la tête de lecture "
+                             "redeviennent neutres"));
+        connect(auto_, &QPushButton::clicked, this, &ProprietesClip::balanceAuto);
+        fe->addRow(QString(), auto_);
+    }
     auto rangee = [&](std::initializer_list<std::pair<QString, QWidget *>> cases) {
         auto *w = new QWidget(m_blocEffets);
         auto *h = new QHBoxLayout(w);
@@ -335,6 +347,90 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     });
     fe->addRow(remise);
     vc->addWidget(m_blocEffets);
+
+    // étalonnage : roues, courbes, LUT
+    m_blocEtalonnage = new QWidget(pageClip);
+    {
+        auto *v = new QVBoxLayout(m_blocEtalonnage);
+        v->setContentsMargins(0, 0, 0, 4);
+        v->addWidget(titreSection(tr("ÉTALONNAGE"), m_blocEtalonnage));
+        auto *hr = new QHBoxLayout;
+        hr->setSpacing(4);
+        const QString noms[3] = {tr("Ombres"), tr("Tons moyens"), tr("Lumières")};
+        for (int k = 0; k < 3; ++k) {
+            m_roues[k] = new RoueCouleur(noms[k], m_blocEtalonnage);
+            hr->addWidget(m_roues[k], 1);
+            connect(m_roues[k], &RoueCouleur::modifiee, this, &ProprietesClip::envoyerEtalonnage);
+        }
+        v->addLayout(hr);
+        auto *hc = new QHBoxLayout;
+        hc->addWidget(new QLabel(tr("Courbe"), m_blocEtalonnage));
+        m_canal = new QComboBox(m_blocEtalonnage);
+        m_canal->addItems({tr("Luminance"), tr("Rouge"), tr("Vert"), tr("Bleu")});
+        hc->addWidget(m_canal, 1);
+        auto *droite = new QPushButton(tr("Remettre droite"), m_blocEtalonnage);
+        hc->addWidget(droite);
+        v->addLayout(hc);
+        m_courbe = new EditeurCourbe(m_blocEtalonnage);
+        v->addWidget(m_courbe);
+        connect(m_canal, &QComboBox::currentIndexChanged, m_courbe, &EditeurCourbe::choisirCanal);
+        connect(droite, &QPushButton::clicked, m_courbe, &EditeurCourbe::remettre);
+        connect(m_courbe, &EditeurCourbe::modifiee, this, &ProprietesClip::envoyerEtalonnage);
+        auto *hl = new QHBoxLayout;
+        auto *choisirLut = new QPushButton(tr("LUT (.cube)…"), m_blocEtalonnage);
+        choisirLut->setToolTip(tr("Appliquer une table de couleurs (LUT 3D au format .cube) : un « look » de film, "
+                                  "ou la conversion d'une vidéo filmée en profil plat (log)"));
+        m_nomLut = new QLabel(m_blocEtalonnage);
+        m_nomLut->setObjectName("discret");
+        m_retirerLut = new QPushButton(tr("Retirer"), m_blocEtalonnage);
+        hl->addWidget(choisirLut);
+        hl->addWidget(m_nomLut, 1);
+        hl->addWidget(m_retirerLut);
+        v->addLayout(hl);
+        auto *hf = new QHBoxLayout;
+        hf->addWidget(new QLabel(tr("Force de la LUT"), m_blocEtalonnage));
+        m_forceLut = new QSlider(Qt::Horizontal, m_blocEtalonnage);
+        m_forceLut->setRange(0, 100);
+        hf->addWidget(m_forceLut, 1);
+        v->addLayout(hf);
+        connect(m_forceLut, &QSlider::valueChanged, this, &ProprietesClip::envoyerEtalonnage);
+        connect(choisirLut, &QPushButton::clicked, this, [this] {
+            if (!m_clip)
+                return;
+            const QString f = QFileDialog::getOpenFileName(this, tr("Choisir une LUT"), QString(),
+                                                           tr("LUT 3D (*.cube)"));
+            if (f.isEmpty())
+                return;
+            if (!couleurs::lut(f.toUtf8().toStdString())) {
+                QMessageBox::warning(this, tr("LUT"), tr("Ce fichier n'est pas une LUT 3D .cube lisible."));
+                return;
+            }
+            Effets e = m_moteur->clip(m_clip).effets;
+            e.lut = f;
+            m_moteur->reglerEffets(m_clip, e);
+        });
+        connect(m_retirerLut, &QPushButton::clicked, this, [this] {
+            if (!m_clip)
+                return;
+            Effets e = m_moteur->clip(m_clip).effets;
+            e.lut.clear();
+            m_moteur->reglerEffets(m_clip, e);
+        });
+        auto *raz = new QPushButton(tr("Retirer l'étalonnage"), m_blocEtalonnage);
+        v->addWidget(raz);
+        connect(raz, &QPushButton::clicked, this, [this] {
+            if (!m_clip)
+                return;
+            Effets e = m_moteur->clip(m_clip).effets;
+            e.ombres = e.moyens = e.lumieres = couleurs::Roue{};
+            for (auto &c : e.courbes)
+                c.clear();
+            e.lut.clear();
+            e.forceLut = 100;
+            m_moteur->reglerEffets(m_clip, e);
+        });
+    }
+    vc->addWidget(m_blocEtalonnage);
 
     vc->addWidget(titreSection(tr("FONDU D'OUVERTURE"), pageClip));
     m_ouverture = creerFondu(pageClip, true);
@@ -461,6 +557,59 @@ void ProprietesClip::envoyerEffets()
     e.detourer = m_detourer->isChecked();
     e.cadrage = m_cadrage->currentData().toString();
     m_moteur->reglerEffets(m_clip, e);
+}
+
+void ProprietesClip::envoyerEtalonnage()
+{
+    if (m_maj || !m_clip)
+        return;
+    Effets e = m_moteur->clip(m_clip).effets;
+    e.ombres = m_roues[0]->roue();
+    e.moyens = m_roues[1]->roue();
+    e.lumieres = m_roues[2]->roue();
+    for (int k = 0; k < 4; ++k) {
+        e.courbes[k] = m_courbe->courbe(k);
+        // une droite de (0,0) à (1,1) sans autre point : rien à faire
+        if (e.courbes[k].size() == 2 && e.courbes[k][0] == std::pair{0.0, 0.0} && e.courbes[k][1] == std::pair{1.0, 1.0})
+            e.courbes[k].clear();
+    }
+    e.forceLut = m_forceLut->value();
+    m_moteur->reglerEffets(m_clip, e);
+}
+
+void ProprietesClip::balanceAuto()
+{
+    if (!m_clip)
+        return;
+    const QImage im = m_moteur->imageDuClip(m_clip, m_moteur->position(), QSize(192, 108));
+    if (im.isNull())
+        return;
+    // moyenne des tons moyens (ni noirs ni blancs brûlés) : elle doit devenir grise
+    double s[3] = {0, 0, 0};
+    int n = 0;
+    for (int y = 0; y < im.height(); ++y)
+        for (int x = 0; x < im.width(); ++x) {
+            const QRgb p = im.pixel(x, y);
+            const int lu = (77 * qRed(p) + 150 * qGreen(p) + 29 * qBlue(p)) >> 8;
+            if (lu < 30 || lu > 235)
+                continue;
+            s[0] += qRed(p);
+            s[1] += qGreen(p);
+            s[2] += qBlue(p);
+            ++n;
+        }
+    if (n < 50 || s[0] <= 0 || s[2] <= 0 || s[1] <= 0)
+        return;
+    // température : rouge × (1 + 0,18 t) = bleu × (1 − 0,18 t) ; teinte : vert × (1 − 0,18 v) = moyenne rouge / bleu
+    const double t = std::clamp((s[2] - s[0]) / (0.18 * (s[0] + s[2])), -1.0, 1.0);
+    const double rb = (s[0] * (1 + 0.18 * t) + s[2] * (1 - 0.18 * t)) / 2;
+    const double v = std::clamp((1 - rb / s[1]) / 0.18, -1.0, 1.0);
+    for (const auto &c : m_casesEffets) {
+        if (c.champ == &Effets::temperature)
+            c.s->setValue(std::round(t * 100));
+        else if (c.champ == &Effets::teinte)
+            c.s->setValue(std::round(v * 100));
+    }
 }
 
 int ProprietesClip::imageCle() const
@@ -635,7 +784,19 @@ void ProprietesClip::majClip()
     m_blocVolume->setVisible(c.estSon);
     m_blocVitesse->setVisible(!c.estTitre && !c.estImage && c.figee < 0);
     m_blocEffets->setVisible(!c.estSon && !c.estTitre);
-    if (m_blocEffets->isVisible()) {
+    m_blocEtalonnage->setVisible(!c.estSon && !c.estTitre);
+    if (!c.estSon && !c.estTitre) {
+        m_roues[0]->montrer(c.effets.ombres);
+        m_roues[1]->montrer(c.effets.moyens);
+        m_roues[2]->montrer(c.effets.lumieres);
+        m_courbe->montrer(c.effets.courbes);
+        m_nomLut->setText(c.effets.lut.isEmpty() ? tr("aucune") : QFileInfo(c.effets.lut).fileName());
+        m_nomLut->setToolTip(c.effets.lut);
+        m_retirerLut->setEnabled(!c.effets.lut.isEmpty());
+        m_forceLut->setValue(int(std::lround(c.effets.forceLut)));
+        m_forceLut->setEnabled(!c.effets.lut.isEmpty());
+    }
+    if (!c.estSon && !c.estTitre) {
         majCles(c);
         m_anime->setChecked(c.effets.anime);
         m_blocFin->setVisible(c.effets.anime);

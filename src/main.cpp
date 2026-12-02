@@ -6,6 +6,7 @@
 #include "dialogue_bandeau.h"
 #include "dialogue_modeles.h"
 #include "proprietes_clip.h"
+#include "etalonnage.h"
 #include "dialogue_export.h"
 #include "dialogue_texte.h"
 #include "editeur_titre.h"
@@ -219,15 +220,23 @@ int main(int argc, char *argv[])
                     const int e0 = m.clip(id).entree;
                     e.cles[QStringLiteral("zoom")] = Cles{{e0, Cle{100, 1}}, {e0 + 50, Cle{160, 1}}};
                     e.cles[QStringLiteral("opacite")] = Cles{{e0, Cle{0, 0}}, {e0 + 25, Cle{100, 0}}};
+                    e.moyens = {0.4, 0.3, 10};
+                    e.courbes[0] = {{0, 0.05}, {0.3, 0.22}, {0.7, 0.8}, {1, 1}};
                     m.reglerEffets(id, e);
                     m.allerA(m.clip(id).debut + 25);
                     ProprietesClip pc(&m);
-                    pc.resize(460, 1500);
+                    pc.resize(460, 2000);
                     pc.show();
                     pc.montrerClip(id);
                     for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < 3000;)
                         QApplication::processEvents(QEventLoop::AllEvents, 50);
                     pc.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-cles.png")));
+                    Mesures me;
+                    me.resize(560, 300);
+                    me.show();
+                    me.montrer(m.imageDuClip(id, 25, QSize(640, 360)));
+                    QApplication::processEvents();
+                    me.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-mesures.png")));
                     m.pause();
                 }
                 if (!qEnvironmentVariableIsEmpty("PIXANE_PANNEAUX")) { // panneaux dépliés, tous repliés, aperçu agrandi

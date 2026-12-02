@@ -62,6 +62,7 @@ QStringList fichiers(const QJsonObject &projet, qint64 *taille)
         const QJsonObject c = v.toObject();
         if (c.value("genre").toString() != QLatin1String("titre"))
             ajouter(c.value("chemin").toString());
+        ajouter(c.value("effets").toObject().value("lut").toString()); // LUT de l'étalonnage
     }
     for (const QJsonValue &v : projet.value("medias").toArray())
         ajouter(v.toString());
@@ -140,6 +141,11 @@ Bilan rassembler(const QJsonObject &projetDepart, const QString &dossier, const 
         if (!n.isEmpty()) {
             c.insert("chemin", n);
             c.insert("relatif", racine.relativeFilePath(n));
+        }
+        QJsonObject effets = c.value("effets").toObject();
+        if (const QString l = nouveaux.value(cle(effets.value("lut").toString())); !l.isEmpty()) {
+            effets.insert("lut", l);
+            c.insert("effets", effets);
         }
         clips.append(c);
     }
