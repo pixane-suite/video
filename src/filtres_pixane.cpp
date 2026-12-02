@@ -1,6 +1,7 @@
 #include "filtres_pixane.h"
 
 #include "couleurs_calcul.h"
+#include "image_calcul.h"
 #include "son_calcul.h"
 
 #include "visu_dessin.h"
@@ -332,6 +333,48 @@ mlt_filter couleurInit(mlt_profile, mlt_service_type, const char *, const void *
         mlt_properties_set(MLT_FILTER_PROPERTIES(f), "temperature", "0");
         mlt_properties_set(MLT_FILTER_PROPERTIES(f), "teinte", "0");
     }
+    return f;
+}
+
+// ---------- pixane_style ---------------------------------------------------------------------------------------
+// flou, netteté, vignette, grain, glitch (0 à 100, images clés possibles) : voir image_calcul.h
+
+int styleImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *largeur, int *hauteur, int ecriture)
+{
+    auto filtre = static_cast<mlt_filter>(mlt_frame_pop_service(trame));
+    mlt_properties p = MLT_FILTER_PROPERTIES(filtre);
+    const mlt_position pos = mlt_filter_get_position(filtre, trame);
+    const mlt_position longueur = mlt_filter_get_length2(filtre, trame);
+    auto lire = [&](const char *nom) { return std::clamp(mlt_properties_anim_get_double(p, nom, pos, longueur), 0.0, 100.0) / 100; };
+    const double fl = lire("flou"), ne = lire("nettete"), vi = lire("vignette"), gr = lire("grain"), gl = lire("glitch");
+    if (fl < 1e-4 && ne < 1e-4 && vi < 1e-4 && gr < 1e-4 && gl < 1e-4)
+        return mlt_frame_get_image(trame, image, format, largeur, hauteur, ecriture);
+    *format = mlt_image_rgba;
+    const int erreur = mlt_frame_get_image(trame, image, format, largeur, hauteur, 1);
+    if (erreur || !*image || *format != mlt_image_rgba)
+        return erreur;
+    const int l = *largeur, h = *hauteur;
+    const auto graine = uint32_t(mlt_frame_get_position(trame) + 1);
+    image::glitch(*image, l, h, gl, graine);
+    image::flou(*image, l, h, fl * h / 25.0); // 100 % : un rayon de 4 % de la hauteur
+    image::nettete(*image, l, h, ne);
+    image::grain(*image, l, h, gr, graine);
+    image::vignette(*image, l, h, vi);
+    return 0;
+}
+
+mlt_frame styleProcess(mlt_filter filtre, mlt_frame trame)
+{
+    mlt_frame_push_service(trame, filtre);
+    mlt_frame_push_get_image(trame, styleImage);
+    return trame;
+}
+
+mlt_filter styleInit(mlt_profile, mlt_service_type, const char *, const void *)
+{
+    mlt_filter f = mlt_filter_new();
+    if (f)
+        f->process = styleProcess;
     return f;
 }
 
@@ -1102,6 +1145,7 @@ void enregistrerFiltresPixane(Mlt::Repository *depot)
                             reinterpret_cast<mlt_register_callback>(niveauInit));
     depot->register_service(mlt_service_filter_type, "pixane_couleur",
                             reinterpret_cast<mlt_register_callback>(couleurInit));
+    depot->register_service(mlt_service_filter_type, "pixane_style", reinterpret_cast<mlt_register_callback>(styleInit));
     depot->register_service(mlt_service_filter_type, "pixane_recadrage",
                             reinterpret_cast<mlt_register_callback>(recadrageInit));
     depot->register_service(mlt_service_filter_type, "pixane_detourage",

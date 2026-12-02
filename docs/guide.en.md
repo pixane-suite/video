@@ -236,11 +236,15 @@ Select a video clip or a photo, then PROPERTIES > EFFECTS (a clip with effects s
 - **Motion (Ken Burns)**: the zoom and position above are those at the **start** of the clip; set those at the
   **end**: the picture moves smoothly from one to the other (great for bringing photos to life).
 - **Opacity**: 100 % = normal, 0 % = invisible (the track below shows through).
+- **Blur**, **Sharpness** (stronger details), **Vignette** (darker edges), **Grain** (moving film grain), **Glitch**
+  (split colours and bands that jump now and then): from 0 to 100. With keyframes, a blur can for example come in or
+  go away smoothly.
 - **Remove effects** resets everything (except the size in the edit). Successive changes to the same clip are undone in one go.
 
 ### Keyframes: a setting that changes along the clip
 
-Each EFFECTS setting (colours, crop, zoom, position, rotation, opacity) has a small diamond ◇ on its right.
+Each EFFECTS setting (colours, crop, zoom, position, rotation, opacity, blur, sharpness, vignette, grain, glitch) has
+a small diamond ◇ on its right.
 
 1. Put the playhead in the clip, set the value, click the diamond: it becomes filled ◆ (a **keyframe**).
 2. Move the playhead, change the value: a new keyframe is added by itself.

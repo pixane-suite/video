@@ -110,6 +110,9 @@ struct Effets {
     double zoomFin = 100, xFin = 0, yFin = 0;
     double rotation = 0; // degrés
     double opacite = 100; // % (0 = invisible : on voit les pistes du dessous)
+    // effets d'image, 0 à 100 : flou, netteté, vignette (bords sombres), grain de film, glitch
+    double flou = 0, nettete = 0, vignette = 0, grain = 0, glitch = 0;
+    bool style() const;
     // images clés : réglages qui changent au fil du clip (nom du réglage, voir animables -> clés)
     QMap<QString, Cles> cles;
     bool aDesCles(const QString &nom) const { return !cles.value(nom).isEmpty(); }
@@ -124,7 +127,8 @@ struct Effets {
     bool cadre() const;
     bool neutres() const
     {
-        return !couleurs() && !recadre() && !cadre() && !detourer && textes.isEmpty() && cadrage.isEmpty() && cles.isEmpty();
+        return !couleurs() && !recadre() && !cadre() && !style() && !detourer && textes.isEmpty() && cadrage.isEmpty()
+               && cles.isEmpty();
     }
     QJsonObject versJson() const;
     static Effets depuisJson(const QJsonObject &o);

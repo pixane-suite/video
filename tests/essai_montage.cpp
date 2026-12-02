@@ -1448,6 +1448,45 @@ int main(int argc, char *argv[])
             verifier(m3.clip(a).effets == k, "images clés gardées dans le projet");
             m.reglerEffets(a, e);
         }
+        {   // effets d'image : flou, netteté, vignette, grain, glitch
+            const QImage ref = rendre(m, 20);
+            auto ecartVoisins = [](const QImage &i) { // détail : différence moyenne entre pixels voisins
+                double s = 0;
+                int n = 0;
+                for (int y = i.height() / 4; y < i.height() * 3 / 4; y += 3)
+                    for (int x = i.width() / 4; x < i.width() * 3 / 4; x += 3, ++n)
+                        s += std::abs(qGray(i.pixel(x, y)) - qGray(i.pixel(x + 1, y)));
+                return n ? s / n : 0.0;
+            };
+            const QString sortie = qEnvironmentVariable("PIXANE_ESSAI_LIEU");
+            auto essai = [&](double Effets::*champ, const char *nom) {
+                Effets s;
+                s.*champ = 80;
+                m.reglerEffets(a, s);
+                const QImage i = rendre(m, 20);
+                if (!sortie.isEmpty())
+                    i.save(QDir(sortie).filePath(QStringLiteral("style-%1.png").arg(QLatin1String(nom))));
+                return i;
+            };
+            const double d0 = ecartVoisins(ref);
+            const QImage fl = essai(&Effets::flou, "flou"), ne = essai(&Effets::nettete, "nettete");
+            verifier(ecartVoisins(fl) < d0 * 0.8 + 0.01, qPrintable(QStringLiteral("flou : moins de détail (%1 -> %2)").arg(d0).arg(ecartVoisins(fl))));
+            verifier(ecartVoisins(ne) >= d0, qPrintable(QStringLiteral("netteté : plus de détail (%1 -> %2)").arg(d0).arg(ecartVoisins(ne))));
+            const QImage vi = essai(&Effets::vignette, "vignette");
+            verifier(lumiere(vi, QRectF(0, 0, 0.06, 0.06)) < lumiere(ref, QRectF(0, 0, 0.06, 0.06)) * 0.6
+                         && std::abs(lumiere(vi, centre) - lumiere(ref, centre)) < 10,
+                     "vignette : coins plus sombres, centre intact");
+            const QImage gr = essai(&Effets::grain, "grain");
+            verifier(ecartVoisins(gr) > d0 + 3, "grain : du grain apparaît");
+            const QImage gl = essai(&Effets::glitch, "glitch");
+            verifier(gl != ref, "glitch : l'image est dérangée");
+            Effets k;
+            const int e0 = m.clip(a).entree;
+            k.cles[QStringLiteral("flou")] = Cles{{e0 + 10, Cle{0, 0}}, {e0 + 30, Cle{100, 0}}};
+            m.reglerEffets(a, k);
+            verifier(ecartVoisins(rendre(m, 30)) < ecartVoisins(rendre(m, 10)) * 0.8 + 0.01, "flou avec images clés : l'image devient floue");
+            m.reglerEffets(a, e);
+        }
         {   // étalonnage : roues, courbes, LUT, teinte
             const QImage ref = rendre(m, 20);
             const QColor c0 = ref.pixelColor(ref.width() / 2, ref.height() / 2);

@@ -326,6 +326,11 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
                                        {tr("Y"), caseEffet(m_blocEffets, &Effets::y, -200, 200, tr(" %"), false)}}));
     fe->addRow(tr("Rotation"), caseEffet(m_blocEffets, &Effets::rotation, -360, 360, tr(" °"), true));
     fe->addRow(tr("Opacité"), caseEffet(m_blocEffets, &Effets::opacite, 0, 100, tr(" %"), true));
+    fe->addRow(tr("Flou"), caseEffet(m_blocEffets, &Effets::flou, 0, 100, QString(), true));
+    fe->addRow(tr("Netteté"), caseEffet(m_blocEffets, &Effets::nettete, 0, 100, QString(), true));
+    fe->addRow(tr("Vignette"), caseEffet(m_blocEffets, &Effets::vignette, 0, 100, QString(), true));
+    fe->addRow(tr("Grain"), caseEffet(m_blocEffets, &Effets::grain, 0, 100, QString(), true));
+    fe->addRow(tr("Glitch"), caseEffet(m_blocEffets, &Effets::glitch, 0, 100, QString(), true));
     m_anime = new QCheckBox(tr("Mouvement (Ken Burns)"), m_blocEffets);
     m_anime->setToolTip(tr("Le zoom et la position ci-dessus sont ceux du début du clip ; ils glissent doucement "
                            "vers ceux de la fin."));

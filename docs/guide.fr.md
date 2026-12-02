@@ -246,11 +246,15 @@ Choisir un clip vidéo ou une photo, puis PROPRIÉTÉS > EFFETS (un clip avec de
 - **Mouvement (Ken Burns)** : le zoom et la position ci-dessus sont ceux du **début** du clip ; régler ceux de la
   **fin** : l'image glisse doucement de l'un à l'autre (idéal pour animer des photos).
 - **Opacité** : 100 % = normal, 0 % = invisible (on voit la piste du dessous).
+- **Flou**, **Netteté** (détails plus marqués), **Vignette** (bords assombris), **Grain** (grain de film qui bouge),
+  **Glitch** (couleurs séparées et bandes qui sautent par moments) : de 0 à 100. Avec des images clés, un flou peut
+  par exemple arriver ou partir doucement.
 - **Retirer les effets** remet tout à zéro (sauf la taille dans le montage). Les retouches successives d'un même clip s'annulent en une fois.
 
 ### Images clés : un réglage qui change au fil du clip
 
-Chaque réglage d'EFFETS (couleurs, recadrage, zoom, position, rotation, opacité) a un petit losange ◇ à droite.
+Chaque réglage d'EFFETS (couleurs, recadrage, zoom, position, rotation, opacité, flou, netteté, vignette, grain,
+glitch) a un petit losange ◇ à droite.
 
 1. Placez la tête de lecture dans le clip, réglez la valeur, cliquez sur le losange : il devient plein ◆ (une
    **image clé**).

@@ -1358,6 +1358,15 @@ void Moteur::appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int d
         }
         p.attach(f);
     }
+    if (e.style()) {
+        Mlt::Filter f(*m_profil, "pixane_style");
+        regler(f, "flou", e.flou);
+        regler(f, "nettete", e.nettete);
+        regler(f, "vignette", e.vignette);
+        regler(f, "grain", e.grain);
+        regler(f, "glitch", e.glitch);
+        p.attach(f);
+    }
     if (e.recadre()) {
         Mlt::Filter f(*m_profil, "pixane_recadrage");
         regler(f, "gauche", e.gauche);
@@ -2484,7 +2493,9 @@ const std::vector<std::pair<QString, double Effets::*>> &effetsAnimables()
         {QStringLiteral("haut"), &Effets::haut},             {QStringLiteral("bas"), &Effets::bas},
         {QStringLiteral("zoom"), &Effets::zoom},             {QStringLiteral("x"), &Effets::x},
         {QStringLiteral("y"), &Effets::y},                   {QStringLiteral("rotation"), &Effets::rotation},
-        {QStringLiteral("opacite"), &Effets::opacite}};
+        {QStringLiteral("opacite"), &Effets::opacite},       {QStringLiteral("flou"), &Effets::flou},
+        {QStringLiteral("nettete"), &Effets::nettete},       {QStringLiteral("vignette"), &Effets::vignette},
+        {QStringLiteral("grain"), &Effets::grain},           {QStringLiteral("glitch"), &Effets::glitch}};
     return l;
 }
 
@@ -2507,6 +2518,14 @@ bool Effets::couleurs() const
     return std::abs(luminosite) > 0.01 || std::abs(contraste) > 0.01 || std::abs(saturation - 100) > 0.01
            || std::abs(temperature) > 0.01 || std::abs(teinte) > 0.01 || !ombres.neutre() || !moyens.neutre()
            || !lumieres.neutre() || !lut.isEmpty();
+}
+
+bool Effets::style() const
+{
+    for (const char *n : {"flou", "nettete", "vignette", "grain", "glitch"})
+        if (aDesCles(QLatin1String(n)))
+            return true;
+    return flou > 0.01 || nettete > 0.01 || vignette > 0.01 || grain > 0.01 || glitch > 0.01;
 }
 
 bool Effets::recadre() const
@@ -2579,6 +2598,11 @@ QJsonObject Effets::versJson() const
     }
     mettre("rotation", rotation, 0);
     mettre("opacite", opacite, 100);
+    mettre("flou", flou, 0);
+    mettre("nettete", nettete, 0);
+    mettre("vignette", vignette, 0);
+    mettre("grain", grain, 0);
+    mettre("glitch", glitch, 0);
     if (!cles.isEmpty()) {
         QJsonObject co;
         for (auto it = cles.cbegin(); it != cles.cend(); ++it) {
@@ -2664,6 +2688,11 @@ Effets Effets::depuisJson(const QJsonObject &o)
     e.yFin = lire("y_fin", 0, -200, 200);
     e.rotation = lire("rotation", 0, -360, 360);
     e.opacite = lire("opacite", 100, 0, 100);
+    e.flou = lire("flou", 0, 0, 100);
+    e.nettete = lire("nettete", 0, 0, 100);
+    e.vignette = lire("vignette", 0, 0, 100);
+    e.grain = lire("grain", 0, 0, 100);
+    e.glitch = lire("glitch", 0, 0, 100);
     const QJsonObject co = o.value("cles").toObject();
     for (const auto &[nom, champ] : effetsAnimables()) {
         Cles c;
