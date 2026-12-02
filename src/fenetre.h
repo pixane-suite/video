@@ -72,6 +72,7 @@ private:
     void separerVoix(int id, const QString &mode); // voix / musique (IA) pour le son de ce clip
     void enleverTexte(int id, int action); // enlever (IA) : 1 = un texte de plus, 3 = un élément, 0 = tout remis, 2 = le dernier
     void egaliserVolume(int id); // même volume perçu (EBU R128) : ce clip et ses liés, sinon tous les sons
+    void formatMontage();        // format vertical / carré…, recadrage automatique sur le sujet
     void enregistrerVoixOff();   // micro -> WAV posé sur une piste de son libre
     void baisserSousLaVoix();    // ducking : la musique baisse quand on entend la voix
     void verifierSeparations();                   // lance les séparations attendues par des clips

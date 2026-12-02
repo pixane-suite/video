@@ -39,7 +39,7 @@ set(PIXANE_MOTEUR
     src/rythme.cpp src/rythme.h
     src/sous_titres.cpp src/sous_titres.h
     src/modeles_ia.cpp src/modeles_ia.h
-    src/detourage.cpp src/detourage.h
+    src/detourage.cpp src/detourage.h src/recadrage_auto.cpp src/recadrage_auto.h
     src/texte_efface.cpp src/texte_efface.h
     src/visu_dessin.cpp src/visu_dessin.h
     src/spectres.cpp src/spectres.h src/separation.cpp src/separation.h
@@ -153,7 +153,7 @@ add_dependencies(essai_proxys PixaneVideo)
 
 # Programme d'intelligence artificielle (sous-titres automatiques), lancé dans un processus séparé.
 # whisper.cpp et ggml (MIT) ; moteurs de calcul (Vulkan, processeur) chargés à la demande, à côté du programme.
-add_executable(pixane_ia src/pixane_ia.cpp src/ia_detourage.cpp src/ia_detourage.h src/ia_separation.cpp
+add_executable(pixane_ia src/pixane_ia.cpp src/ia_cadrage.cpp src/ia_cadrage.h src/ia_detourage.cpp src/ia_detourage.h src/ia_separation.cpp
     src/ia_separation.h src/ia_texte.cpp src/ia_texte.h
     src/ia_suivi.cpp src/ia_suivi.h src/suivi_constantes.inc src/ia_flot.inc)
 set_target_properties(pixane_ia PROPERTIES OUTPUT_NAME "pixane-ia")

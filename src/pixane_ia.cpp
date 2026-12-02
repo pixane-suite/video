@@ -17,6 +17,7 @@
 // Sortie standard : « materiel <nom> », « langue <code> », « progression <0-100> », puis « fini » ou « erreur … ».
 // Code de retour : 0 = fini, 1 = mauvais appel, 2 = son illisible, 3 = modèle illisible, 4 = calcul impossible.
 
+#include "ia_cadrage.h"
 #include "ia_detourage.h"
 #include "ia_separation.h"
 #include "ia_texte.h"
@@ -398,6 +399,8 @@ int wmain(int argc, wchar_t **argv)
 {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     const std::string commande = argc > 1 ? utf8(argv[1]) : std::string();
+    if (commande == "cadrer")
+        return cadrer(argc, argv);
     if (commande == "detourer")
         return detourer(argc, argv);
     if (commande == "separer")

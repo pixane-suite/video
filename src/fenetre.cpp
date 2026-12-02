@@ -13,6 +13,7 @@
 #include <QDialog>
 #include <QDoubleSpinBox>
 #include <QSpinBox>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QFormLayout>
 #include <QDialogButtonBox>
@@ -52,6 +53,7 @@
 #include "medias.h"
 #include "moniteur.h"
 #include "moteur.h"
+#include "recadrage_auto.h"
 #include "temps.h"
 
 #include <QAction>
@@ -1160,6 +1162,12 @@ void Fenetre::creerMenus()
         connect(mt->addAction(modele.nom), &QAction::triggered, this,
                 [this, cle = modele.cle] { ajouterTitre(cle); });
     {
+        auto *a = m->addAction(tr("Format du montage et recadrage automatique…"));
+        a->setToolTip(tr("Passer le montage en vertical (9:16), carré (1:1)… : chaque clip remplit l'image et le "
+                         "cadre suit la personne"));
+        connect(a, &QAction::triggered, this, &Fenetre::formatMontage);
+    }
+    {
         auto *a = m->addAction(tr("Enregistrer une voix off…"));
         a->setToolTip(tr("Parler au micro pendant que le montage défile ; la voix est posée sur une piste de son"));
         connect(a, &QAction::triggered, this, &Fenetre::enregistrerVoixOff);
@@ -1607,6 +1615,102 @@ void Fenetre::ajouterTitre(const QString &modele)
         statusBar()->showMessage(tr("Bandeau ajouté sur la piste V2 ; ses réglages sont dans le panneau PROPRIÉTÉS."), 6000);
     else
         statusBar()->showMessage(tr("Titre ajouté sur la piste V2 : écrivez le texte dans le panneau PROPRIÉTÉS."), 6000);
+}
+
+void Fenetre::formatMontage()
+{
+    m_moteur->pause();
+    const QSize actuelle = m_moteur->tailleImage();
+    const int base = std::max(720, std::min(actuelle.width(), actuelle.height())); // le petit côté est gardé
+    struct Format {
+        QString nom;
+        int l, h;
+    };
+    const QVector<Format> formats = {
+        {tr("Vertical 9:16 (TikTok, Reels, Shorts, stories)"), 9, 16}, {tr("Carré 1:1"), 1, 1},
+        {tr("Portrait 4:5 (publication Instagram, Facebook)"), 4, 5},  {tr("Paysage 16:9 (YouTube, télévision)"), 16, 9}};
+    QDialog d(this);
+    d.setWindowTitle(tr("Format du montage"));
+    auto *v = new QVBoxLayout(&d);
+    v->addWidget(new QLabel(tr("Format actuel : %1 × %2").arg(actuelle.width()).arg(actuelle.height()), &d));
+    auto *choix = new QComboBox(&d);
+    for (const Format &f : formats) {
+        const QSize t = f.l <= f.h ? QSize(base, base * f.h / f.l) : QSize(base * f.l / f.h, base);
+        choix->addItem(QStringLiteral("%1 — %2 × %3").arg(f.nom).arg(t.width() / 2 * 2).arg(t.height() / 2 * 2), t);
+    }
+    v->addWidget(choix);
+    auto *suivre = new QCheckBox(tr("Recadrer chaque clip sur son sujet (IA)"), &d);
+    suivre->setChecked(true);
+    v->addWidget(suivre);
+    auto *note = new QLabel(tr("Chaque vidéo et chaque image remplit la nouvelle image ; le cadre suit les personnes "
+                               "(ou ce qui bouge), immobile tant qu'elles restent au centre. Le résultat est fait "
+                               "d'images clés sur la position, retouchables dans PROPRIÉTÉS. Les titres ne changent "
+                               "pas. Pour revenir : rouvrir cette fenêtre et choisir l'ancien format."),
+                            &d);
+    note->setWordWrap(true);
+    note->setObjectName("discret");
+    v->addWidget(note);
+    auto *boutons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
+    connect(boutons, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+    connect(boutons, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    v->addWidget(boutons);
+    d.resize(fontMetrics().averageCharWidth() * 70, d.sizeHint().height());
+    if (d.exec() != QDialog::Accepted)
+        return;
+    const QSize taille = choix->currentData().toSize();
+    m_moteur->changerFormat(taille);
+    if (!suivre->isChecked()) {
+        statusBar()->showMessage(tr("Montage en %1 × %2.").arg(taille.width()).arg(taille.height()), 8000);
+        return;
+    }
+    // clips d'image : vidéos et photos (pas les titres ni les sons)
+    QVector<ClipPose> clips;
+    QStringList fichiers;
+    for (const ClipPose &c : m_moteur->clips())
+        if (!c.estSon && !c.estTitre && !c.chemin.isEmpty()) {
+            clips << c;
+            if (!fichiers.contains(c.chemin))
+                fichiers << c.chemin;
+        }
+    QProgressDialog attente(tr("Recherche du sujet dans les clips…"), tr("Annuler"), 0, 100 * int(fichiers.size()), this);
+    attente.setWindowTitle(tr("Recadrage automatique"));
+    attente.setWindowModality(Qt::WindowModal);
+    attente.setMinimumDuration(300);
+    QString erreur;
+    for (int i = 0; i < fichiers.size(); ++i) {
+        attente.setLabelText(tr("Recherche du sujet : %1 (%2 / %3)")
+                                 .arg(QFileInfo(fichiers[i]).fileName()).arg(i + 1).arg(fichiers.size()));
+        const bool ok = recadrageauto::analyser(fichiers[i], &erreur, [&](int pc) {
+            if (pc >= 0)
+                attente.setValue(100 * i + pc);
+            QCoreApplication::processEvents();
+            return !attente.wasCanceled();
+        });
+        if (attente.wasCanceled())
+            return;
+        if (!ok)
+            break;
+    }
+    attente.close();
+    const double ips = m_moteur->ips() > 0 ? m_moteur->ips() : 25;
+    const double rm = double(taille.width()) / taille.height();
+    int faits = 0;
+    m_moteur->commencerLot();
+    for (const ClipPose &c : std::as_const(clips)) {
+        const QSizeF t = m_moteur->tailleAffichee(c.chemin);
+        if (t.isEmpty())
+            continue;
+        const double rs = t.width() / t.height();
+        const double k = m_moteur->facteurCadrage(QStringLiteral("remplir"), c.chemin);
+        const Effets e = recadrageauto::recadrer(c.effets, recadrageauto::lire(c.chemin), c, ips, k, rs > rm);
+        if (m_moteur->reglerEffets(c.id, e))
+            ++faits;
+    }
+    m_moteur->finirLot(tr("Recadrage automatique"));
+    if (!erreur.isEmpty())
+        QMessageBox::warning(this, tr("Recadrage automatique"), erreur);
+    statusBar()->showMessage(tr("Montage en %1 × %2 ; %n clip(s) recadré(s) sur leur sujet.", nullptr, faits)
+                                 .arg(taille.width()).arg(taille.height()), 10000);
 }
 
 void Fenetre::enregistrerVoixOff()

@@ -269,6 +269,21 @@ glitch) a un petit losange ◇ à droite.
 - Les images clés de zoom et de position remplacent le **Mouvement (Ken Burns)**. Elles suivent les images du
   fichier : elles restent à leur place quand on coupe ou rogne le clip.
 
+## Format vertical ou carré (recadrage automatique)
+
+**Montage > Format du montage et recadrage automatique…** : choisissez **Vertical 9:16** (TikTok, Reels, Shorts,
+stories), **Carré 1:1**, **Portrait 4:5** ou **Paysage 16:9**. Le petit côté de l'image est gardé (par exemple
+1080 × 1920 pour un montage en 1920 × 1080).
+
+Avec **Recadrer chaque clip sur son sujet (IA)**, chaque vidéo et chaque image remplit la nouvelle image et le cadre
+**suit les personnes** (sans personne : ce qui bouge). Comme un cadreur, il reste immobile tant qu'elles restent au
+centre, glisse doucement quand elles se déplacent, et saute directement au bon endroit à chaque changement de plan.
+L'analyse se fait une fois par fichier (quelques secondes par minute de vidéo, par la carte graphique).
+
+Le résultat est fait d'**images clés** sur la position (X ou Y) : on peut les retoucher dans PROPRIÉTÉS. Les titres
+ne changent pas. Pour revenir, rouvrez la fenêtre et choisissez l'ancien format (les images clés du recadrage
+s'annulent avec Ctrl + Z).
+
 ## Fond vert et masque
 
 Section **FOND VERT ET MASQUE** des PROPRIÉTÉS d'un clip vidéo ou d'une image.

@@ -11,6 +11,7 @@
 #include "../src/exportation.h"
 #include "../src/moteur.h"
 #include "../src/image_calcul.h"
+#include "../src/recadrage_auto.h"
 #include <QPainter>
 #include "../src/dossiers.h"
 #include "../src/import_montage.h"
@@ -1449,6 +1450,61 @@ int main(int argc, char *argv[])
             m3.depuisJson(m.versJson(QDir::tempPath()), QDir::tempPath());
             verifier(m3.clip(a).effets == k, "images clés gardées dans le projet");
             m.reglerEffets(a, e);
+        }
+        {   // recadrage automatique : format vertical, le cadre suit le sujet
+            Moteur mr;
+            const int id = mr.ajouterALaFin(video);
+            const QSize avant = mr.tailleImage();
+            mr.changerFormat(QSize(1080, 1920));
+            verifier(mr.tailleImage() == QSize(1080, 1920) && std::abs(mr.rapportAffichage() - 0.5625) < 1e-3,
+                     "format du montage : vertical 9:16");
+            const ClipPose c = mr.clip(id);
+            // sujet à gauche pendant 2 s, puis à droite (passage brusque) : le cadre glisse de l'un à l'autre
+            QVector<recadrageauto::Point> pts;
+            for (double t = 0; t < 6; t += 0.25)
+                pts << recadrageauto::Point{t, t < 2 ? 0.25 : 0.75, 0.5, 0.2};
+            const double k = mr.facteurCadrage(QStringLiteral("remplir"), c.chemin);
+            const Effets e = recadrageauto::recadrer(c.effets, pts, c, mr.ips(), k, true);
+            const double x0 = e.a(QStringLiteral("x"), c.entree), x5 = e.a(QStringLiteral("x"), c.entree + int(5 * mr.ips()));
+            verifier(e.cadrage == QLatin1String("remplir") && x0 > 20 && x5 < -20 && e.cles.value(QStringLiteral("x")).size() < 30,
+                     qPrintable(QStringLiteral("recadrage : le cadre suit le sujet (%1 -> %2, %3 images clés, k %4)")
+                                    .arg(x0).arg(x5).arg(e.cles.value(QStringLiteral("x")).size()).arg(k)));
+            const double borne = 50 * (k - 1);
+            bool dedans = true;
+            for (const Cle &cl : e.cles.value(QStringLiteral("x")))
+                dedans = dedans && std::abs(cl.valeur) <= borne + 1e-6;
+            verifier(dedans, "recadrage : jamais de bord vide");
+            // un sujet qui tremble un peu autour du centre : le cadre ne bouge pas
+            QVector<recadrageauto::Point> calme;
+            for (double t = 0; t < 6; t += 0.25)
+                calme << recadrageauto::Point{t, 0.5 + 0.03 * std::sin(t * 7), 0.5, 0.2};
+            const Effets ec = recadrageauto::recadrer(c.effets, calme, c, mr.ips(), k, true);
+            verifier(!ec.aDesCles(QStringLiteral("x")) && std::abs(ec.x) < 2, "recadrage : sujet presque immobile, cadre fixe");
+            // l'image rendue : le côté gauche de la vidéo au début
+            mr.reglerEffets(id, e);
+            const QImage im = rendre(mr, c.debut + 2);
+            verifier(im.width() == 1080 && im.height() == 1920 && lumiere(im) > 10, "recadrage : image verticale remplie");
+            // analyse réelle par pixane-ia (avec le modèle s'il est là)
+            QString erreur;
+            QFile::remove(recadrageauto::cheminAnalyse(video));
+            const bool ok = recadrageauto::analyser(video, &erreur, [](int) { return true; });
+            const auto lus = recadrageauto::lire(video);
+            verifier(ok && lus.size() >= 4 && lus.first().t < 0.3,
+                     qPrintable(QStringLiteral("recadrage : analyse du fichier (%1 instants) %2").arg(lus.size()).arg(erreur)));
+            mr.changerFormat(avant);
+            verifier(mr.tailleImage() == avant, "format du montage : retour à l'ancien");
+            if (const QString vr = qEnvironmentVariable("PIXANE_ESSAI_RECADRAGE"); !vr.isEmpty()) { // images à regarder
+                Moteur mv;
+                const int iv = mv.ajouterALaFin(vr);
+                mv.changerFormat(QSize(1080, 1920));
+                recadrageauto::analyser(vr, nullptr, [](int) { return true; });
+                const ClipPose cv = mv.clip(iv);
+                mv.reglerEffets(iv, recadrageauto::recadrer(cv.effets, recadrageauto::lire(vr), cv, mv.ips(),
+                                                            mv.facteurCadrage(QStringLiteral("remplir"), vr), true));
+                const QString lieu = qEnvironmentVariable("PIXANE_ESSAI_LIEU");
+                for (int i = 0; i < 12; ++i)
+                    rendre(mv, cv.debut + cv.duree() * (i + 1) / 14).scaled(270, 480).save(QDir(lieu).filePath(QStringLiteral("vertical-%1.png").arg(i)));
+            }
         }
         {   // fond vert et masque
             const QString sortie = qEnvironmentVariable("PIXANE_ESSAI_LIEU");

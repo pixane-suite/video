@@ -321,6 +321,9 @@ public:
     void actualiser();
     // Montage encore vide : sa taille et sa cadence viennent de cette vidéo (avant de calculer des positions).
     void fixerProfil(const QString &chemin);
+    // Nouvelle taille d'image du montage (format vertical, carré…) ; la cadence ne change pas. Pas d'annulation : on
+    // revient en redonnant l'ancienne taille.
+    void changerFormat(QSize taille);
     // Lot : les modifications faites entre les deux ne font qu'une étape d'annulation (import d'un montage).
     void commencerLot() { ++m_lot; }
     void finirLot(const QString &action);

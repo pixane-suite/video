@@ -258,6 +258,21 @@ a small diamond ◇ on its right.
 - Zoom and position keyframes replace **Motion (Ken Burns)**. They follow the frames of the file: they stay in place
   when the clip is cut or trimmed.
 
+## Vertical or square format (auto reframe)
+
+**Sequence > Sequence format and auto reframe…**: choose **Vertical 9:16** (TikTok, Reels, Shorts, stories),
+**Square 1:1**, **Portrait 4:5** or **Landscape 16:9**. The short side of the frame is kept (for example 1080 × 1920
+for a 1920 × 1080 sequence).
+
+With **Reframe each clip on its subject (AI)**, every video and image fills the new frame and the framing **follows
+the people** (without people: what moves). Like a camera operator, it stays still while they remain in the centre,
+glides smoothly when they move, and jumps straight to the right place at each shot change. Each file is analysed
+once (a few seconds per minute of video, on the graphics card).
+
+The result is made of **keyframes** on the position (X or Y): you can adjust them in PROPERTIES. Titles do not
+change. To go back, reopen the window and choose the previous format (the reframing keyframes are undone with
+Ctrl + Z).
+
 ## Green screen and mask
 
 **GREEN SCREEN AND MASK** section of the PROPERTIES of a video clip or an image.

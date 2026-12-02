@@ -22,6 +22,7 @@
 #include <QSet>
 
 #include <algorithm>
+#include <numeric>
 #include <climits>
 #include <cmath>
 
@@ -1465,6 +1466,22 @@ void Moteur::fixerProfil(const QString &chemin)
     m_profil->from_producer(p);
     m_profil->set_explicit(1);
     m_profilFixe = true;
+}
+
+void Moteur::changerFormat(QSize taille)
+{
+    if (taille.width() < 16 || taille.height() < 16)
+        return;
+    const int l = taille.width() / 2 * 2, h = taille.height() / 2 * 2; // tailles paires (encodeurs)
+    const int d = std::gcd(l, h);
+    m_profil->set_width(l);
+    m_profil->set_height(h);
+    m_profil->set_sample_aspect(1, 1);
+    m_profil->set_display_aspect(l / d, h / d);
+    m_profil->set_explicit(1);
+    m_profilFixe = true;
+    m_etatEnregistre = -1; // le projet est à enregistrer
+    reconstruire();
 }
 
 int Moteur::poserMorceau(const QString &chemin, int debut, int piste, int entree, int sortie)
