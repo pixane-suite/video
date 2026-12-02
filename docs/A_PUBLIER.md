@@ -5,7 +5,7 @@ plusieurs modifications. Ce jour-là, tout ce qui est listé ici sert à écrire
 puis le carnet est vidé (en gardant la « Dernière publication » à jour).
 
 **Dernière publication : aucune** (le dépôt pixane-suite/video n'existe pas encore).
-Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** (non publiés) jusqu'à la publication.
+Les installateurs gardent le numéro de travail (0.17.0 jusqu'au 02/12/2026, puis **0.18.0** à la demande de Christophe) ; rien de publié.
 
 ## Nouveautés (tout, pour la première publication)
 
