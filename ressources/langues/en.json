@@ -978,7 +978,7 @@
   "Page GitHub": "GitHub page",
   "Ce clip a un mouvement animé (Ken Burns ou images clés) : réglez-le dans PROPRIÉTÉS.": "This clip has an animated movement (Ken Burns or keyframes): adjust it in PROPERTIES.",
   "Enlever le recadrage": "Remove the crop",
-  "Recadrer le clip choisi à la souris : tirez les poignées des bords (sinon, le cadre sert à déplacer et agrandir le clip)": "Crop the selected clip with the mouse: drag the edge handles (otherwise, the frame moves and resizes the clip)",
+  "Recadrer à la souris : les coins recadrent aussi et l'image ne bouge plus (sans ce bouton : poignées des bords pour recadrer, coins pour agrandir, intérieur pour déplacer)": "Crop with the mouse: the corners crop too and the picture no longer moves (without this button: edge handles to crop, corners to resize, inside to move)",
   "Recadrer à la souris": "Crop with the mouse",
   "Remettre à sa place (taille et position d'origine)": "Put back in place (original size and position)",
   "Agrandir le titre dans l'aperçu": "Enlarge the title in the preview",

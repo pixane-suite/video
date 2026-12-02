@@ -332,7 +332,7 @@ int main(int argc, char *argv[])
                     ecran.grab().save(base + QStringLiteral("-cadre2.png"));
                     std::printf("cadre titre : x %.1f y %.1f zoom %.1f\n", m.clip(titre).effets.x, m.clip(titre).effets.y, m.clip(titre).effets.zoom);
                     cadreur->setClip(video);
-                    cadreur->setRecadrer(true);
+                    // sans le bouton Recadrer : les poignées des bords recadrent, l'image ne bouge pas
                     attendreUnPeu(300);
                     cadreur->zones(image, visible);
                     const QPointF gauche(ec.left() + visible.left() * ec.width(), ec.top() + visible.center().y() * ec.height());
@@ -345,7 +345,9 @@ int main(int argc, char *argv[])
                     souris(QEvent::MouseButtonRelease, haut + QPointF(0, 60));
                     attendreUnPeu(1500);
                     ecran.grab().save(base + QStringLiteral("-cadre3.png"));
-                    std::printf("recadrage video : gauche %.1f haut %.1f\n", m.clip(video).effets.gauche, m.clip(video).effets.haut);
+                    std::printf("recadrage video : gauche %.1f haut %.1f, position x %.1f y %.1f zoom %.1f\n",
+                                m.clip(video).effets.gauche, m.clip(video).effets.haut, m.clip(video).effets.x,
+                                m.clip(video).effets.y, m.clip(video).effets.zoom);
                     std::fflush(stdout);
                 }
                 // multicaméra : PIXANE_MULTICAM=<vidéo a>|<vidéo b> (-multicam.png : choix, -cameras.png : panneau)

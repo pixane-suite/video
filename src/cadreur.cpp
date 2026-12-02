@@ -177,7 +177,7 @@ Cadreur::Prise Cadreur::priseA(QPointF p) const
         return BG;
     if (b && d)
         return BD;
-    if (m_recadrer) { // bords : seulement pour recadrer
+    { // poignées du milieu des bords : toujours pour recadrer (l'image reste en place)
         if (g && dansY)
             return G;
         if (d && dansY)
@@ -187,7 +187,7 @@ Cadreur::Prise Cadreur::priseA(QPointF p) const
         if (b && dansX)
             return B;
     }
-    return r.contains(p) ? Interieur : Aucune;
+    return r.contains(p) && !m_recadrer ? Interieur : Aucune;
 }
 
 void Cadreur::majCurseur(Prise p)
@@ -245,8 +245,7 @@ void Cadreur::paintEvent(QPaintEvent *)
     p.drawRect(rv);
     const double t = std::max(7.0, fontMetrics().height() * 0.5);
     QVector<QPointF> poignees{rv.topLeft(), rv.topRight(), rv.bottomLeft(), rv.bottomRight()};
-    if (m_recadrer)
-        poignees << QPointF(rv.center().x(), rv.top()) << QPointF(rv.center().x(), rv.bottom())
+    poignees << QPointF(rv.center().x(), rv.top()) << QPointF(rv.center().x(), rv.bottom())
                  << QPointF(rv.left(), rv.center().y()) << QPointF(rv.right(), rv.center().y());
     p.setPen(QPen(QColor(0, 0, 0, 180), 1));
     p.setBrush(Qt::white);
@@ -262,7 +261,7 @@ void Cadreur::mousePressEvent(QMouseEvent *e)
         return;
     }
     const ClipPose c = m_moteur->clip(m_clip);
-    if (!m_recadrer && mouvementAnime(c.effets)) {
+    if (!m_recadrer && (pr == Interieur || pr == HG || pr == HD || pr == BG || pr == BD) && mouvementAnime(c.effets)) {
         setToolTip(tr("Ce clip a un mouvement animé (Ken Burns ou images clés) : réglez-le dans PROPRIÉTÉS."));
         e->ignore();
         return;
@@ -287,7 +286,8 @@ void Cadreur::mouseMoveEvent(QMouseEvent *e)
     // déplacement en fractions de l'image du montage
     const QPointF d((e->position().x() - m_depart.x()) / ec.width(), (e->position().y() - m_depart.y()) / ec.height());
     Effets n = m_effetsDepart;
-    if (!m_recadrer) {
+    const bool bord = m_prise == G || m_prise == D || m_prise == H || m_prise == B;
+    if (!m_recadrer && !bord) {
         if (m_prise == Interieur) {
             n.x = m_effetsDepart.x + d.x() * 100;
             n.y = m_effetsDepart.y + d.y() * 100;
@@ -311,25 +311,19 @@ void Cadreur::mouseMoveEvent(QMouseEvent *e)
         const QRectF im = m_imageDepart;
         if (im.width() <= 0 || im.height() <= 0)
             return;
-        const double dx = d.x() / im.width() * 100, dy = d.y() / im.height() * 100;
+        // le bord va là où est la souris (en % de l'image du clip) : l'image elle-même ne bouge pas
+        const double mx = ((e->position().x() - ec.left()) / ec.width() - im.left()) / im.width() * 100;
+        const double my = ((e->position().y() - ec.top()) / ec.height() - im.top()) / im.height() * 100;
         const double mini = 2; // au moins 2 % de l'image gardés
         auto borne = [](double v, double maxi) { return std::clamp(v, 0.0, std::max(0.0, maxi)); };
-        if (m_prise == Interieur) { // déplacer la découpe sans changer sa taille
-            const double l = 100 - m_effetsDepart.gauche - m_effetsDepart.droite, h = 100 - m_effetsDepart.haut - m_effetsDepart.bas;
-            n.gauche = borne(m_effetsDepart.gauche + dx, 100 - l);
-            n.droite = 100 - l - n.gauche;
-            n.haut = borne(m_effetsDepart.haut + dy, 100 - h);
-            n.bas = 100 - h - n.haut;
-        } else {
-            if (m_prise == G || m_prise == HG || m_prise == BG)
-                n.gauche = borne(m_effetsDepart.gauche + dx, 100 - n.droite - mini);
-            if (m_prise == D || m_prise == HD || m_prise == BD)
-                n.droite = borne(m_effetsDepart.droite - dx, 100 - n.gauche - mini);
-            if (m_prise == H || m_prise == HG || m_prise == HD)
-                n.haut = borne(m_effetsDepart.haut + dy, 100 - n.bas - mini);
-            if (m_prise == B || m_prise == BG || m_prise == BD)
-                n.bas = borne(m_effetsDepart.bas - dy, 100 - n.haut - mini);
-        }
+        if (m_prise == G || m_prise == HG || m_prise == BG)
+            n.gauche = borne(mx, 100 - n.droite - mini);
+        if (m_prise == D || m_prise == HD || m_prise == BD)
+            n.droite = borne(100 - mx, 100 - n.gauche - mini);
+        if (m_prise == H || m_prise == HG || m_prise == HD)
+            n.haut = borne(my, 100 - n.bas - mini);
+        if (m_prise == B || m_prise == BG || m_prise == BD)
+            n.bas = borne(100 - my, 100 - n.haut - mini);
         auto rond = [](double &v) { v = std::round(v * 10) / 10; };
         rond(n.gauche);
         rond(n.droite);

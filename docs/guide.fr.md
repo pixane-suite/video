@@ -293,8 +293,10 @@ dessus : un **cadre avec des poignées** l'entoure dans l'aperçu (pas pendant l
 - **Glisser l'intérieur du cadre** : le clip se déplace où vous voulez (il s'aimante au centre). Pour un titre ou un
   bandeau, cela affine sa place en plus des 9 positions de la grille.
 - **Tirer un coin** : le clip s'agrandit ou se réduit depuis son centre.
-- **Bouton Recadrer** (à droite sous l'aperçu) : les poignées des bords et des coins retirent des bords ; la partie
-  retirée est assombrie ; glisser l'intérieur déplace la découpe. Rappuyez sur le bouton pour revenir au déplacement.
+- **Tirer la poignée du milieu d'un bord** (gauche, droite, haut ou bas) : ce bord est **recadré**, l'image reste en
+  place.
+- **Bouton Recadrer** (à droite sous l'aperçu) : les coins recadrent aussi, la partie retirée est montrée assombrie, et
+  l'image ne peut plus être déplacée par erreur. Rappuyez sur le bouton pour revenir au déplacement.
 - **Clic droit sur le cadre** : remettre le clip à sa place (taille et position d'origine), enlever le recadrage.
 
 Les valeurs vont dans PROPRIÉTÉS > EFFETS (Zoom, Position X / Y, Recadrer) ; Annuler (Ctrl+Z) défait un glisser en une

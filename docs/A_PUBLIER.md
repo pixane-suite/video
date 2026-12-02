@@ -11,6 +11,8 @@ Les installateurs gardent le numéro 0.18.0 jusqu'à la prochaine publication.
 
 ## Corrections
 
+- Recadrer à la souris : les poignées du milieu des bords recadrent toujours (sans le bouton Recadrer), l'image reste en place ; avant, glisser déplaçait toute l'image.
+
 - Modèles de titres : « Arrivées et sorties » n'avait aucun effet sur un bandeau ou un modèle (il a ses propres arrivées : « Arrivées du texte ») ; la catégorie est maintenant cachée pour eux, comme « Arrivées du logo » et « Effets du logo » quand le titre n'a pas de logo.
 
 ## Le jour de la publication

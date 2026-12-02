@@ -274,8 +274,8 @@ Moniteur::Moniteur(Moteur *moteur, QWidget *parent)
         barre->addWidget(b);
     barre->addStretch();
     // recadrer à la souris (sinon : déplacer et agrandir le clip choisi)
-    m_recadrer = bouton(tr("Recadrer le clip choisi à la souris : tirez les poignées des bords (sinon, le cadre sert à "
-                           "déplacer et agrandir le clip)"));
+    m_recadrer = bouton(tr("Recadrer à la souris : les coins recadrent aussi et l'image ne bouge plus (sans ce bouton : "
+                           "poignées des bords pour recadrer, coins pour agrandir, intérieur pour déplacer)"));
     m_recadrer->setCheckable(true);
     connect(m_recadrer, &QToolButton::toggled, m_cadreur, &Cadreur::setRecadrer);
     connect(m_cadreur, &Cadreur::recadrerChange, m_recadrer, &QToolButton::setChecked);
