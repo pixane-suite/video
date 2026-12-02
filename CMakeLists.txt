@@ -49,7 +49,7 @@ add_executable(PixaneVideo WIN32
     src/main.cpp
     src/theme.cpp src/theme.h
     src/etalonnage.cpp src/etalonnage.h
-    src/voix_off.cpp src/voix_off.h
+    src/voix_off.cpp src/voix_off.h src/capture.cpp src/capture.h
     src/langue.cpp src/langue.h
     src/icones.cpp src/icones.h
     src/temps.h
@@ -181,3 +181,16 @@ add_custom_command(TARGET pixane_ia POST_BUILD
     COMMENT "Copie de whisper.cpp et de ses moteurs de calcul à côté du programme"
     VERBATIM)
 add_dependencies(PixaneVideo pixane_ia)
+
+# Capture de l'écran et de la webcam (pixane-capture.exe) : FFmpeg LGPL (avdevice : gdigrab, DirectShow).
+add_executable(pixane_capture src/pixane_capture.cpp)
+set_target_properties(pixane_capture PROPERTIES OUTPUT_NAME "pixane-capture")
+target_compile_definitions(pixane_capture PRIVATE NOMINMAX UNICODE _UNICODE)
+if(MSVC)
+    target_compile_options(pixane_capture PRIVATE /utf-8 /W3)
+endif()
+target_include_directories(pixane_capture PRIVATE "${PIXANE_VCPKG}/include")
+target_link_libraries(pixane_capture PRIVATE "${PIXANE_VCPKG}/lib/avdevice.lib" "${PIXANE_VCPKG}/lib/avformat.lib"
+    "${PIXANE_VCPKG}/lib/avcodec.lib" "${PIXANE_VCPKG}/lib/avutil.lib" "${PIXANE_VCPKG}/lib/swscale.lib"
+    "${PIXANE_VCPKG}/lib/swresample.lib")
+add_dependencies(PixaneVideo pixane_capture)

@@ -54,6 +54,7 @@
 #include "moniteur.h"
 #include "moteur.h"
 #include "recadrage_auto.h"
+#include "capture.h"
 #include "temps.h"
 
 #include <QAction>
@@ -1162,6 +1163,11 @@ void Fenetre::creerMenus()
         connect(mt->addAction(modele.nom), &QAction::triggered, this,
                 [this, cle = modele.cle] { ajouterTitre(cle); });
     {
+        auto *a = m->addAction(tr("Capturer l'écran ou la webcam…"));
+        a->setToolTip(tr("Enregistrer l'écran (tutoriels, jeux), la webcam et le micro ; posés à la tête de lecture"));
+        connect(a, &QAction::triggered, this, &Fenetre::capturer);
+    }
+    {
         auto *a = m->addAction(tr("Format du montage et recadrage automatique…"));
         a->setToolTip(tr("Passer le montage en vertical (9:16), carré (1:1)… : chaque clip remplit l'image et le "
                          "cadre suit la personne"));
@@ -1615,6 +1621,81 @@ void Fenetre::ajouterTitre(const QString &modele)
         statusBar()->showMessage(tr("Bandeau ajouté sur la piste V2 ; ses réglages sont dans le panneau PROPRIÉTÉS."), 6000);
     else
         statusBar()->showMessage(tr("Titre ajouté sur la piste V2 : écrivez le texte dans le panneau PROPRIÉTÉS."), 6000);
+}
+
+void Fenetre::capturer()
+{
+    m_moteur->pause();
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    const capture::Appareils a = capture::lister();
+    QApplication::restoreOverrideCursor();
+    DialogueCapture d(a, this);
+    if (d.exec() != QDialog::Accepted)
+        return;
+    const capture::Choix c = d.choix();
+    auto *barre = new BarreCapture(c, QDir(dossiers::projets()).filePath(tr("Captures")), nullptr);
+    const bool reduire = c.cacher && !c.ecran.isEmpty();
+    connect(barre, &BarreCapture::fini, this, [this, reduire](const QString &ecran, const QString &webcam, const QString &erreur) {
+        if (reduire)
+            showNormal();
+        raise();
+        activateWindow();
+        if (!erreur.isEmpty())
+            QMessageBox::warning(this, tr("Capture"), erreur);
+        poserCapture(ecran, webcam);
+    });
+    if (reduire)
+        showMinimized();
+    barre->demarrer();
+}
+
+void Fenetre::poserCapture(const QString &ecran, const QString &webcam)
+{
+    if (ecran.isEmpty() && webcam.isEmpty())
+        return;
+    const int debut = m_moteur->position();
+    // une piste vidéo où rien n'est posé après la tête de lecture (la durée n'est connue qu'une fois posé), à partir
+    // de V(depuis + 1) ; sinon une nouvelle, au-dessus
+    auto pisteLibre = [this, debut](int depuis) {
+        for (int r = depuis;; ++r) {
+            const int p = m_moteur->pisteVideo(r);
+            if (!p)
+                return std::pair{m_moteur->ajouterPiste(true), r};
+            bool libre = true;
+            for (const ClipPose &c : m_moteur->clips())
+                if (c.piste == p && c.fin() > debut)
+                    libre = false;
+            if (libre)
+                return std::pair{p, r};
+        }
+    };
+    m_moteur->commencerLot();
+    int rang = 0, idEcran = 0, idCamera = 0;
+    if (!ecran.isEmpty()) {
+        const auto [p, r] = pisteLibre(0);
+        idEcran = m_moteur->poser(ecran, debut, p);
+        rang = r + 1;
+    }
+    if (!webcam.isEmpty()) {
+        const auto [p, r] = pisteLibre(rang);
+        idCamera = m_moteur->poser(webcam, debut, p);
+        if (idCamera && idEcran) { // en petit dans le coin en bas à droite, par-dessus l'écran
+            Effets e = m_moteur->clip(idCamera).effets;
+            e.zoom = 28;
+            e.x = 33;
+            e.y = 33;
+            m_moteur->reglerEffets(idCamera, e);
+        }
+    }
+    m_moteur->finirLot(tr("Poser la capture"));
+    QStringList fichiers;
+    for (const QString &f : {ecran, webcam})
+        if (!f.isEmpty())
+            fichiers << f;
+    m_medias->importer(fichiers);
+    if (idEcran || idCamera)
+        m_ligneTemps->choisir(idEcran ? idEcran : idCamera);
+    statusBar()->showMessage(tr("Capture posée à la tête de lecture ; fichiers dans %1").arg(QFileInfo(fichiers.first()).absolutePath()), 10000);
 }
 
 void Fenetre::formatMontage()

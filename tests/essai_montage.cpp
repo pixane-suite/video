@@ -2900,6 +2900,41 @@ int main(int argc, char *argv[])
         verifier(o.pics(video) == pics, "forme d'onde relue depuis le dossier de travail");
         o.arreter();
     }
+    {   // capture de l'écran par pixane-capture : 2 s d'une petite zone, posées dans un montage
+        const QString prog = QCoreApplication::applicationDirPath() + QStringLiteral("/pixane-capture.exe");
+        QProcess liste;
+        liste.start(prog, {QStringLiteral("lister")});
+        liste.waitForFinished(15000);
+        const QString lu = QString::fromUtf8(liste.readAllStandardOutput());
+        verifier(lu.contains(QLatin1String("ecran ")) && lu.contains(QLatin1String("fini")), "capture : écrans trouvés");
+        const QString fichier = QDir::temp().filePath(QStringLiteral("pixane-essai-capture.mkv"));
+        QFile::remove(fichier);
+        QProcess p;
+        p.start(prog, {QStringLiteral("enregistrer"), fichier, QStringLiteral("ecran"), QStringLiteral("0"),
+                       QStringLiteral("0"), QStringLiteral("320"), QStringLiteral("240"), QStringLiteral("30"),
+                       QStringLiteral("1")});
+        p.waitForStarted();
+        QByteArray vu;
+        for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); !vu.contains("debut") && ch.elapsed() < 10000;) {
+            p.waitForReadyRead(50);
+            vu += p.readAllStandardOutput();
+        }
+        QElapsedTimer ch;
+        ch.start();
+        while (ch.elapsed() < 2000)
+            p.waitForReadyRead(50);
+        p.write("q\n");
+        p.closeWriteChannel();
+        p.waitForFinished(10000);
+        const QString sortie = QString::fromUtf8(vu + p.readAllStandardOutput());
+        Moteur mc;
+        const int id = mc.ajouterALaFin(fichier);
+        const double secondes = id ? mc.clip(id).duree() / mc.ips() : 0;
+        verifier(sortie.contains(QLatin1String("fini")) && secondes > 1.75 && secondes < 2.6,
+                 qPrintable(QStringLiteral("capture : 2 s d'écran enregistrées (%1 s, %2)").arg(secondes).arg(sortie.simplified())));
+        verifier(id && mc.tailleImage() == QSize(320, 240), "capture : à la taille de la zone");
+        QFile::remove(fichier);
+    }
     Moteur::arreter();
     std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);
     std::fflush(stdout);

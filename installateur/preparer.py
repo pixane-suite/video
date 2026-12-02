@@ -19,7 +19,7 @@ FFMPEG_SRC = Path(r"D:\dev-pixane\vcpkg\buildtrees\ffmpeg\src")
 MLT_SRC = Path(r"D:\dev-pixane\mlt-src")
 CRT = Path(r"C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Redist\MSVC")
 
-PROGRAMMES = ["Pixane Video.exe", "pixane-export.exe", "pixane-ia.exe"]
+PROGRAMMES = ["Pixane Video.exe", "pixane-export.exe", "pixane-ia.exe", "pixane-capture.exe"]
 WHISPER_SRC = Path(r"D:\dev-pixane\whisper-src")
 DOSSIERS_QT = ["generic", "iconengines", "imageformats", "multimedia", "networkinformation", "platforms", "styles", "tls",
                "translations"]

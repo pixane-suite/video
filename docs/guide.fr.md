@@ -300,6 +300,23 @@ verte que le fond renvoie sur les bords et la peau.
 élément, faire un rond autour d'un visage, montrer deux fois la même personne (deux clips filmés au même endroit,
 l'un masqué à moitié sur la piste du dessus). Avec des images clés, le masque peut suivre un mouvement.
 
+## Capturer l'écran ou la webcam
+
+**Montage > Capturer l'écran ou la webcam…** : pour un tutoriel, une partie de jeu, une présentation.
+
+- **Écran** : l'écran à filmer (ou Aucun), **Fluidité** 30 ou 60 images par seconde, **Montrer la souris**.
+- **Webcam** : la caméra à filmer en même temps (ou Aucune).
+- **Micro** : la voix, enregistrée avec l'écran (ou avec la webcam s'il n'y a pas d'écran).
+
+**● Enregistrer** : après un décompte de 3 secondes, Pixane Video se réduit et une petite barre rouge reste en haut de
+l'écran, avec le temps écoulé et **■ Arrêter** ; elle n'apparaît pas dans la vidéo. À l'arrêt, les fichiers (MKV,
+image en H.264 par la carte graphique) sont rangés dans Documents\Pixane Video\Captures, ajoutés aux MÉDIAS et posés
+à la tête de lecture : l'écran sur une piste vidéo libre, la webcam en petit dans le coin en bas à droite, sur la
+piste du dessus (zoom et position à changer dans PROPRIÉTÉS).
+
+Si le micro ou la webcam ne s'ouvre pas, vérifiez dans Windows : Paramètres > Confidentialité et sécurité >
+Microphone ou Caméra.
+
 ## Voix off et bruit de fond
 
 **Montage > Enregistrer une voix off…** : choisissez le **micro** (la barre **Niveau** montre s'il entend ; parlez

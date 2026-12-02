@@ -289,6 +289,23 @@ and **Size** in % of the image, **Soft edge**, **Invert** to keep the outside. E
 around a face, show the same person twice (two clips filmed at the same place, the top one masked by half). With
 keyframes, the mask can follow a movement.
 
+## Recording the screen or the webcam
+
+**Sequence > Record the screen or the webcam…**: for a tutorial, a game session, a presentation.
+
+- **Screen**: the screen to record (or None), **Smoothness** 30 or 60 frames per second, **Show the mouse pointer**.
+- **Webcam**: the camera to record at the same time (or None).
+- **Microphone**: the voice, recorded with the screen (or with the webcam if there is no screen).
+
+**● Record**: after a 3-second countdown, Pixane Video is minimised and a small red bar stays at the top of the
+screen, with the elapsed time and **■ Stop**; it does not appear in the video. When stopped, the files (MKV, H.264
+picture encoded by the graphics card) are saved in Documents\Pixane Video\Captures, added to MEDIA and placed at the
+playhead: the screen on a free video track, the webcam small in the bottom right corner, on the track above (zoom and
+position can be changed in PROPERTIES).
+
+If the microphone or the webcam does not open, check in Windows: Settings > Privacy & security > Microphone or
+Camera.
+
 ## Voice-over and background noise
 
 **Sequence > Record a voice-over…**: choose the **microphone** (the **Level** bar shows whether it hears you; speak

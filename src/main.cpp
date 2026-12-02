@@ -36,6 +36,7 @@
 #include "preferences.h"
 #include <QTabWidget>
 #include "fenetre.h"
+#include "capture.h"
 #include "langue.h"
 #include "moteur.h"
 #include "theme.h"
@@ -219,6 +220,14 @@ int main(int argc, char *argv[])
                     de.show();
                     attendre();
                     de.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-galerie-titre.png")));
+                }
+                // capture : PIXANE_CAPTURE_ECRAN=1 : la fenêtre de choix (-capture.png)
+                if (!qEnvironmentVariableIsEmpty("PIXANE_CAPTURE_ECRAN")) {
+                    DialogueCapture dc(capture::lister(), f);
+                    dc.show();
+                    for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < 600;)
+                        QApplication::processEvents(QEventLoop::AllEvents, 20);
+                    dc.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-capture.png")));
                 }
                 // voix off : PIXANE_VOIX=1 : la fenêtre (-voix.png), micros trouvés et 1,5 s enregistrée (-voix.txt)
                 if (!qEnvironmentVariableIsEmpty("PIXANE_VOIX")) {
