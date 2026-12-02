@@ -408,7 +408,9 @@ voix.
   contour dessiné puis rempli. La sortie est la même animation jouée à l'envers. Les écritures dont les lettres se lient
   (arabe, hindi…) arrivent par lignes entières.
 - **Effet du texte** : reflet (toutes les 5 secondes), lueur (néon) qui palpite, dégradé qui bouge, soulignement, épaisseur
-  3D. La couleur se choisit à côté ; pas d'effet sur le karaoké, le générique et le texte défilant.
+  3D, **néon en tubes** (le contour des lettres devient un tube lumineux qui s'allume lettre par lettre en grésillant ;
+  ensuite une lettre clignote de temps en temps), néon en deux couleurs (un mot sur deux prend la couleur du texte), néon
+  avec un cadre. La couleur se choisit à côté ; pas d'effet sur le karaoké, le générique et le texte défilant.
 - Un titre se déplace, se rogne, se coupe et se supprime comme un clip. Il peut aussi aller sur la piste V1 (fond
   noir) en le glissant.
 - Les titres sont dessinés par Pixane Video et gardés dans le dossier de travail

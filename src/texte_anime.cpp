@@ -240,7 +240,8 @@ void flouter(std::vector<float> &v, int l, int h, double sigma)
 }
 
 // Néon : la lumière des lettres, forte tout près et de plus en plus faible en s'éloignant, sans palier visible.
-void lueur(QPainter &p, const QVector<Lettre> &lettres, const QColor &couleur, double force, double h)
+// « tube » : épaisseur du trait qui éclaire (néon en tubes), 0 = les lettres pleines.
+void lueur(QPainter &p, const QVector<Lettre> &lettres, const QColor &couleur, double force, double h, double tube = 0)
 {
     const QTransform vue = p.combinedTransform();
     const double k = std::max(0.01, std::hypot(vue.m11(), vue.m12())), grand = h * k * 0.30;
@@ -265,7 +266,10 @@ void lueur(QPainter &p, const QVector<Lettre> &lettres, const QColor &couleur, d
                 continue;
             q.setOpacity(x.opacite);
             q.setTransform(x.t * vue * QTransform::fromTranslate(-place.left(), -place.top()));
-            q.fillPath(x.chemin, Qt::white);
+            if (tube > 0)
+                q.strokePath(x.chemin, QPen(Qt::white, tube, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            else
+                q.fillPath(x.chemin, Qt::white);
         }
     }
     std::vector<float> base(size_t(l) * size_t(hh));
@@ -305,8 +309,109 @@ void lueur(QPainter &p, const QVector<Lettre> &lettres, const QColor &couleur, d
     p.restore();
 }
 
+// Néon en tubes : le contour des lettres devient un tube lumineux. Allumage lettre par lettre en grésillant, puis une
+// lettre « fatiguée » clignote de temps en temps. « t » : secondes depuis le début (phase de l'effet).
+constexpr double NEON_ALLUME = 2.0, NEON_CYCLE = 6.0, NEON_STABLE = 1000.0;
+
+double eclatNeon(int k, int n, double t, bool cadre)
+{
+    QRandomGenerator g(quint32(77 + k * 131));
+    const double debut = cadre ? 0.0 : 0.25 + (n > 1 ? double(k) / (n - 1) : 0) * 0.85 + g.generateDouble() * 0.15;
+    if (t < debut)
+        return 0;
+    const double d = t - debut;
+    if (d < 0.5) { // grésille : des éclats de plus en plus longs
+        QRandomGenerator h(quint32(k * 7 + int(d * 25) * 1009 + 3));
+        return h.generateDouble() < 0.3 + d * 1.2 ? 1 : 0.12;
+    }
+    if (t >= NEON_ALLUME && n > 3 && !cadre) {
+        const double c = std::fmod(t - NEON_ALLUME, NEON_CYCLE);
+        if (k == int(QRandomGenerator(4242 + n).bounded(n)) && c < 0.6) {
+            const int tranche = int(c * 25);
+            return tranche == 1 || tranche == 2 || tranche == 6 || tranche == 11 ? 0.15 : 1;
+        }
+    }
+    return 1;
+}
+
+void peindreNeon(QPainter &p, const QVector<Lettre> &lettres, const Style &st, const Anim &an, double h)
+{
+    const int n = int(lettres.size());
+    const double e = h * 0.055, t = an.phase;
+    const bool deux = an.effet == QLatin1String("neon_deux"), cadre = an.effet == QLatin1String("neon_cadre");
+    struct Tube {
+        Lettre l;
+        QColor c;
+        double b;
+    };
+    QVector<Tube> tubes;
+    int mot = 0;
+    QRectF tout;
+    for (int i = 0; i < n; ++i) {
+        const Lettre &l = lettres[i];
+        if (i > 0 && (l.ligne != lettres[i - 1].ligne || l.case_.left() - lettres[i - 1].case_.right() > h * 0.12))
+            ++mot;
+        tubes << Tube{l, deux && mot % 2 ? st.couleur : st.couleurEffet, eclatNeon(i, n, t, false)};
+        tout |= l.t.mapRect(l.case_);
+    }
+    if (cadre && !tout.isEmpty()) {
+        Lettre c = lettres.first();
+        c.t = QTransform();
+        c.opacite = 1;
+        c.chemin = QPainterPath();
+        c.chemin.addRoundedRect(tout.adjusted(-h * 0.45, -h * 0.5, h * 0.45, h * 0.45), h * 0.25, h * 0.25);
+        tubes.prepend(Tube{c, st.couleurEffet, eclatNeon(n, n, t, true)});
+    }
+    const double opacite = p.opacity();
+    auto avec = [](QColor c, double a) {
+        c.setAlphaF(float(std::clamp(c.alphaF() * a, 0.0, 1.0)));
+        return c;
+    };
+    auto melange = [](const QColor &a, const QColor &b, double q) {
+        return QColor::fromRgbF(float(a.redF() * (1 - q) + b.redF() * q), float(a.greenF() * (1 - q) + b.greenF() * q),
+                                float(a.blueF() * (1 - q) + b.blueF() * q), a.alphaF());
+    };
+    // tubes éteints (verre sombre), puis la lumière de chaque couleur, puis les tubes allumés et leur cœur presque blanc
+    for (const Tube &x : tubes) {
+        p.save();
+        p.setOpacity(opacite * x.l.opacite);
+        p.setTransform(x.l.t, true);
+        p.strokePath(x.l.chemin, QPen(avec(x.c.darker(260), 0.55), e * 1.25, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p.restore();
+    }
+    QVector<QColor> couleurs;
+    for (const Tube &x : tubes)
+        if (!couleurs.contains(x.c))
+            couleurs << x.c;
+    for (const QColor &c : couleurs) {
+        QVector<Lettre> l;
+        for (const Tube &x : tubes)
+            if (x.c == c && x.b > 0) {
+                Lettre q = x.l;
+                q.opacite *= x.b * an.force;
+                l << q;
+            }
+        if (!l.isEmpty())
+            lueur(p, l, c, 1.25, h, e * 1.6);
+    }
+    for (const Tube &x : tubes) {
+        if (x.b <= 0)
+            continue;
+        p.save();
+        p.setOpacity(opacite * x.l.opacite * std::clamp(x.b * (0.35 + 0.65 * an.force), 0.0, 1.0));
+        p.setTransform(x.l.t, true);
+        p.strokePath(x.l.chemin, QPen(x.c, e * 1.25, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p.strokePath(x.l.chemin, QPen(melange(x.c, Qt::white, 0.78), e * 0.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p.restore();
+    }
+}
+
 void peindre(QPainter &p, const QVector<Lettre> &lettres, const Style &st, const Anim &an, double h)
 {
+    if (an.effet.startsWith(QLatin1String("neon"))) {
+        peindreNeon(p, lettres, st, an, h);
+        return;
+    }
     const double opacite = p.opacity();
     auto chaque = [&](auto &&f) {
         for (const Lettre &l : lettres) {
@@ -422,6 +527,13 @@ double phase(const QString &effet, int i, int i0, double ips)
     };
     if (effet == QLatin1String("lueur"))
         return boucle(2);
+    if (effet.startsWith(QLatin1String("neon"))) { // secondes depuis le début ; ensuite, seulement quand une lettre clignote
+        const double t = i / std::max(1.0, ips);
+        if (t < NEON_ALLUME)
+            return t;
+        const double c = std::fmod(t - NEON_ALLUME, NEON_CYCLE);
+        return c < 0.6 ? NEON_ALLUME + c : NEON_STABLE;
+    }
     if (effet == QLatin1String("degrade"))
         return boucle(4);
     if (effet == QLatin1String("reflet")) { // une fois à l'arrivée, puis toutes les 5 secondes

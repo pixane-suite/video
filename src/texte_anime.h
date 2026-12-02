@@ -30,7 +30,7 @@ struct Style {
 struct Anim {
     QString arrivee;   // monte, tombe, pivote, lettres, vague, machine, flou, eparpille, decode, mots, contour (vide : aucune)
     double a = 1;      // avancement de l'arrivée (0 à 1 ; la sortie : de 1 à 0)
-    QString effet;     // reflet, lueur, degrade, souligne, relief (vide : aucun)
+    QString effet;     // reflet, lueur, degrade, souligne, relief, neon, neon_deux, neon_cadre (vide : aucun)
     double phase = 0;  // voir phase()
     double force = 1;  // l'effet s'en va à la sortie (1 à 0)
 };

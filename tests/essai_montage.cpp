@@ -752,6 +752,17 @@ int main(int argc, char *argv[])
                 }
             }
             verifier(n >= 4, "modèles : nom et fonction, lieu et date, réseaux sociaux, logo seul");
+            if (!sortie.isEmpty()) // néon : images pour contrôler à l'œil
+                for (const char *ef : {"neon", "neon_deux", "neon_cadre"}) {
+                    Titre q = titres::parDefaut(QStringLiteral("centre"));
+                    q.texte = QStringLiteral("Bar Le Soleil");
+                    q.entree = q.sortie = QStringLiteral("aucune");
+                    q.effetTexte = QString::fromLatin1(ef);
+                    q.couleurEffet = QColor(0xFF, 0x3C, 0xA8);
+                    q.couleur = QColor(0x3C, 0xC8, 0xFF);
+                    for (int i : {5, 12, 18, 24, 30, 40, 60, 125, 130})
+                        titres::apercu(q, QSize(1920, 1080), 25, 400, i).save(QStringLiteral("%1/n-%2-%3.png").arg(sortie, ef).arg(i, 3, 10, QLatin1Char('0')));
+                }
         }
         {   // « Lieu et date » : temps qui défile (code temporel du montage, chronomètre, heure qui avance)
             Titre ld;

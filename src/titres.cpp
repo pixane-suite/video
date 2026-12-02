@@ -879,7 +879,9 @@ QVector<Modele> arriveesTexte()
 QVector<Modele> effetsTexte()
 {
     return {{"", tr("Aucun")},          {"reflet", tr("Reflet")},        {"lueur", tr("Lueur (néon)")},
-            {"degrade", tr("Dégradé qui bouge")}, {"souligne", tr("Soulignement")}, {"relief", tr("Épaisseur 3D")}};
+            {"degrade", tr("Dégradé qui bouge")}, {"souligne", tr("Soulignement")}, {"relief", tr("Épaisseur 3D")},
+            {"neon", tr("Néon en tubes (s'allume en grésillant)")}, {"neon_deux", tr("Néon en tubes, deux couleurs")},
+            {"neon_cadre", tr("Néon en tubes, avec un cadre")}};
 }
 
 QVector<Modele> effetsLogo()
