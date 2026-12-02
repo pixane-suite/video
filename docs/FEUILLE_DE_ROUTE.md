@@ -67,6 +67,17 @@ les guides docs/guide.fr.md et docs/guide.en.md).
   - IA : [x] 23 sous-titres et .srt ; [x] 24 détourer ; [x] 25 enlever un texte ou un objet fixe ; [x] 26 élément qui
     bouge ; [x] 27 voix.
   - Finir : [x] 28 exporter, reprendre un montage Premiere.
+  - **À FAIRE PLUS TARD** (Christophe, 02/12/2026 : « il ne faudra pas oublier plus tard les tutos ») : les fonctions
+    ajoutées depuis les 28 tutoriels. Nouveaux tutoriels : [ ] modèles de titres (galerie, bandeaux, arrivées et effets
+    du texte et du logo, mes modèles) ; [ ] images clés ; [ ] étalonnage (roues, courbes, LUT, histogramme) ;
+    [ ] effets d'image et modes de fusion ; [ ] fond vert et masque ; [ ] format vertical / carré et recadrage
+    automatique ; [ ] placer, agrandir et recadrer à la souris ; [ ] capture de l'écran, webcam, micro ; [ ] voix off et
+    réduction du bruit ; [ ] égaliseur et compresseur d'une piste ; [ ] multicaméra ; [ ] animations Lottie ;
+    [ ] particules ; [ ] outils de la souris et pistes verrouillées ; [ ] menu du clic droit d'un clip (couleur,
+    activer, vitesse et durée, changements de plan, canaux). À revoir : [ ] 4 (panneaux empilés, PROPRIÉTÉS
+    repliables) ; [ ] 5 (barre d'outils, roulette qui fait défiler, Alt + roulette pour le zoom) ; [ ] 11 (aperçu
+    calculé) ; [ ] 21 et 28 (volume final à l'exportation) ; [ ] captures où la ligne de temps a changé (en-tête plus
+    large, cadenas, barre d'outils).
 - [x] « Supprimer et refermer l'espace » après un clip sans son décalait le son des clips suivants (vu et corrigé le
   30/11/2026).
 - Vitesse : superposer un titre sur une vidéo 4K est lent à l'exportation (2,6 images/s mesurées, mélange « affine » de

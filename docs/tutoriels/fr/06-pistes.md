@@ -49,7 +49,7 @@ C'est pratique pour montrer d'autres images pendant que quelqu'un parle : le son
   **A**.
 - **On ne voit pas le clip du dessous** : c'est normal, celui du dessus le cache. Le masquer avec l'**œil**.
 - **Plus de son** : vérifier le **haut-parleur** de la piste.
-- **Les pistes ne tiennent pas dans la fenêtre** : **Alt + molette** pour monter ou descendre, ou **Ctrl + molette**
+- **Les pistes ne tiennent pas dans la fenêtre** : **Maj + molette** pour monter ou descendre, ou **Ctrl + molette**
   pour changer leur hauteur.
 - **L'image et le son sont décalés** après les avoir déliés : **Ctrl+Z** jusqu'au moment où ils étaient ensemble.
 

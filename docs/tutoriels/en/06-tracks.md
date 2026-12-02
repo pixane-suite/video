@@ -48,7 +48,7 @@ Handy to show other pictures while someone is talking: the sound on **A1** carri
 - **A clip will not go on a track**: a video or picture goes on a **V** track, a sound on an **A** track.
 - **You cannot see the clip below**: that is normal, the one on top hides it. Hide the top one with the **eye**.
 - **No more sound**: check the **speaker** of the track.
-- **The tracks do not fit in the window**: **Alt + wheel** to move up or down, or **Ctrl + wheel** to change their
+- **The tracks do not fit in the window**: **Shift + wheel** to move up or down, or **Ctrl + wheel** to change their
   height.
 - **Picture and sound are out of step** after unlinking: **Ctrl+Z** back to when they were together.
 
