@@ -7,6 +7,7 @@
 #include "dialogue_modeles.h"
 #include "proprietes_clip.h"
 #include "etalonnage.h"
+#include "voix_off.h"
 #include "dialogue_export.h"
 #include "dialogue_texte.h"
 #include "editeur_titre.h"
@@ -15,7 +16,12 @@
 #include "instance_unique.h"
 #include "titre_panneau.h"
 
+#include <QAudioSource>
+#include <QMediaDevices>
+#include <QCheckBox>
+#include <QDir>
 #include <QElapsedTimer>
+#include <QPushButton>
 #include <QPlainTextEdit>
 #include <QProcess>
 #include <QThread>
@@ -211,6 +217,39 @@ int main(int argc, char *argv[])
                     de.show();
                     attendre();
                     de.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-galerie-titre.png")));
+                }
+                // voix off : PIXANE_VOIX=1 : la fenêtre (-voix.png), micros trouvés et 1,5 s enregistrée (-voix.txt)
+                if (!qEnvironmentVariableIsEmpty("PIXANE_VOIX")) {
+                    Moteur m;
+                    DialogueVoixOff dv(&m, QDir::temp().filePath(QStringLiteral("pixane-essai-voix")), f);
+                    dv.show();
+                    auto attendre = [](int ms) {
+                        for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < ms;)
+                            QApplication::processEvents(QEventLoop::AllEvents, 20);
+                    };
+                    attendre(800);
+                    dv.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-voix.png")));
+                    QString rapport;
+                    for (auto *c : dv.findChildren<QCheckBox *>())
+                        if (c->text().contains(QStringLiteral("3")))
+                            c->setChecked(false); // sans décompte
+                    for (auto *b : dv.findChildren<QPushButton *>())
+                        if (b->text().contains(QChar(0x25CF)))
+                            b->click();
+                    attendre(1500);
+                    if (auto *src = dv.findChild<QAudioSource *>())
+                        rapport += QStringLiteral("etat %1 erreur %2 octets traites %3 format %4 Hz %5 canaux\n")
+                                       .arg(int(src->state())).arg(int(src->error())).arg(src->processedUSecs())
+                                       .arg(src->format().sampleRate()).arg(src->format().channelCount());
+                    for (const QAudioDevice &d : QMediaDevices::audioInputs())
+                        rapport += QStringLiteral("micro : %1\n").arg(d.description());
+                    for (auto *b : dv.findChildren<QPushButton *>())
+                        if (b->text().contains(QChar(0x25A0)))
+                            b->click();
+                    rapport += QStringLiteral("fichier %1, %2 s, resultat %3\n").arg(dv.fichier()).arg(dv.secondes()).arg(dv.result());
+                    QFile fr(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-voix.txt")));
+                    if (fr.open(QIODevice::WriteOnly))
+                        fr.write(rapport.toUtf8());
                 }
                 // images clés : PIXANE_CLES=<vidéo> : le panneau PROPRIÉTÉS d'un clip animé (-cles.png)
                 if (const QString fv = qEnvironmentVariable("PIXANE_CLES"); !fv.isEmpty()) {

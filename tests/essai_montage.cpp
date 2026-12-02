@@ -2419,6 +2419,98 @@ int main(int argc, char *argv[])
         for (int l : ms.lies(idV))
             if (ms.clip(l).estSon)
                 idS = l;
+        {   // réduction du bruit de fond : un souffle constant baisse nettement
+            const QString wav = QDir::temp().filePath(QStringLiteral("pixane-essai-souffle.wav"));
+            {
+                QFile f(wav);
+                f.open(QIODevice::WriteOnly);
+                const int n = 48000 * 6;
+                auto u32 = [&f](quint32 x) { f.write(reinterpret_cast<const char *>(&x), 4); };
+                auto u16 = [&f](quint16 x) { f.write(reinterpret_cast<const char *>(&x), 2); };
+                f.write("RIFF");
+                u32(36 + n * 2);
+                f.write("WAVEfmt ");
+                u32(16);
+                u16(1);
+                u16(1);
+                u32(48000);
+                u32(96000);
+                u16(2);
+                u16(16);
+                f.write("data");
+                u32(n * 2);
+                quint32 graine = 12345;
+                for (int k = 0; k < n; ++k) {
+                    graine = graine * 1664525u + 1013904223u;
+                    const qint16 x = qint16((int(graine >> 16) % 2001 - 1000) * 2); // souffle d'environ -24 dB
+                    f.write(reinterpret_cast<const char *>(&x), 2);
+                }
+            }
+            Moteur mb;
+            const int id = mb.poser(wav, 0, mb.pisteAudio(0));
+            // niveau moyen sur une seconde, lue d'un trait (le débruitage apprend le bruit en écoutant)
+            auto niveau = [&mb]() {
+                const QString fichier = QDir::temp().filePath(QStringLiteral("pixane-essai-souffle.mlt"));
+                if (!mb.enregistrerMontage(fichier))
+                    return -1.0;
+                Mlt::Profile profil;
+                Mlt::Producer p(profil, "xml", fichier.toUtf8().constData());
+                if (!p.is_valid())
+                    return -1.0;
+                p.seek(0);
+                double somme = 0;
+                int compte = 0;
+                for (int i = 0; i < 148; ++i) {
+                    std::unique_ptr<Mlt::Frame> f(p.get_frame());
+                    mlt_audio_format format = mlt_audio_f32le;
+                    int frequence = 48000, canaux = 2, echantillons = mlt_audio_calculate_frame_samples(25, 48000, i);
+                    const float *a = static_cast<const float *>(f->get_audio(format, frequence, canaux, echantillons));
+                    if (i >= 100 && a)
+                        for (int k = 0; k < echantillons * canaux; ++k, ++compte)
+                            somme += std::abs(a[k]);
+                }
+                return compte ? somme / compte : -1.0;
+            };
+            const double avant = niveau();
+            verifier(id && mb.reglerDebruitage(id, 3) && mb.clip(id).debruitage == 3, "réduction du bruit réglée");
+            const double apres = niveau();
+            verifier(avant > 0.005 && apres >= 0 && apres < avant * 0.5,
+                     qPrintable(QStringLiteral("réduction du bruit : le souffle baisse (%1 -> %2)").arg(avant).arg(apres)));
+            Moteur mc;
+            mc.depuisJson(mb.versJson(QDir::tempPath()), QDir::tempPath());
+            verifier(mc.clip(id).debruitage == 3, "réduction du bruit gardée dans le projet");
+            {   // un son qui n'est pas du bruit (le son de la vidéo d'essai) reste presque entier
+                const int idv = mb.poser(QStringLiteral("D:/dev-pixane/essais/essai_son.mp4"), 200, mb.pisteVideo(0));
+                const QVector<int> l = mb.lies(idv);
+                const int ids = l.size() > 1 ? l.last() : 0;
+                auto niveauA = [&mb](int depuis) {
+                    const QString fichier = QDir::temp().filePath(QStringLiteral("pixane-essai-souffle.mlt"));
+                    mb.enregistrerMontage(fichier);
+                    Mlt::Profile profil;
+                    Mlt::Producer p(profil, "xml", fichier.toUtf8().constData());
+                    p.seek(depuis);
+                    double somme = 0;
+                    int compte = 0;
+                    for (int i = 0; i < 60; ++i) {
+                        std::unique_ptr<Mlt::Frame> f(p.get_frame());
+                        mlt_audio_format format = mlt_audio_f32le;
+                        int frequence = 48000, canaux = 2, echantillons = mlt_audio_calculate_frame_samples(25, 48000, depuis + i);
+                        const float *a = static_cast<const float *>(f->get_audio(format, frequence, canaux, echantillons));
+                        if (i >= 20 && a)
+                            for (int k = 0; k < echantillons * canaux; ++k, ++compte)
+                                somme += std::abs(a[k]);
+                    }
+                    return compte ? somme / compte : -1.0;
+                };
+                const double avant = niveauA(230);
+                mb.reglerDebruitage(ids, 2);
+                const double apres = niveauA(230);
+                verifier(ids && avant > 0.01 && apres > avant * 0.75,
+                         qPrintable(QStringLiteral("réduction du bruit : le vrai son reste (%1 -> %2)").arg(avant).arg(apres)));
+            }
+            mb.pause();
+            QFile::remove(wav);
+        }
         verifier(idS && ms.separerSon(idV, QStringLiteral("sans_voix")) && ms.clip(idS).separation == QLatin1String("sans_voix"),
                  "séparation : le son lié à la vidéo joue sans la voix");
         const QString xmlSep = QDir::temp().filePath(QStringLiteral("pixane-essai-separation.mlt"));

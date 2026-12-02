@@ -254,6 +254,20 @@ Each EFFECTS setting (colours, crop, zoom, position, rotation, opacity) has a sm
 - Zoom and position keyframes replace **Motion (Ken Burns)**. They follow the frames of the file: they stay in place
   when the clip is cut or trimmed.
 
+## Voice-over and background noise
+
+**Sequence > Record a voice-over…**: choose the **microphone** (the **Level** bar shows whether it hears you; speak
+normally, it should reach two thirds), then **● Record**. By default: a 3-second **countdown**, the edit **plays**
+while you speak and its **sound is muted** (so the microphone does not record it; with headphones you can leave it).
+**■ Stop**: the voice (WAV file in Documents\Pixane Video\Voix off) is placed where the playhead was at the start,
+on a free audio track (created if needed), and added to MEDIA.
+
+If the microphone does not open, check in Windows: Settings > Privacy & security > Microphone.
+
+**Reduce background noise** (PROPERTIES of an audio clip, under the volume): **A little**, **Medium** or **A lot**.
+Removes hiss, hum and constant noises (fan, fridge, light wind) from a voice; “A lot” can make the voice sound a
+little metallic. The noise is learned while listening: it is removed after one or two seconds of playback.
+
 ## Colour grading
 
 In the **PROPERTIES** of a video clip or photo:

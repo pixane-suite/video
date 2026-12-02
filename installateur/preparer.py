@@ -21,7 +21,7 @@ CRT = Path(r"C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\R
 
 PROGRAMMES = ["Pixane Video.exe", "pixane-export.exe", "pixane-ia.exe"]
 WHISPER_SRC = Path(r"D:\dev-pixane\whisper-src")
-DOSSIERS_QT = ["generic", "iconengines", "imageformats", "networkinformation", "platforms", "styles", "tls",
+DOSSIERS_QT = ["generic", "iconengines", "imageformats", "multimedia", "networkinformation", "platforms", "styles", "tls",
                "translations"]
 # DLL du dossier build à ne pas livrer : outil de compilation (pkgconf), compilateur de shaders Direct3D 12
 # (dxcompiler / dxil : inutiles à Pixane Video, licence Microsoft à part), copie d'icuuc.dll de Windows (déjà sur le PC)

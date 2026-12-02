@@ -1,6 +1,7 @@
 #include "filtres_pixane.h"
 
 #include "couleurs_calcul.h"
+#include "son_calcul.h"
 
 #include "visu_dessin.h"
 
@@ -131,6 +132,55 @@ mlt_filter volumeInit(mlt_profile, mlt_service_type, const char *, const void *)
     if (f) {
         f->process = volumeProcess;
         mlt_properties_set(MLT_FILTER_PROPERTIES(f), "gain", "1");
+    }
+    return f;
+}
+
+// ---------- pixane_debruit ------------------------------------------------------------------------------------
+// réduction du bruit de fond (son_calcul.h) ; « force » 1 à 3. L'état suit la lecture : un saut le remet à zéro.
+
+struct EtatDebruit {
+    son::Debruiteur d;
+    mlt_position suivante = -1;
+};
+
+int debruitSon(mlt_frame trame, void **tampon, mlt_audio_format *format, int *frequence, int *canaux, int *echantillons)
+{
+    auto filtre = static_cast<mlt_filter>(mlt_frame_pop_audio(trame));
+    mlt_properties p = MLT_FILTER_PROPERTIES(filtre);
+    const mlt_position pos = mlt_frame_get_position(trame);
+    *format = mlt_audio_f32le;
+    const int erreur = mlt_frame_get_audio(trame, tampon, format, frequence, canaux, echantillons);
+    if (erreur || !*tampon || *format != mlt_audio_f32le || *echantillons <= 0)
+        return erreur;
+    mlt_service_lock(MLT_FILTER_SERVICE(filtre));
+    auto *etat = static_cast<EtatDebruit *>(mlt_properties_get_data(p, "etat", nullptr));
+    if (!etat) {
+        etat = new EtatDebruit;
+        mlt_properties_set_data(p, "etat", etat, 0, [](void *e) { delete static_cast<EtatDebruit *>(e); }, nullptr);
+    }
+    etat->d.regler(std::clamp(mlt_properties_get_int(p, "force"), 1, 3), *canaux);
+    if (pos != etat->suivante)
+        etat->d.reprendre();
+    etat->suivante = pos + 1;
+    etat->d.traiter(static_cast<float *>(*tampon), *echantillons, *canaux);
+    mlt_service_unlock(MLT_FILTER_SERVICE(filtre));
+    return 0;
+}
+
+mlt_frame debruitProcess(mlt_filter filtre, mlt_frame trame)
+{
+    mlt_frame_push_audio(trame, filtre);
+    mlt_frame_push_audio(trame, reinterpret_cast<void *>(debruitSon));
+    return trame;
+}
+
+mlt_filter debruitInit(mlt_profile, mlt_service_type, const char *, const void *)
+{
+    mlt_filter f = mlt_filter_new();
+    if (f) {
+        f->process = debruitProcess;
+        mlt_properties_set(MLT_FILTER_PROPERTIES(f), "force", "2");
     }
     return f;
 }
@@ -1047,6 +1097,7 @@ void enregistrerFiltresPixane(Mlt::Repository *depot)
     depot->register_service(mlt_service_filter_type, "pixane_fondu", reinterpret_cast<mlt_register_callback>(fonduInit));
     depot->register_service(mlt_service_filter_type, "pixane_volume",
                             reinterpret_cast<mlt_register_callback>(volumeInit));
+    depot->register_service(mlt_service_filter_type, "pixane_debruit", reinterpret_cast<mlt_register_callback>(debruitInit));
     depot->register_service(mlt_service_filter_type, "pixane_niveau",
                             reinterpret_cast<mlt_register_callback>(niveauInit));
     depot->register_service(mlt_service_filter_type, "pixane_couleur",

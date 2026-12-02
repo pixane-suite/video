@@ -65,6 +65,7 @@ private:
     QDoubleSpinBox *m_volume;
     QSlider *m_curseurVolume;
     QLabel *m_noteVolume;
+    QComboBox *m_debruitage;
     // vitesse (clips vidéo et son)
     QWidget *m_blocVitesse;
     QDoubleSpinBox *m_vitesse;

@@ -117,6 +117,20 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     lv->addWidget(m_volume);
     lv->addWidget(zero);
     vv->addLayout(lv);
+    {
+        auto *hb = new QHBoxLayout;
+        hb->addWidget(new QLabel(tr("Réduire le bruit de fond"), m_blocVolume));
+        m_debruitage = new QComboBox(m_blocVolume);
+        m_debruitage->addItems({tr("Non"), tr("Un peu"), tr("Moyennement"), tr("Beaucoup")});
+        m_debruitage->setToolTip(tr("Pour une voix : enlève le souffle, le ronflement et le bruit de fond constant "
+                                    "(ventilateur, frigo, vent léger). « Beaucoup » peut rendre la voix métallique."));
+        hb->addWidget(m_debruitage, 1);
+        vv->addLayout(hb);
+        connect(m_debruitage, &QComboBox::activated, this, [this](int n) {
+            if (m_clip)
+                m_moteur->reglerDebruitage(m_clip, n);
+        });
+    }
     m_noteVolume = new QLabel(m_blocVolume);
     m_noteVolume->setObjectName("discret");
     m_noteVolume->setWordWrap(true);
@@ -782,6 +796,7 @@ void ProprietesClip::majClip()
     m_blocTitre->setVisible(c.estTitre && !c.titre.estVisualiseur());
     m_blocVisu->setVisible(c.estTitre && c.titre.estVisualiseur());
     m_blocVolume->setVisible(c.estSon);
+    m_debruitage->setCurrentIndex(std::clamp(c.debruitage, 0, 3));
     m_blocVitesse->setVisible(!c.estTitre && !c.estImage && c.figee < 0);
     m_blocEffets->setVisible(!c.estSon && !c.estTitre);
     m_blocEtalonnage->setVisible(!c.estSon && !c.estTitre);

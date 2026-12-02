@@ -22,7 +22,7 @@ set(PIXANE_DML "${PIXANE_DEV}/onnx/dml")
 set(PIXANE_VCPKG_IA "${PIXANE_DEV}/deps-ia/vcpkg_installed/x64-windows")
 list(APPEND CMAKE_PREFIX_PATH "${PIXANE_QT}" "${PIXANE_MLT}")
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets Svg Network)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Svg Network Multimedia)
 find_package(Mlt7 REQUIRED)
 
 # moteur de montage (partagé par le logiciel et les essais automatiques)
@@ -32,7 +32,7 @@ set(PIXANE_MOTEUR
     src/modeles_titres.cpp src/modeles_titres.h src/texte_anime.cpp src/texte_anime.h ressources/modeles.qrc
     src/sauvegarde_auto.cpp src/sauvegarde_auto.h
     src/transitions.cpp src/transitions.h
-    src/filtres_pixane.cpp src/filtres_pixane.h src/couleurs_calcul.cpp src/couleurs_calcul.h
+    src/filtres_pixane.cpp src/filtres_pixane.h src/couleurs_calcul.cpp src/couleurs_calcul.h src/son_calcul.cpp src/son_calcul.h
     src/dossiers.cpp src/dossiers.h
     src/import_montage.cpp src/import_montage.h
     src/rassembler.cpp src/rassembler.h
@@ -49,6 +49,7 @@ add_executable(PixaneVideo WIN32
     src/main.cpp
     src/theme.cpp src/theme.h
     src/etalonnage.cpp src/etalonnage.h
+    src/voix_off.cpp src/voix_off.h
     src/langue.cpp src/langue.h
     src/icones.cpp src/icones.h
     src/temps.h
@@ -89,7 +90,7 @@ if(MSVC)
 endif()
 # les en-têtes de MLT demandent pthread.h (PThreads4W, fourni par vcpkg)
 target_include_directories(PixaneVideo PRIVATE "${PIXANE_VCPKG}/include")
-target_link_libraries(PixaneVideo PRIVATE Qt6::Widgets Qt6::Svg Qt6::Network Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/ebur128.lib" advapi32 dbghelp)
+target_link_libraries(PixaneVideo PRIVATE Qt6::Widgets Qt6::Svg Qt6::Network Qt6::Multimedia Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/ebur128.lib" advapi32 dbghelp)
 
 # Après compilation : mettre à côté du programme tout ce qu'il faut pour le lancer
 # (MLT et ses modules, bibliothèques vcpkg, Qt).
@@ -100,6 +101,7 @@ add_custom_command(TARGET PixaneVideo POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${PIXANE_MLT}/share/mlt" "$<TARGET_FILE_DIR:PixaneVideo>/share/mlt"
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${PIXANE_VCPKG}/bin" "$<TARGET_FILE_DIR:PixaneVideo>"
     COMMAND "${PIXANE_QT}/bin/windeployqt.exe" --translations fr,en --no-system-d3d-compiler --no-opengl-sw
+        --exclude-plugins ffmpegmediaplugin
         --no-compiler-runtime "$<TARGET_FILE:PixaneVideo>"
     COMMENT "Copie de MLT, des bibliothèques et de Qt à côté du programme"
     VERBATIM)
@@ -116,7 +118,7 @@ target_link_libraries(essai_montage PRIVATE Qt6::Gui Qt6::Network Mlt7::mlt++ "$
 add_dependencies(essai_montage pixane_export)
 
 # Programme d'exportation, lancé par la file d'exportation dans un processus séparé (n'utilise que MLT et FFmpeg, LGPL)
-add_executable(pixane_export src/pixane_export.cpp src/filtres_pixane.cpp src/filtres_pixane.h src/couleurs_calcul.cpp src/couleurs_calcul.h
+add_executable(pixane_export src/pixane_export.cpp src/filtres_pixane.cpp src/filtres_pixane.h src/couleurs_calcul.cpp src/couleurs_calcul.h src/son_calcul.cpp src/son_calcul.h
     src/visu_dessin.cpp src/visu_dessin.h src/copie_son.cpp src/copie_son.h)
 set_target_properties(pixane_export PROPERTIES OUTPUT_NAME "pixane-export")
 target_compile_definitions(pixane_export PRIVATE NOMINMAX UNICODE _UNICODE)

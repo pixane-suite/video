@@ -265,6 +265,21 @@ Chaque réglage d'EFFETS (couleurs, recadrage, zoom, position, rotation, opacit�
 - Les images clés de zoom et de position remplacent le **Mouvement (Ken Burns)**. Elles suivent les images du
   fichier : elles restent à leur place quand on coupe ou rogne le clip.
 
+## Voix off et bruit de fond
+
+**Montage > Enregistrer une voix off…** : choisissez le **micro** (la barre **Niveau** montre s'il entend ; parlez
+normalement, elle doit monter aux deux tiers), puis **● Enregistrer**. Par défaut : un **décompte** de 3 secondes, le
+montage **défile** pendant que vous parlez et son **son est coupé** (pour que le micro ne l'enregistre pas ; avec un
+casque, vous pouvez le laisser). **■ Arrêter** : la voix (fichier WAV dans Documents\Pixane Video\Voix off) est posée
+à l'endroit où la tête de lecture était au départ, sur une piste de son libre (créée au besoin), et ajoutée aux MÉDIAS.
+
+Si le micro ne s'ouvre pas, vérifiez dans Windows : Paramètres > Confidentialité et sécurité > Microphone.
+
+**Réduire le bruit de fond** (PROPRIÉTÉS d'un clip de son, sous le volume) : **Un peu**, **Moyennement** ou
+**Beaucoup**. Enlève le souffle, le ronflement et les bruits constants (ventilateur, frigo, vent léger) d'une voix ;
+« Beaucoup » peut rendre la voix un peu métallique. Le bruit est appris en écoutant : il est retiré après une ou deux
+secondes de lecture.
+
 ## Étalonnage des couleurs
 
 Dans **PROPRIÉTÉS** d'un clip vidéo ou d'une photo :

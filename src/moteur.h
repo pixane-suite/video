@@ -169,6 +169,7 @@ struct ClipPose {
     int dureeFichier = 0; // nombre d'images du fichier à vitesse normale
     int figee = -1;       // image figée : numéro de l'image du fichier montrée tout le long (-1 = non)
     QString separation;   // clips de son : « » = son d'origine, « sans_voix » = musique seule, « voix » = voix seule
+    int debruitage = 0;   // clips de son : réduction du bruit de fond (0 non, 1 légère, 2 moyenne, 3 forte)
     Effets effets;        // clips d'image
     int duree() const { return sortie - entree + 1; }
     int fin() const { return debut + duree(); } // première image après le clip
@@ -298,6 +299,10 @@ public:
     // Voix et musique (IA) : le son du clip (ou de ses clips de son liés) joue sans la voix (« sans_voix »), la voix
     // seule (« voix ») ou d'origine (« »). Tant que la séparation n'est pas prête, le son d'origine est joué.
     bool separerSon(int id, const QString &mode);
+    // Réduction du bruit de fond d'un clip de son (et de ses clips de son liés) : 0 non, 1 légère, 2 moyenne, 3 forte.
+    bool reglerDebruitage(int id, int niveau);
+    // Sortie son de la lecture coupée (enregistrement d'une voix off sans écho) ; rien n'est changé dans le montage.
+    void couperSonLecture(bool coupe);
     QStringList sonsASeparer() const; // fichiers dont un clip attend sa séparation
     // Refait les pistes MLT (un masque de détourage vient d'être calculé).
     void actualiser();
@@ -409,6 +414,7 @@ private:
         int dureeFichier = 0;
         int figee = -1;
         QString separation;
+        int debruitage = 0;
         Effets effets;
         int duree() const { return sortie - entree + 1; }
         int fin() const { return debut + duree(); }

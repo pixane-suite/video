@@ -1,6 +1,7 @@
 #include "fenetre.h"
 
 #include "etalonnage.h"
+#include "voix_off.h"
 #include "dossiers.h"
 #include "proxys.h"
 #include "ondes.h"
@@ -1159,6 +1160,11 @@ void Fenetre::creerMenus()
         connect(mt->addAction(modele.nom), &QAction::triggered, this,
                 [this, cle = modele.cle] { ajouterTitre(cle); });
     {
+        auto *a = m->addAction(tr("Enregistrer une voix off…"));
+        a->setToolTip(tr("Parler au micro pendant que le montage défile ; la voix est posée sur une piste de son"));
+        connect(a, &QAction::triggered, this, &Fenetre::enregistrerVoixOff);
+    }
+    {
         auto *a = m->addAction(tr("Baisser la musique sous la voix…"));
         a->setToolTip(tr("La musique baisse toute seule quand quelqu'un parle (points de volume posés sur la "
                          "musique, retouchables)"));
@@ -1601,6 +1607,38 @@ void Fenetre::ajouterTitre(const QString &modele)
         statusBar()->showMessage(tr("Bandeau ajouté sur la piste V2 ; ses réglages sont dans le panneau PROPRIÉTÉS."), 6000);
     else
         statusBar()->showMessage(tr("Titre ajouté sur la piste V2 : écrivez le texte dans le panneau PROPRIÉTÉS."), 6000);
+}
+
+void Fenetre::enregistrerVoixOff()
+{
+    m_moteur->pause();
+    DialogueVoixOff d(m_moteur, QDir(dossiers::projets()).filePath(tr("Voix off")), this);
+    if (d.exec() != QDialog::Accepted || d.fichier().isEmpty())
+        return;
+    const int debut = d.debut();
+    const int fin = debut + std::max(1, int(std::ceil(d.secondes() * (m_moteur->ips() > 0 ? m_moteur->ips() : 25))));
+    // une piste de son où rien ne gêne, sinon une nouvelle
+    int piste = 0;
+    for (const PisteInfo &p : m_moteur->pistes()) {
+        if (p.video || piste)
+            continue;
+        bool libre = true;
+        for (const ClipPose &c : m_moteur->clips())
+            if (c.piste == p.id && c.debut < fin && c.fin() > debut)
+                libre = false;
+        if (libre)
+            piste = p.id;
+    }
+    if (!piste)
+        piste = m_moteur->ajouterPiste(false);
+    const int id = m_moteur->poser(d.fichier(), debut, piste);
+    if (!id) {
+        QMessageBox::warning(this, tr("Voix off"), tr("La voix enregistrée n'a pas pu être posée (%1).").arg(d.fichier()));
+        return;
+    }
+    m_medias->importer({d.fichier()});
+    m_ligneTemps->choisir(id);
+    statusBar()->showMessage(tr("Voix off posée sur la piste %1 ; fichier : %2").arg(m_moteur->piste(piste).nom, d.fichier()), 8000);
 }
 
 void Fenetre::choisirModeleTitre()

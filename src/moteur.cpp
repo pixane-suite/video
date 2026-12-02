@@ -726,10 +726,18 @@ bool Moteur::collerEffets(int id)
         if (cible.estSon) {
             cible.volumeDb = source.volumeDb;
             cible.pointsVolume.clear(); // les points tiennent à la durée du clip copié : pas repris
+            cible.debruitage = source.debruitage;
         } else {
             const QString cadrage = cible.effets.cadrage; // tient au fichier du clip : pas repris
             cible.effets = source.effets;
             cible.effets.cadrage = cadrage;
+            // images clés : même place depuis le début du clip
+            for (auto it = cible.effets.cles.begin(); it != cible.effets.cles.end(); ++it) {
+                Cles l;
+                for (auto k = it->cbegin(); k != it->cend(); ++k)
+                    l.insert(k.key() - source.entree + cible.entree, k.value());
+                *it = l;
+            }
         }
         cible.ouverture = source.ouverture;
         cible.fermeture = source.fermeture;
@@ -755,6 +763,29 @@ bool Moteur::separerSon(int id, const QString &mode)
     reconstruire();
     rafraichir();
     return true;
+}
+
+bool Moteur::reglerDebruitage(int id, int niveau)
+{
+    niveau = std::clamp(niveau, 0, 3);
+    bool change = false;
+    for (int m : lies(id))
+        if (const int i = indexDe(m); i >= 0 && m_clips[i].estSon && m_clips[i].debruitage != niveau) {
+            m_clips[i].debruitage = niveau;
+            change = true;
+        }
+    if (!change)
+        return false;
+    memoriser(tr("Réduire le bruit"));
+    reconstruire();
+    rafraichir();
+    return true;
+}
+
+void Moteur::couperSonLecture(bool coupe)
+{
+    if (m_sortie)
+        m_sortie->set("volume", coupe ? 0.0 : 1.0);
 }
 
 QStringList Moteur::sonsASeparer() const
@@ -2286,6 +2317,27 @@ void Moteur::reconstruire()
                 cles += QByteArray::number(n - 1) + '=' + QByteArray::number(gain(pose.volumeA(c.sortie)), 'f', 5);
                 ajouterFiltre("pixane_volume", c.debut, n, "gain", cles, QString(), false);
             }
+        // réduction du bruit de fond : coupe-bas à 80 Hz (FFmpeg, LGPL), puis notre débruiteur (son_calcul.h)
+        if (!video)
+            for (const Clip &c : std::as_const(m_clips)) {
+                if (c.piste != piste || c.debruitage <= 0)
+                    continue;
+                auto bas = std::make_unique<Mlt::Filter>(*m_profil, "avfilter.highpass");
+                auto bruit = std::make_unique<Mlt::Filter>(*m_profil, "pixane_debruit");
+                if (!bruit->is_valid())
+                    continue;
+                bruit->set("force", c.debruitage);
+                for (auto *f : {bas.get(), bruit.get()}) {
+                    if (!f->is_valid())
+                        continue;
+                    if (f == bas.get())
+                        f->set("av.f", 80);
+                    f->set_in_and_out(c.debut, c.fin() - 1);
+                    liste.attach(*f);
+                }
+                m_filtres[piste].push_back(std::move(bas));
+                m_filtres[piste].push_back(std::move(bruit));
+            }
         for (const Clip &c : std::as_const(m_clips)) {
             if (c.piste != piste)
                 continue;
@@ -2387,6 +2439,7 @@ ClipPose Moteur::versPose(const Clip &c)
     p.dureeFichier = c.dureeFichier;
     p.figee = c.figee;
     p.separation = c.separation;
+    p.debruitage = c.debruitage;
     p.effets = c.effets;
     return p;
 }
@@ -2987,6 +3040,8 @@ QJsonObject Moteur::versJson(const QString &dossier) const
             o.insert("figee", c.figee);
         if (!c.separation.isEmpty())
             o.insert("separation", c.separation);
+        if (c.debruitage > 0)
+            o.insert("debruitage", c.debruitage);
         if (c.dureeFichier != c.dureeSource)
             o.insert("duree_fichier", c.dureeFichier);
         if (!c.effets.neutres())
@@ -3134,6 +3189,7 @@ bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringLis
         c.inverse = j.value("inverse").toBool();
         c.figee = j.value("figee").toInt(-1);
         c.separation = j.value("separation").toString();
+        c.debruitage = std::clamp(j.value("debruitage").toInt(), 0, 3);
         c.dureeFichier = std::max(1, j.value("duree_fichier").toInt(c.dureeSource));
         c.effets = Effets::depuisJson(j.value("effets").toObject());
         for (const auto &v : j.value("points_volume").toArray()) {
