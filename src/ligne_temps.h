@@ -25,6 +25,10 @@ public:
     static QVector<QPair<QString, QColor>> couleursClips();
     void menuClip(QMenu &menu, int id, int x); // menu du clic droit sur un clip
     static constexpr const char *TYPE_MEDIA = "application/x-pixane-media";
+    // outils de la souris (barre au-dessus des pistes)
+    enum class Outil { Selection, Rasoir, Decaler, Coupe, Contenu, Suite, Texte };
+    Outil outil() const { return m_outil; }
+    void setOutil(Outil o);
     explicit LigneTemps(Moteur *moteur, QWidget *parent = nullptr);
 
     void zoomer(double facteur, double ancreX = -1); // ancreX : position (pixels) qui reste en place
@@ -45,6 +49,8 @@ public:
 
 signals:
     void selectionChangee(int id);
+    void outilChange(LigneTemps::Outil o);
+    void titreDemande(int position);   // outil Texte : un titre à cette position
     void transitionChangee(int id);
     void transitionDeposee(int gauche, int droite, const QString &genre);
     void message(const QString &texte);
@@ -79,7 +85,8 @@ private:
     QVector<bool> m_apercuPrets, m_apercuCharges; // morceaux de l'aperçu calculé
     enum class Geste {
         Aucun, Tete, Deplacer, RognerGauche, RognerDroite, FonduOuverture, FonduFermeture, Transition,
-        TransitionBord, BoutonPiste, VolumeLigne, VolumePoint, Marqueur
+        TransitionBord, BoutonPiste, VolumeLigne, VolumePoint, Marqueur, VerrouPiste, RognerDecalerG, RognerDecalerD,
+        Coupe, Contenu, Suite
     };
     struct Touche {
         int id = 0;
@@ -113,6 +120,8 @@ private:
     QRectF rectClip(const ClipPose &c) const;
     QRectF rectTransition(const TransitionPose &t) const;
     QRectF rectBouton(const Rangee &r) const; // bouton œil / son dans l'en-tête
+    QRectF rectVerrou(const Rangee &r) const; // cadenas dans l'en-tête
+    bool estSurClip(Geste g) const;
     QPointF poigneeFondu(const ClipPose &c, bool ouverture) const;
     Touche toucheA(const QPointF &p) const;  // ce qui se trouve sous la souris
     int aimanter(int image, const QVector<int> &sauf, int *repere = nullptr) const; // colle aux repères proches
@@ -141,6 +150,12 @@ private:
     bool m_magnetisme = true;
     int m_hauteur = 100;             // hauteur des pistes (%)
 
+    Outil m_outil = Outil::Selection;
+    int m_idCoupe2 = 0;      // déplacer une coupe : le clip de droite
+    QVector<int> m_suite;    // tout ce qui suit : les clips décalés ensemble
+    int m_glisse = 0;        // glisser le contenu / tout ce qui suit : décalage (images)
+    int m_survolClip = 0;    // rasoir : clip sous la souris
+    double m_survolX = -1;   // rasoir : trait de la coupe
     // geste en cours
     Geste m_geste = Geste::Aucun;
     int m_idGeste = 0;

@@ -54,6 +54,14 @@ const QHash<QString, QString> &dessins()
         {"vignettes", R"(<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect stroke="A" x="13" y="13" width="7" height="7" rx="1.5"/>)"},
         {"liste", R"(<path d="M9 6.5h11M9 12h11M9 17.5h11"/><path stroke="A" d="M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/>)"},
         {"hauteur", R"(<path d="M4 7h16M4 17h16"/><path stroke="A" d="M12 9.5v5M10 11l2-2 2 2M10 13l2 2 2-2"/>)"},
+        {"fleche", R"(<path d="M6 3.5v15l4-3.8 2.8 6 2.6-1.2-2.8-5.9 5.4-.3z"/>)"},
+        {"rasoir", R"(<path d="M4 15.5 15.5 4l4.5 4.5L8.5 20z"/><path stroke="A" d="M12 3.5v17" stroke-dasharray="2 2.5"/>)"},
+        {"decaler", R"(<rect x="3" y="7.5" width="7" height="9" rx="1.2"/><rect x="14" y="7.5" width="7" height="9" rx="1.2"/><path stroke="A" d="M11.5 12h5M15 10l2 2-2 2"/>)"},
+        {"coupe_roulante", R"(<rect x="3" y="7.5" width="8" height="9" rx="1.2"/><rect x="13" y="7.5" width="8" height="9" rx="1.2"/><path stroke="A" d="M12 4.5v15M9.5 3.5 12 5.5l2.5-2M9.5 20.5 12 18.5l2.5 2"/>)"},
+        {"contenu", R"(<rect x="6.5" y="6.5" width="11" height="11" rx="1.2"/><path stroke="A" d="M2.5 12h4M17.5 12h4M4.5 10l-2 2 2 2M19.5 10l2 2-2 2"/><path d="M9.5 9.5v5M14.5 9.5v5"/>)"},
+        {"suite", R"(<path d="M5 4.5v15"/><rect x="8" y="6" width="5.5" height="5" rx="1"/><rect x="15" y="13" width="5.5" height="5" rx="1"/><path stroke="A" d="M8 15.5h4.5M10.5 13.5l2 2-2 2"/>)"},
+        {"cadenas", R"(<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path stroke="A" d="M12 14.5v2.5"/>)"},
+        {"cadenas_ouvert", R"(<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 7.6-1.7"/>)"},
         {"ligne_temps", R"(<path d="M3.5 6.5h17M3.5 17.5h17"/><rect x="5" y="9" width="7" height="6" rx="1"/><rect x="13.5" y="9" width="5.5" height="6" rx="1"/><path stroke="A" d="M10 3.5v17"/>)"},
     };
     return d;

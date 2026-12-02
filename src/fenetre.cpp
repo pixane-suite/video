@@ -1,4 +1,5 @@
 #include "fenetre.h"
+#include <QFrame>
 
 #include "etalonnage.h"
 #include "voix_off.h"
@@ -1593,7 +1594,19 @@ void Fenetre::creerPanneaux()
     });
     dock = new QDockWidget(tr("LIGNE DE TEMPS"), this);
     dock->setObjectName("dock_ligne_temps");
-    dock->setWidget(m_ligneTemps);
+    {   // la barre des outils au-dessus des pistes, puis les pistes
+        auto *boite = new QWidget(this);
+        auto *v = new QVBoxLayout(boite);
+        v->setContentsMargins(0, 0, 0, 0);
+        v->setSpacing(0);
+        v->addWidget(creerBarreOutils());
+        v->addWidget(m_ligneTemps, 1);
+        dock->setWidget(boite);
+    }
+    connect(m_ligneTemps, &LigneTemps::titreDemande, this, [this](int position) {
+        m_moteur->allerA(position);
+        ajouterTitre(QStringLiteral("centre"));
+    });
     addDockWidget(Qt::BottomDockWidgetArea, dock);
     affichage->addAction(dock->toggleViewAction());
     connect(m_aZoomPlus, &QAction::triggered, m_ligneTemps, [this] { m_ligneTemps->zoomer(1.25); });
@@ -1655,8 +1668,82 @@ void Fenetre::choisirTheme(theme::Mode mode)
     update();
 }
 
+QWidget *Fenetre::creerBarreOutils()
+{
+    auto *barre = new QWidget(this);
+    barre->setObjectName("barre_outils_pistes");
+    auto *h = new QHBoxLayout(barre);
+    const int marge = fontMetrics().height() / 4;
+    h->setContentsMargins(marge * 2, marge, marge * 2, marge);
+    h->setSpacing(marge);
+    auto *nom = new QLabel(tr("Outil :"), barre);
+    nom->setObjectName("discret");
+    h->addWidget(nom);
+    auto *groupe = new QActionGroup(this);
+    groupe->setExclusive(true);
+    struct Def {
+        LigneTemps::Outil outil;
+        QString icone, texte, aide;
+        Qt::Key touche;
+    };
+    const QVector<Def> defs = {
+        {LigneTemps::Outil::Selection, "fleche", tr("Sélection"), tr("Choisir, déplacer et rogner les clips"), Qt::Key_V},
+        {LigneTemps::Outil::Rasoir, "rasoir", tr("Rasoir"), tr("Couper un clip là où on clique (Maj : toutes les pistes)"), Qt::Key_R},
+        {LigneTemps::Outil::Decaler, "decaler", tr("Rogner et décaler"),
+         tr("Rogner un clip par un bord : la suite de la piste avance ou recule, sans laisser de trou"), Qt::Key_D},
+        {LigneTemps::Outil::Coupe, "coupe_roulante", tr("Déplacer une coupe"),
+         tr("Glisser la coupe entre deux clips qui se touchent : l'un s'allonge, l'autre raccourcit"), Qt::Key_X},
+        {LigneTemps::Outil::Contenu, "contenu", tr("Glisser le contenu"),
+         tr("Le clip reste à sa place et garde sa durée ; on y voit un autre passage du fichier"), Qt::Key_G},
+        {LigneTemps::Outil::Suite, "suite", tr("Tout ce qui suit"),
+         tr("Déplacer d'un coup tout ce qui commence après le clic, pour faire de la place (Maj : une seule piste)"), Qt::Key_A},
+        {LigneTemps::Outil::Texte, "texte", tr("Texte"), tr("Cliquer sur la ligne de temps pour y poser un titre"), Qt::Key_T},
+    };
+    QMenu *menuOutils = nullptr;
+    for (QAction *a : menuBar()->actions())
+        if (a->menu() && a->text() == tr("&Édition")) {
+            a->menu()->addSeparator();
+            menuOutils = a->menu()->addMenu(tr("Outil de la souris"));
+        }
+    for (const Def &d : defs) {
+        auto *a = new QAction(icones::icone(d.icone), d.texte, this);
+        a->setCheckable(true);
+        a->setChecked(d.outil == LigneTemps::Outil::Selection);
+        a->setShortcut(QKeySequence(d.touche));
+        a->setToolTip(QStringLiteral("%1 (%2)\n%3").arg(d.texte, QKeySequence(d.touche).toString(QKeySequence::NativeText), d.aide));
+        groupe->addAction(a);
+        addAction(a); // le raccourci marche partout dans la fenêtre
+        connect(a, &QAction::triggered, this, [this, o = d.outil] { m_ligneTemps->setOutil(o); });
+        m_outils << qMakePair(a, d.icone);
+        if (menuOutils)
+            menuOutils->addAction(a);
+        auto *b = new QToolButton(barre);
+        b->setDefaultAction(a);
+        b->setAutoRaise(true);
+        b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        const int c = fontMetrics().height() * 6 / 5;
+        b->setIconSize(QSize(c, c));
+        h->addWidget(b);
+        if (d.outil == LigneTemps::Outil::Selection) { // séparation : la sélection, puis les outils de montage
+            auto *trait = new QFrame(barre);
+            trait->setFrameShape(QFrame::VLine);
+            trait->setObjectName("discret");
+            h->addWidget(trait);
+        }
+    }
+    connect(m_ligneTemps, &LigneTemps::outilChange, this, [this](LigneTemps::Outil o) {
+        const int k = int(o);
+        if (k >= 0 && k < m_outils.size())
+            m_outils[k].first->setChecked(true);
+    });
+    h->addStretch();
+    return barre;
+}
+
 void Fenetre::majIcones()
 {
+    for (const auto &o : std::as_const(m_outils))
+        o.first->setIcon(icones::icone(o.second));
     m_aImporter->setIcon(icones::icone("importer"));
     m_aOuvrir->setIcon(icones::icone("ouvrir"));
     m_aEnregistrer->setIcon(icones::icone("enregistrer"));

@@ -16,7 +16,8 @@
   percentage is shown at the top right (100%: one video pixel = one screen pixel); click it to see the whole image again.
   It works the same in the enlarged preview (F11). The export is not changed.
 - **PROPERTIES** (right): information about the chosen media, or the settings of the clip, title or transition
-  chosen on the timeline.
+  chosen on the timeline. A click on the title of a part (▾ VOLUME, ▾ EFFECTS…) **folds** or unfolds it; Pixane
+  Video remembers it.
 - **TIMELINE** (bottom): the video tracks (**V1**, **V2**…; titles go on V2) and the audio tracks (**A1**,
   **A2**…).
 
@@ -122,8 +123,9 @@ The **PROJECT** panel shows the project file (`.pixvid`, with a star if changes 
 | Play backwards / stop / play forwards (faster with each press: 2×, 4×, 8×) | J / K / L |
 | Previous / next frame | ← / → |
 | Start / end of the edit | Home / End |
-| Zoom the timeline in / out (around the mouse) | Wheel, Ctrl++ / Ctrl+- |
-| Scroll the timeline | Shift + wheel |
+| Zoom the timeline in / out (around the mouse) | Alt + wheel, Ctrl++ / Ctrl+- |
+| Scroll the timeline (left / right) | Wheel |
+| Go up / down in the tracks | Shift + wheel |
 | Show the whole edit | Ctrl+0 |
 | Enlarged preview: full screen or separate window (see Preferences); Esc to go back | F11, double-click on the preview |
 | Zoom in the preview; move the enlarged image | Mouse wheel; drag |
@@ -149,6 +151,24 @@ Clicking or dragging on the timeline moves the playhead.
 - **Paste effects** (**Ctrl+Alt+V**, or right-click a clip): the chosen clip gets the effects (colours, crop, zoom,
   cutout…), volume and fades of the copied clip.
 - **Undo / Redo**: **Ctrl+Z** / **Ctrl+Y** (or Ctrl+Shift+Z). The Edit menu says what will be undone.
+
+## The mouse tools (above the tracks)
+
+The **Tool** bar above the tracks changes what the mouse does on the timeline (also in **Edit > Mouse tool**):
+
+| Tool | Key | What it does |
+|---|---|---|
+| **Selection** | V | The usual tool: choose, move, trim clips. |
+| **Razor** | R | A click cuts the clip at that spot (a red line shows where). **Shift + click**: all tracks. |
+| **Trim and shift** | D | Drag an edge: the clip is trimmed and **the rest of the track moves along** by the same amount, leaving no gap (the clip keeps its start). |
+| **Move a cut** | X | Drag the cut between two touching clips: one gets longer, the other shorter, nothing else moves. |
+| **Slide the content** | G | Drag a clip: it stays in place and keeps its length, but shows **another part** of the file (earlier or later). |
+| **Everything after** | A | Drag: **everything that starts after the click** moves at once, on all tracks (Shift: one track only); handy to make room. |
+| **Text** | T | A click on the timeline places a **title** there. |
+
+**Lock a track**: the **padlock** in the track header. A locked track is hatched; its clips can no longer be moved,
+trimmed, cut or changed (you can still choose them to read their settings). A linked clip (picture and sound) is
+protected as soon as one of its two tracks is locked. The lock is kept in the project.
 
 ## The right-click menu of a clip
 
@@ -198,7 +218,7 @@ Right-click a clip on the timeline:
   video track and one audio track always remain.
 - **Eye** next to the name of a video track: hide it; **speaker** of an audio track: mute it.
 - **Track height** (right-click on the timeline, or View menu): small, medium or large; or **Ctrl + wheel** to set it
-  finely. With many tracks a scroll bar appears on the right (**Alt + wheel** to go up / down).
+  finely. With many tracks a scroll bar appears on the right (**Shift + wheel** to go up / down).
 
 ## Sound: volume, waveform, level
 
@@ -855,8 +875,9 @@ language is used the next time Pixane Video starts.
 | Play backwards / stop / play forwards (faster at each press) | J / K / L |
 | Previous / next frame | ← / → |
 | Start / end of the edit | Home / End |
-| Zoom in / out on the timeline | Ctrl++ / Ctrl+-, mouse wheel |
-| Scroll the timeline | Shift + wheel |
+| Zoom in / out on the timeline | Ctrl++ / Ctrl+-, Alt + wheel |
+| Scroll the timeline (left / right) | Wheel |
+| Go up / down in the tracks | Shift + wheel |
 | Show the whole edit | Ctrl+0 |
 | Add a marker | M |
 | Next / previous marker | Shift+M / Ctrl+Shift+M |

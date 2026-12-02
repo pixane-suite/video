@@ -9,6 +9,11 @@ Les installateurs gardent le numéro 0.18.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
+- Outils de la souris dans une barre au-dessus des pistes : sélection, rasoir, rogner et décaler la suite, déplacer une coupe, glisser le contenu, tout ce qui suit, texte (touches V, R, D, X, G, A, T).
+- Pistes verrouillables (cadenas dans l'en-tête).
+- PROPRIÉTÉS : chaque partie se replie d'un clic sur son titre (retenu).
+- Ligne de temps : la roulette fait défiler à gauche / à droite ; Alt + roulette zoome ; Maj + roulette monte / descend.
+
 - Exportation : « Volume final » (-14, -16 ou -23 LUFS, -14 par défaut) : le son mélangé est mesuré (EBU R128) puis réglé, chaque vidéo exportée a le même volume perçu, sans saturer.
 
 - Menu du clic droit sur un clip, réorganisé et complété : couper (presse-papiers), retirer les effets, ouvrir le fichier d'origine, afficher dans l'Explorateur, montrer dans MÉDIAS, renommer, clip activé / désactivé, couleur du clip (8 couleurs), vitesse et durée, couper aux changements de plan, figer à partir d'ici, volume en dB, canaux (gauche seul, droite seul, mono).

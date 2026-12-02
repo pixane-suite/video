@@ -49,6 +49,7 @@ private:
     ReglageFondu creerFondu(QWidget *parent, bool ouverture);
     void majClip();
     void majTransition();
+    void appliquerReplis(); // parties repliées (clic sur leur titre) : leur contenu caché
     void envoyerFondu(bool ouverture);
 
     Moteur *m_moteur;

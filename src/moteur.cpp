@@ -334,6 +334,30 @@ bool Moteur::reglerSonPiste(int id, const SonPiste &son)
     return true;
 }
 
+bool Moteur::verrouillerPiste(int id, bool verrouillee)
+{
+    const int i = indexPiste(id);
+    if (i < 0 || m_pistes[i].verrouillee == verrouillee)
+        return false;
+    m_pistes[i].verrouillee = verrouillee;
+    memoriser(verrouillee ? tr("Verrouiller la piste %1").arg(m_pistes[i].nom) : tr("Déverrouiller la piste %1").arg(m_pistes[i].nom));
+    return true;
+}
+
+bool Moteur::pisteVerrouillee(int id) const
+{
+    const int i = indexPiste(id);
+    return i >= 0 && m_pistes[i].verrouillee;
+}
+
+bool Moteur::clipVerrouille(int id) const
+{
+    for (int m : membres(id))
+        if (const int i = indexDe(m); i >= 0 && pisteVerrouillee(m_clips[i].piste))
+            return true;
+    return false;
+}
+
 bool Moteur::reglerPiste(int id, bool masquee, bool muette)
 {
     const int i = indexPiste(id);
@@ -351,7 +375,7 @@ bool Moteur::reglerPiste(int id, bool masquee, bool muette)
 
 int Moteur::poser(const QString &chemin, int position, int pisteVisee, const QString &cadrage)
 {
-    if (indexPiste(pisteVisee) < 0)
+    if (indexPiste(pisteVisee) < 0 || pisteVerrouillee(pisteVisee))
         return 0;
     const bool image = estImageFixe(chemin);
     auto p = std::make_shared<Mlt::Producer>(*m_profil, chemin.toUtf8().constData());
@@ -477,6 +501,8 @@ int Moteur::ajouterTitre(const Titre &titre, int position)
 {
     m_profilFixe = true;
     int pisteId = pisteVideo(1);
+    if (pisteVerrouillee(pisteId))
+        return 0;
     if (!pisteId) { // pas de V2 : la créer (dans la même étape d'annulation)
         PisteInfo p;
         p.id = pisteId = m_prochainId++;
@@ -745,8 +771,11 @@ QVector<int> Moteur::coller(int position)
     if (m_pressePapier.isEmpty())
         return poses;
     int debut = INT_MAX;
-    for (const Clip &c : std::as_const(m_pressePapier))
+    for (const Clip &c : std::as_const(m_pressePapier)) {
         debut = std::min(debut, c.debut);
+        if (pisteVerrouillee(indexPiste(c.piste) < 0 ? (c.estSon ? pisteAudio(0) : pisteVideo(0)) : c.piste))
+            return poses; // une piste verrouillée : rien n'est collé
+    }
     QHash<int, int> liens; // ancien lien -> nouveau
     for (Clip c : std::as_const(m_pressePapier)) {
         if (indexPiste(c.piste) < 0) // piste supprimée depuis : la première piste du même genre
@@ -770,6 +799,8 @@ QVector<int> Moteur::coller(int position)
 
 bool Moteur::collerEffets(int id)
 {
+    if (clipVerrouille(id))
+        return false;
     const int i = indexDe(id);
     if (i < 0 || m_pressePapier.isEmpty())
         return false;
@@ -804,6 +835,8 @@ bool Moteur::collerEffets(int id)
 
 bool Moteur::separerSon(int id, const QString &mode)
 {
+    if (clipVerrouille(id))
+        return false;
     bool change = false;
     for (int m : lies(id))
         if (const int i = indexDe(m); i >= 0 && m_clips[i].estSon && m_clips[i].separation != mode) {
@@ -822,6 +855,8 @@ bool Moteur::separerSon(int id, const QString &mode)
 
 bool Moteur::reglerDebruitage(int id, int niveau)
 {
+    if (clipVerrouille(id))
+        return false;
     niveau = std::clamp(niveau, 0, 3);
     bool change = false;
     for (int m : lies(id))
@@ -839,6 +874,8 @@ bool Moteur::reglerDebruitage(int id, int niveau)
 
 bool Moteur::reglerActif(int id, bool actif)
 {
+    if (clipVerrouille(id))
+        return false;
     bool change = false;
     for (int m : lies(id))
         if (const int i = indexDe(m); i >= 0 && m_clips[i].actif != actif) {
@@ -880,6 +917,8 @@ bool Moteur::renommer(int id, const QString &nom)
 
 bool Moteur::reglerCanaux(int id, int canaux)
 {
+    if (clipVerrouille(id))
+        return false;
     canaux = std::clamp(canaux, 0, 3);
     bool change = false;
     for (int m : lies(id))
@@ -1038,6 +1077,8 @@ QVector<SousTitre> Moteur::sousTitres() const
 
 bool Moteur::modifierTitre(int id, const Titre &titre)
 {
+    if (clipVerrouille(id))
+        return false;
     const int i = indexDe(id);
     if (i < 0 || !m_clips[i].estTitre || m_clips[i].titre == titre)
         return false;
@@ -1159,6 +1200,8 @@ void Moteur::nettoyerTransitions()
 
 bool Moteur::deplacer(int id, int debut, int pisteCible)
 {
+    if (clipVerrouille(id))
+        return false;
     const int i = indexDe(id);
     if (i < 0)
         return false;
@@ -1170,6 +1213,8 @@ bool Moteur::deplacer(int id, int debut, int pisteCible)
     if (pisteCible >= 0 && indexPiste(pisteCible) >= 0 && pisteVideoId(pisteCible) == pisteVideoId(nouvellePiste))
         nouvellePiste = pisteCible;
     if (delta == 0 && nouvellePiste == m_clips[i].piste)
+        return false;
+    if (pisteVerrouillee(nouvellePiste))
         return false;
     // l'autre partie liée change aussi de piste du même nombre de rangs (si cette piste existe)
     const int decalageRang = rangPiste(nouvellePiste) - rangPiste(m_clips[i].piste);
@@ -1217,6 +1262,8 @@ int Moteur::rognageAutorise(int id, bool gauche, int position) const
     const int i = indexDe(id);
     if (i < 0)
         return position;
+    if (clipVerrouille(id))
+        return gauche ? m_clips[i].debut : m_clips[i].fin();
     const Clip &c = m_clips[i];
     const int bord = gauche ? c.debut : c.fin();
     // les clips liés dont le même bord est au même endroit sont rognés ensemble : la limite la plus stricte
@@ -1231,6 +1278,8 @@ int Moteur::rognageAutorise(int id, bool gauche, int position) const
 
 bool Moteur::rogner(int id, bool gauche, int position)
 {
+    if (clipVerrouille(id))
+        return false;
     const int i = indexDe(id);
     if (i < 0)
         return false;
@@ -1254,6 +1303,192 @@ bool Moteur::rogner(int id, bool gauche, int position)
     return true;
 }
 
+QVector<int> Moteur::clipsDepuis(int position, int piste) const
+{
+    QVector<int> l;
+    for (const Clip &c : m_clips)
+        if (c.debut >= position && (!piste || c.piste == piste) && !l.contains(c.id) && !clipVerrouille(c.id))
+            for (int m : membres(c.id))
+                if (!l.contains(m))
+                    l << m;
+    return l;
+}
+
+int Moteur::decalageAutorise(const QVector<int> &ids, int delta) const
+{
+    for (int id : ids) {
+        const int i = indexDe(id);
+        if (i < 0)
+            continue;
+        const Clip &c = m_clips[i];
+        if (pisteVerrouillee(c.piste))
+            return 0;
+        if (delta < 0)
+            delta = std::max(delta, -c.debut);
+        for (const Clip &x : m_clips) { // les clips qui ne bougent pas, sur la même piste
+            if (x.piste != c.piste || ids.contains(x.id))
+                continue;
+            if (delta < 0 && x.fin() <= c.debut)
+                delta = std::max(delta, x.fin() - c.debut);
+            if (delta > 0 && x.debut >= c.fin())
+                delta = std::min(delta, x.debut - c.fin());
+        }
+    }
+    return delta;
+}
+
+bool Moteur::decaler(const QVector<int> &ids, int delta)
+{
+    delta = decalageAutorise(ids, delta);
+    if (delta == 0 || ids.isEmpty())
+        return false;
+    for (int id : ids)
+        if (const int i = indexDe(id); i >= 0)
+            m_clips[i].debut += delta;
+    trier();
+    nettoyerTransitions();
+    memoriser(tr("Décaler des clips"));
+    return true;
+}
+
+namespace {
+// empreinte des places des clips : pour savoir si un lot a changé quelque chose
+template<typename C>
+QVector<qint64> places(const QVector<C> &clips)
+{
+    QVector<qint64> l;
+    for (const C &c : clips)
+        l << c.id << c.piste << c.debut << c.entree << c.sortie;
+    return l;
+}
+} // namespace
+
+bool Moteur::rognerDecaler(int id, bool gauche, int position)
+{
+    const int i = indexDe(id);
+    if (i < 0 || clipVerrouille(id))
+        return false;
+    const Clip c = m_clips[i];
+    const QVector<int> groupe = membres(id);
+    // la suite : sur les pistes du clip et de ses liés, ce qui commence à sa fin ou après
+    QVector<int> suite;
+    for (int m : groupe) {
+        const Clip &g = m_clips[indexDe(m)];
+        for (const Clip &x : m_clips)
+            if (x.piste == g.piste && x.debut >= c.fin() && !groupe.contains(x.id) && !suite.contains(x.id))
+                for (int l : membres(x.id))
+                    if (!suite.contains(l) && !groupe.contains(l))
+                        suite << l;
+    }
+    const auto avant = places(m_clips);
+    const auto transitions = m_transitions; // gardées : un trou passager ne doit pas les retirer
+    commencerLot();
+    if (!gauche) {
+        const int d = position - c.fin();
+        if (d > 0) {
+            const int a = decalageAutorise(suite, d);
+            decaler(suite, a);
+            rogner(id, false, c.fin() + a);
+            const int reel = m_clips[indexDe(id)].fin() - c.fin();
+            if (reel < a)
+                decaler(suite, reel - a);
+        } else if (d < 0) {
+            rogner(id, false, position);
+            decaler(suite, m_clips[indexDe(id)].fin() - c.fin());
+        }
+    } else {
+        const int k = position - c.debut; // > 0 : raccourcir par le début ; < 0 : allonger
+        if (k > 0) {
+            rogner(id, true, position);
+            const int reel = m_clips[indexDe(id)].debut - c.debut;
+            decaler(groupe, -reel);
+            decaler(suite, -reel);
+        } else if (k < 0) {
+            int e = -k;
+            for (int m : groupe) // pas avant le début du fichier
+                if (const Clip &g = m_clips[indexDe(m)]; g.debut == c.debut)
+                    e = std::min(e, g.entree);
+            const int a = decalageAutorise(suite, e);
+            decaler(suite, a);
+            decaler(groupe, a);
+            rogner(id, true, c.debut);
+        }
+    }
+    m_transitions = transitions;
+    if (places(m_clips) == avant) {
+        finirLot(QString());
+        return false;
+    }
+    finirLot(tr("Rogner en décalant la suite"));
+    return true;
+}
+
+bool Moteur::deplacerCoupe(int gauche, int droite, int position)
+{
+    const int a = indexDe(gauche), b = indexDe(droite);
+    if (a < 0 || b < 0 || clipVerrouille(gauche) || clipVerrouille(droite) || m_clips[a].piste != m_clips[b].piste
+        || m_clips[a].fin() != m_clips[b].debut)
+        return false;
+    const int coupe = m_clips[a].fin();
+    if (position == coupe)
+        return false;
+    const auto avant = places(m_clips);
+    const auto transitions = m_transitions;
+    commencerLot();
+    if (position > coupe) { // le clip de droite raccourcit d'abord, puis celui de gauche s'allonge
+        rogner(droite, true, position);
+        const int p1 = m_clips[indexDe(droite)].debut;
+        rogner(gauche, false, p1);
+        const int p2 = m_clips[indexDe(gauche)].fin();
+        if (p2 < p1)
+            rogner(droite, true, p2);
+    } else {
+        rogner(gauche, false, position);
+        const int p1 = m_clips[indexDe(gauche)].fin();
+        rogner(droite, true, p1);
+        const int p2 = m_clips[indexDe(droite)].debut;
+        if (p2 > p1)
+            rogner(gauche, false, p2);
+    }
+    m_transitions = transitions;
+    if (places(m_clips) == avant) {
+        finirLot(QString());
+        return false;
+    }
+    finirLot(tr("Déplacer une coupe"));
+    return true;
+}
+
+int Moteur::glissementAutorise(int id, int delta) const
+{
+    if (clipVerrouille(id))
+        return 0;
+    for (int m : membres(id)) {
+        const int i = indexDe(m);
+        if (i < 0)
+            continue;
+        const Clip &c = m_clips[i];
+        if (c.estTitre || c.estImage || c.figee >= 0)
+            return 0;
+        delta = std::clamp(delta, -c.entree, std::max(0, c.dureeSource - 1 - c.sortie));
+    }
+    return delta;
+}
+
+bool Moteur::glisserContenu(int id, int delta)
+{
+    delta = glissementAutorise(id, delta);
+    if (delta == 0)
+        return false;
+    for (int m : membres(id))
+        if (const int i = indexDe(m); i >= 0) {
+            m_clips[i].entree += delta;
+            m_clips[i].sortie += delta;
+        }
+    memoriser(tr("Glisser le contenu du clip"));
+    return true;
+}
+
 bool Moteur::couperA(int position, int idPrefere)
 {
     if (couper(position, idPrefere).isEmpty())
@@ -1267,7 +1502,9 @@ QHash<int, int> Moteur::couper(int position, int idPrefere)
     QHash<int, int> droite;
     QVector<int> aCouper;
     const int p = indexDe(idPrefere);
-    auto traverse = [position](const Clip &c) { return position > c.debut && position < c.fin(); };
+    auto traverse = [this, position](const Clip &c) {
+        return position > c.debut && position < c.fin() && !clipVerrouille(c.id);
+    };
     if (p >= 0 && traverse(m_clips[p])) {
         for (int m : membres(idPrefere))
             if (traverse(m_clips[indexDe(m)]))
@@ -1346,6 +1583,8 @@ bool Moteur::figerImage(int position, int idPrefere)
 
 bool Moteur::reglerVitesse(int id, double vitesse, bool inverse)
 {
+    if (clipVerrouille(id))
+        return false;
     vitesse = std::clamp(std::abs(vitesse), VITESSE_MIN, VITESSE_MAX);
     const QVector<int> ms = membres(id);
     if (ms.isEmpty())
@@ -1959,6 +2198,8 @@ int Moteur::poserMorceau(const QString &chemin, int debut, int piste, int entree
 
 bool Moteur::reglerEffets(int id, const Effets &effets)
 {
+    if (clipVerrouille(id))
+        return false;
     const int i = indexDe(id);
     if (i < 0 || m_clips[i].estSon || m_clips[i].effets == effets)
         return false;
@@ -1997,6 +2238,8 @@ std::shared_ptr<Mlt::Producer> Moteur::creerSource(const Clip &c)
 
 bool Moteur::supprimer(int id, bool refermer, int *reste)
 {
+    if (clipVerrouille(id))
+        return false;
     if (reste)
         *reste = 0;
     const QVector<int> ms = membres(id);
@@ -2049,6 +2292,8 @@ bool Moteur::supprimer(int id, bool refermer, int *reste)
 
 bool Moteur::delier(int id)
 {
+    if (clipVerrouille(id))
+        return false;
     const QVector<int> ms = membres(id);
     if (ms.size() < 2)
         return false;
@@ -2068,6 +2313,8 @@ int Moteur::fonduMaximum(int id) const
 
 bool Moteur::reglerFondu(int id, bool ouverture, const Fondu &fondu)
 {
+    if (clipVerrouille(id))
+        return false;
     const int i = indexDe(id);
     if (i < 0)
         return false;
@@ -2101,6 +2348,8 @@ bool Moteur::reglerFondu(int id, bool ouverture, const Fondu &fondu)
 
 bool Moteur::reglerVolume(int id, double db, const QMap<int, double> &points)
 {
+    if (clipVerrouille(id))
+        return false;
     const int i = indexDe(id);
     if (i < 0 || !m_clips[i].estSon)
         return false;
@@ -3493,6 +3742,8 @@ double Moteur::facteurCadrage(const QString &cadrage, const QString &chemin) con
 
 bool Moteur::reglerCadrage(int id, const QString &cadrage)
 {
+    if (clipVerrouille(id))
+        return false;
     const int i = indexDe(id);
     if (i < 0 || m_clips[i].estSon || m_clips[i].estTitre || m_clips[i].effets.cadrage == cadrage)
         return false;
@@ -3660,6 +3911,8 @@ QJsonObject Moteur::versJson(const QString &dossier) const
     for (const PisteInfo &p : m_pistes)
     {
         QJsonObject o{{"id", p.id}, {"video", p.video}, {"masquee", p.masquee}, {"muette", p.muette}};
+        if (p.verrouillee)
+            o.insert("verrouillee", true);
         if (!p.son.neutre()) {
             QJsonArray b;
             for (double g : p.son.bandes)
@@ -3809,6 +4062,7 @@ bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringLis
         info.video = p.value("video").toBool(true);
         info.masquee = p.value("masquee").toBool();
         info.muette = p.value("muette").toBool();
+        info.verrouillee = p.value("verrouillee").toBool();
         info.angle = std::max(-1, p.value("angle").toInt());
         {
             const QJsonArray b = p.value("egaliseur").toArray();

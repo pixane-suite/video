@@ -114,7 +114,8 @@ Ce qui suit est le guide complet. C'est le même texte que le fichier `docs\guid
   glissant. Le pourcentage s'affiche en haut à droite (100 % : un pixel de la vidéo = un pixel de l'écran) ; un clic
   dessus remet l'image entière. Pareil dans l'aperçu agrandi (F11). L'exportation n'est pas changée.
 - **PROPRIÉTÉS** (à droite) : les informations du média choisi, ou les réglages du clip, du titre ou de la
-  transition choisis sur la ligne de temps.
+  transition choisis sur la ligne de temps. Un clic sur le titre d'une partie (▾ VOLUME, ▾ EFFETS…) la **replie** ou
+  la déplie ; Pixane Video s'en souvient.
 - **LIGNE DE TEMPS** (en bas) : les pistes vidéo (**V1**, **V2**… ; les titres vont sur V2) et les pistes audio
   (**A1**, **A2**…).
 
@@ -225,8 +226,9 @@ et, dessous, **tous les fichiers** qu'il utilise : ceux de MÉDIAS et ceux de la
 | Lire en arrière / arrêter / lire en avant (plus vite à chaque appui : 2×, 4×, 8×) | J / K / L |
 | Image précédente / suivante | ← / → |
 | Début / fin du montage | Début / Fin |
-| Zoom avant / arrière sur la ligne de temps (autour de la souris) | Molette, Ctrl++ / Ctrl+- |
-| Faire défiler la ligne de temps | Maj + molette |
+| Zoom avant / arrière sur la ligne de temps (autour de la souris) | Alt + molette, Ctrl++ / Ctrl+- |
+| Faire défiler la ligne de temps (gauche / droite) | Molette |
+| Monter / descendre dans les pistes | Maj + molette |
 | Voir tout le montage | Ctrl+0 |
 | Aperçu agrandi : plein écran ou fenêtre à part (voir Préférences) ; Échap pour revenir | F11, double-clic sur l'aperçu |
 | Zoom dans l'aperçu ; déplacer l'image agrandie | Roulette ; glisser |
@@ -252,6 +254,25 @@ Cliquer ou glisser sur la ligne de temps déplace la tête de lecture.
 - **Coller les effets** (**Ctrl+Alt+V**, ou clic droit sur un clip) : le clip choisi reçoit les effets (couleurs,
   recadrage, zoom, détourage…), le volume et les fondus du clip copié.
 - **Annuler / Rétablir** : **Ctrl+Z** / **Ctrl+Y** (ou Ctrl+Maj+Z). Le menu Édition indique ce qui sera annulé.
+
+## Les outils de la souris (au-dessus des pistes)
+
+La barre **Outil** au-dessus des pistes change ce que fait la souris sur la ligne de temps (aussi dans **Édition >
+Outil de la souris**) :
+
+| Outil | Touche | Ce qu'il fait |
+|---|---|---|
+| **Sélection** | V | L'outil habituel : choisir, déplacer, rogner les clips. |
+| **Rasoir** | R | Un clic coupe le clip à cet endroit (un trait rouge montre où). **Maj + clic** : toutes les pistes. |
+| **Rogner et décaler** | D | Glisser un bord : le clip est rogné et **la suite de la piste avance ou recule** d'autant, sans laisser de trou (le clip garde son début). |
+| **Déplacer une coupe** | X | Glisser la coupe entre deux clips qui se touchent : l'un s'allonge, l'autre raccourcit, rien d'autre ne bouge. |
+| **Glisser le contenu** | G | Glisser un clip : il reste à sa place et garde sa durée, mais on y voit **un autre passage** du fichier (plus tôt ou plus tard). |
+| **Tout ce qui suit** | A | Glisser : **tout ce qui commence après le clic** se déplace d'un coup, sur toutes les pistes (Maj : une seule piste) ; pratique pour faire de la place. |
+| **Texte** | T | Un clic sur la ligne de temps pose un **titre** à cet endroit. |
+
+**Verrouiller une piste** : le **cadenas** dans l'en-tête de la piste. Une piste verrouillée est hachurée ; ses clips
+ne peuvent plus être déplacés, rognés, coupés, ni changés (on peut encore les choisir pour lire leurs réglages). Un
+clip lié (image et son) est protégé dès qu'une de ses deux pistes est verrouillée. Le verrou est gardé dans le projet.
 
 ## Le menu du clic droit sur un clip
 
@@ -305,7 +326,7 @@ Clic droit sur un clip de la ligne de temps :
 - **Œil** à côté du nom d'une piste vidéo : la masquer ; **haut-parleur** d'une piste audio : couper son son.
 - **Hauteur des pistes** (clic droit sur la ligne de temps, ou menu Affichage) : petite, moyenne ou grande ; ou
   **Ctrl + molette** pour la régler finement. S'il y a trop de pistes, une barre de défilement apparaît à droite
-  (**Alt + molette** pour monter / descendre).
+  (**Maj + molette** pour monter / descendre).
 
 ## Le son : volume, forme d'onde, niveau
 
@@ -979,8 +1000,9 @@ Menu **Aide** (comme dans Pixane Photo) :
 | Lire en arrière / arrêter / lire en avant (plus vite à chaque appui) | J / K / L |
 | Image précédente / suivante | ← / → |
 | Début / fin du montage | Début / Fin |
-| Zoom avant / arrière sur la ligne de temps | Ctrl++ / Ctrl+-, molette |
-| Faire défiler la ligne de temps | Maj + molette |
+| Zoom avant / arrière sur la ligne de temps | Ctrl++ / Ctrl+-, Alt + molette |
+| Faire défiler la ligne de temps (gauche / droite) | Molette |
+| Monter / descendre dans les pistes | Maj + molette |
 | Voir tout le montage | Ctrl+0 |
 | Poser un marqueur | M |
 | Marqueur suivant / précédent | Maj+M / Ctrl+Maj+M |

@@ -1,4 +1,5 @@
 #include "ligne_temps.h"
+#include <climits>
 #include <QDir>
 #include <QFileInfo>
 #include <QUrl>
@@ -41,7 +42,7 @@
 #include <cmath>
 
 namespace {
-constexpr int ENTETE = 84;       // colonne des noms de pistes
+constexpr int ENTETE = 108;       // colonne des noms de pistes
 constexpr int REGLE = 26;        // hauteur de la règle
 constexpr int ESPACE = 4;        // entre deux pistes
 constexpr int BARRE = 12;        // barres de défilement
@@ -301,6 +302,29 @@ QRectF LigneTemps::rectBouton(const Rangee &r) const
     return QRectF(ENTETE - 12 - c, r.haut + (r.hauteur - c) / 2, c, c);
 }
 
+QRectF LigneTemps::rectVerrou(const Rangee &r) const
+{
+    const QRectF b = rectBouton(r);
+    return b.translated(-b.width() - 4, 0);
+}
+
+bool LigneTemps::estSurClip(Geste g) const
+{
+    return g == Geste::Deplacer || g == Geste::RognerGauche || g == Geste::RognerDroite || g == Geste::FonduOuverture
+           || g == Geste::FonduFermeture || g == Geste::VolumeLigne || g == Geste::VolumePoint;
+}
+
+void LigneTemps::setOutil(Outil o)
+{
+    if (m_outil == o)
+        return;
+    m_outil = o;
+    m_survolClip = 0;
+    m_survolX = -1;
+    update();
+    emit outilChange(o);
+}
+
 double LigneTemps::yVolume(const QRectF &r, double db) const
 {
     // -60 dB en bas du clip, +12 dB en haut ; 0 dB aux cinq sixièmes
@@ -345,8 +369,10 @@ LigneTemps::Touche LigneTemps::toucheA(const QPointF &p) const
         if (p.y() < REGLE)
             return {};
         for (const Rangee &r : m_rangees)
-            if (rectBouton(r).adjusted(-3, -3, 3, 3).contains(p))
+            if (rectBouton(r).adjusted(-2, -3, 2, 3).contains(p))
                 return {r.piste.id, Geste::BoutonPiste};
+            else if (rectVerrou(r).adjusted(-2, -3, 2, 3).contains(p))
+                return {r.piste.id, Geste::VerrouPiste};
         return {};
     }
     if (p.y() < REGLE) {
@@ -609,8 +635,14 @@ void LigneTemps::paintEvent(QPaintEvent *)
         QFont f = font();
         f.setBold(true);
         p.setFont(f);
-        p.drawText(QRectF(14, r.haut, ENTETE - 40, r.hauteur), Qt::AlignVCenter | Qt::AlignLeft, r.piste.nom);
+        p.drawText(QRectF(14, r.haut, rectVerrou(r).left() - 16, r.hauteur), Qt::AlignVCenter | Qt::AlignLeft, r.piste.nom);
         p.setFont(font());
+        {   // cadenas : ouvert et pâle, ou fermé et bien visible
+            const QRectF v = rectVerrou(r);
+            p.setOpacity(r.piste.verrouillee ? 1 : 0.35);
+            icones::icone(r.piste.verrouillee ? "cadenas" : "cadenas_ouvert", int(v.width())).paint(&p, v.toAlignedRect());
+            p.setOpacity(1);
+        }
         const QRectF b = rectBouton(r);
         const bool coupe = r.piste.video ? r.piste.masquee : r.piste.muette;
         const QIcon icone = icones::icone(r.piste.video ? "oeil" : "son", int(b.width()));
@@ -814,18 +846,32 @@ void LigneTemps::paintEvent(QPaintEvent *)
     };
 
     const QVector<int> deplaces = m_geste == Geste::Deplacer && m_bouge && m_apercu >= 0 ? lies(m_idGeste)
+                                  : m_geste == Geste::Suite && m_bouge && m_glisse != 0 ? m_suite
                                                                                           : QVector<int>();
+    const QVector<int> glisses = m_geste == Geste::Contenu && m_bouge ? lies(m_idGeste) : QVector<int>();
     for (const ClipPose &clip : std::as_const(m_clips)) {
         ClipPose montre = clip;
         if (deplaces.contains(clip.id)) {
             dessinerClip(clip, true); // place d'origine en pointillé
             continue;
         }
-        if (clip.id == m_idGeste && m_bouge && m_apercu >= 0) {
-            if (m_geste == Geste::RognerGauche) {
+        if (glisses.contains(clip.id)) { // un autre passage du fichier, à la même place
+            montre.entree += m_glisse;
+            montre.sortie += m_glisse;
+        }
+        if (m_geste == Geste::Coupe && m_bouge && m_apercu >= 0 && (clip.id == m_idGeste || clip.id == m_idCoupe2)) {
+            if (clip.id == m_idGeste) {
+                montre.sortie = clip.entree + (m_apercu - clip.debut) - 1;
+            } else {
                 montre.entree += m_apercu - clip.debut;
                 montre.debut = m_apercu;
-            } else if (m_geste == Geste::RognerDroite) {
+            }
+        }
+        if (clip.id == m_idGeste && m_bouge && m_apercu >= 0) {
+            if (m_geste == Geste::RognerGauche || m_geste == Geste::RognerDecalerG) {
+                montre.entree += m_apercu - clip.debut;
+                montre.debut = m_apercu;
+            } else if (m_geste == Geste::RognerDroite || m_geste == Geste::RognerDecalerD) {
                 montre.sortie = clip.entree + (m_apercu - clip.debut) - 1;
             } else if (m_geste == Geste::FonduOuverture) {
                 montre.ouverture.duree = m_apercu;
@@ -835,6 +881,29 @@ void LigneTemps::paintEvent(QPaintEvent *)
         }
         dessinerClip(montre, false);
     }
+
+    // pistes verrouillées : hachures par-dessus leurs clips
+    for (const Rangee &r : std::as_const(m_rangees)) {
+        if (!r.piste.verrouillee)
+            continue;
+        const QRectF zone(ENTETE, r.haut, width() - ENTETE, r.hauteur);
+        p.save();
+        p.setClipRect(zone.intersected(QRectF(ENTETE, REGLE, width() - ENTETE - BARRE, height() - REGLE - BARRE)));
+        QColor h(c.texte);
+        h.setAlphaF(0.10f);
+        p.setPen(QPen(h, 1.5));
+        for (double x = zone.left() - zone.height(); x < zone.right(); x += 9)
+            p.drawLine(QPointF(x, zone.bottom()), QPointF(x + zone.height(), zone.top()));
+        p.restore();
+    }
+    // rasoir : trait de la coupe sous la souris
+    if (m_outil == Outil::Rasoir && m_survolX >= 0 && m_survolClip)
+        for (int id : lies(m_survolClip))
+            if (const ClipPose *sc = clip(id)) {
+                const QRectF r = rectClip(*sc);
+                p.setPen(QPen(QColor(c.rouge), 2));
+                p.drawLine(QPointF(m_survolX, r.top() - 2), QPointF(m_survolX, r.bottom() + 2));
+            }
 
     // --- transitions : bande arrondie à cheval sur la jonction
     for (const auto &t0 : std::as_const(m_transitions)) {
@@ -883,7 +952,14 @@ void LigneTemps::paintEvent(QPaintEvent *)
     }
 
     // clips déplacés : par-dessus le reste, à leur nouvelle place
-    if (!deplaces.isEmpty())
+    if (m_geste == Geste::Suite)
+        for (int id : deplaces)
+            if (const ClipPose *s = clip(id)) {
+                ClipPose montre = *s;
+                montre.debut += m_glisse;
+                dessinerClip(montre, false);
+            }
+    if (!deplaces.isEmpty() && m_geste == Geste::Deplacer)
         if (const ClipPose *c0 = clip(m_idGeste)) {
             const int delta = m_apercu - c0->debut;
             const int decalage = rang(m_pisteApercu) - rang(c0->piste);
@@ -1043,6 +1119,82 @@ void LigneTemps::mousePressEvent(QMouseEvent *e)
     m_repere = -1;
     m_geste = t.geste;
     m_idGeste = t.id;
+    m_glisse = 0;
+    if (t.geste == Geste::VerrouPiste) {
+        m_moteur->verrouillerPiste(t.id, !m_moteur->pisteVerrouillee(t.id));
+        m_geste = Geste::Aucun;
+        return;
+    }
+    const ClipPose *sous = estSurClip(t.geste) ? clip(t.id) : nullptr;
+    const bool surPistes = e->position().y() >= REGLE && e->position().x() >= ENTETE;
+    if (sous && m_moteur->clipVerrouille(t.id) && t.geste != Geste::Deplacer) {
+        // piste verrouillée : on peut choisir le clip (et lire ses réglages), rien changer
+        choisir(t.id);
+        m_geste = Geste::Aucun;
+        emit message(tr("Piste verrouillée : cliquez sur son cadenas pour pouvoir modifier ce clip."));
+        return;
+    }
+    if (m_outil != Outil::Selection && (sous || (surPistes && t.geste == Geste::Tete))) {
+        const int image = imageA(e->position().x());
+        const bool maj = e->modifiers() & Qt::ShiftModifier;
+        switch (m_outil) {
+        case Outil::Rasoir:
+            if (sous) {
+                m_geste = Geste::Aucun;
+                choisir(t.id);
+                m_moteur->couperA(aimanter(image, {}, nullptr), maj ? 0 : t.id); // Maj : toutes les pistes
+                return;
+            }
+            break;
+        case Outil::Decaler:
+            if (t.geste == Geste::RognerGauche || t.geste == Geste::RognerDroite) {
+                m_geste = t.geste == Geste::RognerGauche ? Geste::RognerDecalerG : Geste::RognerDecalerD;
+                choisir(t.id);
+                return;
+            }
+            break;
+        case Outil::Coupe:
+            if (t.geste == Geste::RognerGauche || t.geste == Geste::RognerDroite) {
+                const bool droite = t.geste == Geste::RognerDroite;
+                for (const ClipPose &x : std::as_const(m_clips))
+                    if (x.piste == sous->piste && x.id != sous->id
+                        && (droite ? x.debut == sous->fin() : x.fin() == sous->debut)) {
+                        m_geste = Geste::Coupe;
+                        m_idGeste = droite ? sous->id : x.id;
+                        m_idCoupe2 = droite ? x.id : sous->id;
+                        choisir(t.id);
+                        return;
+                    }
+            }
+            break;
+        case Outil::Contenu:
+            if (sous && !sous->estTitre && !sous->estImage && sous->figee < 0) {
+                m_geste = Geste::Contenu;
+                m_decalage = image;
+                choisir(t.id);
+                return;
+            }
+            break;
+        case Outil::Suite: {
+            const int depuis = sous ? sous->debut : image;
+            m_suite = m_moteur->clipsDepuis(depuis, maj ? pisteA(e->position().y()) : 0);
+            if (m_suite.isEmpty()) {
+                m_geste = Geste::Aucun;
+                return;
+            }
+            m_geste = Geste::Suite;
+            m_decalage = image;
+            update();
+            return;
+        }
+        case Outil::Texte:
+            m_geste = Geste::Aucun;
+            emit titreDemande(image);
+            return;
+        default:
+            break;
+        }
+    }
     switch (t.geste) {
     case Geste::Aucun:
         return;
@@ -1130,8 +1282,45 @@ void LigneTemps::mouseMoveEvent(QMouseEvent *e)
             aide = tr("Point de volume : glisser pour le déplacer ; clic droit pour le retirer");
         else if (t.geste == Geste::BoutonPiste)
             aide = m_moteur->piste(t.id).video ? tr("Afficher / masquer la piste") : tr("Couper / remettre le son");
+        else if (t.geste == Geste::VerrouPiste)
+            aide = m_moteur->pisteVerrouillee(t.id) ? tr("Piste verrouillée : cliquer pour pouvoir la modifier")
+                                                    : tr("Verrouiller la piste (ses clips ne peuvent plus être modifiés)");
         else if (e->position().x() < ENTETE && pisteA(e->position().y()))
             aide = tr("Clic droit : ajouter ou supprimer des pistes");
+        // outil choisi
+        const ClipPose *sous = estSurClip(t.geste) ? clip(t.id) : nullptr;
+        const bool surPistes = e->position().y() >= REGLE && e->position().x() >= ENTETE && t.geste != Geste::Aucun;
+        const int ancien = m_survolClip;
+        m_survolClip = 0;
+        if (sous && m_moteur->clipVerrouille(sous->id)) {
+            if (t.geste != Geste::Deplacer)
+                setCursor(Qt::ForbiddenCursor);
+        } else if (m_outil == Outil::Rasoir && sous) {
+            setCursor(Qt::CrossCursor);
+            m_survolClip = sous->id;
+            m_survolX = xDe(aimanter(imageA(e->position().x()), {}, nullptr));
+            aide = tr("Clic : couper ici ; Maj + clic : couper toutes les pistes");
+            update();
+        } else if (m_outil == Outil::Decaler && sous) {
+            if (t.geste == Geste::RognerGauche || t.geste == Geste::RognerDroite)
+                aide = tr("Glisser : rogner, la suite de la piste avance ou recule (pas de trou)");
+        } else if (m_outil == Outil::Coupe && sous) {
+            if (t.geste == Geste::RognerGauche || t.geste == Geste::RognerDroite) {
+                setCursor(Qt::SplitHCursor);
+                aide = tr("Glisser : déplacer la coupe (un clip s'allonge, l'autre raccourcit)");
+            }
+        } else if (m_outil == Outil::Contenu && sous) {
+            setCursor(Qt::SizeHorCursor);
+            aide = tr("Glisser : voir un autre passage du fichier, le clip ne bouge pas");
+        } else if (m_outil == Outil::Suite && surPistes) {
+            setCursor(Qt::SizeHorCursor);
+            aide = tr("Glisser : déplacer tout ce qui suit ; Maj : seulement cette piste");
+        } else if (m_outil == Outil::Texte && surPistes) {
+            setCursor(Qt::IBeamCursor);
+            aide = tr("Clic : ajouter un titre ici");
+        }
+        if (ancien && !m_survolClip)
+            update();
         setToolTip(aide);
         return;
     }
@@ -1178,6 +1367,67 @@ void LigneTemps::mouseMoveEvent(QMouseEvent *e)
             update();
         }
         break;
+    case Geste::RognerDecalerG:
+    case Geste::RognerDecalerD:
+        if (c) {
+            m_bouge = true;
+            const bool gauche = m_geste == Geste::RognerDecalerG;
+            const int pos = aimanter(image, lies(m_idGeste), &m_repere);
+            m_apercu = gauche ? std::clamp(pos, 0, c->fin() - 1) : std::max(c->debut + 1, pos);
+            const int ecart = gauche ? c->debut - m_apercu : m_apercu - c->fin();
+            QToolTip::showText(e->globalPosition().toPoint(),
+                               tr("Suite décalée de %1%2").arg(ecart >= 0 ? QStringLiteral("+") : QStringLiteral("-"),
+                                                               temps::code(std::abs(ecart), ips)),
+                               this);
+            update();
+        }
+        break;
+    case Geste::Coupe:
+        if (c) {
+            const ClipPose *d = clip(m_idCoupe2);
+            if (!d)
+                break;
+            m_bouge = true;
+            const int pos = aimanter(image, {c->id, d->id}, &m_repere);
+            // pas au-delà de la source de l'un ou de l'autre, au moins une image chacun
+            const int mini = std::max(c->debut + 1, d->debut - d->entree);
+            const int maxi = std::min(d->fin() - 1, c->debut + (c->dureeSource - c->entree));
+            m_apercu = std::clamp(pos, mini, std::max(mini, maxi));
+            QToolTip::showText(e->globalPosition().toPoint(), temps::code(m_apercu, ips), this);
+            update();
+        }
+        break;
+    case Geste::Contenu:
+        if (c) {
+            m_bouge = true;
+            // le film glisse sous la fenêtre du clip : vers la droite, on voit plus tôt dans le fichier
+            m_glisse = m_moteur->glissementAutorise(c->id, m_decalage - image);
+            QToolTip::showText(e->globalPosition().toPoint(),
+                               (m_glisse >= 0 ? QStringLiteral("+") : QStringLiteral("-")) + temps::code(std::abs(m_glisse), ips)
+                                   + QStringLiteral(" · ") + temps::code(c->entree + m_glisse, ips),
+                               this);
+            update();
+        }
+        break;
+    case Geste::Suite: {
+        m_bouge = true;
+        int delta = image - m_decalage;
+        // le premier clip de la suite s'aimante
+        int premier = INT_MAX;
+        for (int id : std::as_const(m_suite))
+            if (const ClipPose *s = clip(id))
+                premier = std::min(premier, s->debut);
+        if (premier != INT_MAX)
+            delta = aimanter(premier + delta, m_suite, &m_repere) - premier;
+        m_glisse = m_moteur->decalageAutorise(m_suite, delta);
+        if (m_glisse != delta)
+            m_repere = -1;
+        setCursor(Qt::ClosedHandCursor);
+        QToolTip::showText(e->globalPosition().toPoint(),
+                           (m_glisse >= 0 ? QStringLiteral("+") : QStringLiteral("-")) + temps::code(std::abs(m_glisse), ips), this);
+        update();
+        break;
+    }
     case Geste::RognerGauche:
     case Geste::RognerDroite: {
         m_bouge = true;
@@ -1252,6 +1502,33 @@ void LigneTemps::mouseReleaseEvent(QMouseEvent *e)
     const Geste geste = m_geste;
     const int id = m_idGeste, apercu = m_apercu, piste = m_pisteApercu;
     const bool bouge = m_bouge;
+    const int glisse = m_glisse, coupe2 = m_idCoupe2;
+    const QVector<int> suite = m_suite;
+    if (geste == Geste::RognerDecalerG || geste == Geste::RognerDecalerD || geste == Geste::Coupe
+        || geste == Geste::Contenu || geste == Geste::Suite) {
+        m_geste = Geste::Aucun;
+        m_idGeste = m_idCoupe2 = 0;
+        m_apercu = m_repere = -1;
+        m_glisse = 0;
+        m_suite.clear();
+        m_bouge = false;
+        setCursor(Qt::ArrowCursor);
+        if (bouge) {
+            if (geste == Geste::RognerDecalerG || geste == Geste::RognerDecalerD) {
+                if (apercu >= 0)
+                    m_moteur->rognerDecaler(id, geste == Geste::RognerDecalerG, apercu);
+            } else if (geste == Geste::Coupe) {
+                if (apercu >= 0)
+                    m_moteur->deplacerCoupe(id, coupe2, apercu);
+            } else if (geste == Geste::Contenu) {
+                m_moteur->glisserContenu(id, glisse);
+            } else {
+                m_moteur->decaler(suite, glisse);
+            }
+        }
+        update();
+        return;
+    }
     if ((geste == Geste::VolumeLigne || geste == Geste::VolumePoint) && bouge) {
         m_geste = Geste::Aucun;
         m_idGeste = 0;
@@ -1382,26 +1659,31 @@ void LigneTemps::contextMenuEvent(QContextMenuEvent *e)
 
 void LigneTemps::leaveEvent(QEvent *)
 {
+    if (m_survolClip) {
+        m_survolClip = 0;
+        update();
+    }
     if (m_geste == Geste::Aucun)
         setCursor(Qt::ArrowCursor);
 }
 
 void LigneTemps::wheelEvent(QWheelEvent *e)
 {
-    // roulette : zoom autour de la souris (comme Premiere) ; Maj : défiler ; Alt : monter / descendre ;
-    // Ctrl : hauteur des pistes
+    // roulette : défiler à gauche / à droite ; Alt : zoom autour de la souris ; Maj : monter / descendre dans les
+    // pistes ; Ctrl : hauteur des pistes
     const QPoint d = e->angleDelta();
-    if (d.x() != 0 && d.y() == 0 && !(e->modifiers() & Qt::AltModifier)) { // roulette horizontale, pavé tactile
-        m_defilement->setValue(m_defilement->value() - d.x());
-    } else if (e->modifiers() & Qt::ControlModifier) { // hauteur des pistes
-        setHauteurPistes(m_hauteur + (d.y() > 0 ? 10 : -10));
+    const int pas = d.y() ? d.y() : d.x(); // Windows donne parfois la roulette en x avec Alt ou Maj
+    if (e->modifiers() & Qt::AltModifier) {
+        if (pas)
+            zoomer(std::pow(1.25, pas / 120.0), std::max<double>(ENTETE, e->position().x()));
+    } else if (e->modifiers() & Qt::ControlModifier) {
+        setHauteurPistes(m_hauteur + (pas > 0 ? 10 : -10));
     } else if (e->modifiers() & Qt::ShiftModifier) {
-        m_defilement->setValue(m_defilement->value() - (d.y() ? d.y() : d.x()));
-    } else if (e->modifiers() & Qt::AltModifier) { // Windows donne parfois la roulette en x avec Alt
-        m_defilementV->setValue(m_defilementV->value() - (d.y() ? d.y() : d.x()) / 2);
-    } else if (d.y() != 0) {
-        const double facteur = std::pow(1.25, d.y() / 120.0);
-        zoomer(facteur, std::max<double>(ENTETE, e->position().x()));
+        m_defilementV->setValue(m_defilementV->value() - pas / 2);
+    } else if (d.x() != 0 && d.y() == 0) { // roulette horizontale, pavé tactile
+        m_defilement->setValue(m_defilement->value() - d.x());
+    } else if (d.y() != 0) { // vers l'avant : vers la gauche (plus tôt) ; vers l'arrière : vers la droite
+        m_defilement->setValue(m_defilement->value() - d.y());
     }
     e->accept();
 }

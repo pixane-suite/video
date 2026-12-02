@@ -1,4 +1,8 @@
 #include "proprietes_clip.h"
+#include <functional>
+#include <QCoreApplication>
+#include <QMouseEvent>
+#include <QSettings>
 #include "editeur_particules.h"
 
 #include "editeur_visualiseur.h"
@@ -46,11 +50,67 @@ void peindreCouleur(QPushButton *b, const QColor &c)
                          .arg(c.name(), c.lightness() > 140 ? QStringLiteral("#000") : QStringLiteral("#fff")));
 }
 
+// Titre d'une partie : un clic la replie ou la déplie (retenu dans les réglages, pour toutes les fois suivantes).
+class TitreSection : public QLabel
+{
+public:
+    TitreSection(const QString &texte, QWidget *parent)
+        : QLabel(parent)
+        , m_texte(texte)
+    {
+        setObjectName("titre_section");
+        setProperty("repliable", true);
+        setCursor(Qt::PointingHandCursor);
+        setToolTip(ProprietesClip::tr("Cliquer pour replier ou déplier cette partie"));
+        majTexte();
+    }
+    static QStringList replis() { return QSettings().value("proprietes/replis").toStringList(); }
+    bool replie() const { return replis().contains(m_texte); }
+    std::function<void()> bascule;
+
+protected:
+    void mousePressEvent(QMouseEvent *e) override
+    {
+        if (e->button() != Qt::LeftButton)
+            return QLabel::mousePressEvent(e);
+        QStringList l = replis();
+        if (l.contains(m_texte))
+            l.removeAll(m_texte);
+        else
+            l << m_texte;
+        QSettings().setValue("proprietes/replis", l);
+        majTexte();
+        if (bascule)
+            bascule();
+    }
+
+private:
+    void majTexte() { setText((replie() ? QStringLiteral("▸  ") : QStringLiteral("▾  ")) + m_texte); }
+    QString m_texte;
+};
+
 QLabel *titreSection(const QString &texte, QWidget *parent)
 {
-    auto *l = new QLabel(texte, parent);
-    l->setObjectName("titre_section");
-    return l;
+    return new TitreSection(texte, parent);
+}
+
+// cache (partie repliée) ou remontre ce que le repli avait caché, y compris dans les rangées
+void replier(QLayoutItem *it, bool replie)
+{
+    if (QWidget *w = it->widget()) {
+        if (replie) {
+            if (!w->isHidden()) {
+                w->setProperty("cache_par_repli", true);
+                w->hide();
+            }
+        } else if (w->property("cache_par_repli").toBool()) {
+            w->setProperty("cache_par_repli", false);
+            w->show();
+        }
+    } else if (QLayout *l = it->layout()) {
+        for (int i = 0; i < l->count(); ++i)
+            replier(l->itemAt(i), replie);
+    }
 }
 
 QScrollArea *defilement(QWidget *contenu, QWidget *parent)
@@ -1049,6 +1109,7 @@ void ProprietesClip::majClip()
         r.forme->setRowVisible(r.genre, !c.estSon);
         r.forme->setRowVisible(r.son, !c.estSon);
     }
+    appliquerReplis();
     m_maj = false;
 }
 
@@ -1092,7 +1153,36 @@ void ProprietesClip::majTransition()
                     "Rogner un peu les clips évite cela.")
                      .arg(t->figees);
     m_noteTransition->setText(notes.join(QStringLiteral("\n\n")));
+    appliquerReplis();
     m_maj = false;
+}
+
+void ProprietesClip::appliquerReplis()
+{
+    for (QLabel *t : findChildren<QLabel *>()) {
+        auto *s = t->property("repliable").toBool() ? dynamic_cast<TitreSection *>(t) : nullptr;
+        if (!s || !s->parentWidget() || !s->parentWidget()->layout())
+            continue;
+        if (!s->bascule)
+            s->bascule = [this] {
+                appliquerReplis();
+                if (m_pages->currentIndex() == 1) // déplié : remettre ce qui dépend du clip
+                    majClip();
+                else if (m_pages->currentIndex() == 2)
+                    majTransition();
+            };
+        QLayout *l = s->parentWidget()->layout();
+        const int k = l->indexOf(s);
+        if (k < 0)
+            continue;
+        const bool replie = s->replie();
+        for (int i = k + 1; i < l->count(); ++i) {
+            QLayoutItem *it = l->itemAt(i);
+            if (it->widget() && it->widget()->property("repliable").toBool())
+                break; // partie suivante
+            replier(it, replie);
+        }
+    }
 }
 
 Titre ProprietesClip::titreEnCours() const

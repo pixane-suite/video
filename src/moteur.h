@@ -78,12 +78,13 @@ struct PisteInfo {
     QString nom;           // V1, V2… / A1, A2…
     bool masquee = false;  // piste vidéo cachée
     bool muette = false;   // piste audio coupée
+    bool verrouillee = false; // piste verrouillée : ses clips ne peuvent pas être modifiés
     SonPiste son;          // égaliseur et compresseur (pistes audio)
     int angle = 0;         // multicaméra : 0 piste ordinaire, -1 piste du résultat, 1, 2… caméra n°
     bool operator==(const PisteInfo &p) const
     {
         return id == p.id && video == p.video && masquee == p.masquee && muette == p.muette && son == p.son
-               && angle == p.angle;
+               && angle == p.angle && verrouillee == p.verrouillee;
     }
 };
 
@@ -252,6 +253,9 @@ public:
     int ajouterPiste(bool video);                       // id de la nouvelle piste
     bool supprimerPiste(int id);                        // et ses clips ; il reste toujours V1 et A1
     bool reglerPiste(int id, bool masquee, bool muette);
+    bool verrouillerPiste(int id, bool verrouillee);
+    bool pisteVerrouillee(int id) const;
+    bool clipVerrouille(int id) const;  // le clip ou un de ses clips liés est sur une piste verrouillée
     bool reglerSonPiste(int id, const SonPiste &son); // égaliseur et compresseur (retouches rapprochées : une étape)
     PisteInfo piste(int id) const;
     int pisteVideo(int rang) const;                     // id de V(rang+1), 0 si elle n'existe pas
@@ -268,6 +272,21 @@ public:
     bool rogner(int id, bool gauche, int position);     // bord gauche ou droit amené à « position » (et clips liés)
     int rognageAutorise(int id, bool gauche, int position) const; // position corrigée (source, voisins)
     bool couperA(int position, int idPrefere = 0);      // coupe le clip choisi (et ses liés), ou tous, à la position
+    // --- outils de la ligne de temps
+    // clips qui commencent à « position » ou après (piste 0 : toutes les pistes ; sinon cette piste), avec leurs
+    // clips liés ; jamais ceux des pistes verrouillées
+    QVector<int> clipsDepuis(int position, int piste = 0) const;
+    // décalage possible (sans recouvrir un clip qui ne bouge pas, ni passer avant 0), puis décaler ces clips
+    int decalageAutorise(const QVector<int> &ids, int delta) const;
+    bool decaler(const QVector<int> &ids, int delta);
+    // rogner en décalant la suite : le clip garde son début, les clips qui le suivent (ses pistes) reculent ou
+    // avancent d'autant, sans laisser de trou
+    bool rognerDecaler(int id, bool gauche, int position);
+    // déplacer la coupe entre deux clips qui se touchent : l'un s'allonge, l'autre raccourcit d'autant
+    bool deplacerCoupe(int gauche, int droite, int position);
+    // glisser le contenu : le clip reste à sa place, on y voit un autre passage du fichier (delta en images)
+    int glissementAutorise(int id, int delta) const;
+    bool glisserContenu(int id, int delta);
     // avec ses clips liés ; refermer : les suivants reculent, toujours avec leur image ou leur son lié, sans rien
     // écraser (reste : images d'espace qui n'ont pas pu être refermées)
     bool supprimer(int id, bool refermer, int *reste = nullptr);

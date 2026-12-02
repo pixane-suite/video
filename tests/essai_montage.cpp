@@ -3428,6 +3428,75 @@ int main(int argc, char *argv[])
                  "menu du clic droit : tout est gardé dans le projet");
         verifier(mc.annuler() && mc.clip(v.id).actif, "désactiver : annulable");
     }
+    {   // outils de la ligne de temps et pistes verrouillées
+        Moteur mo;
+        mo.ajouterALaFin(video);
+        mo.ajouterALaFin(video);
+        auto v1 = [&] { return mo.clipsV1(); };
+        auto sonDe = [&](int id) {
+            for (int l : mo.lies(id))
+                if (mo.clip(l).estSon)
+                    return mo.clip(l);
+            return ClipPose{};
+        };
+        const int a = v1()[0].id, b = v1()[1].id;
+        const int pv = v1()[0].piste;
+        verifier(mo.verrouillerPiste(pv, true) && mo.pisteVerrouillee(pv) && mo.clipVerrouille(a), "piste verrouillée");
+        const int debutB = mo.clip(b).debut;
+        verifier(!mo.deplacer(b, debutB + 50) && !mo.rogner(a, false, mo.clip(a).fin() - 10) && !mo.couperA(20, a)
+                     && !mo.reglerEffets(a, Effets{}) && mo.clipsDepuis(0).isEmpty() && mo.clip(b).debut == debutB,
+                 "piste verrouillée : rien ne change (déplacer, rogner, couper, effets, tout ce qui suit)");
+        {
+            Moteur mj;
+            mj.depuisJson(mo.versJson(QString()), QString());
+            verifier(mj.pisteVerrouillee(pv), "verrou gardé dans le projet");
+        }
+        verifier(mo.verrouillerPiste(pv, false) && !mo.clipVerrouille(a), "piste déverrouillée");
+        // rogner en décalant la suite : pas de trou, la suite suit (image et son)
+        auto montrer = [&](const char *q) {
+            std::printf("   %s : ", q);
+            for (const ClipPose &x : mo.clips())
+                std::printf("[%d p%d %d-%d e%d s%d] ", x.id, x.piste, x.debut, x.fin(), x.entree, x.sortie);
+            std::printf("\n");
+        };
+        const int dureeA = mo.clip(a).duree();
+        verifier(mo.rognerDecaler(a, false, mo.clip(a).fin() - 10) && mo.clip(a).duree() == dureeA - 10
+                     && mo.clip(b).debut == mo.clip(a).fin() && sonDe(b).debut == mo.clip(b).debut,
+                 qPrintable(QStringLiteral("rogner la fin en décalant la suite : %1 / %2").arg(mo.clip(a).fin()).arg(mo.clip(b).debut)));
+        verifier(mo.rognerDecaler(a, true, 5) && mo.clip(a).debut == 0 && mo.clip(a).entree == 5
+                     && mo.clip(b).debut == mo.clip(a).fin(),
+                 "rogner le début en décalant la suite : le clip garde sa place");
+        {   // le second clip : raccourcir son début de 5, puis le rallonger de 3 (il garde sa place)
+            const int db = mo.clip(b).debut, fb = mo.clip(b).fin();
+            verifier(mo.rognerDecaler(b, true, db + 5) && mo.clip(b).debut == db && mo.clip(b).entree == 5 && mo.clip(b).fin() == fb - 5,
+                     "raccourcir le début du clip suivant en décalant");
+            verifier(mo.rognerDecaler(b, true, db - 3) && mo.clip(b).debut == db && mo.clip(b).entree == 2 && mo.clip(b).fin() == fb - 2
+                         && mo.clip(a).fin() == db,
+                     "rallonger le début en décalant la suite");
+        }
+        // glisser le contenu
+        mo.rogner(b, false, mo.clip(b).fin() - 20);
+        const int debut = mo.clip(b).debut, duree = mo.clip(b).duree();
+        verifier(mo.glisserContenu(b, 10) && mo.clip(b).entree == 12 && mo.clip(b).debut == debut && mo.clip(b).duree() == duree
+                     && sonDe(b).entree == 12,
+                 "glisser le contenu : autre passage, même place, même durée (son compris)");
+        verifier(mo.glissementAutorise(b, 1000) == 10, "glisser le contenu : pas au-delà du fichier");
+        // déplacer la coupe
+        const int coupe = mo.clip(a).fin(), finB = mo.clip(b).fin();
+        verifier(mo.deplacerCoupe(a, b, coupe - 8) && mo.clip(a).fin() == coupe - 8 && mo.clip(b).debut == coupe - 8
+                     && mo.clip(b).fin() == finB && mo.clip(b).entree == 4,
+                 "déplacer une coupe vers la gauche");
+        verifier(mo.deplacerCoupe(a, b, coupe + 4) && mo.clip(a).fin() == coupe + 4 && mo.clip(b).debut == coupe + 4
+                     && mo.clip(b).fin() == finB,
+                 "déplacer une coupe vers la droite");
+        // tout ce qui suit
+        const QVector<int> suite = mo.clipsDepuis(mo.clip(b).debut);
+        verifier(suite.contains(b) && suite.contains(sonDe(b).id) && !suite.contains(a), "tout ce qui suit : le bon choix");
+        const int avant = mo.clip(b).debut;
+        verifier(mo.decaler(suite, 25) && mo.clip(b).debut == avant + 25 && sonDe(b).debut == avant + 25, "tout ce qui suit : décalé");
+        verifier(mo.decalageAutorise(suite, -1000) == -25, "tout ce qui suit : pas sur le clip d'avant");
+        verifier(mo.annuler() && mo.clip(b).debut == avant, "outils : annulables");
+    }
     Moteur::arreter();
     std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);
     std::fflush(stdout);
