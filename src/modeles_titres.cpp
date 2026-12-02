@@ -1,6 +1,7 @@
 #include "modeles_titres.h"
 
 #include "logo3d.h"
+#include "temps.h"
 #include "texte_anime.h"
 
 #include <QCoreApplication>
@@ -192,7 +193,11 @@ struct Scene {
             }
             r = QRectF(x, y, c.value("l").toDouble(), c.value("h").toDouble());
             if (c.value("type").toString() == QLatin1String("texte")) {
-                const QString s = contenu(c);
+                QString s = contenu(c);
+                if (c.value("chiffres_fixes").toBool())
+                    for (QChar &ch : s)
+                        if (ch.isDigit())
+                            ch = QLatin1Char('0');
                 const double taille = std::clamp(c.value("taille").toDouble(40), 1.0, 1000.0);
                 const double l = QFontMetricsF(police(c, 200)).horizontalAdvance(s) * taille / 200;
                 const double libre = largeurMax - x - 40;
@@ -464,8 +469,14 @@ QVector<Champ> champs(const Titre &t)
     for (const QJsonValue &v : t.definition.value("champs").toArray()) {
         const QJsonObject o = v.toObject();
         const QString g = o.value("genre").toString();
-        l << Champ{o.value("cle").toString(), local(o.value("nom")),
-                   g == QLatin1String("couleur") ? Champ::Couleur : g == QLatin1String("logo") ? Champ::Logo : Champ::Texte};
+        Champ c{o.value("cle").toString(), local(o.value("nom")),
+                g == QLatin1String("couleur") ? Champ::Couleur : g == QLatin1String("logo") ? Champ::Logo : Champ::Texte};
+        if (g == QLatin1String("choix")) {
+            c.genre = Champ::Choix;
+            for (const QJsonValue &x : o.value("choix").toArray())
+                c.choix << titres::Modele{x.toObject().value("cle").toString(), local(x.toObject().value("nom"))};
+        }
+        l << c;
     }
     ajouterChoix(l);
     return l;
@@ -578,7 +589,7 @@ QVector<Entree> tous()
 {
     QVector<Entree> l;
     l << Entree{QStringLiteral("clip"), titres::nomModele(QStringLiteral("clip")), false, titres::parDefaut(QStringLiteral("clip"))};
-    for (const QString &n : {QStringLiteral("nom-fonction")}) {
+    for (const QString &n : {QStringLiteral("nom-fonction"), QStringLiteral("lieu-date")}) {
         const QJsonObject d = lire(QStringLiteral(":/modeles/%1.json").arg(n));
         if (valide(d))
             l << Entree{d.value("id").toString(), nom(d), false, nouveau(d)};
@@ -635,8 +646,46 @@ double secondes(const Titre &t)
     return std::clamp(t.definition.value("duree").toDouble(6), 0.5, 600.0);
 }
 
-QImage dessiner(const Titre &t, QSize taille, double f, double s, double phase)
+bool aHorloge(const Titre &t)
 {
+    return t.estModele() && !texte(t, QStringLiteral("temps")).isEmpty();
+}
+
+QString horloge(const Titre &t, int imageMontage, int imageTitre, double ips)
+{
+    const QString genre = t.estModele() ? texte(t, QStringLiteral("temps")) : QString();
+    ips = ips > 0 ? ips : 25;
+    if (genre == QLatin1String("code"))
+        return temps::code(imageMontage, ips);
+    if (genre == QLatin1String("chrono")) {
+        const int dixiemes = int(std::floor(std::max(0, imageTitre) * 10 / ips));
+        return QStringLiteral("%1:%2.%3")
+            .arg(dixiemes / 600, 2, 10, QLatin1Char('0'))
+            .arg(dixiemes / 10 % 60, 2, 10, QLatin1Char('0'))
+            .arg(dixiemes % 10);
+    }
+    if (genre == QLatin1String("heure")) {
+        // « 14:30 », « 14h30 », « 14:30:05 » ; sinon minuit
+        static const QRegularExpression re(QStringLiteral("(\\d{1,2})\\s*[:hH.]\\s*(\\d{1,2})(?:\\s*[:m.]\\s*(\\d{1,2}))?"));
+        const auto m = re.match(texte(t, QStringLiteral("heure")));
+        const long long depart = m.hasMatch() ? m.captured(1).toInt() * 3600LL + m.captured(2).toInt() * 60 + m.captured(3).toInt() : 0;
+        const long long x = (depart + (long long)(std::floor(std::max(0, imageTitre) / ips))) % 86400;
+        return QStringLiteral("%1:%2:%3")
+            .arg(x / 3600, 2, 10, QLatin1Char('0'))
+            .arg(x / 60 % 60, 2, 10, QLatin1Char('0'))
+            .arg(x % 60, 2, 10, QLatin1Char('0'));
+    }
+    return {};
+}
+
+QImage dessiner(const Titre &t0, QSize taille, double f, double s, double phase, const QString &horloge)
+{
+    Titre copie;
+    if (!horloge.isEmpty()) {
+        copie = t0;
+        copie.valeurs.insert(QStringLiteral("horloge"), horloge);
+    }
+    const Titre &t = horloge.isEmpty() ? t0 : copie;
     QImage image(taille, QImage::Format_ARGB32_Premultiplied);
     image.fill(Qt::transparent);
     const QJsonArray calques = t.definition.value("calques").toArray();

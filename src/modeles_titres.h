@@ -8,6 +8,8 @@
 //   cache   : le calque n'est visible que dans un autre calque, tel qu'il est à cet instant
 //   animés  : dx, dy (pixels), dxp, dyp (parts de sa taille), ex, ey (échelle, autour de « pivot »), rotation, opacite :
 //             {"e": [[temps, valeur, allure]…] (depuis le début), "s": […] (depuis le début de la sortie)}
+//   texte   : « {horloge} » = le temps qui défile choisi dans le champ « temps » (voir horloge()) ; « chiffres_fixes » :
+//             largeur mesurée avec des 0 (le texte ne bouge pas quand les chiffres changent)
 //   texte   : « arrivee_texte » / « sortie_texte » ([début, fin]) : quand il arrive, si l'utilisateur choisit une arrivée
 //             lettre par lettre ; l'effet sur le texte va aux textes de graisse « titre »
 //   allures : doux, accel, souple, rebond (rien : régulière)
@@ -61,6 +63,11 @@ double secondes(const Titre &t); // durée conseillée
 
 // « f » : temps depuis le début ; « s » : temps depuis le début de la sortie (négatif : pas encore).
 // « phase » : effet sur le texte, voir texte_anime.h
-QImage dessiner(const Titre &t, QSize taille, double f, double s, double phase = 0);
+QImage dessiner(const Titre &t, QSize taille, double f, double s, double phase = 0, const QString &horloge = {});
+
+// Temps qui défile (champ « temps ») : « code » = code temporel du montage, « chrono » = depuis le début du titre,
+// « heure » = heure qui avance depuis le champ « heure » ; vide si le titre n'en montre pas.
+bool aHorloge(const Titre &t);
+QString horloge(const Titre &t, int imageMontage, int imageTitre, double ips);
 
 } // namespace modeles

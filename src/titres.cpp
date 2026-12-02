@@ -56,6 +56,7 @@ struct Etat {
     double phase = 0;        // effet sur le texte : où il en est
     double force = 1;
     double chantes = -1;     // karaoké : mots déjà dits (3,5 = trois mots et la moitié du quatrième ; -1 = aucun)
+    QString horloge;         // modèles : temps qui défile montré à cette image
 };
 
 bool defilant(const Titre &t)
@@ -405,7 +406,7 @@ QImage dessiner(const Titre &t, QSize taille, const Etat &e)
     if (t.estClip())
         return dessinerClip(t, taille, e.clip, e.clipSortie, e.phase);
     if (t.estModele())
-        return modeles::dessiner(t, taille, e.clip, e.clipSortie, e.phase);
+        return modeles::dessiner(t, taille, e.clip, e.clipSortie, e.phase, e.horloge);
     QImage image(taille, QImage::Format_ARGB32_Premultiplied);
     image.fill(Qt::transparent);
     if (e.opacite <= 0.001)
@@ -1236,7 +1237,7 @@ Defilement preparerDefilement(const Titre &t, QSize taille, double ips)
     return d;
 }
 
-QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree)
+QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree, int debutMontage)
 {
     QVector<Morceau> m;
     QVector<ADessiner> reste;
@@ -1255,7 +1256,9 @@ QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree)
                 e.clip = entree;
             int j = i + 1;
             e.phase = phaseClip(t, i, duree, ips);
-            while (fixe && j < duree && etatClip(t, j + 0.5, duree, ips).clipSortie < 0 && phaseClip(t, j, duree, ips) == e.phase)
+            e.horloge = modeles::horloge(t, debutMontage + i, i, ips);
+            while (fixe && j < duree && etatClip(t, j + 0.5, duree, ips).clipSortie < 0 && phaseClip(t, j, duree, ips) == e.phase
+                   && modeles::horloge(t, debutMontage + j, j, ips) == e.horloge)
                 ++j;
             etats << e;
             m << Morceau{QString(), j - i};
@@ -1265,7 +1268,8 @@ QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree)
             const Etat &e = etats.at(i);
             m[i].fichier = fichierImage(t, taille, (t.estModele() ? "m2 " : "c2 ") + QByteArray::number(e.clip, 'f', 3) + ' '
                                                        + QByteArray::number(e.clipSortie, 'f', 3)
-                                                       + (t.effetTexte.isEmpty() ? QByteArray() : " r" + QByteArray::number(e.phase, 'f', 4)),
+                                                       + (t.effetTexte.isEmpty() ? QByteArray() : " r" + QByteArray::number(e.phase, 'f', 4))
+                                                       + (e.horloge.isEmpty() ? QByteArray() : " h" + e.horloge.toUtf8()),
                                         e, reste);
         }
         dessinerTout(t, taille, reste);
@@ -1377,6 +1381,7 @@ QImage apercu(const Titre &t, QSize taille, double ips, int duree, int image)
     {
         Etat e = etatClip(t, image + 0.5, duree, ips);
         e.phase = phaseClip(t, image, duree, ips);
+        e.horloge = modeles::horloge(t, image, image, ips);
         return dessiner(t, taille, e);
     }
     if (t.modele == QLatin1String("generique") || defilant(t)) {

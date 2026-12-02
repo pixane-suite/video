@@ -2,5 +2,6 @@
 <RCC version="1.0">
     <qresource prefix="/">
         <file>modeles/nom-fonction.json</file>
+        <file>modeles/lieu-date.json</file>
     </qresource>
 </RCC>

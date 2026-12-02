@@ -355,7 +355,11 @@ For a song: remove the voice (keep the music, for karaoke or background music) o
   The logo, colours and font are kept for next time; everything can be changed later in **PROPERTIES**. Without a logo,
   the text takes its place.
   - **Artist and title lower third** (see below); **Name and role** (interview, introduction): the logo arrives in 3D, a
-    bar rises and the plates of the name and role unroll.
+    bar rises and the plates of the name and role unroll. **Place and date** (travel, report): a bar rises, the plate
+    unrolls, the place comes up from below and the date slides in. **Running time**, to choose: none, **timeline
+    timecode** (hours:minutes:seconds:frames, the one of the timeline where the title is placed; it follows if you move the
+    title), **stopwatch** (from the start of the title, to a tenth of a second) or **running clock** from the “Time” field
+    (for example 14:30 or 14h30). The digits change without moving the rest of the title.
   - **Logo arrival**: the template's, lying flat in 3D, spin, hanging and swinging, falling and bouncing, rolling in,
     assembled from pieces, outline drawn. **Logo effect**: particles, waves, sparks, confetti, light rays, dust cloud,
     light sweeping across the logo, or none. The effects use your colours. The exit is the arrival played backwards. The **logo outline** can be

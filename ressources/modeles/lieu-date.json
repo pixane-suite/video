@@ -1,0 +1,44 @@
+{
+  "format": 1,
+  "id": "pixane.lieu-date",
+  "nom": {"fr": "Lieu et date", "en": "Place and date"},
+  "position": 6,
+  "duree": 6,
+  "entree": 48,
+  "sortie": 46,
+  "champs": [
+    {"cle": "lieu", "genre": "texte", "nom": {"fr": "Lieu", "en": "Place"}, "valeur": {"fr": "Bruxelles, Belgique", "en": "Brussels, Belgium"}},
+    {"cle": "date", "genre": "texte", "nom": {"fr": "Date", "en": "Date"}, "valeur": {"fr": "12 juillet 2026", "en": "July 12, 2026"}},
+    {"cle": "temps", "genre": "choix", "nom": {"fr": "Temps qui défile", "en": "Running time"}, "choix": [
+      {"cle": "", "nom": {"fr": "Aucun", "en": "None"}},
+      {"cle": "code", "nom": {"fr": "Code temporel du montage", "en": "Timeline timecode"}},
+      {"cle": "chrono", "nom": {"fr": "Chronomètre (depuis le début du titre)", "en": "Stopwatch (from the start of the title)"}},
+      {"cle": "heure", "nom": {"fr": "Heure qui avance (depuis « Heure »)", "en": "Running clock (from “Time”)"}}]},
+    {"cle": "heure", "genre": "texte", "nom": {"fr": "Heure", "en": "Time"}, "valeur": {"fr": "14:30", "en": "14:30"}},
+    {"cle": "accent", "genre": "couleur", "nom": {"fr": "Accent", "en": "Accent"}, "valeur": "#4f7cff"},
+    {"cle": "plaque", "genre": "couleur", "nom": {"fr": "Plaque", "en": "Plate"}, "valeur": "#c8101420"},
+    {"cle": "c_lieu", "genre": "couleur", "nom": {"fr": "Lieu", "en": "Place"}, "valeur": "#ffffff"},
+    {"cle": "c_date", "genre": "couleur", "nom": {"fr": "Date", "en": "Date"}, "valeur": "#dde4ff"},
+    {"cle": "c_temps", "genre": "couleur", "nom": {"fr": "Temps qui défile", "en": "Running time"}, "valeur": "#ffd24a"}
+  ],
+  "calques": [
+    {"id": "t_lieu", "type": "texte", "si": ["lieu"], "texte": "{lieu}", "apres": "barre", "ecart": 30, "y": 6, "taille": 58, "graisse": "titre",
+     "majuscules": true, "interlettre": 6, "couleur": "{c_lieu}", "sans_dessin": true},
+    {"id": "t_date", "type": "texte", "si": ["date"], "texte": "{date}", "apres": "barre", "ecart": 32, "y": 84, "taille": 32, "graisse": "normal", "couleur": "{c_date}", "sans_dessin": true},
+    {"id": "point", "type": "ellipse", "si": ["temps"], "apres": "t_date", "ecart": 16, "y": 100, "l": 9, "h": 9, "couleur": "{accent}", "sans_dessin": true},
+    {"id": "t_temps", "type": "texte", "si": ["temps"], "texte": "{horloge}", "apres": "point", "ecart": 16, "y": 84, "taille": 32, "graisse": "gras",
+     "chiffres_fixes": true, "couleur": "{c_temps}", "sans_dessin": true},
+    {"id": "plaque", "type": "rect", "si": ["lieu", "date", "temps"], "suit": ["t_lieu", "t_date", "t_temps"], "marge": [30, 14, 34, 12], "rayon": 6,
+     "couleur": "{plaque}", "pivot": [0, 0.5], "ex": {"e": [[6, 0], [26, 1, "doux"]], "s": [[22, 1], [42, 0, "accel"]]}},
+    {"id": "barre", "type": "rect", "si": ["lieu", "date", "temps"], "x": 0, "y": -8, "l": 8, "h": 152, "rayon": 4, "couleur": "{accent}", "pivot": [0.5, 0],
+     "ey": {"e": [[0, 0], [16, 1, "doux"]], "s": [[34, 1], [46, 0, "accel"]]}},
+    {"type": "copie", "de": "t_lieu", "arrivee_texte": [14, 46], "sortie_texte": [0, 26], "cache": "plaque",
+     "dyp": {"e": [[12, 0.7], [32, 0, "doux"]], "s": [[16, 0], [34, -0.7, "accel"]]}, "opacite": {"e": [[12, 0], [24, 1]], "s": [[22, 1], [32, 0]]}},
+    {"type": "copie", "de": "t_date", "arrivee_texte": [22, 48], "sortie_texte": [0, 22], "cache": "plaque",
+     "dxp": {"e": [[20, -0.25], [40, 0, "doux"]], "s": [[10, 0], [30, -0.25, "accel"]]}, "opacite": {"e": [[20, 0], [32, 1]], "s": [[16, 1], [26, 0]]}},
+    {"type": "copie", "de": "point", "pivot": [0.5, 0.5], "ex": {"e": [[28, 0], [38, 1, "rebond"]], "s": [[6, 1], [16, 0, "accel"]]},
+     "ey": {"e": [[28, 0], [38, 1, "rebond"]], "s": [[6, 1], [16, 0, "accel"]]}},
+    {"type": "copie", "de": "t_temps", "cache": "plaque", "opacite": {"e": [[30, 0], [42, 1]], "s": [[4, 1], [16, 0]]},
+     "dyp": {"e": [[30, 0.5], [42, 0, "doux"]], "s": [[4, 0], [16, 0.5, "accel"]]}}
+  ]
+}

@@ -369,7 +369,12 @@ voix.
   **Ajouter**. Le logo, les couleurs et la police sont gardés pour la fois suivante ; tout se change ensuite dans
   **PROPRIÉTÉS**. Sans logo, le texte prend sa place.
   - **Bandeau artiste et titre** (voir plus bas) ; **Nom et fonction** (interview, présentation) : le logo arrive en
-    relief, une barre monte et les plaques du nom et de la fonction se déroulent.
+    relief, une barre monte et les plaques du nom et de la fonction se déroulent. **Lieu et date** (voyage, reportage) :
+    une barre monte, la plaque se déroule, le lieu arrive par le bas et la date glisse. **Temps qui défile**, au choix :
+    aucun, **code temporel du montage** (heures:minutes:secondes:images, celui de la ligne de temps à l'endroit où le titre
+    est posé ; il suit si vous déplacez le titre), **chronomètre** (depuis le début du titre, au dixième de seconde) ou
+    **heure qui avance** à partir du champ « Heure » (par exemple 14:30 ou 14h30). Les chiffres changent sans faire bouger
+    le reste du titre.
   - **Arrivée du logo** : celle du modèle, posé à plat en relief, pirouette, suspendu qui se balance, qui tombe et rebondit,
     qui arrive en roulant, assemblé en morceaux, contour dessiné. **Effet du logo** : particules, ondes, étincelles,
     confettis, rayons de lumière, nuage de poussière, reflet qui traverse le logo, ou aucun. Les effets prennent vos

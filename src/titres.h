@@ -137,7 +137,8 @@ bool defile(const Titre &t); // générique ou texte défilant
 Defilement preparerDefilement(const Titre &t, QSize taille, double ips);
 // Découpe un titre de « duree » images en images à montrer (entrée animée, image fixe, sortie animée…).
 // Les images manquantes sont dessinées et enregistrées dans le dossier de travail (les autres sont réutilisées).
-QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree);
+// « debutMontage » : place du titre sur la ligne de temps (temps qui défile des modèles).
+QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree, int debutMontage = 0);
 
 // Réglages de dessin du visualiseur audio d'après le titre.
 void reglagesVisualiseur(const Titre &t, visu::Reglages &r);

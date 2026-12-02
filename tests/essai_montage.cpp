@@ -711,6 +711,53 @@ int main(int argc, char *argv[])
             tr.definition = rond;
             verifier(!titres::apercu(tr, s, 25, 150, 70).isNull(), "modèle : description fausse sans danger");
         }
+        {   // « Lieu et date » : temps qui défile (code temporel du montage, chronomètre, heure qui avance)
+            Titre ld;
+            for (const auto &e : modeles::tous())
+                if (e.id == QLatin1String("pixane.lieu-date"))
+                    ld = e.titre;
+            verifier(ld.estModele() && !modeles::aHorloge(ld), "lieu et date : lu, sans temps qui défile au départ");
+            bool choix = false;
+            for (const auto &c : modeles::champs(ld))
+                choix = choix || (c.cle == QLatin1String("temps") && c.genre == modeles::Champ::Choix && c.choix.size() == 4);
+            verifier(choix, "lieu et date : choix du temps qui défile");
+            const QSize s(960, 540);
+            const QImage sans = titres::apercu(ld, s, 25, 150, 70);
+            const QString sortie = qEnvironmentVariable("PIXANE_ESSAI_LIEU");
+            for (const char *genre : {"code", "chrono", "heure"}) {
+                Titre q = ld;
+                modeles::reglerTexte(q, "temps", QString::fromLatin1(genre));
+                const QImage a = titres::apercu(q, s, 25, 150, 70), b = titres::apercu(q, s, 25, 150, 73);
+                verifier(modeles::aHorloge(q) && a != sans && Titre::depuisJson(q.versJson()) == q, qPrintable(QStringLiteral("lieu et date : ") + genre));
+                verifier((a != b) == (QByteArray(genre) != "heure"), qPrintable(QStringLiteral("lieu et date : change à chaque image ") + genre));
+                if (!sortie.isEmpty())
+                    for (int i : {8, 20, 32, 44, 70, 120, 140})
+                        titres::apercu(q, QSize(1920, 1080), 25, 150, i).save(QStringLiteral("%1/ld-%2-%3.png").arg(sortie, genre).arg(i));
+            }
+            verifier(modeles::horloge([&] { Titre q = ld; modeles::reglerTexte(q, "temps", "heure"); modeles::reglerTexte(q, "heure", "23h59"); return q; }(), 0, 75, 25)
+                         == QLatin1String("23:59:03")
+                         && modeles::horloge([&] { Titre q = ld; modeles::reglerTexte(q, "temps", "code"); return q; }(), 25 * 61 + 7, 0, 25)
+                                == QLatin1String("00:01:01:07"),
+                     "lieu et date : textes du temps");
+            Titre q = ld;
+            modeles::reglerTexte(q, "temps", "code");
+            auto images = [&](int debut) {
+                QStringList l;
+                int somme = 0;
+                for (const auto &x : titres::preparer(q, s / 2, 25, 100, debut)) {
+                    somme += x.duree;
+                    if (QFileInfo::exists(x.fichier))
+                        l << x.fichier;
+                }
+                return std::make_pair(somme, l);
+            };
+            const auto [n1, l1] = images(0);
+            const auto [n2, l2] = images(250);
+            verifier(n1 == 100 && n2 == 100 && l1.size() == 100 && l1 != l2, "lieu et date : une image par image, selon la place sur la ligne de temps");
+            Titre h = ld;
+            modeles::reglerTexte(h, "temps", "heure");
+            verifier(titres::preparer(h, s / 2, 25, 500).size() < 120, "lieu et date : heure qui avance, une image par seconde");
+        }
         {   // bandeau artiste et titre : noms lus, logo ramené dans sa zone, images de l'animation
             QString a, n, an;
             titres::lireNomClip(QStringLiteral("Un Groupe - La Chanson ft Elle (2015) o 1080pv1"), a, n, an);

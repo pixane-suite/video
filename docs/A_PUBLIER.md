@@ -62,6 +62,7 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
 - Modèles de titres (menu Montage) : aperçu animé, champs (textes, logo, couleurs), « Nom et fonction », réglages
   enregistrés sous un nom comme ses propres modèles.
 - Logo des titres (bandeau et modèles) : 7 arrivées et 7 effets au choix.
+- Modèle de titre « Lieu et date », avec le temps qui défile au choix : code temporel du montage, chronomètre ou heure qui avance.
 - Texte des titres (titres simples, bandeau, modèles) : 11 arrivées lettre par lettre et 5 effets (reflet, lueur, dégradé,
   soulignement, épaisseur 3D).
 - Contour du texte et du logo : transparence réglable.

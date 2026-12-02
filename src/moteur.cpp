@@ -7,6 +7,7 @@
 #include "detourage.h"
 #include "filtres_pixane.h"
 #include "transitions.h"
+#include "modeles_titres.h"
 
 #include <Mlt.h>
 
@@ -1891,7 +1892,8 @@ std::shared_ptr<Mlt::Producer> Moteur::producteurTitre(const Clip &c, int avant,
                               .arg(taille.width())
                               .arg(taille.height())
                               .arg(m_profil->fps())
-                              .arg(c.entree - c.dureeSource / 2); // coupé ou rogné au début : pas la même image
+                              .arg(c.entree - c.dureeSource / 2) // coupé ou rogné au début : pas la même image
+                        + (modeles::aHorloge(c.titre) ? QStringLiteral("|%1").arg(c.debut) : QString()); // temps qui défile
     if (auto p = m_titresPrets.value(cle))
         return p;
     if (m_titresPrets.size() > 300) {
@@ -1924,7 +1926,7 @@ std::shared_ptr<Mlt::Producer> Moteur::producteurTitre(const Clip &c, int avant,
         return p;
     }
     const auto morceaux = titres::preparer(titres::decale(c.titre, c.entree - c.dureeSource / 2), taille,
-                                           m_profil->fps(), c.duree());
+                                           m_profil->fps(), c.duree(), c.debut);
     auto liste = std::make_shared<Mlt::Playlist>(*m_profil);
     QHash<QString, std::shared_ptr<Mlt::Producer>> images; // une seule ouverture par fichier
     auto image = [&](const QString &fichier) {
