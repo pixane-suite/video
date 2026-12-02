@@ -1449,6 +1449,7 @@ int main(int argc, char *argv[])
             m.reglerEffets(a, e);
         }
         {   // effets d'image : flou, netteté, vignette, grain, glitch
+            m.reglerEffets(a, Effets{});
             const QImage ref = rendre(m, 20);
             auto ecartVoisins = [](const QImage &i) { // détail : différence moyenne entre pixels voisins
                 double s = 0;
@@ -1475,7 +1476,9 @@ int main(int argc, char *argv[])
             const QImage vi = essai(&Effets::vignette, "vignette");
             verifier(lumiere(vi, QRectF(0, 0, 0.06, 0.06)) < lumiere(ref, QRectF(0, 0, 0.06, 0.06)) * 0.6
                          && std::abs(lumiere(vi, centre) - lumiere(ref, centre)) < 10,
-                     "vignette : coins plus sombres, centre intact");
+                     qPrintable(QStringLiteral("vignette : coins plus sombres (%1 -> %2), centre intact (%3 -> %4)")
+                                    .arg(lumiere(ref, QRectF(0, 0, 0.06, 0.06))).arg(lumiere(vi, QRectF(0, 0, 0.06, 0.06)))
+                                    .arg(lumiere(ref, centre)).arg(lumiere(vi, centre))));
             const QImage gr = essai(&Effets::grain, "grain");
             verifier(ecartVoisins(gr) > d0 + 3, "grain : du grain apparaît");
             const QImage gl = essai(&Effets::glitch, "glitch");
