@@ -155,6 +155,26 @@ Cliquer ou glisser sur la ligne de temps déplace la tête de lecture.
   recadrage, zoom, détourage…), le volume et les fondus du clip copié.
 - **Annuler / Rétablir** : **Ctrl+Z** / **Ctrl+Y** (ou Ctrl+Maj+Z). Le menu Édition indique ce qui sera annulé.
 
+## Le menu du clic droit sur un clip
+
+Clic droit sur un clip de la ligne de temps :
+
+- **Couper** (le clip va dans le presse-papiers et quitte la ligne de temps), **Copier**, **Coller les effets**,
+  **Retirer les effets** (couleurs, cadre, recadrage… remis à zéro ; la taille dans le montage reste), **Supprimer
+  (laisser l'espace)**, **Supprimer et refermer l'espace**.
+- **Ouvrir le fichier d'origine** (dans le lecteur de Windows), **Afficher dans l'Explorateur**, **Montrer dans
+  MÉDIAS**, **Renommer…** (le nom affiché sur la ligne de temps ; le fichier ne change pas).
+- **Clip activé** : décoché, le clip reste à sa place mais on ne le voit ni ne l'entend (il est grisé) ; pratique pour
+  comparer avec et sans. **Délier l'image et le son**. **Couleur** : 8 couleurs pour ranger ses clips (une couleur
+  par caméra, par personne…), ou la couleur de son genre.
+- **Couper ici**, **Vitesse et durée…** (vitesse en %, nouvelle durée affichée, marche arrière), **Couper aux
+  changements de plan…** (le clip est coupé à chaque changement de plan, trouvé tout seul), **Image figée** (tout le
+  clip, ou à partir d'ici jusqu'à la fin du clip), **Taille dans le montage**.
+- **Son** : **Volume…** (en dB), volume à 0 dB, **Égaliser le volume…**, **Canaux** (stéréo, gauche seul ou droite seul
+  sur les deux côtés, mono : utile pour un micro branché d'un seul côté), **Réduire le bruit de fond**, **Voix et
+  musique (IA)**, marqueurs sur le rythme, visualiseur audio.
+- **Enlever un texte ou un élément (IA)**.
+
 ## Marqueurs et chapitres
 
 - **M** pose un marqueur (petit drapeau dans la règle) à la tête de lecture. **Double-clic** sur le drapeau : lui

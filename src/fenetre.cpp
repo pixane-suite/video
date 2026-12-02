@@ -1607,6 +1607,11 @@ void Fenetre::creerPanneaux()
     });
     connect(m_ligneTemps, &LigneTemps::selectionChangee, this, &Fenetre::majEdition);
     connect(m_ligneTemps, &LigneTemps::selectionChangee, m_moniteur->cadreur(), &Cadreur::setClip);
+    connect(m_ligneTemps, &LigneTemps::montrerMedia, this, [this](const QString &chemin) {
+        if (!m_medias->montrer(chemin))
+            statusBar()->showMessage(tr("Ce fichier n'est plus dans MÉDIAS."), 6000);
+    });
+    connect(m_ligneTemps, &LigneTemps::plansDemande, this, &Fenetre::couperAuxPlans);
     connect(m_ligneTemps, &LigneTemps::transitionChangee, this, &Fenetre::majEdition);
     auto montrerProprietes = [this] {
         if (auto *d = findChild<QDockWidget *>("dock_proprietes")) {
@@ -1945,6 +1950,59 @@ void Fenetre::formatMontage()
         QMessageBox::warning(this, tr("Recadrage automatique"), erreur);
     statusBar()->showMessage(tr("Montage en %1 × %2 ; %n clip(s) recadré(s) sur leur sujet.", nullptr, faits)
                                  .arg(taille.width()).arg(taille.height()), 10000);
+}
+
+void Fenetre::couperAuxPlans(int id)
+{
+    const ClipPose c = m_moteur->clip(id);
+    if (c.id != id || c.estSon || c.estTitre || c.estImage || c.chemin.isEmpty())
+        return;
+    m_moteur->pause();
+    QProgressDialog attente(tr("Recherche des changements de plan…"), tr("Annuler"), 0, 100, this);
+    attente.setWindowTitle(tr("Couper aux changements de plan"));
+    attente.setWindowModality(Qt::WindowModal);
+    attente.setMinimumDuration(300);
+    QString erreur;
+    // même analyse que le recadrage automatique (gardée : la deuxième fois, c'est immédiat)
+    const bool ok = recadrageauto::analyser(c.chemin, &erreur, [&](int pc) {
+        if (pc >= 0)
+            attente.setValue(pc);
+        QCoreApplication::processEvents();
+        return !attente.wasCanceled();
+    });
+    attente.close();
+    if (attente.wasCanceled())
+        return;
+    if (!ok) {
+        QMessageBox::warning(this, tr("Couper aux changements de plan"), erreur);
+        return;
+    }
+    // temps du fichier -> image de la ligne de temps
+    const double ips = m_moteur->ips() > 0 ? m_moteur->ips() : 25;
+    QVector<int> coupes;
+    for (const recadrageauto::Point &p : recadrageauto::lire(c.chemin)) {
+        if (!p.coupe)
+            continue;
+        // image du clip (vitesse comprise) qui montre ce temps du fichier
+        for (int k = 1; k < c.duree(); ++k)
+            if (c.imageFichier(c.entree + k) / ips >= p.t - 1e-6) {
+                coupes << c.debut + k;
+                break;
+            }
+    }
+    std::sort(coupes.begin(), coupes.end());
+    coupes.erase(std::unique(coupes.begin(), coupes.end()), coupes.end());
+    if (coupes.isEmpty()) {
+        statusBar()->showMessage(tr("Aucun changement de plan trouvé dans ce clip."), 8000);
+        return;
+    }
+    m_moteur->commencerLot();
+    int faites = 0;
+    // de la fin vers le début : chaque coupe laisse le morceau de gauche avec le même identifiant
+    for (int i = int(coupes.size()) - 1; i >= 0; --i)
+        faites += m_moteur->couperA(coupes[i], id) ? 1 : 0;
+    m_moteur->finirLot(tr("Couper aux changements de plan"));
+    statusBar()->showMessage(tr("%n coupe(s) aux changements de plan.", nullptr, faites), 8000);
 }
 
 void Fenetre::enregistrerVoixOff()

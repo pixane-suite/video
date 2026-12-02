@@ -207,6 +207,9 @@ struct ClipPose {
     int figee = -1;       // image figée : numéro de l'image du fichier montrée tout le long (-1 = non)
     QString separation;   // clips de son : « » = son d'origine, « sans_voix » = musique seule, « voix » = voix seule
     int debruitage = 0;   // clips de son : réduction du bruit de fond (0 non, 1 légère, 2 moyenne, 3 forte)
+    bool actif = true;    // désactivé : ni image ni son (il reste sur la ligne de temps, grisé)
+    int couleur = 0;      // couleur sur la ligne de temps (0 = celle de son genre, voir LigneTemps::couleursClips)
+    int canaux = 0;       // clips de son : 0 stéréo, 1 gauche seul (sur les deux côtés), 2 droite seul, 3 mono
     Effets effets;        // clips d'image
     int duree() const { return sortie - entree + 1; }
     int fin() const { return debut + duree(); } // première image après le clip
@@ -352,6 +355,10 @@ public:
     bool separerSon(int id, const QString &mode);
     // Réduction du bruit de fond d'un clip de son (et de ses clips de son liés) : 0 non, 1 légère, 2 moyenne, 3 forte.
     bool reglerDebruitage(int id, int niveau);
+    bool reglerActif(int id, bool actif);       // le clip et ses clips liés
+    bool reglerCouleur(int id, int couleur);    // le clip et ses clips liés
+    bool renommer(int id, const QString &nom);
+    bool reglerCanaux(int id, int canaux);      // le son du clip (ou son son lié)
     // Sortie son de la lecture coupée (enregistrement d'une voix off sans écho) ; rien n'est changé dans le montage.
     void couperSonLecture(bool coupe);
     QStringList sonsASeparer() const; // fichiers dont un clip attend sa séparation
@@ -483,6 +490,9 @@ private:
         int figee = -1;
         QString separation;
         int debruitage = 0;
+        bool actif = true;
+        int couleur = 0;
+        int canaux = 0;
         Effets effets;
         int duree() const { return sortie - entree + 1; }
         int fin() const { return debut + duree(); }

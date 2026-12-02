@@ -9,6 +9,8 @@ Les installateurs gardent le numéro 0.18.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
+- Menu du clic droit sur un clip, réorganisé et complété : couper (presse-papiers), retirer les effets, ouvrir le fichier d'origine, afficher dans l'Explorateur, montrer dans MÉDIAS, renommer, clip activé / désactivé, couleur du clip (8 couleurs), vitesse et durée, couper aux changements de plan, figer à partir d'ici, volume en dB, canaux (gauche seul, droite seul, mono).
+
 ## Corrections
 
 - Recadrer à la souris : les poignées du milieu des bords recadrent toujours (sans le bouton Recadrer), l'image reste en place ; avant, glisser déplaçait toute l'image.

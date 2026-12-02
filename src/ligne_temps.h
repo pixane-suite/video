@@ -13,12 +13,17 @@
 
 #include <QWidget>
 
+class QMenu;
+
 class QScrollBar;
 
 class LigneTemps : public QWidget
 {
     Q_OBJECT
 public:
+    // couleurs des clips au choix (clic droit > Couleur) : nom et couleur ; la 0 = celle de leur genre
+    static QVector<QPair<QString, QColor>> couleursClips();
+    void menuClip(QMenu &menu, int id, int x); // menu du clic droit sur un clip
     static constexpr const char *TYPE_MEDIA = "application/x-pixane-media";
     explicit LigneTemps(Moteur *moteur, QWidget *parent = nullptr);
 
@@ -51,6 +56,8 @@ signals:
     void mediaDepose(const QString &chemin, int debut, int piste); // média glissé depuis MÉDIAS, à poser
     void texteDemande(int id, int action);
     void volumeEgaliseDemande(int id); // égaliser le volume de ce clip
+    void montrerMedia(const QString &chemin); // le fichier du clip dans MÉDIAS
+    void plansDemande(int id);         // couper le clip à chaque changement de plan
     void sonPisteDemande(int piste);   // égaliseur et compresseur d'une piste audio
 
 protected:
@@ -110,6 +117,7 @@ private:
     Touche toucheA(const QPointF &p) const;  // ce qui se trouve sous la souris
     int aimanter(int image, const QVector<int> &sauf, int *repere = nullptr) const; // colle aux repères proches
     const ClipPose *clip(int id) const;
+    void vitesseEtDuree(int id);
     QVector<int> lies(int id) const;
     bool coupeSous(const QPointF &p, int &gauche, int &droite) const; // dépôt d'une transition
     // volume (clips de son) : position verticale d'un niveau en dB dans le clip, et l'inverse

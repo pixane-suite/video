@@ -116,6 +116,7 @@ private:
     Moteur *m_moteur;
     Moniteur *m_moniteur;
     Medias *m_medias;
+    void couperAuxPlans(int id); // clic droit > Couper aux changements de plan
     LigneTemps *m_ligneTemps;
     ProprietesClip *m_proprietes;
     PanneauTransitions *m_transitions;

@@ -25,6 +25,7 @@ public:
     QStringList chemins() const;            // médias importés, dans l'ordre
     InfosMedia infos(const QString &chemin) const;
     void retirer(const QStringList &chemins);
+    bool montrer(const QString &chemin); // le choisit et le fait voir dans la liste
     static QByteArray donneesGlisser(const InfosMedia &infos, const QString &chemin); // pour la ligne de temps
     void vider();
     void reemettre();                       // signal « importe » de nouveau pour chaque média (copies allégées)

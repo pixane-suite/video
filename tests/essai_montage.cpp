@@ -3402,6 +3402,32 @@ int main(int argc, char *argv[])
         verifier(mj.clip(id).effets.droite == 50, "titre : place et recadrage gardés dans le projet");
         QFile::remove(noir);
     }
+    {   // menu du clic droit : clip désactivé, couleur, nom, canaux
+        Moteur mc;
+        mc.ajouterALaFin(video);
+        const ClipPose v = mc.clipsV1().first();
+        int son = 0;
+        for (int l : mc.lies(v.id))
+            if (mc.clip(l).estSon)
+                son = l;
+        const double avant = lumiere(rendre(mc, 20));
+        verifier(mc.reglerActif(v.id, false) && !mc.clip(v.id).actif && (!son || !mc.clip(son).actif), "clip désactivé (avec son son)");
+        const double apres = lumiere(rendre(mc, 20));
+        verifier(avant > 5 && apres < 1, qPrintable(QStringLiteral("clip désactivé : plus d'image (%1 -> %2)").arg(avant).arg(apres)));
+        mc.reglerActif(v.id, true);
+        verifier(lumiere(rendre(mc, 20)) > 5, "clip réactivé : l'image revient");
+        verifier(mc.reglerCouleur(v.id, 3) && mc.clip(v.id).couleur == 3, "couleur du clip");
+        verifier(mc.renommer(v.id, QStringLiteral("Plan large")) && mc.clip(v.id).nom == QStringLiteral("Plan large"), "renommer le clip");
+        verifier(!son || (mc.reglerCanaux(son, 3) && mc.clip(son).canaux == 3), "canaux : mono");
+        rendre(mc, 20); // le filtre mono ne casse pas la lecture
+        mc.reglerActif(v.id, false);
+        Moteur mj;
+        mj.depuisJson(mc.versJson(QString()), QString());
+        verifier(!mj.clip(v.id).actif && mj.clip(v.id).couleur == 3 && mj.clip(v.id).nom == QStringLiteral("Plan large")
+                     && (!son || mj.clip(son).canaux == 3),
+                 "menu du clic droit : tout est gardé dans le projet");
+        verifier(mc.annuler() && mc.clip(v.id).actif, "désactiver : annulable");
+    }
     Moteur::arreter();
     std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);
     std::fflush(stdout);

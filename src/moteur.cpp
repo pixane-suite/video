@@ -837,6 +837,63 @@ bool Moteur::reglerDebruitage(int id, int niveau)
     return true;
 }
 
+bool Moteur::reglerActif(int id, bool actif)
+{
+    bool change = false;
+    for (int m : lies(id))
+        if (const int i = indexDe(m); i >= 0 && m_clips[i].actif != actif) {
+            m_clips[i].actif = actif;
+            change = true;
+        }
+    if (!change)
+        return false;
+    memoriser(actif ? tr("Activer le clip") : tr("Désactiver le clip"));
+    rafraichir();
+    return true;
+}
+
+bool Moteur::reglerCouleur(int id, int couleur)
+{
+    couleur = std::clamp(couleur, 0, 8);
+    bool change = false;
+    for (int m : lies(id))
+        if (const int i = indexDe(m); i >= 0 && m_clips[i].couleur != couleur) {
+            m_clips[i].couleur = couleur;
+            change = true;
+        }
+    if (!change)
+        return false;
+    memoriser(tr("Couleur du clip"));
+    return true;
+}
+
+bool Moteur::renommer(int id, const QString &nom)
+{
+    const int i = indexDe(id);
+    const QString n = nom.simplified();
+    if (i < 0 || n.isEmpty() || m_clips[i].nom == n)
+        return false;
+    m_clips[i].nom = n;
+    memoriser(tr("Renommer le clip"));
+    return true;
+}
+
+bool Moteur::reglerCanaux(int id, int canaux)
+{
+    canaux = std::clamp(canaux, 0, 3);
+    bool change = false;
+    for (int m : lies(id))
+        if (const int i = indexDe(m); i >= 0 && m_clips[i].estSon && m_clips[i].canaux != canaux) {
+            m_clips[i].canaux = canaux;
+            change = true;
+        }
+    if (!change)
+        return false;
+    memoriser(tr("Canaux du son"));
+    rafraichir();
+    return true;
+}
+
 void Moteur::couperSonLecture(bool coupe)
 {
     if (m_sortie)
@@ -2672,6 +2729,12 @@ void Moteur::reconstruire()
             if (c.debut > t)
                 liste.blank(c.debut - t - 1); // espace vide
             const int avant = enPlusAvant.value(c.id), apres = enPlusApres.value(c.id);
+            if (!c.actif) { // désactivé : un vide de la même longueur (ni image ni son)
+                liste.blank(avant + c.duree() + apres - 1);
+                indexListe[c.id] = liste.count() - 1;
+                t = c.fin();
+                continue;
+            }
             // clip avec des effets : posé dans une enveloppe qui porte les filtres (gardés aussi pendant les
             // transitions, qui recoupent l'enveloppe)
             std::shared_ptr<Mlt::Playlist> enveloppe;
@@ -2802,6 +2865,24 @@ void Moteur::reconstruire()
                                 + QByteArray::number(gain(it.value()), 'f', 5) + ';';
                 cles += QByteArray::number(n - 1) + '=' + QByteArray::number(gain(pose.volumeA(c.sortie)), 'f', 5);
                 ajouterFiltre("pixane_volume", c.debut, n, "gain", cles, QString(), false);
+            }
+        // canaux : un côté seul recopié sur les deux (filtre channelcopy du module core de MLT, LGPL), ou mono (mono)
+        if (!video)
+            for (const Clip &c : std::as_const(m_clips)) {
+                if (c.piste != piste || c.canaux <= 0 || !c.actif)
+                    continue;
+                auto f = std::make_unique<Mlt::Filter>(*m_profil, c.canaux == 3 ? "mono" : "channelcopy");
+                if (!f->is_valid())
+                    continue;
+                if (c.canaux == 3) {
+                    f->set("channels", 2);
+                } else {
+                    f->set("from", c.canaux == 1 ? 0 : 1);
+                    f->set("to", c.canaux == 1 ? 1 : 0);
+                }
+                f->set_in_and_out(c.debut, c.fin() - 1);
+                liste.attach(*f);
+                m_filtres[piste].push_back(std::move(f));
             }
         // réduction du bruit de fond : coupe-bas à 80 Hz (FFmpeg, LGPL), puis notre débruiteur (son_calcul.h)
         if (!video)
@@ -2941,6 +3022,9 @@ ClipPose Moteur::versPose(const Clip &c)
     p.figee = c.figee;
     p.separation = c.separation;
     p.debruitage = c.debruitage;
+    p.actif = c.actif;
+    p.couleur = c.couleur;
+    p.canaux = c.canaux;
     p.effets = c.effets;
     return p;
 }
@@ -3612,6 +3696,12 @@ QJsonObject Moteur::versJson(const QString &dossier) const
             o.insert("separation", c.separation);
         if (c.debruitage > 0)
             o.insert("debruitage", c.debruitage);
+        if (!c.actif)
+            o.insert("actif", false);
+        if (c.couleur > 0)
+            o.insert("couleur", c.couleur);
+        if (c.canaux > 0)
+            o.insert("canaux", c.canaux);
         if (c.dureeFichier != c.dureeSource)
             o.insert("duree_fichier", c.dureeFichier);
         if (!c.effets.neutres())
@@ -3768,6 +3858,9 @@ bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringLis
         c.figee = j.value("figee").toInt(-1);
         c.separation = j.value("separation").toString();
         c.debruitage = std::clamp(j.value("debruitage").toInt(), 0, 3);
+        c.actif = j.value("actif").toBool(true);
+        c.couleur = std::clamp(j.value("couleur").toInt(), 0, 8);
+        c.canaux = std::clamp(j.value("canaux").toInt(), 0, 3);
         c.dureeFichier = std::max(1, j.value("duree_fichier").toInt(c.dureeSource));
         c.effets = Effets::depuisJson(j.value("effets").toObject());
         for (const auto &v : j.value("points_volume").toArray()) {

@@ -38,6 +38,8 @@
 #include "fenetre.h"
 #include "capture.h"
 #include "dialogue_multicam.h"
+#include <QMenu>
+#include "ligne_temps.h"
 #include "cadreur.h"
 #include "modeles_titres.h"
 #include <QLabel>
@@ -349,6 +351,25 @@ int main(int argc, char *argv[])
                                 m.clip(video).effets.gauche, m.clip(video).effets.haut, m.clip(video).effets.x,
                                 m.clip(video).effets.y, m.clip(video).effets.zoom);
                     std::fflush(stdout);
+                }
+                // menu du clic droit d'un clip : PIXANE_MENU=<vidéo> (-menu.png, -menu-son.png)
+                if (!qEnvironmentVariableIsEmpty("PIXANE_MENU")) {
+                    Moteur m;
+                    LigneTemps lt(&m); // avant le clip : elle suit le montage
+                    m.ajouterALaFin(qEnvironmentVariable("PIXANE_MENU"));
+                    QApplication::processEvents();
+                    lt.resize(1000, 300);
+                    QMenu menu;
+                    lt.menuClip(menu, m.clipsV1().first().id, 300);
+                    auto montrer = [&](QMenu *mm, const QString &suffixe) {
+                        mm->ensurePolished();
+                        mm->resize(mm->sizeHint());
+                        mm->grab().save(QString(capture).replace(QStringLiteral(".png"), suffixe));
+                    };
+                    montrer(&menu, QStringLiteral("-menu.png"));
+                    for (QAction *a : menu.actions())
+                        if (a->menu() && a->text().startsWith(QLatin1String("So")))
+                            montrer(a->menu(), QStringLiteral("-menu-son.png"));
                 }
                 // multicaméra : PIXANE_MULTICAM=<vidéo a>|<vidéo b> (-multicam.png : choix, -cameras.png : panneau)
                 if (!qEnvironmentVariableIsEmpty("PIXANE_MULTICAM")) {

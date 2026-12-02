@@ -1,4 +1,13 @@
 #include "ligne_temps.h"
+#include <QDir>
+#include <QFileInfo>
+#include <QUrl>
+#include <QLabel>
+#include <QCheckBox>
+#include <QDoubleSpinBox>
+#include <QProcess>
+#include <QDesktopServices>
+#include <QInputDialog>
 
 #include "cadrage.h"
 #include "icones.h"
@@ -625,7 +634,11 @@ void LigneTemps::paintEvent(QPaintEvent *)
             return;
         const bool choisi = clip.id && clip.id == m_selection;
         const bool lie = !choisi && clip.id && groupe.contains(clip.id);
-        const QColor teinte = clip.estTitre ? VIOLET : clip.estSon ? VERT : QColor(c.accent);
+        QColor teinte = clip.estTitre ? VIOLET : clip.estSon ? VERT : QColor(c.accent);
+        if (clip.couleur > 0 && clip.couleur < couleursClips().size())
+            teinte = couleursClips().at(clip.couleur).second;
+        if (!clip.actif) // désactivé : grisé
+            teinte = QColor(c.discret);
         QPainterPath forme;
         forme.addRoundedRect(r, 5, 5);
         if (fantome) {
@@ -1329,72 +1342,7 @@ void LigneTemps::contextMenuEvent(QContextMenuEvent *e)
     if (t.id && (t.geste == Geste::Deplacer || t.geste == Geste::RognerGauche || t.geste == Geste::RognerDroite
                  || t.geste == Geste::VolumeLigne || t.geste == Geste::VolumePoint)) {
         choisir(t.id);
-        if (const ClipPose *s = clip(t.id); s && s->estSon) {
-            menu.addAction(tr("Volume à 0 dB"), this, [this, id = t.id] { m_moteur->reglerVolume(id, 0, {}); });
-            if (!s->pointsVolume.isEmpty())
-                menu.addAction(tr("Retirer tous les points de volume"), this, [this, id = t.id] {
-                    const ClipPose c = m_moteur->clip(id);
-                    m_moteur->reglerVolume(id, c.volumeA(c.entree), {});
-                });
-            menu.addSeparator();
-        }
-        if (lies(t.id).size() > 1)
-            menu.addAction(tr("Délier l'image et le son"), this, [this, id = t.id] { m_moteur->delier(id); });
-        menu.addAction(icones::icone("couper"), tr("Couper ici"), this,
-                       [this, id = t.id, x = e->pos().x()] { m_moteur->couperA(imageA(x), id); });
-        if (const ClipPose *v = clip(t.id); v && !v->estSon && !v->estTitre && !v->estImage && v->figee < 0)
-            menu.addAction(tr("Figer l'image ici"), this,
-                           [this, id = t.id, x = e->pos().x()] { m_moteur->figerImage(imageA(x), id); });
-        if (const ClipPose *v = clip(t.id); v && !v->estSon && !v->estTitre && !v->estImage && !v->chemin.isEmpty()) {
-            menu.addAction(v->effets.textes.isEmpty() ? tr("Enlever un texte (IA)…") : tr("Enlever un autre texte (IA)…"),
-                           this, [this, id = t.id] { emit texteDemande(id, 1); });
-            menu.addAction(tr("Enlever un élément (IA)…"), this, [this, id = t.id] { emit texteDemande(id, 3); });
-            if (v->effets.textes.size() > 1)
-                menu.addAction(tr("Remettre le dernier texte ou élément enlevé"), this, [this, id = t.id] { emit texteDemande(id, 2); });
-            if (!v->effets.textes.isEmpty())
-                menu.addAction(tr("Remettre l'image d'origine (textes et éléments)"), this, [this, id = t.id] { emit texteDemande(id, 0); });
-        }
-        if (const ClipPose *v = clip(t.id); v && !v->estTitre && !v->estSon && !v->chemin.isEmpty()) {
-            auto *sm = menu.addMenu(tr("Taille dans le montage"));
-            sm->setToolTipsVisible(true);
-            for (const auto &c : cadrage::choix()) {
-                QAction *a = sm->addAction(c.nom, this, [this, id = t.id, cle = c.cle] { m_moteur->reglerCadrage(id, cle); });
-                a->setCheckable(true);
-                a->setChecked(v->effets.cadrage == c.cle);
-                a->setToolTip(c.explication);
-            }
-        }
-        if (const ClipPose *v = clip(t.id); v && !v->estTitre && !v->estImage)
-        {
-            menu.addAction(tr("Marqueurs sur le rythme de la musique…"), this,
-                           [this, id = t.id] { emit rythmeDemande(id); });
-            menu.addAction(tr("Ajouter un visualiseur audio"), this, [this, id = t.id] { emit visualiseurDemande(id); });
-            // voix et musique (IA) : sur le son du clip (ou le son lié à la vidéo)
-            QString actuel;
-            bool son = false;
-            for (int l : m_moteur->lies(t.id))
-                if (const ClipPose *s = clip(l); s && s->estSon) {
-                    son = true;
-                    actuel = s->separation;
-                }
-            if (son) {
-                menu.addAction(tr("Égaliser le volume…"), this, [this, id = t.id] { emit volumeEgaliseDemande(id); });
-                auto *sm = menu.addMenu(tr("Voix et musique (IA)"));
-                const QPair<QString, QString> choix[] = {{QStringLiteral("sans_voix"), tr("Enlever la voix (garder la musique)")},
-                                                         {QStringLiteral("voix"), tr("Garder seulement la voix")},
-                                                         {QString(), tr("Son d'origine")}};
-                for (const auto &c : choix) {
-                    QAction *a = sm->addAction(c.second, this, [this, id = t.id, m = c.first] { emit separationDemandee(id, m); });
-                    a->setCheckable(true);
-                    a->setChecked(actuel == c.first);
-                }
-            }
-        }
-        menu.addAction(tr("Copier"), this, [this, id = t.id] { m_moteur->copier(id); });
-        if (m_moteur->peutColler())
-            menu.addAction(tr("Coller les effets"), this, [this, id = t.id] { m_moteur->collerEffets(id); });
-        menu.addAction(icones::icone("supprimer"), tr("Supprimer le clip"), this,
-                       [this, id = t.id] { m_moteur->supprimer(id, false); });
+        menuClip(menu, t.id, e->pos().x());
         menu.addSeparator();
     } else if (t.id && (t.geste == Geste::Transition || t.geste == Geste::TransitionBord)) {
         choisirTransition(t.id);
@@ -1558,4 +1506,228 @@ void LigneTemps::dropEvent(QDropEvent *e)
         e->acceptProposedAction();
     }
     update();
+}
+
+QVector<QPair<QString, QColor>> LigneTemps::couleursClips()
+{
+    return {{tr("Couleur de son genre"), QColor()},     {tr("Violet"), QColor(0xA7, 0x8B, 0xFA)},
+            {tr("Bleu"), QColor(0x4F, 0x7C, 0xFF)},     {tr("Turquoise"), QColor(0x2D, 0xC6, 0xC6)},
+            {tr("Vert"), QColor(0x3D, 0xC4, 0x6A)},     {tr("Jaune"), QColor(0xF5, 0xC5, 0x18)},
+            {tr("Orange"), QColor(0xF5, 0x8A, 0x0B)},   {tr("Rouge"), QColor(0xEF, 0x44, 0x44)},
+            {tr("Rose"), QColor(0xEC, 0x5C, 0xB4)}};
+}
+
+void LigneTemps::menuClip(QMenu &menu, int id, int x)
+{
+    const ClipPose *v = clip(id);
+    if (!v)
+        return;
+    const ClipPose c = *v;
+    const bool image = !c.estSon && !c.estTitre;           // vidéo ou photo
+    const bool video = image && !c.estImage;
+    const bool fichier = !c.estTitre && !c.chemin.isEmpty();
+    // son du clip : lui-même, ou le son lié à la vidéo
+    const ClipPose *son = nullptr;
+    for (int l : m_moteur->lies(id))
+        if (const ClipPose *s = clip(l); s && s->estSon)
+            son = s;
+    const int position = imageA(x);
+
+    // --- modifier
+    menu.addAction(icones::icone("couper"), tr("Couper"), this, [this, id] {
+        if (m_moteur->copier(id))
+            m_moteur->supprimer(id, false);
+    });
+    menu.addAction(tr("Copier"), this, [this, id] { m_moteur->copier(id); });
+    menu.addAction(tr("Coller les effets"), this, [this, id] { m_moteur->collerEffets(id); })->setEnabled(m_moteur->peutColler());
+    if (image) {
+        QAction *a = menu.addAction(tr("Retirer les effets"), this, [this, id] {
+            Effets n;
+            n.cadrage = m_moteur->clip(id).effets.cadrage; // la taille dans le montage reste
+            m_moteur->reglerEffets(id, n);
+        });
+        Effets neutre;
+        neutre.cadrage = c.effets.cadrage;
+        a->setEnabled(!(c.effets == neutre));
+    }
+    menu.addAction(icones::icone("supprimer"), tr("Supprimer (laisser l'espace)"), this, [this, id] { m_moteur->supprimer(id, false); });
+    menu.addAction(tr("Supprimer et refermer l'espace"), this, [this, id] { m_moteur->supprimer(id, true); });
+    menu.addSeparator();
+
+    // --- le fichier
+    if (fichier) {
+        menu.addAction(tr("Ouvrir le fichier d'origine"), this, [chemin = c.chemin] {
+            QDesktopServices::openUrl(QUrl::fromLocalFile(chemin));
+        })->setEnabled(QFileInfo::exists(c.chemin));
+        menu.addAction(tr("Afficher dans l'Explorateur"), this, [chemin = c.chemin] {
+            QProcess::startDetached(QStringLiteral("explorer.exe"), {QStringLiteral("/select,"), QDir::toNativeSeparators(chemin)});
+        })->setEnabled(QFileInfo::exists(c.chemin));
+        menu.addAction(tr("Montrer dans MÉDIAS"), this, [this, chemin = c.chemin] { emit montrerMedia(chemin); });
+    }
+    menu.addAction(tr("Renommer…"), this, [this, id] {
+        bool ok = false;
+        const QString nom = QInputDialog::getText(this, tr("Renommer le clip"), tr("Nom du clip :"), QLineEdit::Normal,
+                                                  m_moteur->clip(id).nom, &ok);
+        if (ok)
+            m_moteur->renommer(id, nom);
+    });
+    menu.addSeparator();
+
+    // --- état, lien, couleur
+    QAction *actif = menu.addAction(tr("Clip activé"), this, [this, id, a = c.actif] { m_moteur->reglerActif(id, !a); });
+    actif->setCheckable(true);
+    actif->setChecked(c.actif);
+    actif->setToolTip(tr("Décoché : le clip reste sur la ligne de temps, mais on ne le voit ni ne l'entend"));
+    if (lies(id).size() > 1)
+        menu.addAction(tr("Délier l'image et le son"), this, [this, id] { m_moteur->delier(id); });
+    auto *mc = menu.addMenu(tr("Couleur"));
+    const auto couleurs = couleursClips();
+    for (int k = 0; k < couleurs.size(); ++k) {
+        QPixmap px(14, 14);
+        px.fill(Qt::transparent);
+        {
+            QPainter pp(&px);
+            pp.setRenderHint(QPainter::Antialiasing);
+            pp.setPen(Qt::NoPen);
+            const QColor teinte = k ? couleurs[k].second : c.estTitre ? QColor(0xA7, 0x8B, 0xFA) : c.estSon ? QColor(0x3D, 0xC4, 0x6A) : QColor(theme::courantes().accent);
+            pp.setBrush(teinte);
+            pp.drawRoundedRect(QRectF(1, 1, 12, 12), 3, 3);
+        }
+        QAction *a = mc->addAction(QIcon(px), couleurs[k].first, this, [this, id, k] { m_moteur->reglerCouleur(id, k); });
+        a->setCheckable(true);
+        a->setChecked(c.couleur == k);
+    }
+    menu.addSeparator();
+
+    // --- temps
+    menu.addAction(icones::icone("couper"), tr("Couper ici"), this, [this, id, position] { m_moteur->couperA(position, id); });
+    if (!c.estSon)
+        menu.addAction(tr("Vitesse et durée…"), this, [this, id] { vitesseEtDuree(id); })->setEnabled(!c.estTitre && !c.estImage && c.figee < 0);
+    if (video) {
+        menu.addAction(tr("Couper aux changements de plan…"), this, [this, id] { emit plansDemande(id); });
+        auto *mf = menu.addMenu(tr("Image figée"));
+        mf->addAction(tr("Figer tout le clip sur l'image d'ici"), this, [this, id, position] { m_moteur->figerImage(position, id); })
+            ->setEnabled(c.figee < 0);
+        mf->addAction(tr("Figer à partir d'ici (jusqu'à la fin du clip)"), this, [this, id, position] {
+            m_moteur->commencerLot();
+            if (m_moteur->couperA(position, id)) {
+                // le morceau de droite : celui qui commence ici, sur la piste du clip
+                for (const ClipPose &d : m_moteur->clips())
+                    if (d.piste == m_moteur->clip(id).piste && d.debut == position && !d.estSon)
+                        m_moteur->figerImage(position, d.id);
+            }
+            m_moteur->finirLot(tr("Figer à partir d'ici"));
+        })->setEnabled(c.figee < 0 && position > c.debut && position < c.fin());
+    }
+    if (image && fichier) {
+        auto *sm = menu.addMenu(tr("Taille dans le montage"));
+        sm->setToolTipsVisible(true);
+        for (const auto &ch : cadrage::choix()) {
+            QAction *a = sm->addAction(ch.nom, this, [this, id, cle = ch.cle] { m_moteur->reglerCadrage(id, cle); });
+            a->setCheckable(true);
+            a->setChecked(c.effets.cadrage == ch.cle);
+            a->setToolTip(ch.explication);
+        }
+    }
+    menu.addSeparator();
+
+    // --- son
+    if (son) {
+        const ClipPose s = *son;
+        auto *ms = menu.addMenu(icones::icone("son"), tr("Son"));
+        ms->setToolTipsVisible(true);
+        ms->addAction(tr("Volume…"), this, [this, sid = s.id] {
+            bool ok = false;
+            const double db = QInputDialog::getDouble(this, tr("Volume du clip"), tr("Volume (dB, 0 = son d'origine) :"),
+                                                      m_moteur->clip(sid).volumeDb, -60, 24, 1, &ok);
+            if (ok)
+                m_moteur->reglerVolume(sid, db, {});
+        });
+        ms->addAction(tr("Volume à 0 dB"), this, [this, sid = s.id] { m_moteur->reglerVolume(sid, 0, {}); });
+        if (!s.pointsVolume.isEmpty())
+            ms->addAction(tr("Retirer tous les points de volume"), this, [this, sid = s.id] {
+                const ClipPose cs = m_moteur->clip(sid);
+                m_moteur->reglerVolume(sid, cs.volumeA(cs.entree), {});
+            });
+        ms->addAction(tr("Égaliser le volume…"), this, [this, id] { emit volumeEgaliseDemande(id); });
+        auto *mcan = ms->addMenu(tr("Canaux"));
+        const QString canaux[] = {tr("Stéréo (d'origine)"), tr("Gauche seul, sur les deux côtés"), tr("Droite seul, sur les deux côtés"), tr("Mono (gauche et droite mélangés)")};
+        for (int k = 0; k < 4; ++k) {
+            QAction *a = mcan->addAction(canaux[k], this, [this, sid = s.id, k] { m_moteur->reglerCanaux(sid, k); });
+            a->setCheckable(true);
+            a->setChecked(s.canaux == k);
+        }
+        auto *mb = ms->addMenu(tr("Réduire le bruit de fond"));
+        const QString niveaux[] = {tr("Non"), tr("Un peu"), tr("Moyennement"), tr("Beaucoup")};
+        for (int k = 0; k < 4; ++k) {
+            QAction *a = mb->addAction(niveaux[k], this, [this, sid = s.id, k] { m_moteur->reglerDebruitage(sid, k); });
+            a->setCheckable(true);
+            a->setChecked(s.debruitage == k);
+        }
+        auto *mv = ms->addMenu(tr("Voix et musique (IA)"));
+        const QPair<QString, QString> choix[] = {{QStringLiteral("sans_voix"), tr("Enlever la voix (garder la musique)")},
+                                                 {QStringLiteral("voix"), tr("Garder seulement la voix")},
+                                                 {QString(), tr("Son d'origine")}};
+        for (const auto &ch : choix) {
+            QAction *a = mv->addAction(ch.second, this, [this, id, m = ch.first] { emit separationDemandee(id, m); });
+            a->setCheckable(true);
+            a->setChecked(s.separation == ch.first);
+        }
+        ms->addSeparator();
+        ms->addAction(tr("Marqueurs sur le rythme de la musique…"), this, [this, id] { emit rythmeDemande(id); });
+        ms->addAction(tr("Ajouter un visualiseur audio"), this, [this, id] { emit visualiseurDemande(id); });
+    }
+
+    // --- IA sur l'image
+    if (video && fichier) {
+        auto *mi = menu.addMenu(tr("Enlever un texte ou un élément (IA)"));
+        mi->addAction(c.effets.textes.isEmpty() ? tr("Enlever un texte (IA)…") : tr("Enlever un autre texte (IA)…"),
+                      this, [this, id] { emit texteDemande(id, 1); });
+        mi->addAction(tr("Enlever un élément (IA)…"), this, [this, id] { emit texteDemande(id, 3); });
+        if (c.effets.textes.size() > 1)
+            mi->addAction(tr("Remettre le dernier texte ou élément enlevé"), this, [this, id] { emit texteDemande(id, 2); });
+        if (!c.effets.textes.isEmpty())
+            mi->addAction(tr("Remettre l'image d'origine (textes et éléments)"), this, [this, id] { emit texteDemande(id, 0); });
+    }
+}
+
+void LigneTemps::vitesseEtDuree(int id)
+{
+    const ClipPose c = m_moteur->clip(id);
+    if (c.id != id || c.estTitre || c.estSon)
+        return;
+    QDialog d(this);
+    d.setWindowTitle(tr("Vitesse et durée"));
+    auto *f = new QFormLayout(&d);
+    auto *vitesse = new QDoubleSpinBox(&d);
+    vitesse->setRange(5, 1000);
+    vitesse->setDecimals(1);
+    vitesse->setSuffix(QStringLiteral(" %"));
+    vitesse->setValue(c.vitesse * 100);
+    vitesse->setToolTip(tr("50 % = ralenti, deux fois plus long ; 200 % = accéléré, deux fois plus court"));
+    auto *duree = new QLabel(&d);
+    auto *inverse = new QCheckBox(tr("Marche arrière"), &d);
+    inverse->setChecked(c.inverse);
+    const double ips = m_moteur->ips() > 0 ? m_moteur->ips() : 25;
+    // durée du clip à vitesse normale (même partie du fichier)
+    const double normale = c.duree() * c.vitesse;
+    auto maj = [&] {
+        const int images = std::max(1, int(std::lround(normale / (vitesse->value() / 100))));
+        duree->setText(temps::code(images, ips));
+    };
+    connect(vitesse, &QDoubleSpinBox::valueChanged, &d, maj);
+    maj();
+    f->addRow(tr("Vitesse"), vitesse);
+    f->addRow(tr("Nouvelle durée"), duree);
+    f->addRow(QString(), inverse);
+    auto *note = new QLabel(tr("Les clips qui suivent ne bougent pas : s'il n'y a pas la place, le clip est raccourci."), &d);
+    note->setObjectName("discret");
+    note->setWordWrap(true);
+    f->addRow(note);
+    auto *b = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
+    connect(b, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+    connect(b, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    f->addRow(b);
+    if (d.exec() == QDialog::Accepted)
+        m_moteur->reglerVitesse(id, vitesse->value() / 100, inverse->isChecked());
 }

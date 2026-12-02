@@ -248,6 +248,25 @@ Clicking or dragging on the timeline moves the playhead.
   cutout…), volume and fades of the copied clip.
 - **Undo / Redo**: **Ctrl+Z** / **Ctrl+Y** (or Ctrl+Shift+Z). The Edit menu says what will be undone.
 
+## The right-click menu of a clip
+
+Right-click a clip on the timeline:
+
+- **Cut** (the clip goes to the clipboard and leaves the timeline), **Copy**, **Paste effects**, **Remove effects**
+  (colours, frame, crop… reset; the size in the edit stays), **Delete (leave the gap)**, **Delete and close the gap**.
+- **Open the original file** (in the Windows player), **Show in Explorer**, **Show in MEDIA**, **Rename…** (the name
+  shown on the timeline; the file does not change).
+- **Clip enabled**: unticked, the clip stays in place but is neither seen nor heard (it is greyed out); handy to
+  compare with and without. **Unlink picture and sound**. **Colour**: 8 colours to sort your clips (one colour per
+  camera, per person…), or the colour of its kind.
+- **Cut here**, **Speed and duration…** (speed in %, new duration shown, reverse), **Cut at the shot changes…** (the
+  clip is cut at each shot change, found automatically), **Freeze frame** (the whole clip, or from here to the end of
+  the clip), **Size in the edit**.
+- **Sound**: **Volume…** (in dB), volume at 0 dB, **Loudness normalization…**, **Channels** (stereo, left only or right
+  only on both sides, mono: useful for a microphone plugged into one side only), **Reduce background noise**, **Voice
+  and music (AI)**, beat markers, audio visualizer.
+- **Remove a text or an object (AI)**.
+
 ## Markers and chapters
 
 - **M** adds a marker (small flag in the ruler) at the playhead. **Double-click** the flag to give it a name and a

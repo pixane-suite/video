@@ -213,6 +213,20 @@ void Medias::retirer(const QStringList &chemins)
     emit change();
 }
 
+bool Medias::montrer(const QString &chemin)
+{
+    const QString propre = QFileInfo(chemin).absoluteFilePath();
+    for (int i = 0; i < m_liste->count(); ++i)
+        if (QFileInfo(m_liste->item(i)->data(Qt::UserRole).toString()).absoluteFilePath() == propre) {
+            m_liste->clearSelection();
+            m_liste->setCurrentItem(m_liste->item(i));
+            m_liste->item(i)->setSelected(true);
+            m_liste->scrollToItem(m_liste->item(i));
+            return true;
+        }
+    return false;
+}
+
 QIcon Medias::iconeDe(const InfosMedia &infos) const
 {
     // la vignette (ou un symbole pour les sons) centrée dans un cadre 16:9 arrondi
