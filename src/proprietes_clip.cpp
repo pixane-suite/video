@@ -1,4 +1,5 @@
 #include "proprietes_clip.h"
+#include "pile_effets.h"
 #include <functional>
 #include <QCoreApplication>
 #include <QMouseEvent>
@@ -460,6 +461,17 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     });
     fe->addRow(remise);
     vc->addWidget(m_blocEffets);
+
+    // effets Pixane ajoutés (pile : lueur, VHS, tourbillon…)
+    m_blocPile = new QWidget(pageClip);
+    {
+        auto *v = new QVBoxLayout(m_blocPile);
+        v->setContentsMargins(0, 0, 0, 4);
+        v->addWidget(titreSection(tr("EFFETS AJOUTÉS"), m_blocPile));
+        m_pile = new PileEffets(m_moteur, m_blocPile);
+        v->addWidget(m_pile);
+    }
+    vc->addWidget(m_blocPile);
 
     // étalonnage : roues, courbes, LUT
     m_blocEtalonnage = new QWidget(pageClip);
@@ -965,6 +977,7 @@ void ProprietesClip::envoyerFondu(bool ouverture)
 void ProprietesClip::vider()
 {
     m_clip = m_transition = 0;
+    m_pile->montrer(0);
     m_infos->setText(tr("Choisissez un média, un clip ou une transition pour voir ses réglages."));
     m_pages->setCurrentIndex(0);
 }
@@ -1041,6 +1054,9 @@ void ProprietesClip::majClip()
     m_blocVitesse->setVisible(!c.estTitre && !c.estImage && c.figee < 0);
     m_blocEffets->setVisible(!c.estSon && !c.estTitre);
     m_blocEtalonnage->setVisible(!c.estSon && !c.estTitre);
+    m_blocPile->setVisible(!c.estSon && !c.estTitre);
+    if (!c.estSon && !c.estTitre)
+        m_pile->montrer(c.id);
     m_blocIncruste->setVisible(!c.estSon && !c.estTitre);
     if (!c.estSon && !c.estTitre) {
         m_roues[0]->montrer(c.effets.ombres);

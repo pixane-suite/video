@@ -48,7 +48,7 @@ set(PIXANE_MOTEUR
     src/modeles_titres.cpp src/modeles_titres.h src/texte_anime.cpp src/texte_anime.h ressources/modeles.qrc
     src/sauvegarde_auto.cpp src/sauvegarde_auto.h
     src/transitions.cpp src/transitions.h
-    src/filtres_pixane.cpp src/filtres_pixane.h src/lottie_mlt.cpp src/lottie_mlt.h src/couleurs_calcul.cpp src/couleurs_calcul.h src/son_calcul.cpp src/son_calcul.h src/image_calcul.cpp src/image_calcul.h src/particules.cpp src/particules.h
+    src/filtres_pixane.cpp src/filtres_pixane.h src/lottie_mlt.cpp src/lottie_mlt.h src/couleurs_calcul.cpp src/couleurs_calcul.h src/son_calcul.cpp src/son_calcul.h src/image_calcul.cpp src/image_calcul.h src/effets_image.cpp src/effets_image.h src/particules.cpp src/particules.h
     src/dossiers.cpp src/dossiers.h
     src/import_montage.cpp src/import_montage.h
     src/rassembler.cpp src/rassembler.h
@@ -92,7 +92,7 @@ add_executable(PixaneVideo WIN32
     src/panneau_transitions.cpp src/panneau_transitions.h
     src/titre_panneau.cpp src/titre_panneau.h
     src/instance_unique.cpp src/instance_unique.h
-    src/proprietes_clip.cpp src/proprietes_clip.h
+    src/proprietes_clip.cpp src/proprietes_clip.h src/effets_noms.cpp src/effets_noms.h src/pile_effets.cpp src/pile_effets.h
     src/editeur_visualiseur.cpp src/editeur_visualiseur.h
     src/dialogue_sous_titres.cpp src/dialogue_sous_titres.h
     ressources/ressources.qrc
@@ -134,7 +134,7 @@ target_link_libraries(essai_montage PRIVATE Qt6::Gui Qt6::Network Mlt7::mlt++ "$
 add_dependencies(essai_montage pixane_export)
 
 # Programme d'exportation, lancé par la file d'exportation dans un processus séparé (n'utilise que MLT et FFmpeg, LGPL)
-add_executable(pixane_export src/pixane_export.cpp src/filtres_pixane.cpp src/filtres_pixane.h src/lottie_mlt.cpp src/lottie_mlt.h src/couleurs_calcul.cpp src/couleurs_calcul.h src/son_calcul.cpp src/son_calcul.h src/image_calcul.cpp src/image_calcul.h src/particules.cpp src/particules.h
+add_executable(pixane_export src/pixane_export.cpp src/filtres_pixane.cpp src/filtres_pixane.h src/lottie_mlt.cpp src/lottie_mlt.h src/couleurs_calcul.cpp src/couleurs_calcul.h src/son_calcul.cpp src/son_calcul.h src/image_calcul.cpp src/image_calcul.h src/effets_image.cpp src/effets_image.h src/particules.cpp src/particules.h
     src/visu_dessin.cpp src/visu_dessin.h src/copie_son.cpp src/copie_son.h)
 set_target_properties(pixane_export PROPERTIES OUTPUT_NAME "pixane-export")
 target_compile_definitions(pixane_export PRIVATE NOMINMAX UNICODE _UNICODE)
@@ -145,6 +145,15 @@ target_include_directories(pixane_export PRIVATE "${PIXANE_VCPKG}/include")
 target_link_libraries(pixane_export PRIVATE Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" "${PIXANE_VCPKG}/lib/ebur128.lib"
     "${PIXANE_VCPKG}/lib/avformat.lib" "${PIXANE_VCPKG}/lib/avcodec.lib" "${PIXANE_VCPKG}/lib/avutil.lib")
 add_dependencies(PixaneVideo pixane_export)
+
+# Planches d'exemples des effets Pixane : build\essai_effets.exe <vidéo ou image> <seconde> <dossier>
+add_executable(essai_effets tests/essai_effets.cpp src/effets_image.cpp src/effets_image.h src/image_calcul.cpp src/image_calcul.h src/effets_noms.cpp src/effets_noms.h)
+target_compile_definitions(essai_effets PRIVATE NOMINMAX UNICODE _UNICODE)
+if(MSVC)
+    target_compile_options(essai_effets PRIVATE /utf-8)
+endif()
+target_include_directories(essai_effets PRIVATE "${PIXANE_VCPKG}/include")
+target_link_libraries(essai_effets PRIVATE Qt6::Gui Mlt7::mlt++)
 
 # Essai automatique de l'exportation : build\essai_export.exe <vidéo de test> <dossier de sortie>
 add_executable(essai_export tests/essai_export.cpp ${PIXANE_MOTEUR} src/exportation.cpp src/exportation.h src/volume_r128.cpp src/volume_r128.h)

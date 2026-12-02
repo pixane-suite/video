@@ -419,6 +419,26 @@ Choisir un clip vidéo ou une photo, puis PROPRIÉTÉS > EFFETS (un clip avec de
   par exemple arriver ou partir doucement.
 - **Retirer les effets** remet tout à zéro (sauf la taille dans le montage). Les retouches successives d'un même clip s'annulent en une fois.
 
+### Effets ajoutés : lueur, VHS, tourbillon…
+
+PROPRIÉTÉS > **EFFETS AJOUTÉS** > **Ajouter un effet…** : une galerie montre chaque effet **sur l'image du clip**
+(recherche et catégories). Double-clic, ou **Ajouter**. On peut en empiler plusieurs : ils s'appliquent de haut en
+bas (▲ ▼ pour changer l'ordre, la case devant le nom pour le couper un moment, la poubelle pour le retirer). Chaque
+effet a ses curseurs.
+
+- **Lumière** : Lueur (les parties claires rayonnent), Diffusion douce, Fuite de lumière (taches colorées qui glissent
+  sur les bords), Rayons de lumière (depuis un point choisi), Halo d'objectif.
+- **Flou** : Flou de mouvement (dans une direction), Flou radial (zoom), Flou tournant, Effet maquette (tilt-shift).
+- **Déformation** : Vagues, Ondulation (goutte d'eau), Tourbillon, Objectif fisheye (bombé ou creusé), Miroir,
+  Kaléidoscope, Caméra qui tremble, Air chaud (mirage).
+- **Style** : Pixeliser, Demi-teinte (points d'imprimerie), Bande dessinée, Dessin au crayon, Postériser, Relief,
+  Contours néon, Peinture à l'huile.
+- **Rétro** : Cassette VHS, Vieux film (sépia, rayures, poussières), Vieil écran de télé, Couleurs décalées (RVB),
+  Duotone, Noir et blanc argentique (avec le filtre de couleur des photographes).
+
+Les effets qui bougent (fuite de lumière, vagues, VHS, vieux film, caméra qui tremble…) changent à chaque image, à la
+lecture comme à l'exportation. **Retirer les effets** retire aussi les effets ajoutés.
+
 ### Images clés : un réglage qui change au fil du clip
 
 Chaque réglage d'EFFETS (couleurs, recadrage, zoom, position, rotation, opacité, flou, netteté, vignette, grain,

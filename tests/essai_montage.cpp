@@ -11,6 +11,7 @@
 #include "../src/exportation.h"
 #include "../src/moteur.h"
 #include "../src/signature_maj.h"
+#include "../src/effets_image.h"
 #include "../src/image_calcul.h"
 #include "../src/recadrage_auto.h"
 #include "../src/cache_apercu.h"
@@ -1622,6 +1623,31 @@ int main(int argc, char *argv[])
             k.cles[QStringLiteral("flou")] = Cles{{e0 + 10, Cle{0, 0}}, {e0 + 30, Cle{100, 0}}};
             m.reglerEffets(a, k);
             verifier(ecartVoisins(rendre(m, 30)) < ecartVoisins(rendre(m, 10)) * 0.8 + 0.01, "flou avec images clés : l'image devient floue");
+            // pile d'effets Pixane : tous les effets changent l'image ; projet enregistré puis relu ; effet coupé = sans effet
+            int changes = 0, total = 0;
+            for (const effets::Definition &d : effets::catalogue()) {
+                Effets p;
+                EffetAjoute ea;
+                ea.id = QString::fromLatin1(d.id);
+                for (double x : effets::valeursParDefaut(d.id))
+                    ea.valeurs << x;
+                if (ea.id == QLatin1String("rayons"))
+                    ea.valeurs[4] = 0; // image d'essai sombre : seuil au plus bas
+                p.pile << ea;
+                m.reglerEffets(a, p);
+                ++total;
+                if (rendre(m, 20) != ref)
+                    ++changes;
+                else
+                    std::printf("  effet sans changement : %s\n", d.id);
+            }
+            verifier(changes == total, qPrintable(QStringLiteral("pile : %1 effets sur %2 changent l'image").arg(changes).arg(total)));
+            Effets p2;
+            p2.pile << EffetAjoute{QStringLiteral("vhs"), {55}, true} << EffetAjoute{QStringLiteral("miroir"), {3}, false};
+            verifier(Effets::depuisJson(p2.versJson()) == p2, "pile : enregistrée puis relue à l'identique");
+            p2.pile[0].actif = false;
+            m.reglerEffets(a, p2);
+            verifier(rendre(m, 20) == ref, "pile : effets décochés = image d'origine");
             m.reglerEffets(a, e);
         }
         {   // étalonnage : roues, courbes, LUT, teinte

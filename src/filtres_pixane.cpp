@@ -2,6 +2,7 @@
 #include "lottie_mlt.h"
 
 #include "couleurs_calcul.h"
+#include "effets_image.h"
 #include "image_calcul.h"
 #include "particules.h"
 #include "son_calcul.h"
@@ -434,6 +435,45 @@ mlt_filter styleInit(mlt_profile, mlt_service_type, const char *, const void *)
     mlt_filter f = mlt_filter_new();
     if (f)
         f->process = styleProcess;
+    return f;
+}
+
+// ---------- pixane_pile : effets Pixane ajoutés au clip (lueur, VHS, tourbillon…), voir effets_image.h ---------------
+// propriété « pile » : « id v1 v2 …;id … », appliqués dans l'ordre
+
+int pileImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *largeur, int *hauteur, int ecriture)
+{
+    auto filtre = static_cast<mlt_filter>(mlt_frame_pop_service(trame));
+    mlt_properties p = MLT_FILTER_PROPERTIES(filtre);
+    const char *texte = mlt_properties_get(p, "pile");
+    const std::vector<effets::Element> pile = effets::lirePile(texte ? texte : "");
+    if (pile.empty())
+        return mlt_frame_get_image(trame, image, format, largeur, hauteur, ecriture);
+    *format = mlt_image_rgba;
+    const int erreur = mlt_frame_get_image(trame, image, format, largeur, hauteur, 1);
+    if (erreur || !*image || *format != mlt_image_rgba)
+        return erreur;
+    const mlt_position pos = mlt_filter_get_position(filtre, trame);
+    const double fps = mlt_profile_fps(mlt_service_profile(MLT_FILTER_SERVICE(filtre)));
+    const double temps = fps > 0 ? pos / fps : 0;
+    const auto graine = uint32_t(pos + 1);
+    for (const effets::Element &e : pile)
+        effets::appliquer(e.id, *image, *largeur, *hauteur, e.valeurs, temps, graine);
+    return 0;
+}
+
+mlt_frame pileProcess(mlt_filter filtre, mlt_frame trame)
+{
+    mlt_frame_push_service(trame, filtre);
+    mlt_frame_push_get_image(trame, pileImage);
+    return trame;
+}
+
+mlt_filter pileInit(mlt_profile, mlt_service_type, const char *, const void *)
+{
+    mlt_filter f = mlt_filter_new();
+    if (f)
+        f->process = pileProcess;
     return f;
 }
 
@@ -1362,6 +1402,7 @@ void enregistrerFiltresPixane(Mlt::Repository *depot)
     depot->register_service(mlt_service_filter_type, "pixane_incrustation",
                             reinterpret_cast<mlt_register_callback>(incrustationInit));
     depot->register_service(mlt_service_filter_type, "pixane_style", reinterpret_cast<mlt_register_callback>(styleInit));
+    depot->register_service(mlt_service_filter_type, "pixane_pile", reinterpret_cast<mlt_register_callback>(pileInit));
     depot->register_service(mlt_service_filter_type, "pixane_recadrage",
                             reinterpret_cast<mlt_register_callback>(recadrageInit));
     depot->register_service(mlt_service_filter_type, "pixane_detourage",

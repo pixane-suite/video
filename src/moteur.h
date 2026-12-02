@@ -112,6 +112,14 @@ QStringList formes();                                  // noms des formes, dans 
 }
 
 // Effets de base d'un clip d'image (vidéo, photo, image figée).
+// effet Pixane ajouté au clip (pile d'effets : lueur, VHS, tourbillon…, voir effets_image.h)
+struct EffetAjoute {
+    QString id;
+    QVector<double> valeurs; // dans l'ordre des réglages de l'effet
+    bool actif = true;
+    bool operator==(const EffetAjoute &e) const = default;
+};
+
 struct Effets {
     // couleurs : -100 à 100 (saturation : 0 à 200, 100 = inchangée)
     double luminosite = 0, contraste = 0, saturation = 100, temperature = 0;
@@ -153,13 +161,21 @@ struct Effets {
     // textes enlevés (IA, voir texte_efface.h), une couche par texte, dans l'ordre : zones choisies (fractions de
     // l'image) ; mode 0 = les lettres, 1 = tout le bloc autour du texte, 2 = tout le rectangle
     QVector<texteefface::Couche> textes;
+    QVector<EffetAjoute> pile; // effets ajoutés, appliqués dans l'ordre
+    bool pileActive() const
+    {
+        for (const EffetAjoute &a : pile)
+            if (a.actif)
+                return true;
+        return false;
+    }
     bool couleurs() const;
     bool recadre() const;
     bool cadre() const;
     bool neutres() const
     {
         return !couleurs() && !recadre() && !cadre() && !style() && !incruste() && !detourer && textes.isEmpty() && cadrage.isEmpty()
-               && cles.isEmpty() && fusion == 0;
+               && cles.isEmpty() && fusion == 0 && pile.isEmpty();
     }
     QJsonObject versJson() const;
     static Effets depuisJson(const QJsonObject &o);

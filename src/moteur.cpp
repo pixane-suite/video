@@ -1,4 +1,5 @@
 #include "moteur.h"
+#include "effets_image.h"
 
 #include "separation.h"
 #include "spectres.h"
@@ -1734,6 +1735,15 @@ void Moteur::appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int d
         regler(f, "glitch", e.glitch);
         p.attach(f);
     }
+    if (e.pileActive()) {
+        std::vector<effets::Element> pile;
+        for (const EffetAjoute &a : e.pile)
+            if (a.actif)
+                pile.push_back({a.id.toStdString(), std::vector<double>(a.valeurs.cbegin(), a.valeurs.cend())});
+        Mlt::Filter f(*m_profil, "pixane_pile");
+        f.set("pile", effets::ecrirePile(pile).c_str());
+        p.attach(f);
+    }
     if (e.recadre()) {
         Mlt::Filter f(*m_profil, "pixane_recadrage");
         regler(f, "gauche", e.gauche);
@@ -3461,6 +3471,19 @@ QJsonObject Effets::versJson() const
         }
         o.insert("cles", co);
     }
+    if (!pile.isEmpty()) {
+        QJsonArray l;
+        for (const EffetAjoute &a : pile) {
+            QJsonArray v;
+            for (double x : a.valeurs)
+                v.append(x);
+            QJsonObject eo{{"id", a.id}, {"valeurs", v}};
+            if (!a.actif)
+                eo.insert("actif", false);
+            l.append(eo);
+        }
+        o.insert("pile", l);
+    }
     if (!cadrage.isEmpty())
         o.insert("cadrage", cadrage);
     if (detourer)
@@ -3565,6 +3588,17 @@ Effets Effets::depuisJson(const QJsonObject &o)
         }
         if (!c.isEmpty())
             e.cles.insert(nom, c);
+    }
+    for (const QJsonValue &v : o.value("pile").toArray()) {
+        const QJsonObject eo = v.toObject();
+        EffetAjoute a;
+        a.id = eo.value("id").toString();
+        if (!effets::definition(a.id.toStdString()))
+            continue; // effet inconnu (projet d'une version plus récente)
+        for (const QJsonValue &x : eo.value("valeurs").toArray())
+            a.valeurs << x.toDouble();
+        a.actif = eo.value("actif").toBool(true);
+        e.pile << a;
     }
     e.cadrage = o.value("cadrage").toString();
     if (e.cadrage != QLatin1String("remplir") && e.cadrage != QLatin1String("origine"))

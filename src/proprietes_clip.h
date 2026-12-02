@@ -11,6 +11,7 @@
 
 
 class EditeurTitre;
+class PileEffets;
 class EditeurVisualiseur;
 class EditeurParticules;
 class Moteur;
@@ -78,6 +79,8 @@ private:
     void envoyerVitesse();
     // effets (clips d'image) : chaque case est reliée à un réglage de la structure Effets
     QWidget *m_blocEffets;
+    QWidget *m_blocPile;
+    PileEffets *m_pile;
     QWidget *m_blocFin;
     QCheckBox *m_anime;
     QCheckBox *m_detourer;

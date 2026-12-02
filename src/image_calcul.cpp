@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <thread>
 #include <vector>
 
 namespace image {
@@ -34,13 +35,36 @@ void boite(const uint8_t *src, uint8_t *dst, int n, int pas, int r)
     }
 }
 
+// f(a, b) sur [0, n[ partagé entre les cœurs du processeur (grandes images seulement)
+template<class F>
+void enParallele(int n, size_t pixels, F f)
+{
+    const int c = pixels < 200000 ? 1 : std::clamp(int(std::thread::hardware_concurrency()), 1, 16);
+    if (c == 1) {
+        f(0, n);
+        return;
+    }
+    std::vector<std::thread> fils;
+    const int part = (n + c - 1) / c;
+    for (int i = 0; i < c; ++i)
+        if (const int a = i * part, b = std::min(n, a + part); a < b)
+            fils.emplace_back(f, a, b);
+    for (auto &t : fils)
+        t.join();
+}
+
 void flouBoite(uint8_t *px, int l, int h, int r, std::vector<uint8_t> &tmp)
 {
     tmp.resize(size_t(l) * h * 4);
-    for (int y = 0; y < h; ++y)
-        boite(px + size_t(y) * l * 4, tmp.data() + size_t(y) * l * 4, l, 4, r);
-    for (int x = 0; x < l; ++x)
-        boite(tmp.data() + size_t(x) * 4, px + size_t(x) * 4, h, l * 4, r);
+    const size_t n = size_t(l) * h;
+    enParallele(h, n, [&](int a, int b) {
+        for (int y = a; y < b; ++y)
+            boite(px + size_t(y) * l * 4, tmp.data() + size_t(y) * l * 4, l, 4, r);
+    });
+    enParallele(l, n, [&](int a, int b) {
+        for (int x = a; x < b; ++x)
+            boite(tmp.data() + size_t(x) * 4, px + size_t(x) * 4, h, l * 4, r);
+    });
 }
 
 uint32_t hasard(uint32_t &g)

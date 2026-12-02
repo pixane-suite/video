@@ -308,6 +308,25 @@ Select a video clip or a photo, then PROPERTIES > EFFECTS (a clip with effects s
   go away smoothly.
 - **Remove effects** resets everything (except the size in the edit). Successive changes to the same clip are undone in one go.
 
+### Added effects: glow, VHS, twirl…
+
+PROPERTIES > **ADDED EFFECTS** > **Add an effect…**: a gallery shows each effect **on the clip's picture** (search
+and categories). Double-click, or **Add**. You can stack several: they apply from top to bottom (▲ ▼ to change the
+order, the box before the name to switch it off for a moment, the bin to remove it). Each effect has its sliders.
+
+- **Light**: Glow (bright areas shine), Soft diffusion, Light leak (coloured patches sliding along the edges), Light
+  rays (from a chosen point), Lens flare.
+- **Blur**: Motion blur (in one direction), Radial blur (zoom), Spin blur, Miniature (tilt-shift).
+- **Distortion**: Waves, Ripple (water drop), Twirl, Fisheye lens (bulging or hollow), Mirror, Kaleidoscope, Camera
+  shake, Heat haze (mirage).
+- **Style**: Pixelate, Halftone (printing dots), Comic book, Pencil drawing, Posterize, Emboss, Neon edges, Oil
+  painting.
+- **Retro**: VHS tape, Old film (sepia, scratches, dust), Old TV screen, RGB split, Duotone, Film black and white
+  (with the photographers' colour filter).
+
+Moving effects (light leak, waves, VHS, old film, camera shake…) change on every frame, during playback and on
+export. **Remove effects** also removes the added effects.
+
 ### Keyframes: a setting that changes along the clip
 
 Each EFFECTS setting (colours, crop, zoom, position, rotation, opacity, blur, sharpness, vignette, grain, glitch) has

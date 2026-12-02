@@ -9,6 +9,8 @@ Les installateurs gardent le numéro 0.19.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
+- **Effets ajoutés** (PROPRIÉTÉS > EFFETS AJOUTÉS > Ajouter un effet…) : 31 effets à empiler, avec une galerie qui les montre sur l'image du clip : lumière (lueur, diffusion, fuite de lumière, rayons, halo d'objectif), flou (mouvement, radial, tournant, maquette), déformation (vagues, ondulation, tourbillon, fisheye, miroir, kaléidoscope, caméra qui tremble, mirage), style (pixeliser, demi-teinte, bande dessinée, crayon, postériser, relief, contours néon, peinture à l'huile), rétro (VHS, vieux film, vieil écran de télé, RVB décalé, duotone, noir et blanc argentique).
+- Flou plus rapide (calculé sur tous les cœurs du processeur).
 ## Corrections
 
 ## Le jour de la publication
