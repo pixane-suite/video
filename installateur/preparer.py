@@ -88,6 +88,7 @@ def main():
         copier(ff[-1] / nom, lic / (nom + ".txt"))
     copier(MLT_SRC / "COPYING", lic / "mlt.txt")
     copier(WHISPER_SRC / "LICENSE", lic / "whisper.cpp.txt")
+    copier(Path(r"D:\dev-pixane\openfx-src") / "LICENSE.md", lic / "openfx.txt")  # HostSupport (BSD-3)
     onnx = Path(r"D:\dev-pixane\onnx")
     copier(onnx / "ort" / "LICENSE", lic / "onnxruntime.txt")
     copier(onnx / "ort" / "ThirdPartyNotices.txt", lic / "onnxruntime-tiers.txt")

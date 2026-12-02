@@ -2,6 +2,7 @@
 // Licence Pixane 1.3 (voir LICENSE).
 
 #include "aide.h"
+#include "dossiers.h"
 #include "cadrage.h"
 #include "dialogue_bandeau.h"
 #include "dialogue_modeles.h"
@@ -185,6 +186,7 @@ int main(int argc, char *argv[])
         }
     }
 
+    dossiers::reglerPluginsOfx(); // plugins OpenFX : dossier des Préférences (aussi pour pixane-export)
     if (!Moteur::demarrer()) {
         QMessageBox::critical(nullptr, QStringLiteral("Pixane Video"),
                               QObject::tr("Le moteur vidéo (MLT) n'a pas pu démarrer : il manque des fichiers à côté "

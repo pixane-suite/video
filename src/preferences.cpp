@@ -173,6 +173,10 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
         f->addRow(tr("Sauvegardes automatiques"),
                   ligneDossier(dossiers::Genre::Sauvegardes, tr("Dossier des sauvegardes automatiques")));
         f->addRow(tr("Dossier de travail"), ligneDossier(dossiers::Genre::Travail, tr("Dossier de travail")));
+        f->addRow(tr("Plugins OpenFX"), ligneDossier(dossiers::Genre::PluginsOfx, tr("Dossier des plugins OpenFX")));
+        f->addRow(QString(), note(tr("Effets d'autres éditeurs (fichiers .ofx.bundle) : posés dans ce dossier ou installés "
+                                     "dans le dossier OpenFX de Windows, ils apparaissent dans Effets ajoutés > Ajouter "
+                                     "un effet. Relancer Pixane Video après en avoir ajouté.")));
 
         // place prise par le dossier de travail, et bouton pour le vider
         m_place = new QLabel(this);
@@ -414,6 +418,7 @@ void DialoguePreferences::appliquer()
         }
         dossiers::regler(g, d);
     }
+    dossiers::reglerPluginsOfx();
     QSettings().setValue("projets/sauvegarde_minutes", m_minutes->currentData().toInt());
     proxys::setMode(m_proxys->currentData().toString());
     cadrage::setReglage(m_cadrage->currentData().toString());

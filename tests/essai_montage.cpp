@@ -12,6 +12,7 @@
 #include "../src/moteur.h"
 #include "../src/signature_maj.h"
 #include "../src/effets_image.h"
+#include "../src/ofx_hote.h"
 #include "../src/image_calcul.h"
 #include "../src/recadrage_auto.h"
 #include "../src/cache_apercu.h"
@@ -208,6 +209,8 @@ int main(int argc, char *argv[])
     QCoreApplication::setOrganizationName("Pixane");
     QCoreApplication::setApplicationName("Pixane Video essais"); // réglages à part, jamais ceux du logiciel
     std::setlocale(LC_NUMERIC, "C");
+    if (QDir(QStringLiteral("D:/dev-pixane/ofx-plugins")).exists()) // plugins OpenFX d'exemple
+        qputenv("OFX_PLUGIN_PATH", "D:\\dev-pixane\\ofx-plugins");
     if (argc < 2) {
         std::printf("usage : essai_montage <video>\n");
         return 2;
@@ -1648,6 +1651,54 @@ int main(int argc, char *argv[])
             p2.pile[0].actif = false;
             m.reglerEffets(a, p2);
             verifier(rendre(m, 20) == ref, "pile : effets décochés = image d'origine");
+            // plugins OpenFX d'exemple (D:\dev-pixane\ofx-plugins, compilés par build-ofx-exemples.cmd)
+            if (QDir(QStringLiteral("D:/dev-pixane/ofx-plugins")).exists()) {
+                const std::vector<ofx::Plugin> &pl = ofx::plugins();
+                for (const ofx::Plugin &x : pl) {
+                    std::printf("  plugin OpenFX : %s (%s, %s) :", x.libelle.c_str(), x.id.c_str(), x.groupe.c_str());
+                    for (const ofx::Parametre &q : x.parametres)
+                        std::printf(" %s[%d %g..%g]", q.nom.c_str(), q.dimensions, q.min, q.max);
+                    std::printf("\n");
+                }
+                verifier(ofx::plugin("net.sf.openfx.invertPlugin"), "OpenFX : plugin Invert trouvé");
+                // directement : chaque pixel inversé
+                QImage im(64, 36, QImage::Format_RGBA8888);
+                im.fill(QColor(200, 50, 10, 255));
+                const bool ok = effets::appliquer("ofx:net.sf.openfx.invertPlugin", im.bits(), im.width(), im.height(), {}, 0, 1);
+                const QColor c = im.pixelColor(10, 10);
+                verifier(ok && std::abs(c.red() - 55) <= 1 && std::abs(c.green() - 205) <= 1 && std::abs(c.blue() - 245) <= 1,
+                         qPrintable(QStringLiteral("OpenFX : Invert inverse les couleurs (%1 %2 %3)").arg(c.red()).arg(c.green()).arg(c.blue())));
+                // dans le montage (filtre pixane_pile) : image inversée
+                Effets o;
+                o.pile << EffetAjoute{QStringLiteral("ofx:net.sf.openfx.invertPlugin"), {}, true};
+                m.reglerEffets(a, o);
+                const QImage inv = rendre(m, 20);
+                verifier(inv != ref, "OpenFX dans le montage : Invert change l'image");
+                // Invert inverse aussi la transparence : deux fois de suite = image d'origine
+                o.pile << EffetAjoute{QStringLiteral("ofx:net.sf.openfx.invertPlugin"), {}, true};
+                m.reglerEffets(a, o);
+                const QImage deux = rendre(m, 20);
+                const QColor r0 = ref.pixelColor(ref.width() / 3, ref.height() / 2), r1 = deux.pixelColor(deux.width() / 3, deux.height() / 2);
+                verifier(std::abs(r0.red() - r1.red()) <= 2 && std::abs(r0.green() - r1.green()) <= 2,
+                         qPrintable(QStringLiteral("OpenFX dans le montage : Invert deux fois = image d'origine (%1 -> %2)").arg(r0.red()).arg(r1.red())));
+                // un plugin avec réglages : les réglages changent l'image
+                for (const ofx::Plugin &x : pl) {
+                    if (x.parametres.empty() || x.parametres[0].type != ofx::Type::Reel)
+                        continue;
+                    const std::string id = std::string(ofx::PREFIXE) + x.id;
+                    std::vector<double> v = effets::valeursParDefaut(id);
+                    QImage i1(64, 36, QImage::Format_RGBA8888), i2;
+                    i1.fill(QColor(100, 120, 140, 255));
+                    i2 = i1.copy();
+                    v[0] = x.parametres[0].min + (x.parametres[0].max - x.parametres[0].min) * 0.2;
+                    const bool a1 = effets::appliquer(id, i1.bits(), 64, 36, v, 0, 1);
+                    v[0] = x.parametres[0].min + (x.parametres[0].max - x.parametres[0].min) * 0.8;
+                    const bool a2 = effets::appliquer(id, i2.bits(), 64, 36, v, 0, 1);
+                    verifier(a1 && a2 && i1 != i2, qPrintable(QStringLiteral("OpenFX : le réglage « %1 » de %2 change l'image")
+                                                                   .arg(QString::fromStdString(x.parametres[0].libelle), QString::fromStdString(x.libelle))));
+                }
+                verifier(!effets::appliquer("ofx:inconnu.absent", im.bits(), 64, 36, {}, 0, 1), "OpenFX : plugin absent refusé sans planter");
+            }
             m.reglerEffets(a, e);
         }
         {   // étalonnage : roues, courbes, LUT, teinte

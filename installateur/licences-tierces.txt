@@ -46,6 +46,11 @@ Pixane Video uses the following libraries, unmodified except MLT (see below). Th
   produits de matrices à 5 dimensions des transformées de Fourier réécrits en 4 dimensions, pour la carte graphique
   (DirectML) ; même calcul / MODIFIED by Pixane: image size fixed at 512 × 512 and the 5-dimension matrix products of
   the Fourier transforms rewritten in 4 dimensions, for the graphics card (DirectML); same computation.
+- OpenFX SDK, bibliothèque HostSupport (OpenFX, Academy Software Foundation) — BSD-3-Clause —
+  https://github.com/AcademySoftwareFoundation/openfx — pour utiliser des plugins d'effets OpenFX / to use OpenFX
+  effect plugins (intégrée au programme / built into the program) — openfx.txt ; expat (MIT, libexpat.dll) —
+  expat.txt. Les plugins OpenFX ne sont pas livrés : chacun garde la licence de son éditeur / OpenFX plugins are not
+  shipped: each keeps its publisher's licence.
 - Bibliothèque d'exécution C++ de Microsoft (msvcp140*.dll, vcruntime140*.dll, concrt140.dll) : fichiers
   redistribuables de Visual Studio 2022 / Visual Studio 2022 redistributable files.
 

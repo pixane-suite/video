@@ -439,6 +439,23 @@ effet a ses curseurs.
 Les effets qui bougent (fuite de lumière, vagues, VHS, vieux film, caméra qui tremble…) changent à chaque image, à la
 lecture comme à l'exportation. **Retirer les effets** retire aussi les effets ajoutés.
 
+#### Plugins OpenFX (effets d'autres éditeurs)
+
+Pixane Video sait utiliser les **plugins OpenFX** : des effets vendus ou offerts par d'autres éditeurs (fichiers
+`.ofx.bundle`), les mêmes que dans d'autres logiciels de montage. Pour les ajouter :
+
+1. Installez le plugin avec son installateur (il se met en général dans `C:\Program Files\Common Files\OFX\Plugins`),
+   ou copiez son dossier `.ofx.bundle` dans le dossier **Plugins OpenFX** choisi dans **Édition > Préférences >
+   Dossiers** (de base : `%LOCALAPPDATA%\Pixane\Plugins OpenFX`, pas besoin d'être administrateur).
+2. Relancez Pixane Video.
+3. **Ajouter un effet…** : les plugins sont dans la catégorie **Plugins OpenFX**, avec leur aperçu sur l'image du clip.
+   Ils s'empilent comme les autres effets ; leurs réglages (curseurs, cases, listes, couleurs) s'affichent sous leur nom.
+
+Ils s'appliquent aussi à l'exportation. Si un projet utilise un plugin qui n'est plus installé, l'effet reste dans la
+liste avec le message « Plugin OpenFX introuvable » : le clip est montré sans lui. Limites : seuls les plugins
+« filtre » (une image en entrée) sont proposés ; leurs fenêtres de réglage spéciales et les dessins sur l'image ne sont
+pas encore pris en charge. Chaque plugin garde la licence de son éditeur.
+
 ### Images clés : un réglage qui change au fil du clip
 
 Chaque réglage d'EFFETS (couleurs, recadrage, zoom, position, rotation, opacité, flou, netteté, vignette, grain,

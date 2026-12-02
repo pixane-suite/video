@@ -1422,5 +1422,14 @@
   "Monter (appliqué plus tôt)": "Move up (applied earlier)",
   "Descendre (appliqué plus tard)": "Move down (applied later)",
   "Retirer cet effet": "Remove this effect",
-  "EFFETS AJOUTÉS": "ADDED EFFECTS"
+  "EFFETS AJOUTÉS": "ADDED EFFECTS",
+  "Dossier des plugins OpenFX": "OpenFX plugins folder",
+  "Effets d'autres éditeurs (fichiers .ofx.bundle) : posés dans ce dossier ou installés dans le dossier OpenFX de Windows, ils apparaissent dans Effets ajoutés > Ajouter un effet. Relancer Pixane Video après en avoir ajouté.": "Effects from other publishers (.ofx.bundle files): put in this folder or installed in the Windows OpenFX folder, they appear in Added effects > Add an effect. Restart Pixane Video after adding some.",
+  "Plugin OpenFX (%1)": "OpenFX plugin (%1)",
+  "Plugin OpenFX introuvable : il n'est plus installé sur cet ordinateur.": "OpenFX plugin not found: it is no longer installed on this computer.",
+  "Plugins OpenFX": "OpenFX plugins",
+  "bleu": "blue",
+  "opacité": "opacity",
+  "rouge": "red",
+  "vert": "green"
 }

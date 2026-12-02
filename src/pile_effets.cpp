@@ -4,10 +4,13 @@
 #include "effets_noms.h"
 #include "icones.h"
 #include "moteur.h"
+#include "ofx_hote.h"
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QCoreApplication>
 #include <QDialogButtonBox>
+#include <QDoubleSpinBox>
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -19,6 +22,8 @@
 #include <QSpinBox>
 #include <QToolButton>
 #include <QVBoxLayout>
+
+#include <cstring>
 
 namespace {
 
@@ -45,6 +50,82 @@ QImage imageExemple()
     return im;
 }
 
+QString versQt(const std::string &s) { return QString::fromStdString(s); }
+
+const ofx::Plugin *pluginOfx(const QString &id)
+{
+    return effets::estOfx(id.toStdString()) ? ofx::plugin(id.mid(int(std::strlen(ofx::PREFIXE))).toStdString()) : nullptr;
+}
+
+QString nomEffet(const QString &id)
+{
+    if (effets::estOfx(id.toStdString())) {
+        const ofx::Plugin *p = pluginOfx(id);
+        return p ? versQt(p->libelle) : id.mid(int(std::strlen(ofx::PREFIXE)));
+    }
+    return EffetsNoms::effet(id);
+}
+
+QString descriptionEffet(const QString &id)
+{
+    if (effets::estOfx(id.toStdString())) {
+        const ofx::Plugin *p = pluginOfx(id);
+        if (!p)
+            return PileEffets::tr("Plugin OpenFX introuvable : il n'est plus installé sur cet ordinateur.");
+        return PileEffets::tr("Plugin OpenFX (%1)").arg(p->groupe.empty() ? versQt(p->id) : versQt(p->groupe));
+    }
+    return EffetsNoms::description(id);
+}
+
+// une ligne de réglage affichée (effet Pixane ou paramètre OpenFX, une ligne par valeur)
+struct Ligne {
+    enum Genre { Entier, Reel, Case, Choix } genre = Entier;
+    QString nom;
+    double min = 0, max = 100, defaut = 0;
+    QStringList choix;
+};
+
+QVector<Ligne> lignesDe(const QString &id)
+{
+    QVector<Ligne> l;
+    if (effets::estOfx(id.toStdString())) {
+        const ofx::Plugin *p = pluginOfx(id);
+        if (!p)
+            return l;
+        const QStringList composantes{PileEffets::tr("rouge"), PileEffets::tr("vert"), PileEffets::tr("bleu"), PileEffets::tr("opacité")};
+        for (const ofx::Parametre &q : p->parametres)
+            for (int i = 0; i < q.dimensions; ++i) {
+                Ligne g;
+                g.nom = versQt(q.libelle);
+                const bool couleur = q.type == ofx::Type::Couleur || q.type == ofx::Type::CouleurAlpha;
+                if (q.dimensions > 1)
+                    g.nom += QStringLiteral(" (%1)").arg(couleur ? composantes[std::min(i, 3)]
+                                                                 : QString(QChar(i < 3 ? "xyz"[i] : 'w')));
+                g.genre = q.type == ofx::Type::Case ? Ligne::Case : q.type == ofx::Type::Choix ? Ligne::Choix
+                        : (q.type == ofx::Type::Entier || q.type == ofx::Type::Entier2D) ? Ligne::Entier : Ligne::Reel;
+                g.min = q.min, g.max = q.max;
+                g.defaut = i < int(q.defaut.size()) ? q.defaut[i] : 0;
+                for (const std::string &c : q.choix)
+                    g.choix << versQt(c);
+                l << g;
+            }
+        return l;
+    }
+    if (const effets::Definition *d = effets::definition(id.toStdString()))
+        for (const effets::Reglage &r : d->reglages) {
+            Ligne g;
+            g.nom = EffetsNoms::reglage(QString::fromLatin1(r.cle));
+            g.genre = r.choix > 0 ? Ligne::Choix : Ligne::Entier;
+            g.min = r.min, g.max = r.max, g.defaut = r.defaut;
+            if (r.choix > 0)
+                g.choix = EffetsNoms::choix(id, QString::fromLatin1(r.cle));
+            l << g;
+        }
+    return l;
+}
+
+constexpr int PAS_REEL = 1000; // crans du curseur des réglages à virgule
+
 } // namespace
 
 // ------------------------------------------------------------------ galerie
@@ -63,6 +144,9 @@ DialogueEffets::DialogueEffets(const QImage &image, QWidget *parent)
     m_categorie->addItem(tr("Toutes les catégories"), QString());
     for (const QString &c : EffetsNoms::categories())
         m_categorie->addItem(EffetsNoms::categorie(c), c);
+    const std::vector<ofx::Plugin> &plugins = ofx::plugins();
+    if (!plugins.empty())
+        m_categorie->addItem(tr("Plugins OpenFX"), QStringLiteral("ofx"));
     haut->addWidget(m_recherche, 1);
     haut->addWidget(m_categorie);
     v->addLayout(haut);
@@ -102,12 +186,23 @@ DialogueEffets::DialogueEffets(const QImage &image, QWidget *parent)
             it->setToolTip(EffetsNoms::description(d.id));
             it->setSizeHint(QSize(VIGNETTE.width() + 12, VIGNETTE.height() + fontMetrics().height() * 2 + 14));
         }
+    // plugins OpenFX installés sur l'ordinateur (vignette calculée par le plugin)
+    for (const ofx::Plugin &p : plugins) {
+        const QString id = QString::fromLatin1(ofx::PREFIXE) + versQt(p.id);
+        QImage im = base.copy();
+        effets::appliquer(id.toStdString(), im.bits(), im.width(), im.height(), effets::valeursParDefaut(id.toStdString()), 1.3, 7);
+        auto *it = new QListWidgetItem(QIcon(QPixmap::fromImage(im)), versQt(p.libelle), m_liste);
+        it->setData(Qt::UserRole, id);
+        it->setData(Qt::UserRole + 1, QStringLiteral("ofx"));
+        it->setToolTip(descriptionEffet(id));
+        it->setSizeHint(QSize(VIGNETTE.width() + 12, VIGNETTE.height() + fontMetrics().height() * 2 + 14));
+    }
     connect(m_recherche, &QLineEdit::textChanged, this, &DialogueEffets::filtrer);
     connect(m_categorie, &QComboBox::currentIndexChanged, this, &DialogueEffets::filtrer);
     connect(m_liste, &QListWidget::currentItemChanged, this, [this, ajouter](QListWidgetItem *it) {
         ajouter->setEnabled(it);
         m_choisi = it ? it->data(Qt::UserRole).toString() : QString();
-        m_description->setText(it ? QStringLiteral("<b>%1</b> — %2").arg(it->text(), EffetsNoms::description(m_choisi)) : QString());
+        m_description->setText(it ? QStringLiteral("<b>%1</b> — %2").arg(it->text(), descriptionEffet(m_choisi)) : QString());
     });
     connect(m_liste, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem *it) {
         m_choisi = it->data(Qt::UserRole).toString();
@@ -126,7 +221,7 @@ void DialogueEffets::filtrer()
         QListWidgetItem *it = m_liste->item(i);
         const bool ok = (cat.isEmpty() || it->data(Qt::UserRole + 1).toString() == cat)
                         && (texte.isEmpty() || it->text().contains(texte, Qt::CaseInsensitive)
-                            || EffetsNoms::description(it->data(Qt::UserRole).toString()).contains(texte, Qt::CaseInsensitive));
+                            || descriptionEffet(it->data(Qt::UserRole).toString()).contains(texte, Qt::CaseInsensitive));
         it->setHidden(!ok);
     }
 }
@@ -166,15 +261,19 @@ void PileEffets::reconstruire()
         m_maj = true;
         for (int i = 0; i < pile.size(); ++i) {
             QWidget *w = m_liste->itemAt(i)->widget();
-            for (QSlider *s : w->findChildren<QSlider *>()) {
-                const int k = s->property("reglage").toInt();
-                if (k < pile[i].valeurs.size())
-                    s->setValue(int(std::lround(pile[i].valeurs[k])));
-            }
-            for (QComboBox *c : w->findChildren<QComboBox *>()) {
-                const int k = c->property("reglage").toInt();
-                if (k < pile[i].valeurs.size())
-                    c->setCurrentIndex(int(pile[i].valeurs[k]));
+            for (QWidget *x : w->findChildren<QWidget *>()) {
+                const QVariant pr = x->property("reglage");
+                if (!pr.isValid() || pr.toInt() >= pile[i].valeurs.size())
+                    continue;
+                const double v = pile[i].valeurs[pr.toInt()];
+                if (auto *n = qobject_cast<QSpinBox *>(x))
+                    n->setValue(int(std::lround(v)));
+                else if (auto *d = qobject_cast<QDoubleSpinBox *>(x))
+                    d->setValue(v);
+                else if (auto *c = qobject_cast<QComboBox *>(x))
+                    c->setCurrentIndex(int(v));
+                else if (auto *k = qobject_cast<QCheckBox *>(x))
+                    k->setChecked(v > 0.5);
             }
         }
         m_maj = false;
@@ -191,17 +290,16 @@ void PileEffets::reconstruire()
     m_maj = true;
     for (int i = 0; i < pile.size(); ++i) {
         const EffetAjoute &a = pile[i];
-        const effets::Definition *d = effets::definition(a.id.toStdString());
-        if (!d)
-            continue;
+        const QVector<Ligne> lignes = lignesDe(a.id);
+        const bool manque = effets::estOfx(a.id.toStdString()) ? !pluginOfx(a.id) : !effets::definition(a.id.toStdString());
         auto *cadre = new QWidget(this);
         cadre->setObjectName("effet_ajoute");
         auto *v = new QVBoxLayout(cadre);
         v->setContentsMargins(0, 6, 0, 6);
         auto *entete = new QHBoxLayout;
-        auto *actif = new QCheckBox(EffetsNoms::effet(a.id), cadre);
+        auto *actif = new QCheckBox(nomEffet(a.id), cadre);
         actif->setChecked(a.actif);
-        actif->setToolTip(EffetsNoms::description(a.id) + "\n" + tr("Décocher pour voir le clip sans cet effet."));
+        actif->setToolTip(descriptionEffet(a.id) + "\n" + tr("Décocher pour voir le clip sans cet effet."));
         QFont gras = actif->font();
         gras.setBold(true);
         actif->setFont(gras);
@@ -223,39 +321,74 @@ void PileEffets::reconstruire()
         bouton(QStringLiteral("▼"), tr("Descendre (appliqué plus tard)"), 1, i < pile.size() - 1);
         bouton(QString(), tr("Retirer cet effet"), 0, true);
         v->addLayout(entete);
+        if (manque) {
+            auto *m = new QLabel(descriptionEffet(a.id), cadre);
+            m->setWordWrap(true);
+            v->addWidget(m);
+        }
         auto *f = new QFormLayout;
         f->setContentsMargins(0, 0, 0, 0);
         f->setRowWrapPolicy(QFormLayout::WrapLongRows);
-        for (int k = 0; k < int(d->reglages.size()); ++k) {
-            const effets::Reglage &r = d->reglages[k];
-            const double valeur = k < a.valeurs.size() ? a.valeurs[k] : r.defaut;
-            const QString nom = EffetsNoms::reglage(QString::fromLatin1(r.cle));
-            if (r.choix > 0) {
+        for (int k = 0; k < lignes.size(); ++k) {
+            const Ligne &g = lignes[k];
+            const double valeur = k < a.valeurs.size() ? a.valeurs[k] : g.defaut;
+            if (g.genre == Ligne::Choix) {
                 auto *c = new QComboBox(cadre);
-                c->addItems(EffetsNoms::choix(a.id, QString::fromLatin1(r.cle)));
+                c->addItems(g.choix);
                 c->setCurrentIndex(int(valeur));
                 c->setProperty("reglage", k);
                 connect(c, &QComboBox::currentIndexChanged, this, [this, i, k](int n) { changer(i, k, n); });
-                f->addRow(nom, c);
+                f->addRow(g.nom, c);
+                continue;
+            }
+            if (g.genre == Ligne::Case) {
+                auto *c = new QCheckBox(cadre);
+                c->setChecked(valeur > 0.5);
+                c->setProperty("reglage", k);
+                connect(c, &QCheckBox::toggled, this, [this, i, k](bool oui) { changer(i, k, oui ? 1 : 0); });
+                f->addRow(g.nom, c);
                 continue;
             }
             auto *ligne = new QWidget(cadre);
             auto *h = new QHBoxLayout(ligne);
             h->setContentsMargins(0, 0, 0, 0);
             auto *s = new QSlider(Qt::Horizontal, ligne);
-            s->setRange(int(r.min), int(r.max));
-            s->setValue(int(std::lround(valeur)));
-            s->setProperty("reglage", k);
-            auto *n = new QSpinBox(ligne);
-            n->setRange(int(r.min), int(r.max));
-            n->setValue(s->value());
-            n->setFixedWidth(n->fontMetrics().horizontalAdvance(QStringLiteral("-0000")) + 28);
-            connect(s, &QSlider::valueChanged, n, &QSpinBox::setValue);
-            connect(n, &QSpinBox::valueChanged, s, &QSlider::setValue);
-            connect(s, &QSlider::valueChanged, this, [this, i, k](int x) { changer(i, k, x); });
-            h->addWidget(s, 1);
-            h->addWidget(n);
-            f->addRow(nom, ligne);
+            if (g.genre == Ligne::Entier) {
+                s->setRange(int(g.min), int(g.max));
+                s->setValue(int(std::lround(valeur)));
+                auto *n = new QSpinBox(ligne);
+                n->setRange(int(g.min), int(g.max));
+                n->setValue(s->value());
+                n->setProperty("reglage", k);
+                n->setFixedWidth(n->fontMetrics().horizontalAdvance(QStringLiteral("-0000")) + 28);
+                connect(s, &QSlider::valueChanged, n, &QSpinBox::setValue);
+                connect(n, &QSpinBox::valueChanged, s, &QSlider::setValue);
+                connect(n, &QSpinBox::valueChanged, this, [this, i, k](int x) { changer(i, k, x); });
+                h->addWidget(s, 1);
+                h->addWidget(n);
+            } else {
+                // réglage à virgule (plugins OpenFX) : curseur en PAS_REEL crans entre min et max
+                const double mn = g.min, mx = g.max;
+                s->setRange(0, PAS_REEL);
+                auto *n = new QDoubleSpinBox(ligne);
+                n->setDecimals(mx - mn > 100 ? 1 : 3);
+                n->setRange(std::min(mn, valeur), std::max(mx, valeur));
+                n->setSingleStep((mx - mn) / 100);
+                n->setValue(valeur);
+                n->setProperty("reglage", k);
+                n->setFixedWidth(n->fontMetrics().horizontalAdvance(QStringLiteral("-0000.000")) + 28);
+                auto versCurseur = [mn, mx](double x) { return int(std::lround((x - mn) / (mx - mn) * PAS_REEL)); };
+                s->setValue(versCurseur(valeur));
+                connect(s, &QSlider::valueChanged, n, [n, mn, mx](int x) { n->setValue(mn + (mx - mn) * x / PAS_REEL); });
+                connect(n, &QDoubleSpinBox::valueChanged, s, [s, versCurseur](double x) {
+                    const QSignalBlocker b(s);
+                    s->setValue(versCurseur(x));
+                });
+                connect(n, &QDoubleSpinBox::valueChanged, this, [this, i, k](double x) { changer(i, k, x); });
+                h->addWidget(s, 1);
+                h->addWidget(n);
+            }
+            f->addRow(g.nom, ligne);
         }
         v->addLayout(f);
         m_liste->addWidget(cadre);

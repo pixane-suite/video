@@ -1,6 +1,7 @@
 #include "effets_image.h"
 
 #include "image_calcul.h"
+#include "ofx_hote.h"
 
 #include <algorithm>
 #include <cmath>
@@ -905,14 +906,20 @@ const Definition *definition(const std::string &id)
 std::vector<double> valeursParDefaut(const std::string &id)
 {
     std::vector<double> v;
+    if (estOfx(id))
+        return ofx::valeursParDefaut(id.substr(std::strlen(ofx::PREFIXE)));
     if (const Definition *d = definition(id))
         for (const Reglage &r : d->reglages)
             v.push_back(r.defaut);
     return v;
 }
 
+bool estOfx(const std::string &id) { return id.rfind(ofx::PREFIXE, 0) == 0; }
+
 bool appliquer(const std::string &id, uint8_t *px, int l, int h, const std::vector<double> &valeurs, double t, uint32_t graine)
 {
+    if (estOfx(id)) // plugin OpenFX (temps en images, à 25 images / s comme déclaré au plugin)
+        return ofx::appliquer(id.substr(std::strlen(ofx::PREFIXE)), px, l, h, valeurs, t * 25);
     const Definition *d = definition(id);
     if (!d || !px || l < 4 || h < 4)
         return false;

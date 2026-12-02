@@ -40,6 +40,19 @@ configure_file(src/cle_maj.h.in "${CMAKE_BINARY_DIR}/cle_maj.h" @ONLY)
 include_directories("${CMAKE_BINARY_DIR}")
 link_libraries(bcrypt crypt32) # vérification des signatures (Windows)
 
+# Plugins OpenFX : bibliothèque HostSupport de l'OpenFX SDK (BSD-3, D:/dev-pixane/openfx-src) + expat (MIT, vcpkg),
+# et notre hôte (src/ofx_hote.*). Compilée sans UNICODE (HostSupport utilise les fonctions Windows en « char »).
+set(PIXANE_OFX "${PIXANE_DEV}/openfx-src")
+file(GLOB PIXANE_OFX_SOURCES "${PIXANE_OFX}/HostSupport/src/*.cpp")
+add_library(pixane_ofx STATIC ${PIXANE_OFX_SOURCES} src/ofx_hote.cpp src/ofx_hote.h)
+target_include_directories(pixane_ofx PUBLIC "${PIXANE_OFX}/include" "${PIXANE_OFX}/HostSupport/include" "${PIXANE_VCPKG}/include")
+target_compile_definitions(pixane_ofx PRIVATE NOMINMAX _CRT_SECURE_NO_WARNINGS)
+if(MSVC)
+    target_compile_options(pixane_ofx PRIVATE /utf-8 /W0)
+endif()
+target_link_libraries(pixane_ofx PUBLIC "${PIXANE_VCPKG}/lib/libexpat.lib" shell32)
+link_libraries(pixane_ofx)
+
 # moteur de montage (partagé par le logiciel et les essais automatiques)
 set(PIXANE_MOTEUR
     src/signature_maj.cpp src/signature_maj.h
@@ -219,3 +232,12 @@ target_link_libraries(pixane_capture PRIVATE "${PIXANE_VCPKG}/lib/avdevice.lib" 
     "${PIXANE_VCPKG}/lib/avcodec.lib" "${PIXANE_VCPKG}/lib/avutil.lib" "${PIXANE_VCPKG}/lib/swscale.lib"
     "${PIXANE_VCPKG}/lib/swresample.lib")
 add_dependencies(PixaneVideo pixane_capture)
+
+# Essai des plugins OpenFX : build\essai_ofx.exe [image] [dossier de sortie]
+add_executable(essai_ofx tests/essai_ofx.cpp src/effets_image.cpp src/effets_image.h src/image_calcul.cpp src/image_calcul.h)
+target_compile_definitions(essai_ofx PRIVATE NOMINMAX UNICODE _UNICODE)
+if(MSVC)
+    target_compile_options(essai_ofx PRIVATE /utf-8)
+endif()
+target_include_directories(essai_ofx PRIVATE "${PIXANE_VCPKG}/include")
+target_link_libraries(essai_ofx PRIVATE Qt6::Gui)

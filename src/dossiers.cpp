@@ -22,6 +22,8 @@ QString cle(Genre g)
         return QStringLiteral("dossiers/exportations");
     case Genre::Sauvegardes:
         return QStringLiteral("dossiers/sauvegardes");
+    case Genre::PluginsOfx:
+        return QStringLiteral("dossiers/plugins_ofx");
     }
     return {};
 }
@@ -48,6 +50,8 @@ QString defaut(Genre g)
         if (const QString essai = qEnvironmentVariable("PIXANE_REGLAGES"); !essai.isEmpty())
             return donneesPixane() + QStringLiteral("/sauvegardes-essais/") + essai;
         return donneesPixane() + QStringLiteral("/sauvegardes");
+    case Genre::PluginsOfx: // dossier commun de la Suite
+        return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/Pixane/Plugins OpenFX");
     }
     return {};
 }
@@ -71,6 +75,16 @@ void regler(Genre g, const QString &chemin)
         r.setValue(cle(g), propre);
     if (g == Genre::Exportations)
         r.remove("export/dossier");
+}
+
+void reglerPluginsOfx()
+{
+    // valeur de départ (donnée par Windows ou l'utilisateur) gardée la première fois
+    static const QString origine = qEnvironmentVariable("OFX_PLUGIN_PATH");
+    QString v = QDir::toNativeSeparators(dossier(Genre::PluginsOfx));
+    if (!origine.isEmpty())
+        v += QLatin1Char(';') + origine;
+    qputenv("OFX_PLUGIN_PATH", v.toLocal8Bit());
 }
 
 QString projets()

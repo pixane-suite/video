@@ -425,6 +425,23 @@ order, the box before the name to switch it off for a moment, the bin to remove 
 Moving effects (light leak, waves, VHS, old film, camera shake…) change on every frame, during playback and on
 export. **Remove effects** also removes the added effects.
 
+#### OpenFX plugins (effects from other publishers)
+
+Pixane Video can use **OpenFX plugins**: effects sold or given by other publishers (`.ofx.bundle` files), the same as
+in other editing software. To add them:
+
+1. Install the plugin with its installer (it usually goes to `C:\Program Files\Common Files\OFX\Plugins`), or copy
+   its `.ofx.bundle` folder into the **OpenFX plugins** folder chosen in **Edit > Preferences > Folders** (by default:
+   `%LOCALAPPDATA%\Pixane\Plugins OpenFX`, no need to be an administrator).
+2. Restart Pixane Video.
+3. **Add an effect…**: plugins are in the **OpenFX plugins** category, previewed on the clip's picture. They stack
+   like the other effects; their settings (sliders, boxes, lists, colours) appear under their name.
+
+They also apply on export. If a project uses a plugin that is no longer installed, the effect stays in the list with
+the message "OpenFX plugin not found": the clip is shown without it. Limits: only "filter" plugins (one input
+picture) are offered; their special settings windows and on-picture drawing are not supported yet. Each plugin keeps
+its publisher's licence.
+
 ### Keyframes: a setting that changes along the clip
 
 Each EFFECTS setting (colours, crop, zoom, position, rotation, opacity, blur, sharpness, vignette, grain, glitch) has
