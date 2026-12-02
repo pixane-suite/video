@@ -49,7 +49,7 @@ add_executable(PixaneVideo WIN32
     src/main.cpp
     src/theme.cpp src/theme.h
     src/etalonnage.cpp src/etalonnage.h
-    src/voix_off.cpp src/voix_off.h src/capture.cpp src/capture.h
+    src/voix_off.cpp src/voix_off.h src/capture.cpp src/capture.h src/dialogue_son_piste.cpp src/dialogue_son_piste.h
     src/langue.cpp src/langue.h
     src/icones.cpp src/icones.h
     src/temps.h

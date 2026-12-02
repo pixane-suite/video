@@ -139,4 +139,124 @@ void Debruiteur::traiter(float *s, int n, int canaux)
     }
 }
 
+const double Egaliseur::FREQUENCES[Egaliseur::BANDES] = {80, 250, 1000, 4000, 12000};
+
+void Egaliseur::regler(const double gains[BANDES], int compresseur, int frequence, int canaux)
+{
+    bool pareil = compresseur == m_compresseur && frequence == m_frequence && canaux == m_canaux;
+    for (int b = 0; b < BANDES; ++b)
+        pareil = pareil && gains[b] == m_gains[b];
+    if (pareil)
+        return;
+    const bool garderEtats = frequence == m_frequence && canaux == m_canaux;
+    m_compresseur = std::clamp(compresseur, 0, 3);
+    m_frequence = std::max(8000, frequence);
+    m_canaux = std::max(1, canaux);
+    const double fs = m_frequence;
+    for (int b = 0; b < BANDES; ++b) {
+        m_gains[b] = gains[b];
+        m_actifs[b] = std::abs(gains[b]) > 0.05;
+        // filtres du « cookbook » de R. Bristow-Johnson : plateau en bas et en haut, cloche au milieu
+        const double A = std::pow(10.0, gains[b] / 40), f = std::min(FREQUENCES[b], fs * 0.45);
+        const double w = 2 * 3.14159265358979 * f / fs, cw = std::cos(w), sw = std::sin(w);
+        Biquad q;
+        double a0;
+        if (b == 0 || b == BANDES - 1) {
+            const double al = sw / 2 * std::sqrt(2.0), r = 2 * std::sqrt(A) * al;
+            if (b == 0) {
+                q.b0 = A * ((A + 1) - (A - 1) * cw + r);
+                q.b1 = 2 * A * ((A - 1) - (A + 1) * cw);
+                q.b2 = A * ((A + 1) - (A - 1) * cw - r);
+                a0 = (A + 1) + (A - 1) * cw + r;
+                q.a1 = -2 * ((A - 1) + (A + 1) * cw);
+                q.a2 = (A + 1) + (A - 1) * cw - r;
+            } else {
+                q.b0 = A * ((A + 1) + (A - 1) * cw + r);
+                q.b1 = -2 * A * ((A - 1) + (A + 1) * cw);
+                q.b2 = A * ((A + 1) + (A - 1) * cw - r);
+                a0 = (A + 1) - (A - 1) * cw + r;
+                q.a1 = 2 * ((A - 1) - (A + 1) * cw);
+                q.a2 = (A + 1) - (A - 1) * cw - r;
+            }
+        } else {
+            const double al = sw / (2 * 1.0); // largeur : Q = 1
+            q.b0 = 1 + al * A;
+            q.b1 = -2 * cw;
+            q.b2 = 1 - al * A;
+            a0 = 1 + al / A;
+            q.a1 = -2 * cw;
+            q.a2 = 1 - al / A;
+        }
+        q.b0 /= a0;
+        q.b1 /= a0;
+        q.b2 /= a0;
+        q.a1 /= a0;
+        q.a2 /= a0;
+        m_filtres[b] = q;
+    }
+    if (!garderEtats)
+        m_etats.assign(size_t(BANDES) * 2 * m_canaux, 0.0);
+    // compresseur : seuil (dB), rapport, rattrapage (le volume moyen reste à peu près le même)
+    static const double seuils[4] = {0, -18, -22, -26}, rapports[4] = {1, 2, 3, 5};
+    m_seuil = seuils[m_compresseur];
+    m_rapport = rapports[m_compresseur];
+    m_rattrapage = std::pow(10.0, (-m_seuil * (1 - 1 / m_rapport) * 0.5) / 20);
+    m_attaque = std::exp(-1.0 / (0.010 * fs));
+    m_relache = std::exp(-1.0 / (0.150 * fs));
+}
+
+void Egaliseur::reprendre()
+{
+    std::fill(m_etats.begin(), m_etats.end(), 0.0);
+    m_enveloppe = 0;
+}
+
+void Egaliseur::traiter(float *s, int n, int canaux)
+{
+    if (canaux != m_canaux || m_etats.empty())
+        return;
+    // égaliseur : chaque bande active, forme « transposée directe II »
+    for (int b = 0; b < BANDES; ++b) {
+        if (!m_actifs[b])
+            continue;
+        const Biquad &q = m_filtres[b];
+        for (int c = 0; c < canaux; ++c) {
+            double &z1 = m_etats[(size_t(b) * canaux + c) * 2], &z2 = m_etats[(size_t(b) * canaux + c) * 2 + 1];
+            for (int i = 0; i < n; ++i) {
+                float &x = s[size_t(i) * canaux + c];
+                const double y = q.b0 * x + z1;
+                z1 = q.b1 * x - q.a1 * y + z2;
+                z2 = q.b2 * x - q.a2 * y;
+                x = float(y);
+            }
+        }
+    }
+    bool monte = m_compresseur > 0;
+    for (int b = 0; b < BANDES; ++b)
+        monte = monte || m_gains[b] > 0.05;
+    if (!monte)
+        return;
+    for (int i = 0; i < n; ++i) {
+        float *e = s + size_t(i) * canaux;
+        double gain = 1;
+        if (m_compresseur > 0) {
+            double crete = 0;
+            for (int c = 0; c < canaux; ++c)
+                crete = std::max(crete, double(std::abs(e[c])));
+            const double k = crete > m_enveloppe ? m_attaque : m_relache;
+            m_enveloppe = crete + k * (m_enveloppe - crete);
+            const double db = 20 * std::log10(std::max(m_enveloppe, 1e-9));
+            const double au = db - m_seuil;
+            gain = (au > 0 ? std::pow(10.0, -au * (1 - 1 / m_rapport) / 20) : 1.0) * m_rattrapage;
+        }
+        for (int c = 0; c < canaux; ++c) {
+            double v = e[c] * gain;
+            // limiteur doux au-dessus de 0,9 : pas de craquement si le son est monté
+            if (std::abs(v) > 0.9)
+                v = std::copysign(0.9 + 0.1 * std::tanh((std::abs(v) - 0.9) / 0.1), v);
+            e[c] = float(v);
+        }
+    }
+}
+
 } // namespace son

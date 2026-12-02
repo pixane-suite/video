@@ -2650,6 +2650,94 @@ int main(int argc, char *argv[])
             Moteur mc;
             mc.depuisJson(mb.versJson(QDir::tempPath()), QDir::tempPath());
             verifier(mc.clip(id).debruitage == 3, "réduction du bruit gardée dans le projet");
+            {   // égaliseur et compresseur d'une piste : sons de 50 Hz et de 5 kHz mêlés
+                const QString f2 = QDir::temp().filePath(QStringLiteral("pixane-essai-eq.wav"));
+                {
+                    QFile w(f2);
+                    w.open(QIODevice::WriteOnly);
+                    const int n = 48000 * 6;
+                    QByteArray d(n * 4, '\0');
+                    auto *e = reinterpret_cast<qint16 *>(d.data());
+                    for (int i = 0; i < n; ++i) {
+                        // 2 s fort, 2 s faible, 2 s fort : pour le compresseur
+                        const double fort = (i / 96000) % 2 == 0 ? 1.0 : 0.15;
+                        const double v = fort * (0.25 * std::sin(2 * M_PI * 50 * i / 48000.0) + 0.25 * std::sin(2 * M_PI * 5000 * i / 48000.0));
+                        e[2 * i] = e[2 * i + 1] = qint16(v * 32000);
+                    }
+                    QByteArray t("RIFF");
+                    auto u32 = [&t](quint32 v) { t.append(reinterpret_cast<const char *>(&v), 4); };
+                    auto u16 = [&t](quint16 v) { t.append(reinterpret_cast<const char *>(&v), 2); };
+                    u32(36 + d.size());
+                    t += "WAVEfmt ";
+                    u32(16); u16(1); u16(2); u32(48000); u32(48000 * 4); u16(4); u16(16);
+                    t += "data";
+                    u32(d.size());
+                    w.write(t + d);
+                }
+                Moteur me;
+                const int ide = me.ajouterALaFin(f2);
+                const int pa = me.clip(ide).piste;
+                // niveau de chaque bande : sortie filtrée par deux tests simples (Goertzel) sur 0,5 s
+                auto bandes = [&me](int depuis, double &bas, double &haut, double &crete) {
+                    const QString fichier = QDir::temp().filePath(QStringLiteral("pixane-essai-eq.mlt"));
+                    me.enregistrerMontage(fichier);
+                    Mlt::Profile profil;
+                    Mlt::Producer p(profil, "xml", fichier.toUtf8().constData());
+                    p.seek(depuis);
+                    std::vector<float> g;
+                    for (int i = 0; i < 25; ++i) {
+                        std::unique_ptr<Mlt::Frame> f(p.get_frame());
+                        mlt_audio_format format = mlt_audio_f32le;
+                        int frequence = 48000, canaux = 2, ech = mlt_audio_calculate_frame_samples(25, 48000, depuis + i);
+                        const float *a = static_cast<const float *>(f->get_audio(format, frequence, canaux, ech));
+                        if (i >= 10 && a)
+                            for (int k = 0; k < ech; ++k)
+                                g.push_back(a[k * canaux]);
+                    }
+                    auto goertzel = [&g](double hz) {
+                        const double w = 2 * M_PI * hz / 48000, c = 2 * std::cos(w);
+                        double s1 = 0, s2 = 0;
+                        for (float x : g) {
+                            const double s0 = x + c * s1 - s2;
+                            s2 = s1;
+                            s1 = s0;
+                        }
+                        return std::sqrt(s1 * s1 + s2 * s2 - c * s1 * s2) / std::max<size_t>(1, g.size()) * 2;
+                    };
+                    bas = goertzel(50);
+                    haut = goertzel(5000);
+                    crete = 0;
+                    for (float x : g)
+                        crete = std::max(crete, double(std::abs(x)));
+                };
+                double b0, h0, c0, b1, h1, c1;
+                bandes(0, b0, h0, c0);
+                SonPiste sp;
+                sp.bandes[0] = 9;  // graves +9 dB
+                sp.bandes[3] = -9; // présence -9 dB
+                verifier(me.reglerSonPiste(pa, sp), "égaliseur réglé sur la piste");
+                bandes(0, b1, h1, c1);
+                verifier(b1 > b0 * 1.8 && h1 < h0 * 0.6,
+                         qPrintable(QStringLiteral("égaliseur : graves montés (%1 -> %2), présence baissée (%3 -> %4)")
+                                        .arg(b0).arg(b1).arg(h0).arg(h1)));
+                verifier(c1 < 0.95, qPrintable(QStringLiteral("égaliseur : pas de saturation (crête %1)").arg(c1)));
+                double bf, hf, cf, bq, hq, cq, bf2, hf2, cf2, bq2, hq2, cq2;
+                me.reglerSonPiste(pa, SonPiste{});
+                bandes(0, bf, hf, cf);
+                bandes(50, bq, hq, cq);
+                SonPiste comp;
+                comp.compresseur = 3;
+                me.reglerSonPiste(pa, comp);
+                bandes(0, bf2, hf2, cf2);
+                bandes(50, bq2, hq2, cq2);
+                verifier(cf2 / cq2 < cf / cq * 0.7,
+                         qPrintable(QStringLiteral("compresseur : écart fort / faible réduit (%1 -> %2)").arg(cf / cq).arg(cf2 / cq2)));
+                const QJsonObject js = me.versJson(QDir::tempPath());
+                Moteur me2;
+                me2.depuisJson(js, QDir::tempPath());
+                verifier(me2.piste(pa).son == comp, "égaliseur et compresseur gardés dans le projet");
+                QFile::remove(f2);
+            }
             {   // un son qui n'est pas du bruit (le son de la vidéo d'essai) reste presque entier
                 const int idv = mb.poser(QStringLiteral("D:/dev-pixane/essais/essai_son.mp4"), 200, mb.pisteVideo(0));
                 const QVector<int> l = mb.lies(idv);

@@ -305,6 +305,16 @@ bool Moteur::supprimerPiste(int id)
     return true;
 }
 
+bool Moteur::reglerSonPiste(int id, const SonPiste &son)
+{
+    const int i = indexPiste(id);
+    if (i < 0 || m_pistes[i].video || m_pistes[i].son == son)
+        return false;
+    m_pistes[i].son = son;
+    memoriser(tr("Égaliseur de la piste %1").arg(m_pistes[i].nom), QStringLiteral("sonpiste:%1").arg(id));
+    return true;
+}
+
 bool Moteur::reglerPiste(int id, bool masquee, bool muette)
 {
     const int i = indexPiste(id);
@@ -2210,6 +2220,18 @@ void Moteur::reconstruire()
         liste.clear();
         // piste vidéo : image seulement ; piste audio : son seulement (hide : 1 = image, 2 = son, 3 = les deux)
         liste.set("hide", video ? (pisteInfo.masquee ? 3 : 2) : (pisteInfo.muette ? 3 : 1));
+        if (!video && !pisteInfo.son.neutre()) { // égaliseur et compresseur de la piste
+            auto f = std::make_unique<Mlt::Filter>(*m_profil, "pixane_egaliseur");
+            if (f->is_valid()) {
+                QByteArray b;
+                for (double g : pisteInfo.son.bandes)
+                    b += QByteArray::number(g, 'f', 2) + ' ';
+                f->set("bandes", b.trimmed().constData());
+                f->set("compresseur", pisteInfo.son.compresseur);
+                liste.attach(*f);
+                m_filtres[piste].push_back(std::move(f));
+            }
+        }
 
         // images en plus à prendre avant / après chaque clip pour ses transitions
         QHash<int, int> enPlusAvant, enPlusApres;
@@ -3112,7 +3134,17 @@ QJsonObject Moteur::versJson(const QString &dossier) const
                        {"fixe", m_profilFixe}};
     QJsonArray pistes;
     for (const PisteInfo &p : m_pistes)
-        pistes.append(QJsonObject{{"id", p.id}, {"video", p.video}, {"masquee", p.masquee}, {"muette", p.muette}});
+    {
+        QJsonObject o{{"id", p.id}, {"video", p.video}, {"masquee", p.masquee}, {"muette", p.muette}};
+        if (!p.son.neutre()) {
+            QJsonArray b;
+            for (double g : p.son.bandes)
+                b.append(g);
+            o.insert("egaliseur", b);
+            o.insert("compresseur", p.son.compresseur);
+        }
+        pistes.append(o);
+    }
     const QDir d(dossier);
     QJsonArray clips;
     for (const Clip &c : m_clips) {
@@ -3244,6 +3276,12 @@ bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringLis
         info.video = p.value("video").toBool(true);
         info.masquee = p.value("masquee").toBool();
         info.muette = p.value("muette").toBool();
+        {
+            const QJsonArray b = p.value("egaliseur").toArray();
+            for (int k = 0; k < 5 && k < b.size(); ++k)
+                info.son.bandes[k] = std::clamp(b[k].toDouble(), -12.0, 12.0);
+            info.son.compresseur = std::clamp(p.value("compresseur").toInt(), 0, 3);
+        }
         if (info.id <= 0)
             continue;
         pistes << info;

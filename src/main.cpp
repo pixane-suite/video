@@ -37,6 +37,7 @@
 #include <QTabWidget>
 #include "fenetre.h"
 #include "capture.h"
+#include "dialogue_son_piste.h"
 #include "langue.h"
 #include "moteur.h"
 #include "theme.h"
@@ -220,6 +221,26 @@ int main(int argc, char *argv[])
                     de.show();
                     attendre();
                     de.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-galerie-titre.png")));
+                }
+                // égaliseur d'une piste : PIXANE_EGALISEUR=1 (-egaliseur.png)
+                if (!qEnvironmentVariableIsEmpty("PIXANE_EGALISEUR")) {
+                    Moteur m;
+                    int piste = 0;
+                    for (const PisteInfo &p : m.pistes())
+                        if (!p.video && !piste)
+                            piste = p.id;
+                    SonPiste sp;
+                    sp.bandes[0] = -4;
+                    sp.bandes[3] = 3;
+                    sp.bandes[4] = 2;
+                    sp.bandes[1] = -2;
+                    sp.compresseur = 1;
+                    m.reglerSonPiste(piste, sp);
+                    DialogueSonPiste de(&m, piste, f);
+                    de.show();
+                    for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < 600;)
+                        QApplication::processEvents(QEventLoop::AllEvents, 20);
+                    de.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-egaliseur.png")));
                 }
                 // capture : PIXANE_CAPTURE_ECRAN=1 : la fenêtre de choix (-capture.png)
                 if (!qEnvironmentVariableIsEmpty("PIXANE_CAPTURE_ECRAN")) {

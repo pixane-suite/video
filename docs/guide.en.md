@@ -289,6 +289,21 @@ and **Size** in % of the image, **Soft edge**, **Invert** to keep the outside. E
 around a face, show the same person twice (two clips filmed at the same place, the top one masked by half). With
 keyframes, the mask can follow a movement.
 
+## Track equaliser and compressor
+
+Right-click an audio track > **Equaliser and compressor of track A…**. The settings apply to all clips of the track
+and can be heard right away during playback.
+
+- **Equaliser**: five sliders from −12 to +12 dB: **Bass** (80 Hz), **Low mids** (250 Hz), **Mids** (1 kHz),
+  **Presence** (4 kHz), **Treble** (12 kHz). Clicking a slider's name puts it back to 0 dB.
+- **Preset**: Clearer voice, Warmer voice, Less rumble (wind, footsteps, hum), More bass, Brighter music, Less
+  hissing, Radio / telephone.
+- **Compressor** (Light, Medium, Strong): brings loud and quiet passages closer; a voice is heard better and more
+  evenly.
+
+A limiter prevents clipping when the sound is raised. **Cancel** restores the previous settings; **Reset all to flat**
+removes everything. The menu shows “(set)” when a track has an equaliser or a compressor.
+
 ## Recording the screen or the webcam
 
 **Sequence > Record the screen or the webcam…**: for a tutorial, a game session, a presentation.

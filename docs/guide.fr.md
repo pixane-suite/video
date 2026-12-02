@@ -300,6 +300,21 @@ verte que le fond renvoie sur les bords et la peau.
 élément, faire un rond autour d'un visage, montrer deux fois la même personne (deux clips filmés au même endroit,
 l'un masqué à moitié sur la piste du dessus). Avec des images clés, le masque peut suivre un mouvement.
 
+## Égaliseur et compresseur d'une piste
+
+Clic droit sur une piste audio > **Égaliseur et compresseur de la piste A…**. Les réglages s'appliquent à tous les
+clips de la piste et s'entendent tout de suite pendant la lecture.
+
+- **Égaliseur** : cinq curseurs de −12 à +12 dB : **Graves** (80 Hz), **Bas-médiums** (250 Hz), **Médiums** (1 kHz),
+  **Présence** (4 kHz), **Aigus** (12 kHz). Un clic sur le nom d'un curseur le remet à 0 dB.
+- **Réglage tout fait** : Voix plus claire, Voix plus chaude, Moins de grondement (vent, pas, ronflement), Plus de
+  graves, Musique plus brillante, Moins de sifflements, Radio / téléphone.
+- **Compresseur** (Léger, Moyen, Fort) : rapproche les passages forts et faibles ; une voix s'entend mieux et plus
+  régulièrement.
+
+Un limiteur évite la saturation quand le son est monté. **Annuler** remet les réglages d'avant ; **Tout remettre à
+plat** enlève tout. Le menu indique « (réglés) » quand une piste a un égaliseur ou un compresseur.
+
 ## Capturer l'écran ou la webcam
 
 **Montage > Capturer l'écran ou la webcam…** : pour un tutoriel, une partie de jeu, une présentation.

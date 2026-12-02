@@ -1392,6 +1392,10 @@ void LigneTemps::contextMenuEvent(QContextMenuEvent *e)
     menu.addSeparator();
     if (piste) {
         const PisteInfo info = m_moteur->piste(piste);
+        if (!info.video)
+            menu.addAction(info.son.neutre() ? tr("Égaliseur et compresseur de la piste %1…").arg(info.nom)
+                                             : tr("Égaliseur et compresseur de la piste %1 (réglés)…").arg(info.nom),
+                           this, [this, piste] { emit sonPisteDemande(piste); });
         auto *a = menu.addAction(icones::icone("supprimer"), tr("Supprimer la piste %1").arg(info.nom), this,
                                  [this, piste] {
                                      if (!m_moteur->supprimerPiste(piste))

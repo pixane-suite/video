@@ -22,6 +22,8 @@
 #include <QRectF>
 #include <QSize>
 #include <QString>
+
+#include <cmath>
 #include <QVector>
 
 #include <QStringList>
@@ -55,15 +57,31 @@ struct InfosMedia {
 };
 
 // Une piste de la ligne de temps.
+// Égaliseur (5 bandes : 80 Hz, 250 Hz, 1 kHz, 4 kHz, 12 kHz ; gains en dB, ±12) et compresseur (0 non, 1 léger,
+// 2 moyen, 3 fort) d'une piste audio.
+struct SonPiste {
+    double bandes[5] = {0, 0, 0, 0, 0};
+    int compresseur = 0;
+    bool neutre() const
+    {
+        for (double b : bandes)
+            if (std::abs(b) > 0.05)
+                return false;
+        return compresseur == 0;
+    }
+    bool operator==(const SonPiste &o) const = default;
+};
+
 struct PisteInfo {
     int id = 0;            // identifiant stable
     bool video = true;     // piste vidéo (V…) ou audio (A…)
     QString nom;           // V1, V2… / A1, A2…
     bool masquee = false;  // piste vidéo cachée
     bool muette = false;   // piste audio coupée
+    SonPiste son;          // égaliseur et compresseur (pistes audio)
     bool operator==(const PisteInfo &p) const
     {
-        return id == p.id && video == p.video && masquee == p.masquee && muette == p.muette;
+        return id == p.id && video == p.video && masquee == p.masquee && muette == p.muette && son == p.son;
     }
 };
 
@@ -225,6 +243,7 @@ public:
     int ajouterPiste(bool video);                       // id de la nouvelle piste
     bool supprimerPiste(int id);                        // et ses clips ; il reste toujours V1 et A1
     bool reglerPiste(int id, bool masquee, bool muette);
+    bool reglerSonPiste(int id, const SonPiste &son); // égaliseur et compresseur (retouches rapprochées : une étape)
     PisteInfo piste(int id) const;
     int pisteVideo(int rang) const;                     // id de V(rang+1), 0 si elle n'existe pas
     int pisteAudio(int rang) const;

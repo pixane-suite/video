@@ -9,6 +9,7 @@
 #include <Mlt.h>
 
 #include <algorithm>
+#include <sstream>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -183,6 +184,62 @@ mlt_filter debruitInit(mlt_profile, mlt_service_type, const char *, const void *
         f->process = debruitProcess;
         mlt_properties_set(MLT_FILTER_PROPERTIES(f), "force", "2");
     }
+    return f;
+}
+
+// ---------- pixane_egaliseur : égaliseur et compresseur d'une piste -------------------------------------------
+// « bandes » = 5 gains en dB séparés par des espaces ; « compresseur » 0 à 3.
+
+struct EtatEgaliseur {
+    son::Egaliseur e;
+    mlt_position suivante = -1;
+};
+
+int egaliseurSon(mlt_frame trame, void **tampon, mlt_audio_format *format, int *frequence, int *canaux, int *echantillons)
+{
+    auto filtre = static_cast<mlt_filter>(mlt_frame_pop_audio(trame));
+    mlt_properties p = MLT_FILTER_PROPERTIES(filtre);
+    const mlt_position pos = mlt_frame_get_position(trame);
+    *format = mlt_audio_f32le;
+    const int erreur = mlt_frame_get_audio(trame, tampon, format, frequence, canaux, echantillons);
+    if (erreur || !*tampon || *format != mlt_audio_f32le || *echantillons <= 0)
+        return erreur;
+    double gains[son::Egaliseur::BANDES] = {};
+    if (const char *b = mlt_properties_get(p, "bandes")) {
+        std::istringstream in(b);
+        for (double &g : gains)
+            if (!(in >> g))
+                g = 0;
+    }
+    for (double &g : gains)
+        g = std::clamp(g, -12.0, 12.0);
+    mlt_service_lock(MLT_FILTER_SERVICE(filtre));
+    auto *etat = static_cast<EtatEgaliseur *>(mlt_properties_get_data(p, "etat", nullptr));
+    if (!etat) {
+        etat = new EtatEgaliseur;
+        mlt_properties_set_data(p, "etat", etat, 0, [](void *e) { delete static_cast<EtatEgaliseur *>(e); }, nullptr);
+    }
+    etat->e.regler(gains, mlt_properties_get_int(p, "compresseur"), *frequence, *canaux);
+    if (pos != etat->suivante)
+        etat->e.reprendre();
+    etat->suivante = pos + 1;
+    etat->e.traiter(static_cast<float *>(*tampon), *echantillons, *canaux);
+    mlt_service_unlock(MLT_FILTER_SERVICE(filtre));
+    return 0;
+}
+
+mlt_frame egaliseurProcess(mlt_filter filtre, mlt_frame trame)
+{
+    mlt_frame_push_audio(trame, filtre);
+    mlt_frame_push_audio(trame, reinterpret_cast<void *>(egaliseurSon));
+    return trame;
+}
+
+mlt_filter egaliseurInit(mlt_profile, mlt_service_type, const char *, const void *)
+{
+    mlt_filter f = mlt_filter_new();
+    if (f)
+        f->process = egaliseurProcess;
     return f;
 }
 
@@ -1181,6 +1238,8 @@ void enregistrerFiltresPixane(Mlt::Repository *depot)
     depot->register_service(mlt_service_filter_type, "pixane_fondu", reinterpret_cast<mlt_register_callback>(fonduInit));
     depot->register_service(mlt_service_filter_type, "pixane_volume",
                             reinterpret_cast<mlt_register_callback>(volumeInit));
+    depot->register_service(mlt_service_filter_type, "pixane_egaliseur",
+                            reinterpret_cast<mlt_register_callback>(egaliseurInit));
     depot->register_service(mlt_service_filter_type, "pixane_debruit", reinterpret_cast<mlt_register_callback>(debruitInit));
     depot->register_service(mlt_service_filter_type, "pixane_niveau",
                             reinterpret_cast<mlt_register_callback>(niveauInit));

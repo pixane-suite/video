@@ -55,6 +55,7 @@
 #include "moteur.h"
 #include "recadrage_auto.h"
 #include "capture.h"
+#include "dialogue_son_piste.h"
 #include "temps.h"
 
 #include <QAction>
@@ -1496,6 +1497,10 @@ void Fenetre::creerPanneaux()
     connect(m_ligneTemps, &LigneTemps::mediaDepose, this, &Fenetre::poserMedia, Qt::QueuedConnection);
     connect(m_ligneTemps, &LigneTemps::texteDemande, this, &Fenetre::enleverTexte);
     connect(m_ligneTemps, &LigneTemps::volumeEgaliseDemande, this, &Fenetre::egaliserVolume);
+    connect(m_ligneTemps, &LigneTemps::sonPisteDemande, this, [this](int piste) {
+        DialogueSonPiste d(m_moteur, piste, this);
+        d.exec();
+    });
     connect(m_moteur, &Moteur::montageChange, this, &Fenetre::verifierSeparations);
     connect(&Separations::instance(), &Separations::avancement, this, [this](const QString &f, int pc) {
         statusBar()->showMessage(tr("Séparation de la voix et de la musique (%1) : %2 %")

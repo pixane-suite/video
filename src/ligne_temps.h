@@ -51,6 +51,7 @@ signals:
     void mediaDepose(const QString &chemin, int debut, int piste); // média glissé depuis MÉDIAS, à poser
     void texteDemande(int id, int action);
     void volumeEgaliseDemande(int id); // égaliser le volume de ce clip
+    void sonPisteDemande(int piste);   // égaliseur et compresseur d'une piste audio
 
 protected:
     void paintEvent(QPaintEvent *) override;
