@@ -18,7 +18,7 @@ Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence arti
 **Montage**
 - Projets **.pixvid** : récents, sauvegarde automatique et récupération après un plantage, rassembler un projet (médias copiés à côté)
 - Import de vidéos, images et sons (MP4, MOV, MKV, WebM, AVI, MTS, ProRes, AV1, PNG, JPEG, WebP, MP3, WAV, FLAC…), clips **avec transparence** (ProRes 4444, suite PNG, WebM VP9) et **animations Lottie** (.json)
-- Ligne de temps à pistes libres : couper, déplacer, rogner, magnétisme, annuler / rétablir, copier / coller, coller les effets, son lié ou séparé, vignettes et formes d'onde
+- Ligne de temps à pistes libres : couper, déplacer, rogner, magnétisme, annuler / rétablir, copier / coller, coller les effets, son lié ou séparé, vignettes et formes d'onde ; **outils de la souris** (rasoir, rogner et décaler la suite, déplacer une coupe, glisser le contenu…), **pistes verrouillables**, couleur des clips, menu du clic droit complet
 - Marqueurs, chapitres YouTube, marqueurs posés **sur le rythme** de la musique
 - **Multicaméra** : plusieurs prises calées toutes seules par leur son, choix de la caméra pendant la lecture (touches 1 à 9)
 - Lecture J / K / L, aperçu en plein écran ou dans une fenêtre à part, zoom dans l'aperçu ; copies allégées (proxys) et **aperçu calculé** en tâche de fond pour une lecture fluide
@@ -49,12 +49,12 @@ Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence arti
 
 **Capture et exportation**
 - Capture de l'écran, de la webcam et du micro
-- **File d'exportation** en arrière-plan avec préréglages (YouTube, Instagram, TikTok, famille…) : MP4, MOV, MKV, WebM, GIF, suite PNG, son seul ; H.264, H.265, AV1, VP9, ProRes… par la carte graphique (NVIDIA, Intel Quick Sync) ou le processeur ; son stéréo ou 5.1
+- **File d'exportation** en arrière-plan avec préréglages (YouTube, Instagram, TikTok, famille…) : MP4, MOV, MKV, WebM, GIF, suite PNG, son seul ; H.264, H.265, AV1, VP9, ProRes… par la carte graphique (NVIDIA, Intel Quick Sync) ou le processeur ; son stéréo ou 5.1 ; **volume final** réglé (-14, -16 ou -23 LUFS) pour que chaque vidéo sonne aussi fort
 
 **Confort**
 - Interface en **français** et en **anglais**, thème clair ou sombre, taille de l'interface de 75 % à 200 %
 - Guide intégré avec recherche (F1) et **28 tutoriels** pas à pas illustrés ([premier tutoriel](docs/tutoriels/fr/01-premier-montage.md))
-- **Mises à jour en un clic**, vérifiées par leur empreinte
+- **Mises à jour en un clic**, **signées par l'auteur** et vérifiées avant d'être installées
 
 ![Pixane Video : un titre sur la ligne de temps, panneau PROPRIÉTÉS à droite](installateur/images/capture-fr.png)
 
@@ -98,7 +98,7 @@ Bienvenue à tous les futurs utilisateurs de Pixane Video !
 Ce qui suit est le guide complet. C'est le même texte que le fichier `docs\guide.fr.md` livré avec le programme et affiché dans sa fenêtre **Aide > Guide de Pixane Video** (avec une recherche ; **F1** l'ouvre sur les raccourcis). Les tutoriels sont dans [`docs/tutoriels/fr`](docs/tutoriels/fr).
 
 <!-- guide -->
-*Version 0.18.0 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
+*Version 0.19.0 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
 
 ## La fenêtre
 

@@ -18,7 +18,7 @@ Free **video editing** software for Windows, with artificial intelligence that *
 **Editing**
 - **.pixvid** projects: recent files, autosave and recovery after a crash, collect a project (media copied next to it)
 - Import videos, images and sounds (MP4, MOV, MKV, WebM, AVI, MTS, ProRes, AV1, PNG, JPEG, WebP, MP3, WAV, FLAC…), clips **with transparency** (ProRes 4444, PNG sequence, WebM VP9) and **Lottie animations** (.json)
-- Timeline with free tracks: cut, move, trim, snapping, undo / redo, copy / paste, paste effects, linked or separate sound, thumbnails and waveforms
+- Timeline with free tracks: cut, move, trim, snapping, undo / redo, copy / paste, paste effects, linked or separate sound, thumbnails and waveforms; **mouse tools** (razor, ripple trim, rolling edit, slip…), **lockable tracks**, clip colours, full right-click menu
 - Markers, YouTube chapters, markers placed **on the beat** of the music
 - **Multi-camera**: several takes synced automatically by their sound, camera chosen during playback (keys 1 to 9)
 - J / K / L playback, full-screen preview or in a separate window, zoom in the preview; lightweight copies (proxies) and a **rendered preview** computed in the background for smooth playback
@@ -49,12 +49,12 @@ Free **video editing** software for Windows, with artificial intelligence that *
 
 **Capture and export**
 - Screen, webcam and microphone recording
-- Background **export queue** with presets (YouTube, Instagram, TikTok, family…): MP4, MOV, MKV, WebM, GIF, PNG sequence, sound only; H.264, H.265, AV1, VP9, ProRes… by the graphics card (NVIDIA, Intel Quick Sync) or the processor; stereo or 5.1 sound
+- Background **export queue** with presets (YouTube, Instagram, TikTok, family…): MP4, MOV, MKV, WebM, GIF, PNG sequence, sound only; H.264, H.265, AV1, VP9, ProRes… by the graphics card (NVIDIA, Intel Quick Sync) or the processor; stereo or 5.1 sound; **final loudness** set (-14, -16 or -23 LUFS) so every video sounds equally loud
 
 **Comfort**
 - Interface in **French** and **English**, light or dark theme, interface size from 75 % to 200 %
 - Built-in guide with search (F1) and **28 illustrated step-by-step tutorials** ([first tutorial](docs/tutoriels/en/01-first-edit.md))
-- **One-click updates**, checked by their fingerprint
+- **One-click updates**, **signed by the author** and checked before being installed
 
 ![Pixane Video: a title on the timeline, PROPERTIES panel on the right](installateur/images/capture-en.png)
 
@@ -98,7 +98,7 @@ Welcome to all future Pixane Video users!
 What follows is the full guide. It is the same text as the `docs\guide.en.md` file shipped with the program and shown in its **Help > Pixane Video guide** window (with a search; **F1** opens it on the shortcuts). The tutorials are in [`docs/tutoriels/en`](docs/tutoriels/en).
 
 <!-- guide -->
-*Version 0.18.0 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
+*Version 0.19.0 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
 
 ## The window
 
