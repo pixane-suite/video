@@ -2,13 +2,13 @@
 // d'ouverture et de fermeture), l'éditeur d'un titre, ou les réglages d'une transition.
 #pragma once
 
+#include "moteur.h" // Effets complet : voir effetsAnimables
 #include "titres.h"
 
 #include <QWidget>
 
 #include <vector>
 
-struct Effets;
 
 class EditeurTitre;
 class EditeurVisualiseur;
@@ -20,6 +20,7 @@ class QLabel;
 class QPushButton;
 class QSlider;
 class QStackedWidget;
+class QToolButton;
 class QTimer;
 struct InfosMedia;
 
@@ -77,8 +78,21 @@ private:
     QCheckBox *m_detourer;
     QComboBox *m_cadrage;
     QLabel *m_noteDetourage;
-    std::vector<std::pair<QDoubleSpinBox *, double Effets::*>> m_casesEffets;
+    struct CaseEffet {
+        QDoubleSpinBox *s;
+        double Effets::*champ;
+        QString nom;        // nom du réglage pour les images clés (vide : pas d'images clés)
+        QToolButton *cle;   // ajouter / retirer une image clé à la tête de lecture
+    };
+    std::vector<CaseEffet> m_casesEffets;
     void envoyerEffets();
+    // images clés
+    QWidget *m_ligneCles;
+    QComboBox *m_formeCle;
+    int imageCle() const;            // image du fichier sous la tête de lecture (dans le clip)
+    void basculerCle(const CaseEffet &c);
+    void allerCle(bool suivante);
+    void majCles(const struct ClipPose &c);
     ReglageFondu m_ouverture, m_fermeture;
     int m_clip = 0;
     QTimer *m_attente;      // retouches de titre envoyées après une courte pause (le dessin prend du temps)

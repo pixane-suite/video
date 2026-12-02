@@ -5,6 +5,7 @@
 #include "cadrage.h"
 #include "dialogue_bandeau.h"
 #include "dialogue_modeles.h"
+#include "proprietes_clip.h"
 #include "dialogue_export.h"
 #include "dialogue_texte.h"
 #include "editeur_titre.h"
@@ -209,6 +210,25 @@ int main(int argc, char *argv[])
                     de.show();
                     attendre();
                     de.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-galerie-titre.png")));
+                }
+                // images clés : PIXANE_CLES=<vidéo> : le panneau PROPRIÉTÉS d'un clip animé (-cles.png)
+                if (const QString fv = qEnvironmentVariable("PIXANE_CLES"); !fv.isEmpty()) {
+                    Moteur m;
+                    const int id = m.ajouterALaFin(fv);
+                    Effets e;
+                    const int e0 = m.clip(id).entree;
+                    e.cles[QStringLiteral("zoom")] = Cles{{e0, Cle{100, 1}}, {e0 + 50, Cle{160, 1}}};
+                    e.cles[QStringLiteral("opacite")] = Cles{{e0, Cle{0, 0}}, {e0 + 25, Cle{100, 0}}};
+                    m.reglerEffets(id, e);
+                    m.allerA(m.clip(id).debut + 25);
+                    ProprietesClip pc(&m);
+                    pc.resize(460, 1500);
+                    pc.show();
+                    pc.montrerClip(id);
+                    for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < 3000;)
+                        QApplication::processEvents(QEventLoop::AllEvents, 50);
+                    pc.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-cles.png")));
+                    m.pause();
                 }
                 if (!qEnvironmentVariableIsEmpty("PIXANE_PANNEAUX")) { // panneaux dépliés, tous repliés, aperçu agrandi
                     auto image = [&](const char *suffixe) {

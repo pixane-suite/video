@@ -245,7 +245,25 @@ Choisir un clip vidéo ou une photo, puis PROPRIÉTÉS > EFFETS (un clip avec de
   sort du cadre est transparent.
 - **Mouvement (Ken Burns)** : le zoom et la position ci-dessus sont ceux du **début** du clip ; régler ceux de la
   **fin** : l'image glisse doucement de l'un à l'autre (idéal pour animer des photos).
+- **Opacité** : 100 % = normal, 0 % = invisible (on voit la piste du dessous).
 - **Retirer les effets** remet tout à zéro (sauf la taille dans le montage). Les retouches successives d'un même clip s'annulent en une fois.
+
+### Images clés : un réglage qui change au fil du clip
+
+Chaque réglage d'EFFETS (couleurs, recadrage, zoom, position, rotation, opacité) a un petit losange ◇ à droite.
+
+1. Placez la tête de lecture dans le clip, réglez la valeur, cliquez sur le losange : il devient plein ◆ (une
+   **image clé**).
+2. Déplacez la tête de lecture, changez la valeur : une nouvelle image clé est posée toute seule.
+3. Entre deux images clés, la valeur glisse de l'une à l'autre. Le losange est jaune quand le réglage est animé ; les
+   images clés se voient en petits losanges jaunes en bas du clip, sur la ligne de temps.
+
+- **◀◆ / ◆▶** : aller à l'image clé précédente / suivante.
+- **Passage** : comment la valeur va vers l'image clé suivante : **Régulière**, **Douce** (part et arrive en
+  douceur), **Qui accélère**, **Qui ralentit**, **Par saut** (garde la valeur, puis change d'un coup).
+- Cliquer sur un losange plein retire cette image clé ; sans image clé, le réglage redevient fixe.
+- Les images clés de zoom et de position remplacent le **Mouvement (Ken Burns)**. Elles suivent les images du
+  fichier : elles restent à leur place quand on coupe ou rogne le clip.
 
 ## Détourer une personne (IA)
 

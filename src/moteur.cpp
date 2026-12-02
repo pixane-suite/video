@@ -11,6 +11,7 @@
 
 #include <Mlt.h>
 
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QFile>
 #include <QDir>
@@ -1265,22 +1266,58 @@ bool Moteur::reglerVitesse(int id, double vitesse, bool inverse)
     return true;
 }
 
-void Moteur::appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int duree, const QString &chemin)
+void Moteur::appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int duree, const QString &chemin, int entree)
 {
+    // images clés : images du clip (depuis son début) où MLT reçoit une valeur ; entre deux, MLT va en ligne droite,
+    // donc les passages qui ne sont pas réguliers reçoivent une valeur à chaque image
+    auto images = [&](std::initializer_list<const char *> noms) {
+        QSet<int> s;
+        for (const char *n : noms) {
+            const Cles c = e.cles.value(QLatin1String(n));
+            for (auto it = c.cbegin(); it != c.cend(); ++it) {
+                const int k = it.key() - entree;
+                s.insert(k);
+                const auto suivante = std::next(it);
+                if (suivante == c.cend() || it->forme == 0)
+                    continue;
+                const int fin = suivante.key() - entree;
+                if (it->forme == 4)
+                    s.insert(fin - 1);
+                else
+                    for (int j = k + 1; j < fin; ++j)
+                        s.insert(j);
+            }
+        }
+        QVector<int> v(s.cbegin(), s.cend());
+        std::sort(v.begin(), v.end());
+        return v;
+    };
+    // un réglage : valeur fixe, ou « image=valeur;… »
+    auto regler = [&](Mlt::Filter &f, const char *nom, double fixe) {
+        if (!e.aDesCles(QLatin1String(nom))) {
+            f.set(nom, fixe);
+            return;
+        }
+        QByteArray t;
+        for (int k : images({nom}))
+            t += QByteArray::number(debut + k) + '=' + QByteArray::number(e.a(QLatin1String(nom), entree + k), 'f', 4) + ';';
+        t.chop(1);
+        f.set(nom, t.constData());
+    };
     if (e.couleurs()) {
         Mlt::Filter f(*m_profil, "pixane_couleur");
-        f.set("luminosite", e.luminosite);
-        f.set("contraste", e.contraste);
-        f.set("saturation", e.saturation);
-        f.set("temperature", e.temperature);
+        regler(f, "luminosite", e.luminosite);
+        regler(f, "contraste", e.contraste);
+        regler(f, "saturation", e.saturation);
+        regler(f, "temperature", e.temperature);
         p.attach(f);
     }
     if (e.recadre()) {
         Mlt::Filter f(*m_profil, "pixane_recadrage");
-        f.set("gauche", e.gauche);
-        f.set("droite", e.droite);
-        f.set("haut", e.haut);
-        f.set("bas", e.bas);
+        regler(f, "gauche", e.gauche);
+        regler(f, "droite", e.droite);
+        regler(f, "haut", e.haut);
+        regler(f, "bas", e.bas);
         p.attach(f);
     }
     const double k = facteurCadrage(e.cadrage, chemin); // remplir, taille d'origine
@@ -1290,15 +1327,24 @@ void Moteur::appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int d
         if (!f.is_valid())
             return;
         // en % de l'image : juste aussi pour une exportation dans une autre taille
-        auto rect = [k](double zoom, double x, double y) {
+        auto rect = [k](double zoom, double x, double y, double opacite) {
             zoom *= k;
             auto pc = [](double v) { return QByteArray::number(std::abs(v) < 5e-4 ? 0.0 : v, 'f', 3) + '%'; };
-            return pc((100 - zoom) / 2 + x) + ' ' + pc((100 - zoom) / 2 + y) + ' ' + pc(zoom) + ' ' + pc(zoom) + " 1";
+            return pc((100 - zoom) / 2 + x) + ' ' + pc((100 - zoom) / 2 + y) + ' ' + pc(zoom) + ' ' + pc(zoom) + ' '
+                   + QByteArray::number(std::clamp(opacite, 0.0, 100.0) / 100, 'f', 4);
         };
-        QByteArray valeur = rect(e.zoom, e.x, e.y);
-        if (e.anime && duree > 1)
+        QByteArray valeur = rect(e.zoom, e.x, e.y, 100);
+        if (const QVector<int> v = images({"zoom", "x", "y"}); !v.isEmpty()) {
+            valeur.clear();
+            for (int i : v)
+                valeur += QByteArray::number(debut + i) + '='
+                          + rect(e.a(QStringLiteral("zoom"), entree + i), e.a(QStringLiteral("x"), entree + i),
+                                 e.a(QStringLiteral("y"), entree + i), 100)
+                          + ';';
+            valeur.chop(1);
+        } else if (e.anime && duree > 1)
             valeur = QByteArray::number(debut) + '=' + valeur + ';' + QByteArray::number(debut + duree - 1) + '='
-                     + rect(e.zoomFin, e.xFin, e.yFin);
+                     + rect(e.zoomFin, e.xFin, e.yFin, 100);
         // « remplir » : recalculé par exportation::adapterTaille si l'export a d'autres proportions
         if (e.cadrage == QLatin1String("remplir")) {
             const QSizeF t = tailleAffichee(chemin);
@@ -1308,10 +1354,32 @@ void Moteur::appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int d
         f.set("transition.rect", valeur.constData());
         f.set("transition.fill", 1);
         f.set("transition.distort", 0);
-        f.set("transition.fix_rotate_x", e.rotation);
+        if (e.aDesCles(QStringLiteral("rotation"))) {
+            QByteArray r;
+            for (int i : images({"rotation"}))
+                r += QByteArray::number(debut + i) + '=' + QByteArray::number(e.a(QStringLiteral("rotation"), entree + i), 'f', 3) + ';';
+            r.chop(1);
+            f.set("transition.fix_rotate_x", r.constData());
+        } else {
+            f.set("transition.fix_rotate_x", e.rotation);
+        }
         f.set("background", "colour:0");
         // dessiné sur toute l'image du montage : sinon un clip en hauteur agrandi reste enfermé dans sa bande
         f.set("use_normalized", 1);
+        p.attach(f);
+    }
+    if (std::abs(e.opacite - 100) > 0.01 || e.aDesCles(QStringLiteral("opacite"))) {
+        Mlt::Filter f(*m_profil, "pixane_fondu");
+        f.set("mode", "alpha");
+        if (e.aDesCles(QStringLiteral("opacite"))) {
+            QByteArray t;
+            for (int k : images({"opacite"}))
+                t += QByteArray::number(debut + k) + '=' + QByteArray::number(std::clamp(e.a(QStringLiteral("opacite"), entree + k), 0.0, 100.0) / 100, 'f', 4) + ';';
+            t.chop(1);
+            f.set("niveau", t.constData());
+        } else {
+            f.set("niveau", std::clamp(e.opacite, 0.0, 100.0) / 100);
+        }
         p.attach(f);
     }
 }
@@ -2139,7 +2207,7 @@ void Moteur::reconstruire()
                     f.set("ips", m_profil->fps());
                     enveloppe->attach(f);
                 }
-                appliquerEffets(*enveloppe, c.effets, avant, c.duree(), c.chemin);
+                appliquerEffets(*enveloppe, c.effets, avant, c.duree(), c.chemin, c.entree);
                 liste.append(*enveloppe, 0, avant + c.duree() + apres - 1);
             }
             indexListe[c.id] = liste.count() - 1;
@@ -2284,21 +2352,82 @@ ClipPose Moteur::versPose(const Clip &c)
     return p;
 }
 
+double cles::valeur(const Cles &c, int image, double sinon)
+{
+    if (c.isEmpty())
+        return sinon;
+    const auto apres = c.lowerBound(image);
+    if (apres == c.cbegin())
+        return apres->valeur;
+    if (apres == c.cend())
+        return std::prev(apres)->valeur;
+    if (apres.key() == image)
+        return apres->valeur;
+    const auto avant = std::prev(apres);
+    double t = double(image - avant.key()) / (apres.key() - avant.key());
+    switch (avant->forme) {
+    case 1: t = t * t * (3 - 2 * t); break;
+    case 2: t = t * t; break;
+    case 3: t = 1 - (1 - t) * (1 - t); break;
+    case 4: t = 0; break;
+    default: break;
+    }
+    return avant->valeur + (apres->valeur - avant->valeur) * t;
+}
+
+QStringList cles::formes()
+{
+    return {QObject::tr("Régulière"), QObject::tr("Douce"),
+            QObject::tr("Qui accélère"), QObject::tr("Qui ralentit"),
+            QObject::tr("Par saut")};
+}
+
+const std::vector<std::pair<QString, double Effets::*>> &effetsAnimables()
+{
+    static const std::vector<std::pair<QString, double Effets::*>> l{
+        {QStringLiteral("luminosite"), &Effets::luminosite}, {QStringLiteral("contraste"), &Effets::contraste},
+        {QStringLiteral("saturation"), &Effets::saturation}, {QStringLiteral("temperature"), &Effets::temperature},
+        {QStringLiteral("gauche"), &Effets::gauche},         {QStringLiteral("droite"), &Effets::droite},
+        {QStringLiteral("haut"), &Effets::haut},             {QStringLiteral("bas"), &Effets::bas},
+        {QStringLiteral("zoom"), &Effets::zoom},             {QStringLiteral("x"), &Effets::x},
+        {QStringLiteral("y"), &Effets::y},                   {QStringLiteral("rotation"), &Effets::rotation},
+        {QStringLiteral("opacite"), &Effets::opacite}};
+    return l;
+}
+
+double Effets::a(const QString &nom, int image) const
+{
+    for (const auto &[n, champ] : effetsAnimables())
+        if (n == nom)
+            return cles::valeur(cles.value(nom), image, this->*champ);
+    return 0;
+}
+
 bool Effets::couleurs() const
 {
+    for (const char *n : {"luminosite", "contraste", "saturation", "temperature"})
+        if (aDesCles(QLatin1String(n)))
+            return true;
     return std::abs(luminosite) > 0.01 || std::abs(contraste) > 0.01 || std::abs(saturation - 100) > 0.01
            || std::abs(temperature) > 0.01;
 }
 
 bool Effets::recadre() const
 {
+    for (const char *n : {"gauche", "droite", "haut", "bas"})
+        if (aDesCles(QLatin1String(n)))
+            return true;
     return gauche + droite + haut + bas > 0.01;
 }
 
 bool Effets::cadre() const
 {
     auto bouge = [](double z, double x, double y) { return std::abs(z - 100) > 0.01 || std::abs(x) > 0.01 || std::abs(y) > 0.01; };
-    return bouge(zoom, x, y) || (anime && bouge(zoomFin, xFin, yFin)) || std::abs(rotation) > 0.01;
+    for (const char *n : {"zoom", "x", "y", "rotation", "opacite"})
+        if (aDesCles(QLatin1String(n)))
+            return true;
+    return bouge(zoom, x, y) || (anime && bouge(zoomFin, xFin, yFin)) || std::abs(rotation) > 0.01
+           || std::abs(opacite - 100) > 0.01;
 }
 
 QJsonObject Effets::versJson() const
@@ -2326,6 +2455,17 @@ QJsonObject Effets::versJson() const
         o.insert("y_fin", yFin);
     }
     mettre("rotation", rotation, 0);
+    mettre("opacite", opacite, 100);
+    if (!cles.isEmpty()) {
+        QJsonObject co;
+        for (auto it = cles.cbegin(); it != cles.cend(); ++it) {
+            QJsonArray l;
+            for (auto k = it->cbegin(); k != it->cend(); ++k)
+                l.append(QJsonArray{k.key(), k->valeur, k->forme});
+            co.insert(it.key(), l);
+        }
+        o.insert("cles", co);
+    }
     if (!cadrage.isEmpty())
         o.insert("cadrage", cadrage);
     if (detourer)
@@ -2378,6 +2518,18 @@ Effets Effets::depuisJson(const QJsonObject &o)
     e.xFin = lire("x_fin", 0, -200, 200);
     e.yFin = lire("y_fin", 0, -200, 200);
     e.rotation = lire("rotation", 0, -360, 360);
+    e.opacite = lire("opacite", 100, 0, 100);
+    const QJsonObject co = o.value("cles").toObject();
+    for (const auto &[nom, champ] : effetsAnimables()) {
+        Cles c;
+        for (const QJsonValue &v : co.value(nom).toArray()) {
+            const QJsonArray a = v.toArray();
+            if (a.size() >= 2)
+                c.insert(a[0].toInt(), Cle{a[1].toDouble(), std::clamp(a.size() > 2 ? a[2].toInt() : 1, 0, 4)});
+        }
+        if (!c.isEmpty())
+            e.cles.insert(nom, c);
+    }
     e.cadrage = o.value("cadrage").toString();
     if (e.cadrage != QLatin1String("remplir") && e.cadrage != QLatin1String("origine"))
         e.cadrage.clear();

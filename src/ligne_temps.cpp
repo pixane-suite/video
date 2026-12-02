@@ -762,6 +762,23 @@ void LigneTemps::paintEvent(QPaintEvent *)
                                                       int(texte.width())));
             }
         }
+        // images clés des effets : petits losanges en bas du clip
+        if (!clip.effets.cles.isEmpty() && r.width() > 8) {
+            QSet<int> vues;
+            for (const Cles &l : clip.effets.cles)
+                for (auto it = l.cbegin(); it != l.cend(); ++it)
+                    if (it.key() >= clip.entree && it.key() <= clip.sortie)
+                        vues.insert(it.key());
+            p.save();
+            p.setClipPath(forme);
+            p.setPen(QPen(QColor(c.fond), 1));
+            p.setBrush(QColor(255, 210, 74));
+            for (int k : std::as_const(vues)) {
+                const QPointF q(xDeSource(clip, k), r.bottom() - 6);
+                p.drawPolygon(QPolygonF{q + QPointF(0, -4.5), q + QPointF(4.5, 0), q + QPointF(0, 4.5), q + QPointF(-4.5, 0)});
+            }
+            p.restore();
+        }
         // poignées de fondu sur le clip choisi
         if (choisi && r.width() >= 30)
             for (bool ouverture : {true, false}) {

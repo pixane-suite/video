@@ -235,7 +235,24 @@ Select a video clip or a photo, then PROPERTIES > EFFECTS (a clip with effects s
   goes outside the frame is transparent.
 - **Motion (Ken Burns)**: the zoom and position above are those at the **start** of the clip; set those at the
   **end**: the picture moves smoothly from one to the other (great for bringing photos to life).
+- **Opacity**: 100 % = normal, 0 % = invisible (the track below shows through).
 - **Remove effects** resets everything (except the size in the edit). Successive changes to the same clip are undone in one go.
+
+### Keyframes: a setting that changes along the clip
+
+Each EFFECTS setting (colours, crop, zoom, position, rotation, opacity) has a small diamond ◇ on its right.
+
+1. Put the playhead in the clip, set the value, click the diamond: it becomes filled ◆ (a **keyframe**).
+2. Move the playhead, change the value: a new keyframe is added by itself.
+3. Between two keyframes, the value moves from one to the other. The diamond is yellow when the setting is animated;
+   keyframes show as small yellow diamonds at the bottom of the clip, on the timeline.
+
+- **◀◆ / ◆▶**: go to the previous / next keyframe.
+- **Transition**: how the value goes to the next keyframe: **Steady**, **Smooth** (eases in and out), **Speeding
+  up**, **Slowing down**, **Jump** (keeps the value, then changes at once).
+- Clicking a filled diamond removes that keyframe; with no keyframe left, the setting becomes fixed again.
+- Zoom and position keyframes replace **Motion (Ken Burns)**. They follow the frames of the file: they stay in place
+  when the clip is cut or trimmed.
 
 ## Cutting out a person (AI)
 

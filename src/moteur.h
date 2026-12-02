@@ -23,7 +23,10 @@
 #include <QString>
 #include <QVector>
 
+#include <QStringList>
+
 #include <memory>
+#include <vector>
 #include <unordered_map>
 
 namespace Mlt {
@@ -71,6 +74,21 @@ struct Fondu {
     bool operator==(const Fondu &f) const { return duree == f.duree && genre == f.genre && son == f.son; }
 };
 
+// Image clé : la valeur d'un réglage à une image du clip, et la façon d'aller vers la clé suivante.
+struct Cle {
+    double valeur = 0;
+    // 0 = régulière, 1 = douce (part et arrive en douceur), 2 = qui accélère, 3 = qui ralentit,
+    // 4 = par saut (garde la valeur jusqu'à la clé suivante)
+    int forme = 1;
+    bool operator==(const Cle &) const = default;
+};
+using Cles = QMap<int, Cle>; // image du fichier (comptée comme ClipPose::entree) -> clé
+
+namespace cles {
+double valeur(const Cles &c, int image, double sinon); // valeur à cette image (sinon : pas de clé)
+QStringList formes();                                  // noms des formes, dans l'ordre des numéros
+}
+
 // Effets de base d'un clip d'image (vidéo, photo, image figée).
 struct Effets {
     // couleurs : -100 à 100 (saturation : 0 à 200, 100 = inchangée)
@@ -83,6 +101,11 @@ struct Effets {
     bool anime = false;
     double zoomFin = 100, xFin = 0, yFin = 0;
     double rotation = 0; // degrés
+    double opacite = 100; // % (0 = invisible : on voit les pistes du dessous)
+    // images clés : réglages qui changent au fil du clip (nom du réglage, voir animables -> clés)
+    QMap<QString, Cles> cles;
+    bool aDesCles(const QString &nom) const { return !cles.value(nom).isEmpty(); }
+    double a(const QString &nom, int image) const; // valeur d'un réglage à une image du fichier
     QString cadrage;     // taille dans le montage : « » = ajustée, « remplir », « origine » (voir cadrage.h)
     bool detourer = false; // ne garder que la personne (masques calculés par l'IA, voir detourage.h)
     // textes enlevés (IA, voir texte_efface.h), une couche par texte, dans l'ordre : zones choisies (fractions de
@@ -91,11 +114,18 @@ struct Effets {
     bool couleurs() const;
     bool recadre() const;
     bool cadre() const;
-    bool neutres() const { return !couleurs() && !recadre() && !cadre() && !detourer && textes.isEmpty() && cadrage.isEmpty(); }
+    bool neutres() const
+    {
+        return !couleurs() && !recadre() && !cadre() && !detourer && textes.isEmpty() && cadrage.isEmpty() && cles.isEmpty();
+    }
     QJsonObject versJson() const;
     static Effets depuisJson(const QJsonObject &o);
     bool operator==(const Effets &e) const = default;
 };
+
+// Réglages qui acceptent des images clés : nom -> champ. Déclaré après Effets : le compilateur de Microsoft code un
+// pointeur vers un champ autrement si la structure n'est pas encore complète (plantage entre deux fichiers).
+const std::vector<std::pair<QString, double Effets::*>> &effetsAnimables();
 
 // Un clip posé sur la ligne de temps (ce que la ligne de temps affiche).
 // Marqueur posé sur la ligne de temps (touche M) : un repère nommé, de couleur, à une image du montage.
@@ -409,7 +439,7 @@ private:
     std::shared_ptr<Mlt::Producer> producteurVisualiseur(const Clip &c, int avant, int apres);
     std::shared_ptr<Mlt::Producer> imageFigee(const Clip &c, int image); // une image du fichier, répétée
     std::shared_ptr<Mlt::Producer> creerSource(const Clip &c);
-    void appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int duree, const QString &chemin); // filtres des effets  // lecteur selon la vitesse / l'image figée
+    void appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int duree, const QString &chemin, int entree); // filtres des effets  // lecteur selon la vitesse / l'image figée
     QHash<int, int> couper(int position, int idPrefere);         // sans mémoriser ; ancien id -> morceau de droite
     int imagesEnPlus(const Clip &c, bool avant) const; // images disponibles avant l'entrée / après la sortie
     static ClipPose versPose(const Clip &c);

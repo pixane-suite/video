@@ -1424,6 +1424,30 @@ int main(int argc, char *argv[])
         const double debutCoin = lumiere(rendre(m, 0), coin), finCoin = lumiere(rendre(m, fin), coin);
         verifier(debutCoin < 3 && finCoin > l0 - 5,
                  qPrintable(QStringLiteral("Ken Burns : zoom 50 % -> 100 % (coin %1 -> %2)").arg(debutCoin).arg(finCoin)));
+        {   // images clés : opacité 0 -> 100 sur les 40 premières images, luminosité qui monte puis redescend
+            Effets k;
+            const int e0 = m.clip(a).entree;
+            k.cles[QStringLiteral("opacite")] = Cles{{e0, Cle{0, 0}}, {e0 + 40, Cle{100, 1}}};
+            k.cles[QStringLiteral("luminosite")] = Cles{{e0 + 60, Cle{0, 3}}, {e0 + 80, Cle{60, 4}}, {e0 + 100, Cle{0, 1}}};
+            k.cles[QStringLiteral("rotation")] = Cles{{e0 + 110, Cle{0, 1}}, {e0 + 120, Cle{45, 1}}};
+            verifier(m.reglerEffets(a, k), "images clés posées");
+            verifier(std::abs(k.a(QStringLiteral("opacite"), e0 + 20) - 50) < 1e-6
+                         && std::abs(k.a(QStringLiteral("luminosite"), e0 + 70) - 45) < 1e-6
+                         && std::abs(k.a(QStringLiteral("luminosite"), e0 + 99) - 60) < 1e-6,
+                     "images clés : valeurs entre deux clés (régulière, qui ralentit, par saut)");
+            const double o0 = lumiere(rendre(m, 0)), o20 = lumiere(rendre(m, 20)), o40 = lumiere(rendre(m, 40));
+            verifier(o0 < 3 && o20 > o0 + 5 && o40 > o20 + 5,
+                     qPrintable(QStringLiteral("images clés : l'opacité monte (%1 -> %2 -> %3)").arg(o0).arg(o20).arg(o40)));
+            const double b60 = lumiere(rendre(m, 60)), b80 = lumiere(rendre(m, 80)), b101 = lumiere(rendre(m, 101));
+            verifier(b80 > b60 + 15 && b101 < b80 - 15,
+                     qPrintable(QStringLiteral("images clés : la luminosité monte puis retombe (%1, %2, %3)").arg(b60).arg(b80).arg(b101)));
+            verifier(lumiere(rendre(m, 105), QRectF(0, 0, 0.03, 0.03)) > 3 && lumiere(rendre(m, 125), QRectF(0, 0, 0.03, 0.03)) < 3,
+                     "images clés : la rotation arrive à 45°");
+            Moteur m3;
+            m3.depuisJson(m.versJson(QDir::tempPath()), QDir::tempPath());
+            verifier(m3.clip(a).effets == k, "images clés gardées dans le projet");
+            m.reglerEffets(a, e);
+        }
         Moteur m2;
         m2.depuisJson(m.versJson(QDir::tempPath()), QDir::tempPath());
         verifier(m2.clip(a).effets == e, "effets gardés dans le projet");

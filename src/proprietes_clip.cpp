@@ -22,8 +22,10 @@
 #include <QSlider>
 #include <QStackedWidget>
 #include <QTimer>
+#include <QToolButton>
 #include <QVBoxLayout>
 
+#include <climits>
 #include <cmath>
 
 namespace {
@@ -183,6 +185,39 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     fe->setRowWrapPolicy(QFormLayout::WrapLongRows); // panneau étroit : le nom passe au-dessus, rien n'est coupé
     ve->addLayout(fe);
     // une case (et un curseur pour les couleurs) reliée à un réglage
+    m_blocFin = new QWidget(m_blocEffets); // réglages de la fin du mouvement Ken Burns (pas d'images clés)
+    // images clés : aller à la précédente / la suivante, et la façon d'aller vers la suivante
+    m_ligneCles = new QWidget(m_blocEffets);
+    {
+        auto *h = new QHBoxLayout(m_ligneCles);
+        h->setContentsMargins(0, 0, 0, 0);
+        auto *prec = new QToolButton(m_ligneCles);
+        prec->setText(QStringLiteral("◀◆"));
+        prec->setToolTip(tr("Aller à l'image clé précédente"));
+        auto *suiv = new QToolButton(m_ligneCles);
+        suiv->setText(QStringLiteral("◆▶"));
+        suiv->setToolTip(tr("Aller à l'image clé suivante"));
+        m_formeCle = new QComboBox(m_ligneCles);
+        m_formeCle->addItems(cles::formes());
+        m_formeCle->setToolTip(tr("Comment la valeur va de l'image clé sous la tête de lecture vers la suivante"));
+        h->addWidget(prec);
+        h->addWidget(suiv);
+        h->addWidget(new QLabel(tr("Passage"), m_ligneCles));
+        h->addWidget(m_formeCle, 1);
+        connect(prec, &QToolButton::clicked, this, [this] { allerCle(false); });
+        connect(suiv, &QToolButton::clicked, this, [this] { allerCle(true); });
+        connect(m_formeCle, &QComboBox::activated, this, [this](int forme) {
+            if (!m_clip)
+                return;
+            Effets e = m_moteur->clip(m_clip).effets;
+            const int k = imageCle();
+            for (auto it = e.cles.begin(); it != e.cles.end(); ++it)
+                if (it->contains(k))
+                    (*it)[k].forme = forme;
+            m_moteur->reglerEffets(m_clip, e);
+        });
+    }
+    fe->addRow(tr("Images clés"), m_ligneCles);
     auto caseEffet = [this](QWidget *parent, double Effets::*champ, double mini, double maxi, const QString &suffixe,
                             bool curseur) -> QWidget * {
         auto *s = new QDoubleSpinBox(parent);
@@ -190,13 +225,37 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
         s->setDecimals(0);
         s->setSuffix(suffixe);
         s->setKeyboardTracking(false);
-        m_casesEffets.emplace_back(s, champ);
+        QString nom;
+        if (parent != m_blocFin)
+            for (const auto &[n, c] : effetsAnimables())
+                if (c == champ)
+                    nom = n;
+        QToolButton *cle = nullptr;
+        if (!nom.isEmpty()) {
+            cle = new QToolButton(parent);
+            cle->setText(QStringLiteral("◇"));
+            cle->setCheckable(true);
+            cle->setAutoRaise(true);
+            cle->setToolTip(tr("Image clé : la valeur à la tête de lecture. Avec deux images clés ou plus, le réglage "
+                               "change au fil du clip."));
+        }
+        m_casesEffets.push_back({s, champ, nom, cle});
         connect(s, &QDoubleSpinBox::valueChanged, this, &ProprietesClip::envoyerEffets);
-        if (!curseur)
+        if (cle) {
+            const CaseEffet ce = m_casesEffets.back();
+            connect(cle, &QToolButton::clicked, this, [this, ce] { basculerCle(ce); });
+        }
+        if (!curseur && !cle)
             return s;
         auto *ligne = new QWidget(parent);
         auto *h = new QHBoxLayout(ligne);
         h->setContentsMargins(0, 0, 0, 0);
+        h->setSpacing(2);
+        if (!curseur) {
+            h->addWidget(s, 1);
+            h->addWidget(cle);
+            return ligne;
+        }
         auto *c = new QSlider(Qt::Horizontal, ligne);
         c->setRange(int(mini), int(maxi));
         connect(c, &QSlider::valueChanged, s, [s](int v) { s->setValue(v); });
@@ -206,6 +265,8 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
         });
         h->addWidget(c, 1);
         h->addWidget(s);
+        if (cle)
+            h->addWidget(cle);
         return ligne;
     };
     fe->addRow(tr("Luminosité"), caseEffet(m_blocEffets, &Effets::luminosite, -100, 100, QString(), true));
@@ -238,11 +299,11 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     fe->addRow(tr("Position"), rangee({{tr("X"), caseEffet(m_blocEffets, &Effets::x, -200, 200, tr(" %"), false)},
                                        {tr("Y"), caseEffet(m_blocEffets, &Effets::y, -200, 200, tr(" %"), false)}}));
     fe->addRow(tr("Rotation"), caseEffet(m_blocEffets, &Effets::rotation, -360, 360, tr(" °"), true));
+    fe->addRow(tr("Opacité"), caseEffet(m_blocEffets, &Effets::opacite, 0, 100, tr(" %"), true));
     m_anime = new QCheckBox(tr("Mouvement (Ken Burns)"), m_blocEffets);
     m_anime->setToolTip(tr("Le zoom et la position ci-dessus sont ceux du début du clip ; ils glissent doucement "
                            "vers ceux de la fin."));
     fe->addRow(m_anime);
-    m_blocFin = new QWidget(m_blocEffets);
     auto *ff = new QFormLayout(m_blocFin);
     ff->setContentsMargins(0, 0, 0, 0);
     ff->setRowWrapPolicy(QFormLayout::WrapLongRows);
@@ -331,6 +392,13 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     connect(m_dureeTransition, &QDoubleSpinBox::valueChanged, this, envoyer);
     connect(supprimer, &QPushButton::clicked, this, [this] { emit supprimerTransitionDemande(m_transition); });
 
+    connect(m_moteur, &Moteur::imagePrete, this, [this] { // images clés : valeurs à la tête de lecture
+        if (m_pages->currentIndex() != 1 || !m_clip || !m_blocEffets->isVisible())
+            return;
+        const ClipPose c = m_moteur->clip(m_clip);
+        if (!c.effets.cles.isEmpty())
+            majCles(c);
+    });
     connect(m_moteur, &Moteur::montageChange, this, [this] {
         if (m_pages->currentIndex() == 1)
             majClip();
@@ -374,12 +442,103 @@ void ProprietesClip::envoyerEffets()
     if (m_maj || !m_clip)
         return;
     Effets e = m_moteur->clip(m_clip).effets; // garde ce qui n'est pas dans ces cases (textes enlevés)
-    for (const auto &[s, champ] : m_casesEffets)
-        e.*champ = s->value();
+    const int k = imageCle();
+    for (const auto &c : m_casesEffets) {
+        if (!c.nom.isEmpty() && e.aDesCles(c.nom)) { // réglage animé : la valeur devient une image clé ici
+            if (std::abs(e.a(c.nom, k) - c.s->value()) > 1e-6) {
+                Cle cle = e.cles[c.nom].value(k, Cle{});
+                if (!e.cles[c.nom].contains(k)) // forme de la clé d'avant, sinon douce
+                    if (auto it = e.cles[c.nom].lowerBound(k); it != e.cles[c.nom].begin())
+                        cle.forme = std::prev(it)->forme;
+                cle.valeur = c.s->value();
+                e.cles[c.nom].insert(k, cle);
+            }
+        } else {
+            e.*c.champ = c.s->value();
+        }
+    }
     e.anime = m_anime->isChecked();
     e.detourer = m_detourer->isChecked();
     e.cadrage = m_cadrage->currentData().toString();
     m_moteur->reglerEffets(m_clip, e);
+}
+
+int ProprietesClip::imageCle() const
+{
+    const ClipPose c = m_moteur->clip(m_clip);
+    return c.entree + std::clamp(m_moteur->position() - c.debut, 0, std::max(0, c.duree() - 1));
+}
+
+void ProprietesClip::majCles(const ClipPose &c)
+{
+    const bool avant = m_maj;
+    m_maj = true;
+    const int k = imageCle();
+    bool ici = false, aucune = true;
+    for (const auto &ce : m_casesEffets) {
+        ce.s->setValue(ce.nom.isEmpty() ? c.effets.*ce.champ : c.effets.a(ce.nom, k));
+        if (!ce.cle)
+            continue;
+        const bool anime = c.effets.aDesCles(ce.nom);
+        const bool cle = anime && c.effets.cles.value(ce.nom).contains(k);
+        ce.cle->setChecked(cle);
+        ce.cle->setText(cle ? QStringLiteral("◆") : QStringLiteral("◇"));
+        ce.cle->setStyleSheet(anime ? QStringLiteral("color: #ffb020; font-weight: bold;") : QString()); // réglage animé
+        if (cle && !ici) {
+            m_formeCle->setCurrentIndex(c.effets.cles.value(ce.nom).value(k).forme);
+            ici = true;
+        }
+        aucune = aucune && !anime;
+    }
+    m_formeCle->setEnabled(ici);
+    m_ligneCles->setEnabled(!aucune);
+    m_maj = avant;
+}
+
+void ProprietesClip::basculerCle(const CaseEffet &ce)
+{
+    if (!m_clip)
+        return;
+    Effets e = m_moteur->clip(m_clip).effets;
+    const int k = imageCle();
+    Cles &l = e.cles[ce.nom];
+    if (l.contains(k)) {
+        const double v = e.a(ce.nom, k);
+        l.remove(k);
+        if (l.isEmpty()) { // plus d'images clés : la valeur d'ici devient fixe
+            e.cles.remove(ce.nom);
+            e.*ce.champ = v;
+        }
+    } else {
+        Cle cle;
+        cle.valeur = ce.s->value();
+        if (auto it = l.lowerBound(k); it != l.begin())
+            cle.forme = std::prev(it)->forme;
+        l.insert(k, cle);
+        if (ce.nom == QLatin1String("zoom") || ce.nom == QLatin1String("x") || ce.nom == QLatin1String("y"))
+            e.anime = false; // les images clés remplacent le mouvement Ken Burns
+    }
+    m_moteur->reglerEffets(m_clip, e);
+}
+
+void ProprietesClip::allerCle(bool suivante)
+{
+    if (!m_clip)
+        return;
+    const ClipPose c = m_moteur->clip(m_clip);
+    const int k = imageCle();
+    int but = suivante ? INT_MAX : INT_MIN;
+    for (const Cles &l : c.effets.cles)
+        for (auto it = l.cbegin(); it != l.cend(); ++it) {
+            if (it.key() < c.entree || it.key() > c.sortie)
+                continue;
+            if (suivante && it.key() > k)
+                but = std::min(but, it.key());
+            if (!suivante && it.key() < k)
+                but = std::max(but, it.key());
+        }
+    if (but != INT_MAX && but != INT_MIN)
+        m_moteur->allerA(c.debut + but - c.entree);
 }
 
 void ProprietesClip::envoyerVitesse()
@@ -477,8 +636,7 @@ void ProprietesClip::majClip()
     m_blocVitesse->setVisible(!c.estTitre && !c.estImage && c.figee < 0);
     m_blocEffets->setVisible(!c.estSon && !c.estTitre);
     if (m_blocEffets->isVisible()) {
-        for (const auto &[s, champ] : m_casesEffets)
-            s->setValue(c.effets.*champ);
+        majCles(c);
         m_anime->setChecked(c.effets.anime);
         m_blocFin->setVisible(c.effets.anime);
         m_detourer->setChecked(c.effets.detourer);

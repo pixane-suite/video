@@ -182,10 +182,13 @@ int couleurImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int
 {
     auto filtre = static_cast<mlt_filter>(mlt_frame_pop_service(trame));
     mlt_properties p = MLT_FILTER_PROPERTIES(filtre);
-    const double lum = std::clamp(mlt_properties_get_double(p, "luminosite"), -100.0, 100.0) / 100;
-    const double con = std::clamp(mlt_properties_get_double(p, "contraste"), -100.0, 100.0) / 100;
-    const double tem = std::clamp(mlt_properties_get_double(p, "temperature"), -100.0, 100.0) / 100;
-    const int sat = int(std::lround(std::clamp(mlt_properties_get_double(p, "saturation"), 0.0, 200.0) * 256 / 100));
+    const mlt_position pos = mlt_filter_get_position(filtre, trame);
+    const mlt_position longueur = mlt_filter_get_length2(filtre, trame);
+    auto lire = [&](const char *nom) { return mlt_properties_anim_get_double(p, nom, pos, longueur); }; // images clés
+    const double lum = std::clamp(lire("luminosite"), -100.0, 100.0) / 100;
+    const double con = std::clamp(lire("contraste"), -100.0, 100.0) / 100;
+    const double tem = std::clamp(lire("temperature"), -100.0, 100.0) / 100;
+    const int sat = int(std::lround(std::clamp(lire("saturation"), 0.0, 200.0) * 256 / 100));
     if (std::abs(lum) < 1e-4 && std::abs(con) < 1e-4 && std::abs(tem) < 1e-4 && sat == 256)
         return mlt_frame_get_image(trame, image, format, largeur, hauteur, ecriture);
 
@@ -250,10 +253,13 @@ int recadrageImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, i
 {
     auto filtre = static_cast<mlt_filter>(mlt_frame_pop_service(trame));
     mlt_properties p = MLT_FILTER_PROPERTIES(filtre);
-    const double g = std::clamp(mlt_properties_get_double(p, "gauche"), 0.0, 100.0);
-    const double d = std::clamp(mlt_properties_get_double(p, "droite"), 0.0, 100.0);
-    const double h = std::clamp(mlt_properties_get_double(p, "haut"), 0.0, 100.0);
-    const double b = std::clamp(mlt_properties_get_double(p, "bas"), 0.0, 100.0);
+    const mlt_position pos = mlt_filter_get_position(filtre, trame);
+    const mlt_position longueur = mlt_filter_get_length2(filtre, trame);
+    auto lire = [&](const char *nom) { return mlt_properties_anim_get_double(p, nom, pos, longueur); }; // images clés
+    const double g = std::clamp(lire("gauche"), 0.0, 100.0);
+    const double d = std::clamp(lire("droite"), 0.0, 100.0);
+    const double h = std::clamp(lire("haut"), 0.0, 100.0);
+    const double b = std::clamp(lire("bas"), 0.0, 100.0);
     if (g + d + h + b < 1e-4)
         return mlt_frame_get_image(trame, image, format, largeur, hauteur, ecriture);
 
