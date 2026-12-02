@@ -96,6 +96,8 @@ def main():
     ia = Path("D:/dev-pixane/deps-ia/vcpkg_installed/x64-windows/share")
     copier(ia / "opencv4" / "copyright", lic / "opencv.txt")           # OpenCV (Apache-2.0), pixane-ia
     copier(ia / "libjpeg-turbo" / "copyright", lic / "libjpeg-turbo.txt")
+    for nom in ("sentencepiece", "protobuf", "abseil"):  # traduction des sous-titres (pixane-ia)
+        copier(ia / nom / "copyright", lic / f"{nom}.txt")
     for d in VCPKG.iterdir():
         c = d / "copyright"
         if c.exists() and not d.name.startswith(("vcpkg", "pkgconf")):

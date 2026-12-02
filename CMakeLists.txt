@@ -66,7 +66,7 @@ set(PIXANE_MOTEUR
     src/import_montage.cpp src/import_montage.h
     src/rassembler.cpp src/rassembler.h
     src/rythme.cpp src/rythme.h
-    src/sous_titres.cpp src/sous_titres.h
+    src/sous_titres.cpp src/sous_titres.h src/traduction.cpp src/traduction.h
     src/modeles_ia.cpp src/modeles_ia.h
     src/detourage.cpp src/detourage.h src/recadrage_auto.cpp src/recadrage_auto.h src/cache_apercu.cpp src/cache_apercu.h src/multicam.cpp src/multicam.h
     src/texte_efface.cpp src/texte_efface.h
@@ -108,6 +108,7 @@ add_executable(PixaneVideo WIN32
     src/proprietes_clip.cpp src/proprietes_clip.h src/effets_noms.cpp src/effets_noms.h src/pile_effets.cpp src/pile_effets.h
     src/editeur_visualiseur.cpp src/editeur_visualiseur.h
     src/dialogue_sous_titres.cpp src/dialogue_sous_titres.h src/recherche_parole.cpp src/recherche_parole.h
+    src/dialogue_traduction.cpp src/dialogue_traduction.h
     ressources/ressources.qrc
     ressources/pixane-video.rc
 )
@@ -193,14 +194,18 @@ add_dependencies(essai_proxys PixaneVideo)
 # whisper.cpp et ggml (MIT) ; moteurs de calcul (Vulkan, processeur) chargés à la demande, à côté du programme.
 add_executable(pixane_ia src/pixane_ia.cpp src/ia_cadrage.cpp src/ia_cadrage.h src/ia_detourage.cpp src/ia_detourage.h src/ia_separation.cpp
     src/ia_separation.h src/ia_texte.cpp src/ia_texte.h
-    src/ia_suivi.cpp src/ia_suivi.h src/suivi_constantes.inc src/ia_flot.inc)
+    src/ia_suivi.cpp src/ia_suivi.h src/suivi_constantes.inc src/ia_flot.inc src/ia_traduction.cpp src/ia_traduction.h)
 set_target_properties(pixane_ia PROPERTIES OUTPUT_NAME "pixane-ia")
 target_compile_definitions(pixane_ia PRIVATE NOMINMAX UNICODE _UNICODE)
 if(MSVC)
     target_compile_options(pixane_ia PRIVATE /utf-8 /W3)
 endif()
 target_include_directories(pixane_ia PRIVATE "${PIXANE_WHISPER}/include" "${PIXANE_ORT}/build/native/include"
-    "${PIXANE_VCPKG}/include" "${PIXANE_VCPKG_IA}/include/opencv4")
+    "${PIXANE_VCPKG}/include" "${PIXANE_VCPKG_IA}/include/opencv4" "${PIXANE_VCPKG_IA}/include")
+# traduction des sous-titres : sentencepiece (Google, Apache-2.0) + protobuf-lite (BSD-3) + abseil (Apache-2.0)
+file(GLOB PIXANE_ABSL_FLAGS "${PIXANE_VCPKG_IA}/lib/absl_flags_*.lib")
+target_link_libraries(pixane_ia PRIVATE "${PIXANE_VCPKG_IA}/lib/sentencepiece.lib" "${PIXANE_VCPKG_IA}/lib/libprotobuf-lite.lib"
+    ${PIXANE_ABSL_FLAGS} "${PIXANE_VCPKG_IA}/lib/abseil_dll.lib")
 set(PIXANE_OPENCV core imgproc imgcodecs features2d calib3d flann video)
 foreach(m ${PIXANE_OPENCV})
     target_link_libraries(pixane_ia PRIVATE "${PIXANE_VCPKG_IA}/lib/opencv_${m}4.lib")
@@ -215,6 +220,7 @@ add_custom_command(TARGET pixane_ia POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${PIXANE_ORT}/runtimes/win-x64/native/onnxruntime.dll"
         "${PIXANE_ORT}/runtimes/win-x64/native/onnxruntime_providers_shared.dll"
         "${PIXANE_DML}/bin/x64-win/DirectML.dll" ${PIXANE_OPENCV_DLL} "${PIXANE_VCPKG_IA}/bin/jpeg62.dll"
+        "${PIXANE_VCPKG_IA}/bin/libprotobuf-lite.dll" "${PIXANE_VCPKG_IA}/bin/abseil_dll.dll"
         "$<TARGET_FILE_DIR:pixane_ia>"
     COMMENT "Copie de whisper.cpp et de ses moteurs de calcul à côté du programme"
     VERBATIM)

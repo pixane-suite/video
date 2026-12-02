@@ -32,7 +32,7 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 17. [ ] LUT et balance des blancs automatique.
 18. [ ] Images clés.
 19. [ ] « Ouvrir dans Pixane Photo ».
-20. [ ] Traduction des sous-titres (traducteur de la Suite).
+20. [x] Traduction des sous-titres (02/12/2026 : Opus-MT en ONNX dans pixane-ia, 60 paires, par l'anglais si besoin).
 21. [x] Recherche dans ce qui est dit (02/12/2026).
 22. [ ] Ralenti et upscale par ComfyUI.
 - [ ] Publication (première version sur GitHub, sur accord de Christophe) : voir docs/A_PUBLIER.md.

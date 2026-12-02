@@ -1076,6 +1076,28 @@ QVector<SousTitre> Moteur::sousTitres() const
     return st;
 }
 
+Titre Moteur::styleSousTitres() const
+{
+    const Clip *premier = nullptr;
+    for (const Clip &c : m_clips)
+        if (c.estTitre && c.titre.modele == QLatin1String("legende") && !piste(c.piste).masquee
+            && (!premier || c.debut < premier->debut))
+            premier = &c;
+    Titre t = premier ? premier->titre : titres::parDefaut(QStringLiteral("legende"));
+    t.texte.clear();
+    t.mots.clear();
+    return t;
+}
+
+QVector<int> Moteur::pistesSousTitres() const
+{
+    QVector<int> r;
+    for (const Clip &c : m_clips)
+        if (c.estTitre && c.titre.modele == QLatin1String("legende") && !r.contains(c.piste))
+            r << c.piste;
+    return r;
+}
+
 bool Moteur::modifierTitre(int id, const Titre &titre)
 {
     if (clipVerrouille(id))

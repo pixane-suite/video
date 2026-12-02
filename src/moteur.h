@@ -352,6 +352,9 @@ public:
     bool etendueSon(int &debut, int &fin) const;
     // Les sous-titres du montage (titres « legende »), dans l'ordre (pour les fichiers .srt).
     QVector<SousTitre> sousTitres() const;
+    // Style du premier sous-titre visible (texte vidé), sinon celui de base ; pistes qui portent des sous-titres.
+    Titre styleSousTitres() const;
+    QVector<int> pistesSousTitres() const;
     // --- marqueurs (triés par position ; un seul par image)
     static constexpr int COULEURS_MARQUEUR = 6;
     static QColor couleurMarqueur(int couleur);

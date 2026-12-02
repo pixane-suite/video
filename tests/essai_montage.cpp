@@ -22,6 +22,7 @@
 #include "../src/dossiers.h"
 #include "../src/import_montage.h"
 #include "../src/sous_titres.h"
+#include "../src/traduction.h"
 #include "../src/detourage.h"
 #include "../src/texte_efface.h"
 #include "../src/modeles_ia.h"
@@ -211,6 +212,30 @@ int main(int argc, char *argv[])
     std::setlocale(LC_NUMERIC, "C");
     if (QDir(QStringLiteral("D:/dev-pixane/ofx-plugins")).exists()) // plugins OpenFX d'exemple
         qputenv("OFX_PLUGIN_PATH", "D:\\dev-pixane\\ofx-plugins");
+    if (qEnvironmentVariable("PIXANE_ESSAI_SEUL") == QLatin1String("telechargement")) { // téléchargement seul
+        modelesia::Modele petit;
+        for (const auto &m : traduction::modeles(traduction::chemin("de", "en")))
+            if (m.fichier.endsWith("config.json"))
+                petit = m;
+        if (!qEnvironmentVariableIsEmpty("PIXANE_ESSAI_URL")) { // autre adresse (recherche d'une panne du réseau)
+            petit.url = qEnvironmentVariable("PIXANE_ESSAI_URL");
+            petit.empreinte.clear();
+            petit.taille = qEnvironmentVariableIntValue("PIXANE_ESSAI_TAILLE");
+        }
+        const bool avant = modelesia::installe(petit);
+        TelechargementModele t(petit);
+        bool ok = false;
+        QString err;
+        QEventLoop boucle;
+        QObject::connect(&t, &TelechargementModele::fini, [&](bool r, const QString &e) { ok = r; err = e; boucle.quit(); });
+        t.demarrer();
+        if (t.enCours())
+            boucle.exec();
+        std::printf("%s %s %s\n", ok && modelesia::installe(petit) ? "OK" : "ERREUR", qPrintable(modelesia::chemin(petit)), qPrintable(err));
+        if (!avant)
+            QFile::remove(modelesia::chemin(petit));
+        return ok ? 0 : 1;
+    }
     if (argc < 2) {
         std::printf("usage : essai_montage <video>\n");
         return 2;
@@ -2402,7 +2427,63 @@ int main(int argc, char *argv[])
                      "recherche : parole entendue enregistrée puis relue à l'identique");
             QFile::remove(fp);
             const QString e1 = soustitres::empreinteMontage(m), e2 = soustitres::empreinteMontage(m);
-            verifier(!e1.isEmpty() && e1 == e2,"recherche : empreinte du montage stable");
+            {   // traduction des sous-titres
+                verifier(traduction::chemin("fr", "en").size() == 1 && traduction::chemin("fr", "de").size() == 1
+                             && traduction::chemin("ko", "fr").size() == 2 && traduction::chemin("fr", "fr").isEmpty(),
+                         "traduction : paire directe, ou deux temps par l'anglais");
+                const auto fichiers = traduction::modeles(traduction::chemin("ko", "fr"));
+                verifier(fichiers.size() == 12 && fichiers[0].url.contains("/resolve/") && !fichiers[0].empreinte.isEmpty()
+                             && fichiers[0].fichier.startsWith("traduction/ko-en/"),
+                         "traduction : fichiers des modèles (version fixée, empreintes)");
+                verifier(traduction::cibles("fr").size() >= 10 && traduction::sources().size() >= 15,
+                         qPrintable(QStringLiteral("traduction : %1 langues de départ, %2 d'arrivée depuis le français")
+                                        .arg(traduction::sources().size()).arg(traduction::cibles("fr").size())));
+                verifier(traduction::commeOriginal("one two three four five six", "a\nb") == "one two three\nfour five six"
+                             && traduction::commeOriginal("one two three four", "ab") == "one two three four",
+                         "traduction : deux lignes si l'original en avait deux");
+                {   // téléchargement d'un petit fichier sans empreinte (taille vérifiée) dans un sous-dossier
+                    modelesia::Modele petit;
+                    for (const auto &m : traduction::modeles(traduction::chemin("de", "en")))
+                        if (m.fichier.endsWith("config.json"))
+                            petit = m;
+                    const bool avant = modelesia::installe(petit);
+                    TelechargementModele t(petit);
+                    bool ok = false;
+                    QString err;
+                    QEventLoop boucle;
+                    QObject::connect(&t, &TelechargementModele::fini, [&](bool r, const QString &e) { ok = r; err = e; boucle.quit(); });
+                    t.demarrer();
+                    if (t.enCours())
+                        boucle.exec();
+                    if (!ok && (err.contains("host", Qt::CaseInsensitive) || err.contains("unreachable", Qt::CaseInsensitive) || err.contains("denied", Qt::CaseInsensitive)))
+                        std::printf("        (téléchargement non essayé : pas d'Internet)\n");
+                    else
+                        verifier(ok && modelesia::installe(petit), qPrintable(QStringLiteral("traduction : petit fichier téléchargé dans son sous-dossier %1").arg(err)));
+                    if (!avant)
+                        QFile::remove(modelesia::chemin(petit));
+                }
+                const auto ch = traduction::chemin("fr", "en");
+                if (modelesia::installes(traduction::modeles(ch)) && QFile::exists(soustitres::programme())) {
+                    Traduction tr;
+                    QStringList res;
+                    QString err;
+                    QEventLoop boucle;
+                    QObject::connect(&tr, &Traduction::fini, [&](const QStringList &r) { res = r; boucle.quit(); });
+                    QObject::connect(&tr, &Traduction::echec, [&](const QString &e) { err = e; boucle.quit(); });
+                    QElapsedTimer ch2;
+                    ch2.start();
+                    if (tr.demarrer({QStringLiteral("Bonjour et bienvenue."), QString(),
+                                     QStringLiteral("Le soleil brillait sur la plage\net les enfants jouaient.")}, ch))
+                        boucle.exec();
+                    std::printf("        traduction : %lld ms : %s\n", ch2.elapsed(), qPrintable(res.join(" | ")));
+                    verifier(err.isEmpty() && res.size() == 3 && res[0].contains("welcome", Qt::CaseInsensitive)
+                                 && res[1].isEmpty() && res[2].contains("beach", Qt::CaseInsensitive),
+                             qPrintable(QStringLiteral("traduction réelle français -> anglais %1").arg(err)));
+                } else {
+                    std::printf("        (traduction réelle non essayée : modèle fr-en absent)\n");
+                }
+            }
+            verifier(!e1.isEmpty() && e1 == e2, "recherche : empreinte du montage stable");
         }
         const QImage dessin = titres::apercu(m.clip(m.clipsDe(piste)[1].id).titre, QSize(1280, 720), ips, 60, 30);
         verifier(lumiere(dessin, QRectF(0.1, 0.70, 0.8, 0.25)) > 0.02 && lumiere(dessin, QRectF(0, 0, 1, 0.6)) < 0.001,

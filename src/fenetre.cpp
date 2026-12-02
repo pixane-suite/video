@@ -26,6 +26,7 @@
 #include "import_montage.h"
 #include "dialogue_sous_titres.h"
 #include "recherche_parole.h"
+#include "dialogue_traduction.h"
 #include <QClipboard>
 #include <QInputDialog>
 #include <QProgressDialog>
@@ -906,6 +907,26 @@ void Fenetre::sousTitresAuto()
                                  8000);
 }
 
+void Fenetre::traduireSousTitres()
+{
+    m_moteur->pause();
+    if (m_moteur->sousTitres().isEmpty()) {
+        QMessageBox::information(this, tr("Traduire les sous-titres"),
+                                 tr("Le montage n'a pas de sous-titres : créez-les d'abord (Sous-titres > Sous-titres "
+                                    "automatiques, ou Importer des sous-titres)."));
+        return;
+    }
+    DialogueTraduction d(m_moteur, this);
+    d.telecharger = [this](const QVector<modelesia::Modele> &fichiers) {
+        for (const auto &m : fichiers)
+            if (!telechargerModele(m, QString()))
+                return false;
+        return true;
+    };
+    if (d.exec() == QDialog::Accepted && d.nombrePoses() > 0)
+        statusBar()->showMessage(tr("%n sous-titre(s) traduit(s) sur une nouvelle piste.", nullptr, d.nombrePoses()), 8000);
+}
+
 void Fenetre::rechercherParole()
 {
     m_moteur->pause();
@@ -970,6 +991,9 @@ void Fenetre::creerActions()
     m_aSousTitresAuto->setToolTip(tr("Écrire la parole du montage en sous-titres (intelligence artificielle, sur cet "
                                      "ordinateur)"));
     connect(m_aSousTitresAuto, &QAction::triggered, this, &Fenetre::sousTitresAuto);
+    m_aTraduire = new QAction(tr("&Traduire les sous-titres…"), this);
+    m_aTraduire->setToolTip(tr("Traduire les sous-titres du montage dans une autre langue (sur cet ordinateur)"));
+    connect(m_aTraduire, &QAction::triggered, this, &Fenetre::traduireSousTitres);
     m_aRecherche = new QAction(tr("&Rechercher dans ce qui est dit…"), this);
     m_aRecherche->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_F));
     m_aRecherche->setToolTip(tr("Trouver un mot ou une phrase dite dans le montage, et y aller (Ctrl+F)"));
@@ -1349,6 +1373,7 @@ void Fenetre::creerMenus()
 
     m = menuBar()->addMenu(tr("&Sous-titres"));
     m->addAction(m_aSousTitresAuto);
+    m->addAction(m_aTraduire);
     m->addAction(m_aRecherche);
     m->addSeparator();
     m->addActions({m_aImporterSrt, m_aExporterSrt});

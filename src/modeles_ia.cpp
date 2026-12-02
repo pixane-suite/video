@@ -121,7 +121,7 @@ void TelechargementModele::demarrer()
 {
     if (m_reponse)
         return;
-    QDir().mkpath(modelesia::dossier());
+    QDir().mkpath(QFileInfo(modelesia::chemin(m_modele)).absolutePath()); // sous-dossier (traductionr-en…)
     m_fichier = new QFile(modelesia::chemin(m_modele) + QStringLiteral(".part"), this);
     if (!m_fichier->open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         finir(false, tr("Impossible d'écrire dans %1.")
@@ -152,8 +152,13 @@ void TelechargementModele::demarrer()
             finir(false, m_reponse->errorString());
             return;
         }
-        m_empreinte->addData(m_reponse->readAll());
-        if (QString::fromLatin1(m_empreinte->result().toHex()) != m_modele.empreinte) {
+        const QByteArray reste = m_reponse->readAll();
+        m_empreinte->addData(reste);
+        m_fichier->write(reste);
+        m_fichier->flush();
+        // sans empreinte (petit fichier d'une version fixée) : la taille est vérifiée
+        if (m_modele.empreinte.isEmpty() ? m_fichier->size() != m_modele.taille
+                                         : QString::fromLatin1(m_empreinte->result().toHex()) != m_modele.empreinte) {
             finir(false, tr("Le fichier reçu est abîmé (empreinte différente)."));
             return;
         }

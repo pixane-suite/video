@@ -20,6 +20,7 @@
 #include "ia_cadrage.h"
 #include "ia_detourage.h"
 #include "ia_separation.h"
+#include "ia_traduction.h"
 #include "ia_texte.h"
 
 #include <ggml-backend.h>
@@ -411,6 +412,8 @@ int wmain(int argc, wchar_t **argv)
         return suivreElement(argc, argv);
     if (commande == "texte")
         return enleverTexte(argc, argv);
+    if (commande == "traduire")
+        return traduire(argc, argv);
     whisper_log_set(taire, nullptr);
     chargerMoteurs();
 

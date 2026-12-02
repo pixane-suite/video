@@ -783,6 +783,21 @@ montage et l'écrit en sous-titres.
 - Les temps suivent le clip : on peut le déplacer, le rogner ou le couper.
 - Conseil : pour une chanson, Whisper reconnaît mieux la voix quand la musique n'est pas trop forte.
 
+### Traduire les sous-titres
+
+**Sous-titres > Traduire les sous-titres…** : choisissez la **langue des sous-titres** et la langue voulue
+(**Traduire en**), puis **Traduire**. Les sous-titres traduits sont posés sur une **nouvelle piste**, aux mêmes temps et
+dans le même style ; ceux d'origine sont cachés si la case est cochée (leur piste reste : l'œil de la piste les remontre).
+
+- Chaque paire de langues utilise un modèle **Opus-MT** de l'université d'Helsinki (environ 110 Mo, licence Apache-2.0
+  ou CC-BY-4.0), téléchargé une seule fois depuis Hugging Face ; ensuite tout se fait **sur cet ordinateur**.
+- 24 langues de départ (dont français, anglais, allemand, espagnol, italien, néerlandais, polonais, russe, ukrainien,
+  arabe, chinois, japonais, coréen…) et 19 d'arrivée. Sans modèle direct entre deux langues, la traduction passe par
+  l'anglais (deux modèles).
+- La traduction est automatique : relisez-la. Un sous-titre se corrige d'un double-clic.
+- Pour un fichier de sous-titres traduit (YouTube…), exportez ensuite en .srt : seuls les sous-titres visibles sont
+  écrits.
+
 ### Rechercher dans ce qui est dit
 
 **Sous-titres > Rechercher dans ce qui est dit…** (**Ctrl+F**) : tapez un mot ou une phrase, la liste montre chaque

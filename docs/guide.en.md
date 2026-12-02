@@ -756,7 +756,19 @@ and writes it as subtitles.
 - The times follow the clip: it can be moved, trimmed or split.
 - Tip: for a song, Whisper recognises the voice better when the music is not too loud.
 
-### Search what is said
+### Translate the subtitles
+
+**Subtitles > Translate the subtitles…**: choose the **subtitle language** and the wanted language (**Translate
+into**), then **Translate**. The translated subtitles are placed on a **new track**, at the same times and in the same
+style; the original ones are hidden if the box is ticked (their track stays: the track's eye shows them again).
+
+- Each language pair uses an **Opus-MT** model from the University of Helsinki (about 110 MB, Apache-2.0 or
+  CC-BY-4.0 licence), downloaded once from Hugging Face; after that everything happens **on this computer**.
+- 24 source languages (including French, English, German, Spanish, Italian, Dutch, Polish, Russian, Ukrainian, Arabic,
+  Chinese, Japanese, Korean…) and 19 target languages. Without a direct model between two languages, the translation
+  goes through English (two models).
+- The translation is automatic: read it again. A subtitle is corrected with a double-click.
+- For a translated subtitle file (YouTube…), then export as .srt: only visible subtitles are written.
 
 **Subtitles > Search what is said…** (**Ctrl+F**): type a word or phrase, the list shows each passage where it is
 said, with its time. A click (or **Enter** for the next one) takes the playhead **to the exact word**. Accents,

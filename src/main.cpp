@@ -3,6 +3,7 @@
 
 #include "aide.h"
 #include "recherche_parole.h"
+#include "dialogue_traduction.h"
 #include "pile_effets.h"
 #include "titres.h"
 #include "dossiers.h"
@@ -395,6 +396,11 @@ int main(int argc, char *argv[])
                     for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < 600;)
                         QApplication::processEvents(QEventLoop::AllEvents, 20);
                     d.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-recherche.png")));
+                    DialogueTraduction t(&m, f); // même montage : traduction des sous-titres (-traduction.png)
+                    t.show();
+                    for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < 400;)
+                        QApplication::processEvents(QEventLoop::AllEvents, 20);
+                    t.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-traduction.png")));
                 }
                 // galerie des effets, catégorie Plugins OpenFX : PIXANE_EFFETS=1 (-effets.png)
                 if (!qEnvironmentVariableIsEmpty("PIXANE_EFFETS")) {

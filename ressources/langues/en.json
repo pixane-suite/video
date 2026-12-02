@@ -1445,5 +1445,20 @@
   "Rechercher dans ce qui est dit": "Search what is said",
   "Trouver un mot ou une phrase dite dans le montage, et y aller (Ctrl+F)": "Find a word or phrase spoken in the edit, and go there (Ctrl+F)",
   "Écouter le montage": "Listen to the edit",
-  "Écouter à nouveau": "Listen again"
+  "Écouter à nouveau": "Listen again",
+  "%n sous-titre(s) traduit(s) sur une nouvelle piste.": "%n subtitle(s) translated on a new track.",
+  "&Traduire les sous-titres…": "&Translate the subtitles…",
+  "Cacher les sous-titres d'origine (leur piste reste dans le montage)": "Hide the original subtitles (their track stays in the edit)",
+  "La traduction a échoué.": "The translation failed.",
+  "Langue des sous-titres": "Subtitle language",
+  "Le montage n'a pas de sous-titres : créez-les d'abord (Sous-titres > Sous-titres automatiques, ou Importer des sous-titres).": "The edit has no subtitles: create them first (Subtitles > Automatic subtitles, or Import subtitles).",
+  "Les %n sous-titre(s) du montage sont traduits et posés sur une nouvelle piste, aux mêmes temps et dans le même style. Chacun se corrige ensuite comme un titre (double-clic).": "The %n subtitle(s) of the edit are translated and placed on a new track, at the same times and in the same style. Each can then be corrected like a title (double-click).",
+  "Modèle Opus-MT de l'université d'Helsinki (%1, licence %2) à télécharger une seule fois depuis Hugging Face. Ensuite, tout se fait sur cet ordinateur.": "Opus-MT model from the University of Helsinki (%1, %2 licence) to download once from Hugging Face. After that, everything happens on this computer.",
+  "Modèle Opus-MT de l'université d'Helsinki (licence %1) installé : la traduction se fait sur cet ordinateur, rien n'est envoyé sur Internet.": "Opus-MT model from the University of Helsinki (%1 licence) installed: the translation happens on this computer, nothing is sent to the Internet.",
+  "Pas de traduction possible entre ces deux langues.": "No translation possible between these two languages.",
+  "Traduction en deux temps, par l'anglais. ": "Two-step translation, through English. ",
+  "Traduire": "Translate",
+  "Traduire en": "Translate into",
+  "Traduire les sous-titres": "Translate the subtitles",
+  "Traduire les sous-titres du montage dans une autre langue (sur cet ordinateur)": "Translate the edit's subtitles into another language (on this computer)"
 }

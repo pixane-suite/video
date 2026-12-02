@@ -46,6 +46,14 @@ Pixane Video uses the following libraries, unmodified except MLT (see below). Th
   produits de matrices à 5 dimensions des transformées de Fourier réécrits en 4 dimensions, pour la carte graphique
   (DirectML) ; même calcul / MODIFIED by Pixane: image size fixed at 512 × 512 and the 5-dimension matrix products of
   the Fourier transforms rewritten in 4 dimensions, for the graphics card (DirectML); same computation.
+- sentencepiece (Google) — Apache-2.0 — https://github.com/google/sentencepiece — découpe des textes à traduire /
+  text splitting for translation (dans pixane-ia.exe / in pixane-ia.exe) — sentencepiece.txt ; protobuf-lite (Google,
+  BSD-3, libprotobuf-lite.dll) — protobuf.txt ; Abseil (Google, Apache-2.0, abseil_dll.dll) — abseil.txt.
+  Les modèles de traduction Opus-MT (université d'Helsinki, Apache-2.0 ou CC-BY-4.0 ; version ONNX des dépôts Xenova)
+  ne sont pas livrés : téléchargés à la demande depuis https://huggingface.co/Xenova / the Opus-MT translation models
+  (University of Helsinki, Apache-2.0 or CC-BY-4.0; ONNX version from the Xenova repositories) are not shipped:
+  downloaded on request. Attribution : J. Tiedemann et S. Thottingal, « OPUS-MT — Building open translation services
+  for the World », EAMT 2020.
 - OpenFX SDK, bibliothèque HostSupport (OpenFX, Academy Software Foundation) — BSD-3-Clause —
   https://github.com/AcademySoftwareFoundation/openfx — pour utiliser des plugins d'effets OpenFX / to use OpenFX
   effect plugins (intégrée au programme / built into the program) — openfx.txt ; expat (MIT, libexpat.dll) —
