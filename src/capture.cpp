@@ -233,6 +233,9 @@ void BarreCapture::lancer()
                     else if (l.contains("webcam"))
                         m_erreur = tr("La webcam ne s'ouvre pas. Vérifiez dans Windows : Paramètres > Confidentialité "
                                       "et sécurité > Caméra ; et qu'aucun autre logiciel ne l'utilise.");
+                    else if (l.contains("ecran"))
+                        m_erreur = tr("L'écran ne peut pas être enregistré (session Windows verrouillée, écran en veille "
+                                      "ou zone hors de l'écran).");
                     else
                         m_erreur = tr("La capture s'est arrêtée (%1).").arg(QString::fromUtf8(l));
                 }

@@ -157,10 +157,14 @@ AVCodecContext *encodeurVideo(int l, int h, int ips, AVPixelFormat &format)
         } else {
             e->bit_rate = int64_t(l) * h * ips / 6;
         }
-        if (avcodec_open2(e, c, nullptr) >= 0) {
+        const int r = avcodec_open2(e, c, nullptr);
+        if (r >= 0) {
             std::printf("codec %s\n", nom);
             return e;
         }
+        char texte[128] = {};
+        av_strerror(r, texte, sizeof texte);
+        std::fprintf(stderr, "codec %s refuse (%dx%d, %d i/s) : %s\n", nom, l, h, ips, texte); // pour comprendre une « erreur codec »
         avcodec_free_context(&e);
     }
     return nullptr;
@@ -301,6 +305,10 @@ int enregistrer(int argc, wchar_t **argv)
     }
     const int l = video.dec->width / 2 * 2, h = video.dec->height / 2 * 2;
     AVPixelFormat format;
+    if (l <= 0 || h <= 0) { // écran pas disponible (session verrouillée, écran en veille…)
+        std::printf("erreur ecran\n");
+        return 3;
+    }
     out.video = encodeurVideo(l, h, ips, format);
     if (!out.video) {
         std::printf("erreur codec\n");

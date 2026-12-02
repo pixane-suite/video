@@ -337,6 +337,19 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
                                        {tr("Y"), caseEffet(m_blocEffets, &Effets::y, -200, 200, tr(" %"), false)}}));
     fe->addRow(tr("Rotation"), caseEffet(m_blocEffets, &Effets::rotation, -360, 360, tr(" °"), true));
     fe->addRow(tr("Opacité"), caseEffet(m_blocEffets, &Effets::opacite, 0, 100, tr(" %"), true));
+    m_fusion = new QComboBox(m_blocEffets);
+    m_fusion->addItems(modesFusion());
+    m_fusion->setToolTip(tr("Comment ce clip se mélange aux pistes du dessous. « Écran » ou « Addition » : une vidéo "
+                            "de feu, d'étincelles, de fumée ou de lumière filmée sur fond noir se pose sans le noir ; "
+                            "« Produit » enlève le blanc (papier, dessin)."));
+    connect(m_fusion, &QComboBox::activated, this, [this](int i) {
+        if (m_maj || !m_clip)
+            return;
+        Effets e = m_moteur->clip(m_clip).effets;
+        e.fusion = i;
+        m_moteur->reglerEffets(m_clip, e);
+    });
+    fe->addRow(tr("Fusion"), m_fusion);
     fe->addRow(tr("Flou"), caseEffet(m_blocEffets, &Effets::flou, 0, 100, QString(), true));
     fe->addRow(tr("Netteté"), caseEffet(m_blocEffets, &Effets::nettete, 0, 100, QString(), true));
     fe->addRow(tr("Vignette"), caseEffet(m_blocEffets, &Effets::vignette, 0, 100, QString(), true));
@@ -976,6 +989,7 @@ void ProprietesClip::majClip()
         m_reglagesFond->setVisible(c.effets.incruster);
         peindreCouleur(m_couleurFond, QColor(QRgb(0xFF000000u | uint32_t(c.effets.couleurFond))));
         m_masque->setCurrentIndex(std::clamp(c.effets.masque, 0, 2));
+        m_fusion->setCurrentIndex(std::clamp(c.effets.fusion, 0, int(m_fusion->count()) - 1));
         m_masqueInverse->setChecked(c.effets.masqueInverse);
         m_reglagesMasque->setVisible(c.effets.masque > 0);
         m_cadrage->setCurrentIndex(std::max(0, m_cadrage->findData(c.effets.cadrage)));

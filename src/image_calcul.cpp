@@ -1,4 +1,5 @@
 #include "image_calcul.h"
+#include <mutex>
 
 #include <algorithm>
 #include <cmath>
@@ -298,6 +299,49 @@ uint32_t couleurDuFond(const uint8_t *px, int l, int h)
         return 0x00B140;
     auto composante = [&](int k) { return uint32_t(std::clamp(std::lround(somme[meilleure][k] / w), 0L, 255L)); };
     return composante(0) << 16 | composante(1) << 8 | composante(2);
+}
+
+void fusionner(uint8_t *dessous, const uint8_t *dessus, int nombre, int mode)
+{
+    // table du mélange pour chaque paire de valeurs (256 x 256) : calculée une fois par mode
+    static std::vector<uint8_t> tables[10];
+    static std::mutex verrou;
+    mode = std::clamp(mode, 1, 9);
+    {
+        std::lock_guard<std::mutex> garde(verrou);
+        std::vector<uint8_t> &t = tables[mode];
+        if (t.empty()) {
+            t.resize(256 * 256);
+            for (int ia = 0; ia < 256; ++ia)
+                for (int ib = 0; ib < 256; ++ib) {
+                    const double a = ia / 255.0, b = ib / 255.0;
+                    double r = b;
+                    switch (mode) {
+                    case 1: r = 1 - (1 - a) * (1 - b); break;
+                    case 2: r = std::min(1.0, a + b); break;
+                    case 3: r = a * b; break;
+                    case 4: r = a < 0.5 ? 2 * a * b : 1 - 2 * (1 - a) * (1 - b); break;
+                    case 5: r = (1 - 2 * b) * a * a + 2 * b * a; break;
+                    case 6: r = b < 0.5 ? 2 * a * b : 1 - 2 * (1 - a) * (1 - b); break;
+                    case 7: r = std::max(a, b); break;
+                    case 8: r = std::min(a, b); break;
+                    case 9: r = std::abs(a - b); break;
+                    }
+                    t[size_t(ia * 256 + ib)] = uint8_t(std::clamp(int(std::lround(r * 255)), 0, 255));
+                }
+        }
+    }
+    const uint8_t *t = tables[mode].data();
+    for (int i = 0; i < nombre; ++i, dessous += 4, dessus += 4) {
+        const int ab = dessus[3];
+        if (ab == 0)
+            continue;
+        for (int c = 0; c < 3; ++c) {
+            const int m = t[dessous[c] * 256 + dessus[c]];
+            dessous[c] = uint8_t(dessous[c] + ((m - dessous[c]) * ab + 127) / 255);
+        }
+        dessous[3] = uint8_t(dessous[3] + ((255 - dessous[3]) * ab + 127) / 255);
+    }
 }
 
 } // namespace image

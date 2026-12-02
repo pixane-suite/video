@@ -109,6 +109,7 @@ private:
     QPushButton *m_couleurFond;
     QWidget *m_reglagesFond;
     QComboBox *m_masque;
+    QComboBox *m_fusion;
     QCheckBox *m_masqueInverse;
     QWidget *m_reglagesMasque;
     void envoyerIncruste();

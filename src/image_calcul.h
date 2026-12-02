@@ -25,4 +25,9 @@ void masque(uint8_t *px, int l, int h, int forme, double cx, double cy, double l
 // Renvoie 0x00B140 (vert) si rien de net. Image RGBA.
 uint32_t couleurDuFond(const uint8_t *px, int l, int h);
 
+// Mode de fusion (Effets::fusion, 1 à 9) : « dessus » (RGBA non prémultiplié, même taille) posé sur « dessous ».
+// 1 écran, 2 addition, 3 produit, 4 incrustation, 5 lumière douce, 6 lumière crue, 7 éclaircir, 8 assombrir,
+// 9 différence. L'opacité du dessus (son alpha) dose le mélange.
+void fusionner(uint8_t *dessous, const uint8_t *dessus, int nombre, int mode);
+
 } // namespace image

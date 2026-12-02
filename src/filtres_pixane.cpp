@@ -1230,6 +1230,70 @@ mlt_filter visualiseurInit(mlt_profile, mlt_service_type, const char *, const vo
     return f;
 }
 
+// --- pixane_mode : marque les images du clip avec son mode de fusion (lu par pixane_melange)
+mlt_frame modeProcess(mlt_filter filter, mlt_frame frame)
+{
+    mlt_properties_set_int(MLT_FRAME_PROPERTIES(frame), "pixane.fusion",
+                           mlt_properties_get_int(MLT_FILTER_PROPERTIES(filter), "mode"));
+    return frame;
+}
+
+mlt_filter modeInit(mlt_profile, mlt_service_type, const char *, const void *)
+{
+    mlt_filter f = mlt_filter_new();
+    if (f)
+        f->process = modeProcess;
+    return f;
+}
+
+// --- pixane_melange : pose une piste vidéo sur celles du dessous. Image normale : la transition « affine » de MLT
+// (proportions, transparence) ; image marquée d'un mode de fusion : mélange par image::fusionner.
+int melangeImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *width, int *height, int writable)
+{
+    mlt_frame b = mlt_frame_pop_frame(a);
+    const int mode = mlt_properties_get_int(MLT_FRAME_PROPERTIES(b), "pixane.fusion");
+    *format = mlt_image_rgba;
+    int erreur = mlt_frame_get_image(a, image, format, width, height, 1);
+    if (erreur || !*image || *format != mlt_image_rgba)
+        return erreur;
+    mlt_image_format fb = mlt_image_rgba;
+    int lb = *width, hb = *height;
+    uint8_t *dessus = nullptr;
+    if (mlt_frame_get_image(b, &dessus, &fb, &lb, &hb, 0) == 0 && dessus && fb == mlt_image_rgba && lb == *width && hb == *height)
+        image::fusionner(*image, dessus, lb * hb, mode);
+    (void)writable;
+    return 0;
+}
+
+mlt_frame melangeProcess(mlt_transition t, mlt_frame a, mlt_frame b)
+{
+    auto *affine = static_cast<mlt_transition>(mlt_properties_get_data(MLT_TRANSITION_PROPERTIES(t), "affine", nullptr));
+    if (mlt_properties_get_int(MLT_FRAME_PROPERTIES(b), "pixane.fusion") <= 0 && affine)
+        return mlt_transition_process(affine, a, b);
+    mlt_frame_push_frame(a, b);
+    mlt_frame_push_get_image(a, melangeImage);
+    return a;
+}
+
+mlt_transition melangeInit(mlt_profile profile, mlt_service_type, const char *, const void *)
+{
+    mlt_transition t = mlt_transition_new();
+    if (!t)
+        return nullptr;
+    t->process = melangeProcess;
+    mlt_properties_set_int(MLT_TRANSITION_PROPERTIES(t), "_transition_type", 1); // image seulement
+    mlt_transition affine = mlt_factory_transition(profile, "affine", nullptr);
+    if (affine) {
+        mlt_properties pa = MLT_TRANSITION_PROPERTIES(affine);
+        mlt_properties_set_int(pa, "always_active", 1);
+        mlt_properties_set_int(pa, "fill", 1);
+        mlt_properties_set_int(pa, "distort", 0);
+        mlt_properties_set_data(MLT_TRANSITION_PROPERTIES(t), "affine", affine, 0,
+                                reinterpret_cast<mlt_destructor>(mlt_transition_close), nullptr);
+    }
+    return t;
+}
+
 } // namespace
 
 void enregistrerFiltresPixane(Mlt::Repository *depot)
@@ -1238,6 +1302,8 @@ void enregistrerFiltresPixane(Mlt::Repository *depot)
         return;
     depot->register_service(mlt_service_producer_type, "pixane_lottie", reinterpret_cast<mlt_register_callback>(lottieInit));
     depot->register_service(mlt_service_filter_type, "pixane_fondu", reinterpret_cast<mlt_register_callback>(fonduInit));
+    depot->register_service(mlt_service_filter_type, "pixane_mode", reinterpret_cast<mlt_register_callback>(modeInit));
+    depot->register_service(mlt_service_transition_type, "pixane_melange", reinterpret_cast<mlt_register_callback>(melangeInit));
     depot->register_service(mlt_service_filter_type, "pixane_volume",
                             reinterpret_cast<mlt_register_callback>(volumeInit));
     depot->register_service(mlt_service_filter_type, "pixane_egaliseur",

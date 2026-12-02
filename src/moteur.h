@@ -130,6 +130,7 @@ struct Effets {
     double zoomFin = 100, xFin = 0, yFin = 0;
     double rotation = 0; // degrés
     double opacite = 100; // % (0 = invisible : on voit les pistes du dessous)
+    int fusion = 0;       // mode de fusion avec les pistes du dessous (0 normal ; voir modesFusion())
     // effets d'image, 0 à 100 : flou, netteté, vignette (bords sombres), grain de film, glitch
     double flou = 0, nettete = 0, vignette = 0, grain = 0, glitch = 0;
     bool style() const;
@@ -157,7 +158,7 @@ struct Effets {
     bool neutres() const
     {
         return !couleurs() && !recadre() && !cadre() && !style() && !incruste() && !detourer && textes.isEmpty() && cadrage.isEmpty()
-               && cles.isEmpty();
+               && cles.isEmpty() && fusion == 0;
     }
     QJsonObject versJson() const;
     static Effets depuisJson(const QJsonObject &o);
@@ -167,6 +168,9 @@ struct Effets {
 // Réglages qui acceptent des images clés : nom -> champ. Déclaré après Effets : le compilateur de Microsoft code un
 // pointeur vers un champ autrement si la structure n'est pas encore complète (plantage entre deux fichiers).
 const std::vector<std::pair<QString, double Effets::*>> &effetsAnimables();
+
+// Modes de fusion, dans l'ordre des numéros (Effets::fusion) : noms affichés.
+QStringList modesFusion();
 
 // Un clip posé sur la ligne de temps (ce que la ligne de temps affiche).
 // Marqueur posé sur la ligne de temps (touche M) : un repère nommé, de couleur, à une image du montage.

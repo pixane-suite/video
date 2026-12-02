@@ -3179,6 +3179,49 @@ int main(int argc, char *argv[])
         verifier(im.valide && im.largeur == 200, "Lottie : reconnue à l'import (MÉDIAS)");
         QFile::remove(json);
     }
+    {   // modes de fusion : une image noire (puis blanche) sur la vidéo d'essai (bande bleue en haut)
+        auto bleu = [](const QImage &i) {
+            if (i.isNull())
+                return QColor();
+            return i.pixelColor(i.width() / 2, i.height() / 10);
+        };
+        const QString noir = QDir::temp().filePath(QStringLiteral("pixane-essai-noir.png"));
+        const QString blanc = QDir::temp().filePath(QStringLiteral("pixane-essai-blanc.png"));
+        {
+            QImage n(320, 180, QImage::Format_RGB32);
+            n.fill(Qt::black);
+            n.save(noir);
+            n.fill(Qt::white);
+            n.save(blanc);
+        }
+        Moteur mf;
+        mf.ajouterALaFin(video);
+        const int v2 = mf.ajouterPiste(true);
+        const int id = mf.poser(noir, 0, v2);
+        const QColor normal = bleu(rendre(mf, 20));
+        verifier(normal.blue() < 30, qPrintable(QStringLiteral("fusion normale : l'image noire cache la vidéo (%1)").arg(normal.blue())));
+        Effets e;
+        e.fusion = 1;
+        mf.reglerEffets(id, e);
+        const QColor ecran = bleu(rendre(mf, 20));
+        verifier(ecran.blue() > 150, qPrintable(QStringLiteral("fusion « Écran » : le noir disparaît (%1)").arg(ecran.blue())));
+        e.fusion = 3;
+        mf.reglerEffets(id, e);
+        verifier(bleu(rendre(mf, 20)).blue() < 30, "fusion « Produit » : le noir assombrit tout");
+        const int id2 = mf.poser(blanc, 0, v2);
+        mf.reglerEffets(id2, e);
+        verifier(bleu(rendre(mf, 20)).blue() > 150, "fusion « Produit » : le blanc disparaît");
+        e.fusion = 2;
+        e.opacite = 50;
+        mf.reglerEffets(id2, e);
+        const QColor moitie = bleu(rendre(mf, 20));
+        verifier(moitie.red() > 100 && moitie.red() < 160 && moitie.blue() > 200, qPrintable(QStringLiteral("fusion « Addition » à 50 % (%1 %2 %3)").arg(moitie.red()).arg(moitie.green()).arg(moitie.blue())));
+        Moteur mj;
+        mj.depuisJson(mf.versJson(QString()), QString());
+        verifier(mj.clip(id2).effets.fusion == 2, "fusion gardée dans le projet");
+        QFile::remove(noir);
+        QFile::remove(blanc);
+    }
     Moteur::arreter();
     std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);
     std::fflush(stdout);

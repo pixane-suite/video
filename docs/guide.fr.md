@@ -258,6 +258,10 @@ Choisir un clip vidéo ou une photo, puis PROPRIÉTÉS > EFFETS (un clip avec de
 - **Mouvement (Ken Burns)** : le zoom et la position ci-dessus sont ceux du **début** du clip ; régler ceux de la
   **fin** : l'image glisse doucement de l'un à l'autre (idéal pour animer des photos).
 - **Opacité** : 100 % = normal, 0 % = invisible (on voit la piste du dessous).
+- **Fusion** : comment le clip se mélange aux pistes du dessous. **Écran** ou **Addition** : une vidéo de feu,
+  d'étincelles, de fumée, de neige ou de « fuite de lumière » filmée **sur fond noir** se pose sans le noir (posez-la sur
+  une piste au-dessus) ; **Produit** enlève le blanc (dessin, papier, texture) ; **Incrustation**, **Lumière douce**,
+  **Lumière crue** : textures et contraste ; **Éclaircir**, **Assombrir**, **Différence**. L'opacité dose l'effet.
 - **Flou**, **Netteté** (détails plus marqués), **Vignette** (bords assombris), **Grain** (grain de film qui bouge),
   **Glitch** (couleurs séparées et bandes qui sautent par moments) : de 0 à 100. Avec des images clés, un flou peut
   par exemple arriver ou partir doucement.

@@ -248,6 +248,10 @@ Select a video clip or a photo, then PROPERTIES > EFFECTS (a clip with effects s
 - **Motion (Ken Burns)**: the zoom and position above are those at the **start** of the clip; set those at the
   **end**: the picture moves smoothly from one to the other (great for bringing photos to life).
 - **Opacity**: 100 % = normal, 0 % = invisible (the track below shows through).
+- **Blend**: how the clip mixes with the tracks below. **Screen** or **Add**: a video of fire, sparks, smoke, snow or
+  "light leaks" filmed **on a black background** is laid on without the black (put it on a track above); **Multiply**
+  removes white (drawing, paper, texture); **Overlay**, **Soft light**, **Hard light**: textures and contrast;
+  **Lighten**, **Darken**, **Difference**. Opacity sets the strength.
 - **Blur**, **Sharpness** (stronger details), **Vignette** (darker edges), **Grain** (moving film grain), **Glitch**
   (split colours and bands that jump now and then): from 0 to 100. With keyframes, a blur can for example come in or
   go away smoothly.

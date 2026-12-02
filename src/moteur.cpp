@@ -1492,6 +1492,19 @@ void Moteur::appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int d
         }
         p.attach(f);
     }
+    if (e.fusion > 0) { // lu par le mélange des pistes (pixane_melange)
+        Mlt::Filter f(*m_profil, "pixane_mode");
+        f.set("mode", e.fusion);
+        p.attach(f);
+    }
+}
+
+QStringList modesFusion()
+{
+    auto tr = [](const char *t) { return QCoreApplication::translate("Moteur", t); };
+    return {tr("Normal"),        tr("Écran (éclaircit, enlève le noir)"), tr("Addition (lumières, feu)"),
+            tr("Produit (assombrit, enlève le blanc)"), tr("Incrustation (contraste)"), tr("Lumière douce"),
+            tr("Lumière crue"),  tr("Éclaircir"), tr("Assombrir"), tr("Différence")};
 }
 
 void Moteur::fixerProfil(const QString &chemin)
@@ -2370,8 +2383,8 @@ void Moteur::construireTracteur()
         auto l = std::make_shared<Mlt::Playlist>(*m_profil);
         tracteur->set_track(*l, n);
         listes.insert(p.id, l);
-        if (p.video) { // posée sur ce qui est dessous (transparence comprise)
-            auto image = std::make_unique<Mlt::Transition>(*m_profil, "affine");
+        if (p.video) { // posée sur ce qui est dessous (transparence comprise, modes de fusion)
+            auto image = std::make_unique<Mlt::Transition>(*m_profil, "pixane_melange");
             image->set("always_active", 1);
             image->set("fill", 1);
             image->set("distort", 0);
@@ -3038,6 +3051,8 @@ QJsonObject Effets::versJson() const
     }
     mettre("rotation", rotation, 0);
     mettre("opacite", opacite, 100);
+    if (fusion > 0)
+        o.insert("fusion", fusion);
     mettre("flou", flou, 0);
     mettre("nettete", nettete, 0);
     mettre("vignette", vignette, 0);
@@ -3145,6 +3160,7 @@ Effets Effets::depuisJson(const QJsonObject &o)
     e.yFin = lire("y_fin", 0, -200, 200);
     e.rotation = lire("rotation", 0, -360, 360);
     e.opacite = lire("opacite", 100, 0, 100);
+    e.fusion = std::clamp(o.value("fusion").toInt(), 0, 9);
     e.flou = lire("flou", 0, 0, 100);
     e.nettete = lire("nettete", 0, 0, 100);
     e.vignette = lire("vignette", 0, 0, 100);
