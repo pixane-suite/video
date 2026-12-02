@@ -243,6 +243,12 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
     m_canaux->addItem(tr("Stéréo"), 2);
     m_canaux->addItem(tr("Mono"), 1);
     m_canaux->addItem(tr("5.1 (home cinéma)"), 6);
+    m_sonie = new QComboBox(formeSon);
+    for (const auto &ch : exportation::sonies())
+        m_sonie->addItem(ch.nom, ch.cle.toInt());
+    m_sonie->setToolTip(tr("Le son final (tous les sons mélangés) est mesuré comme l'entend l'oreille (norme EBU R128),\n"
+                           "puis monté ou baissé pour avoir ce volume : chaque vidéo exportée sonne aussi fort que les autres,\n"
+                           "sur un ordinateur, un téléphone ou une télé. Le son ne sature jamais (crête sous -1 dB)."));
     m_noteSon = new QLabel(formeSon);
     m_noteSon->setObjectName("discret");
     m_noteSon->setWordWrap(true);
@@ -250,6 +256,7 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
     m_formSon->addRow(tr("Débit"), m_debitSon);
     m_formSon->addRow(tr("Fréquence"), m_frequence);
     m_formSon->addRow(tr("Canaux"), m_canaux);
+    m_formSon->addRow(tr("Volume final"), m_sonie);
     m_formSon->addRow(QString(), m_noteSon);
     vs->addWidget(formeSon);
     droite->addWidget(m_blocSon);
@@ -330,7 +337,7 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
         majCodec();
         change();
     });
-    for (QComboBox *c : {m_materiel, m_taille, m_mode, m_variante, m_son, m_debitSon, m_frequence, m_canaux})
+    for (QComboBox *c : {m_materiel, m_taille, m_mode, m_variante, m_son, m_debitSon, m_frequence, m_canaux, m_sonie})
         connect(c, &QComboBox::currentIndexChanged, this, [this] {
             majCodec();
             change();
@@ -404,6 +411,7 @@ void DialogueExport::charger(const Reglages &r)
     choisir(m_son, r.son);
     choisir(m_frequence, r.frequence);
     choisir(m_canaux, r.canaux);
+    choisir(m_sonie, r.sonie);
     majCodec(); // débits du codec choisi
     choisir(m_debitSon, r.debitSon);
     majCodec();
@@ -483,6 +491,7 @@ void DialogueExport::majCodec()
     m_formSon->setRowVisible(m_debitSon, exportation::sonCompresse(s));
     m_formSon->setRowVisible(m_frequence, !s.isEmpty() && s != QLatin1String("opus") && !copie);
     m_formSon->setRowVisible(m_canaux, !s.isEmpty() && !copie);
+    m_formSon->setRowVisible(m_sonie, !s.isEmpty() && !copie);
     QString noteSon;
     if (copie)
         noteSon = tr("Le son du fichier d'origine (%1) est gardé tel quel, sans être réencodé.").arg(m_codecSon.toUpper());
@@ -508,6 +517,7 @@ Reglages DialogueExport::reglages() const
     r.debitSon = m_debitSon->currentData().toInt();
     r.frequence = m_frequence->currentData().toInt();
     r.canaux = m_canaux->currentData().toInt();
+    r.sonie = m_sonie->currentData().toInt();
     r.cote = m_taille->currentData().toInt();
     r.perso = QSize(m_largeur->value(), m_hauteur->value());
     return Reglages::depuis(r.json()); // valeurs rendues sûres

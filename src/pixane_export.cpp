@@ -7,6 +7,8 @@
 //   copier_son=<fichier> copier_entree= copier_duree= copier_debut= (secondes) : le son de ce fichier est recopié sans
 //   être réencodé (voir copie_son.h).
 //   morceau_debut= morceau_fin= (images, fin comprise) : seulement ce morceau du montage (aperçu calculé).
+//   sonie=<LUFS> (-14, -16, -23) : le son final est d'abord mesuré (EBU R128, libebur128, MIT), puis monté ou baissé
+//   pour avoir ce volume perçu, sans que la crête dépasse -1 dB.
 // Sortie standard : « progression <image> <total> » plusieurs fois par seconde, puis « fini » ou « erreur ».
 // Code de retour : 0 = fichier écrit, 1 = mauvais appel, 2 = montage illisible, 3 = encodage impossible.
 
@@ -14,8 +16,12 @@
 #include "filtres_pixane.h"
 
 #include <Mlt.h>
+#include <ebur128.h>
 
+#include <algorithm>
 #include <chrono>
+#include <cmath>
+#include <vector>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -44,6 +50,51 @@ std::string utf8(const wchar_t *texte)
 #endif
 }
 
+// Volume perçu (LUFS) et crête (dB) du son du montage ; « ok » faux s'il n'y a pas de son (ou du silence).
+struct Sonie {
+    bool ok = false;
+    double lufs = 0, crete = -100;
+};
+
+Sonie mesurerMontage(Mlt::Producer &montage, Mlt::Profile &profil, int total, int canaux, int frequence)
+{
+    Sonie m;
+    ebur128_state *etat = ebur128_init(unsigned(canaux), unsigned(frequence), EBUR128_MODE_I | EBUR128_MODE_SAMPLE_PEAK);
+    if (!etat)
+        return m;
+    const double ips = profil.fps() > 0 ? profil.fps() : 25;
+    montage.set_speed(1);
+    montage.seek(0);
+    for (int i = 0; i < total; ++i) {
+        std::unique_ptr<Mlt::Frame> f(montage.get_frame());
+        if (!f)
+            break;
+        // le son seul : l'image n'est pas calculée (pas de get_image)
+        mlt_audio_format format = mlt_audio_f32le; // entrelacé, comme libebur128 l'attend
+        int freq = frequence, ch = canaux;
+        int n = mlt_audio_calculate_frame_samples(ips, frequence, i);
+        const auto *s = static_cast<const float *>(f->get_audio(format, freq, ch, n));
+        if (s && n > 0 && ch == canaux && format == mlt_audio_f32le)
+            ebur128_add_frames_float(etat, s, size_t(n));
+        if (i % 25 == 0)
+            std::printf("progression %d %d\n", i / 2, total); // la mesure : la première moitié de la barre
+    }
+    double sonie = 0;
+    if (ebur128_loudness_global(etat, &sonie) == EBUR128_SUCCESS && std::isfinite(sonie) && sonie > -70) {
+        double crete = 0;
+        for (int c = 0; c < canaux; ++c) {
+            double pc = 0;
+            if (ebur128_sample_peak(etat, unsigned(c), &pc) == EBUR128_SUCCESS)
+                crete = std::max(crete, pc);
+        }
+        m.ok = true;
+        m.lufs = sonie;
+        m.crete = crete > 0 ? 20 * std::log10(crete) : -100;
+    }
+    ebur128_destroy(&etat);
+    return m;
+}
+
 } // namespace
 
 int wmain(int argc, wchar_t **argv)
@@ -59,6 +110,7 @@ int wmain(int argc, wchar_t **argv)
     std::string copier;
     MorceauSon morceau;
     int partieDebut = -1, partieFin = -1;
+    double sonieVoulue = 0;
     for (int i = 3; i < argc; ++i) {
         const std::string arg = utf8(argv[i]);
         if (arg.rfind("copier_son=", 0) == 0)
@@ -73,6 +125,8 @@ int wmain(int argc, wchar_t **argv)
             partieDebut = std::atoi(arg.c_str() + 14);
         else if (arg.rfind("morceau_fin=", 0) == 0)
             partieFin = std::atoi(arg.c_str() + 12);
+        else if (arg.rfind("sonie=", 0) == 0)
+            sonieVoulue = std::atof(arg.c_str() + 6);
     }
     const std::wstring cible = std::wstring(argv[2]) + (copier.empty() ? L"" : L".image.part");
     const std::string cibleUtf8 = utf8(cible.c_str());
@@ -117,13 +171,41 @@ int wmain(int argc, wchar_t **argv)
         for (int i = 3; i < argc; ++i) {
             const std::string arg = utf8(argv[i]);
             const auto egal = arg.find('=');
-            if (egal != std::string::npos && egal > 0 && arg.rfind("copier_", 0) != 0 && arg.rfind("morceau_", 0) != 0)
+            if (egal != std::string::npos && egal > 0 && arg.rfind("copier_", 0) != 0 && arg.rfind("morceau_", 0) != 0
+                && arg.rfind("sonie=", 0) != 0)
                 encodeur.set(arg.substr(0, egal).c_str(), arg.substr(egal + 1).c_str());
         }
 
         // son seul (vn=1) : sans video_off, MLT calcule quand même chaque image (aussi lent que la lecture)
         if (encodeur.get_int("vn"))
             encodeur.set("video_off", 1);
+
+        // volume final : mesure du mélange complet, puis un gain sur tout le montage
+        const bool mesure = sonieVoulue < 0 && !encodeur.get_int("an") && copier.empty();
+        std::vector<std::unique_ptr<Mlt::Filter>> gains;
+        if (mesure) {
+            const int canaux = std::clamp(encodeur.get_int("channels"), 1, 8);
+            const int frequence = encodeur.get_int("frequency") > 0 ? encodeur.get_int("frequency") : 48000;
+            const Sonie m = mesurerMontage(montageMlt, profil, total, canaux, frequence);
+            if (m.ok) {
+                double g = sonieVoulue - m.lufs;
+                g = std::clamp(std::min(g, -1.0 - m.crete), -40.0, 30.0); // la crête reste sous -1 dB
+                std::fprintf(stderr, "Volume final : %.1f LUFS mesure, crete %.1f dB, gain %+.1f dB\n", m.lufs, m.crete, g);
+                // pixane_volume va jusqu'à x4 (+12 dB) : plusieurs à la suite au-delà
+                double reste = std::pow(10.0, g / 20);
+                do {
+                    const double k = std::min(reste, 4.0);
+                    auto f = std::make_unique<Mlt::Filter>(profil, "pixane_volume");
+                    if (!f->is_valid())
+                        break;
+                    f->set("gain", k);
+                    montageMlt.attach(*f);
+                    gains.push_back(std::move(f));
+                    reste /= k;
+                } while (reste > 1.0001);
+            }
+        }
+        const bool moitie = mesure; // la barre : la mesure a fait la première moitié
         encodeur.connect(montageMlt);
         montageMlt.set_speed(1);
         montageMlt.seek(0);
@@ -136,7 +218,7 @@ int wmain(int argc, wchar_t **argv)
                 std::this_thread::sleep_for(std::chrono::milliseconds(200));
                 const int position = montageMlt.position();
                 if (position != derniere) {
-                    std::printf("progression %d %d\n", position, total);
+                    std::printf("progression %d %d\n", moitie ? total / 2 + position / 2 : position, total);
                     derniere = position;
                 }
             }

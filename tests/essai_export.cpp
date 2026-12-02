@@ -5,6 +5,7 @@
 
 #include "../src/exportation.h"
 #include "../src/moteur.h"
+#include "../src/volume_r128.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -166,8 +167,11 @@ void essaiSons(const QString &video, const QDir &dossier)
     const QString s51 = dossier.filePath("notes51.wav"), s2 = dossier.filePath("notes2.wav");
     ecrireWav(s51, 6, 6);
     ecrireWav(s2, 2, 6);
+    bool sonieEssai = false; // les autres essais vérifient des niveaux exacts : pas de volume final
     auto lancer = [&](Moteur &m, const QString &nom, exportation::Reglages r, const QStringList &plus, QString &sortie) {
         r = exportation::Reglages::depuis(r.json());
+        if (!sonieEssai)
+            r.sonie = 0;
         r.cote = r.video.isEmpty() ? 0 : 480;
         const QSize taille = exportation::tailleExport(m.tailleImage(), m.rapportAffichage(), r);
         const QString montage = dossier.filePath(nom + ".mlt");
@@ -346,6 +350,40 @@ void essaiSons(const QString &video, const QDir &dossier)
     c = m.sonCopiable();
     verifier(c.possible && std::abs(c.entree - 30 / m.ips()) < 0.01,
              QStringLiteral("rogné au début : entrée %1 s").arg(c.entree));
+    {   // volume final : un son fort et le même 20 dB plus faible sortent au même volume perçu
+        sonieEssai = true;
+        for (int cible : {-14, -23}) {
+            double mesures[2] = {0, 0};
+            for (int k = 0; k < 2; ++k) {
+                Moteur t;
+                t.poser(video, 0, t.pisteVideo(0));
+                sansSon(t);
+                const int x = t.poser(s2, 0, t.pisteAudio(0));
+                t.reglerVolume(x, k ? -20 : 0, {});
+                exportation::Reglages r;
+                r.format = "mkv";
+                r.son = "flac";
+                r.sonie = cible;
+                QString sortie;
+                const int code = lancer(t, QStringLiteral("sonie%1_%2").arg(-cible).arg(k), r, {}, sortie);
+                std::atomic_bool arret = false;
+                const sonie::Mesure m = sonie::mesurer(sortie, 0, 100000, 25, 1, arret);
+                mesures[k] = m.ok ? m.lufs : 0;
+                verifier(code == 0 && m.ok && std::abs(m.lufs - cible) < 0.7 && m.crete < -0.9,
+                         QStringLiteral("volume final %1 LUFS (son %2) : %3 LUFS mesurés, crête %4 dB")
+                             .arg(cible).arg(k ? "à -20 dB" : "normal").arg(m.lufs, 0, 'f', 1).arg(m.crete, 0, 'f', 1));
+            }
+            verifier(std::abs(mesures[0] - mesures[1]) < 0.5, QStringLiteral("volume final %1 : les deux exports pareils").arg(cible));
+        }
+        exportation::Reglages r;
+        r.format = "mkv";
+        r.son = "flac";
+        r.sonie = -14;
+        verifier(exportation::proprietes(r, QSize(640, 360), 25).contains("sonie=-14"), "volume final passé à pixane-export");
+        r.sonie = 0;
+        verifier(!exportation::proprietes(r, QSize(640, 360), 25).join(' ').contains("sonie"), "tel quel : pas de réglage");
+        sonieEssai = false;
+    }
     {
         Moteur t;
         t.poser(video, 0, t.pisteVideo(0));

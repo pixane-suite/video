@@ -126,12 +126,12 @@ if(MSVC)
     target_compile_options(pixane_export PRIVATE /utf-8 /W3)
 endif()
 target_include_directories(pixane_export PRIVATE "${PIXANE_VCPKG}/include")
-target_link_libraries(pixane_export PRIVATE Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib"
+target_link_libraries(pixane_export PRIVATE Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" "${PIXANE_VCPKG}/lib/ebur128.lib"
     "${PIXANE_VCPKG}/lib/avformat.lib" "${PIXANE_VCPKG}/lib/avcodec.lib" "${PIXANE_VCPKG}/lib/avutil.lib")
 add_dependencies(PixaneVideo pixane_export)
 
 # Essai automatique de l'exportation : build\essai_export.exe <vidéo de test> <dossier de sortie>
-add_executable(essai_export tests/essai_export.cpp ${PIXANE_MOTEUR} src/exportation.cpp src/exportation.h)
+add_executable(essai_export tests/essai_export.cpp ${PIXANE_MOTEUR} src/exportation.cpp src/exportation.h src/volume_r128.cpp src/volume_r128.h)
 target_compile_definitions(essai_export PRIVATE NOMINMAX UNICODE _UNICODE)
 if(MSVC)
     target_compile_options(essai_export PRIVATE /utf-8)

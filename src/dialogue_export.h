@@ -83,6 +83,7 @@ private:
     QComboBox *m_debitSon;
     QComboBox *m_frequence;
     QComboBox *m_canaux;
+    QComboBox *m_sonie;
     QLabel *m_noteSon;
 
     QLabel *m_resume;

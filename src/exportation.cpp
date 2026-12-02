@@ -85,7 +85,7 @@ QJsonObject Reglages::json() const
 {
     return {{"format", format},       {"video", video},         {"materiel", materiel}, {"qualite", qualite},
             {"debit", debit},         {"variante", variante},   {"son", son},           {"debitSon", debitSon},
-            {"frequence", frequence}, {"canaux", canaux},       {"cote", cote},         {"largeur", perso.width()},
+            {"frequence", frequence}, {"canaux", canaux},       {"sonie", sonie},       {"cote", cote},         {"largeur", perso.width()},
             {"hauteur", perso.height()}};
 }
 
@@ -102,6 +102,9 @@ Reglages Reglages::depuis(const QJsonObject &o)
     r.debitSon = std::clamp(o.value("debitSon").toInt(r.debitSon), 32, 1536);
     r.frequence = o.value("frequence").toInt(r.frequence) == 44100 ? 44100 : 48000;
     r.canaux = o.value("canaux").toInt(2);
+    r.sonie = o.value("sonie").toInt(-14);
+    if (r.sonie != 0 && r.sonie != -16 && r.sonie != -23)
+        r.sonie = -14;
     r.cote = o.value("cote").toInt(0);
     r.perso = QSize(pair(std::clamp(o.value("largeur").toInt(1920), 16, 8192)),
                     pair(std::clamp(o.value("hauteur").toInt(1080), 16, 8192)));
@@ -422,8 +425,18 @@ QStringList proprietes(const Reglages &r, QSize taille, double ips)
         // Opus ne connaît pas 44,1 kHz
         p << QStringLiteral("frequency=%1").arg(s == QLatin1String("opus") ? 48000 : r.frequence)
           << QStringLiteral("channels=%1").arg(r.canaux);
+        if (r.sonie != 0) // volume final : mesuré puis réglé par pixane-export (voir pixane_export.cpp)
+            p << QStringLiteral("sonie=%1").arg(r.sonie);
     }
     return p;
+}
+
+QVector<Choix> sonies()
+{
+    return {{QStringLiteral("-14"), QObject::tr("-14 LUFS : Internet, téléphone, télé (conseillé)")},
+            {QStringLiteral("-16"), QObject::tr("-16 LUFS : podcasts")},
+            {QStringLiteral("-23"), QObject::tr("-23 LUFS : norme de la télévision (plus faible)")},
+            {QStringLiteral("0"), QObject::tr("Tel quel (pas de réglage)")}};
 }
 
 QStringList proprietesCopie(const QString &fichier, double entree, double duree, double debut)

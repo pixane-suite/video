@@ -26,6 +26,7 @@ struct Reglages {
     int debitSon = 320;                      // kb/s (sons compressés)
     int frequence = 48000;
     int canaux = 2;                          // 1, 2, ou 6 (5.1)
+    int sonie = -14;                         // volume final du mélange (LUFS : -14, -16, -23) ; 0 = tel quel
     int cote = 0;                            // 0 = comme le montage ; > 0 = petit côté ; -1 vertical ; -2 carré ;
                                              // -3 = taille personnalisée
     QSize perso = QSize(1920, 1080);
@@ -55,6 +56,7 @@ QVector<Choix> variantesProres();
 bool sonCompresse(const QString &son);   // sons réglés par un débit
 QVector<int> debitsSon(const QString &son, int canaux); // débits proposés (kb/s)
 bool accepte51(const QString &son);
+QVector<Choix> sonies();                 // volumes finals proposés (clé = « -14 »…, « 0 » = tel quel)
 // Codec FFmpeg (aac, ac3…) recopiable tel quel dans ce format de fichier ?
 bool copiePossible(const QString &format, const QString &codecFfmpeg);
 bool sansPerte(const QString &video);    // FFV1, UT Video, Animation, PNG : pas de réglage de qualité

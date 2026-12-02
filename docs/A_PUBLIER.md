@@ -9,6 +9,8 @@ Les installateurs gardent le numéro 0.18.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
+- Exportation : « Volume final » (-14, -16 ou -23 LUFS, -14 par défaut) : le son mélangé est mesuré (EBU R128) puis réglé, chaque vidéo exportée a le même volume perçu, sans saturer.
+
 - Menu du clic droit sur un clip, réorganisé et complété : couper (presse-papiers), retirer les effets, ouvrir le fichier d'origine, afficher dans l'Explorateur, montrer dans MÉDIAS, renommer, clip activé / désactivé, couleur du clip (8 couleurs), vitesse et durée, couper aux changements de plan, figer à partir d'ici, volume en dB, canaux (gauche seul, droite seul, mono).
 
 ## Corrections

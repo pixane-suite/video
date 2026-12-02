@@ -326,6 +326,18 @@ Right-click a clip on the timeline:
 - The setting shows in **PROPERTIES > Volume** (volume points follow); **Undo** restores everything at once.
 - For a voice and music together, even out first, then lower the music by a few dB.
 
+**Final loudness on export** (same loudness from one video to the next):
+
+- In **Export**, **SOUND** part, **Final loudness**: **-14 LUFS** (recommended: Internet, phone, TV), **-16 LUFS**
+  (podcasts), **-23 LUFS** (broadcast TV standard, quieter) or **As is**.
+- Before writing the file, Pixane Video listens to the final sound (all sounds mixed, with volumes and fades),
+  measures it the way the ear does (EBU R128 standard), then raises or lowers it all at once to this loudness. The
+  first half of the progress bar is this listening.
+- Result: all your videos exported with the same choice sound as loud as each other, in Chrome, on a phone or on the
+  TV. The sound never clips (peak below -1 dB); the differences inside the video (quiet part, loud part) remain.
+- **Loudness normalization** (above) evens out the clips while editing; the **final loudness** sets the result. Both
+  go well together.
+
 **Lower the music under the voice** (ducking):
 
 - **Sequence > Lower the music under the voice…**: choose the **voice** track (for example A1, the sound of the

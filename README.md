@@ -336,6 +336,19 @@ Clic droit sur un clip de la ligne de temps :
 - Le réglage se voit dans **PROPRIÉTÉS > Volume** (les points de volume suivent) ; **Annuler** remet tout d'un coup.
 - Pour une voix et une musique ensemble, égalisez d'abord, puis baissez la musique de quelques dB.
 
+**Volume final à l'exportation** (même volume d'une vidéo à l'autre) :
+
+- Dans **Exporter**, partie **SON**, **Volume final** : **-14 LUFS** (conseillé : Internet, téléphone, télé),
+  **-16 LUFS** (podcasts), **-23 LUFS** (norme de la télévision, plus faible) ou **Tel quel**.
+- Avant d'écrire le fichier, Pixane Video écoute le son final (tous les sons mélangés, avec les volumes et les fondus),
+  le mesure comme l'oreille (norme EBU R128), puis le monte ou le baisse d'un coup pour avoir ce volume. La première
+  moitié de la barre de progression, c'est cette écoute.
+- Résultat : toutes vos vidéos exportées avec le même choix sonnent aussi fort les unes que les autres, dans Chrome,
+  sur un téléphone ou sur la télé. Le son ne sature jamais (crête sous -1 dB) ; les écarts à l'intérieur de la vidéo
+  (passage calme, passage fort) restent.
+- **Égaliser le volume** (ci-dessus) règle les clips entre eux pendant le montage ; le **volume final** règle le
+  résultat. Les deux vont bien ensemble.
+
 **Baisser la musique sous la voix** (ducking) :
 
 - **Montage > Baisser la musique sous la voix…** : choisir la piste de la **voix** (par exemple A1, le son de la
