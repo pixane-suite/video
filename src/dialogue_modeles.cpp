@@ -254,6 +254,7 @@ void DialogueModeles::remplirListe(const QString &choix)
 {
     QSignalBlocker b(m_arbre);
     m_arbre->clear();
+    m_animations = m_arriveesLogo = m_effetsLogo = nullptr; // détruits par clear()
     m_entrees = m_edition ? QVector<modeles::Entree>() : modeles::tous();
     QHash<QString, QTreeWidgetItem *> categories;
     auto categorie = [&](const QString &nom) {
@@ -290,17 +291,22 @@ void DialogueModeles::remplirListe(const QString &choix)
             it->setData(0, VALEUR, o.cle);
         }
     };
-    if (simple)
-        options(tr("Arrivées et sorties"), "animation", titres::animations());
+    // toujours là, cachée pour un modèle ou un bandeau (ils ont leurs propres animations : « Arrivées du texte »)
+    options(tr("Arrivées et sorties"), "animation", titres::animations());
+    m_animations = categories.value(tr("Arrivées et sorties"));
+    majCategories();
     options(tr("Arrivées du texte"), "arrivee_texte", titres::arriveesTexte());
     options(tr("Effets du texte"), "effet_texte", titres::effetsTexte());
-    bool logo = !m_edition;
+    bool logo = !m_edition || m_titre.estClip();
     for (const auto &c : modeles::champs(m_titre))
         logo = logo || c.genre == modeles::Champ::Logo;
     if (logo) {
         options(tr("Arrivées du logo"), "arrivee_logo", titres::arriveesLogo());
         options(tr("Effets du logo"), "effet_logo", titres::effetsLogo());
     }
+    m_arriveesLogo = categories.value(tr("Arrivées du logo"));
+    m_effetsLogo = categories.value(tr("Effets du logo"));
+    majCategories();
     if (choisi) {
         choisi->parent()->setExpanded(true);
         m_arbre->setCurrentItem(choisi);
@@ -360,6 +366,8 @@ void DialogueModeles::choisirLigne()
         const bool simple = !m_titre.estModele() && !m_titre.estClip();
         if (simple && (genre == QLatin1String("animation") || genre == QLatin1String("arrivee_texte")))
             m_titre.entree = m_titre.sortie = v;
+        else if (genre == QLatin1String("animation")) // modèle : arrivée de son texte
+            modeles::reglerTexte(m_titre, QStringLiteral("arrivee_texte"), v);
         else
             modeles::reglerTexte(m_titre, genre, v);
         m_image = 0;
@@ -373,9 +381,23 @@ void DialogueModeles::choisirLigne()
     m_indice = i;
     m_titre = m_entrees[i].titre;
     m_enlever->setEnabled(m_entrees[i].amoi);
+    majCategories();
     m_image = 0;
     montrer();
     relancer();
+}
+
+void DialogueModeles::majCategories()
+{
+    if (m_animations)
+        m_animations->setHidden(m_titre.estModele() || m_titre.estClip());
+    // logo : bandeau artiste et titre, ou modèle avec un champ logo
+    bool logo = m_titre.estClip();
+    for (const auto &c : modeles::champs(m_titre))
+        logo = logo || c.genre == modeles::Champ::Logo;
+    for (QTreeWidgetItem *c : {m_arriveesLogo, m_effetsLogo})
+        if (c)
+            c->setHidden(!logo);
 }
 
 void DialogueModeles::montrer()

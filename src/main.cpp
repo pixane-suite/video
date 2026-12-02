@@ -223,6 +223,10 @@ int main(int argc, char *argv[])
                     de.show();
                     attendreUnPeu(1500);
                     auto *arbre = de.findChild<QTreeWidget *>();
+                    for (int k = 0; k < arbre->topLevelItemCount(); ++k)
+                        std::printf("categorie %s : %s\n", qPrintable(arbre->topLevelItem(k)->text(0)),
+                                    arbre->topLevelItem(k)->isHidden() ? "cachee" : "visible");
+                    std::fflush(stdout);
                     QLabel *apercu = nullptr;
                     for (QLabel *l : de.findChildren<QLabel *>())
                         if (!apercu || l->width() * l->height() > apercu->width() * apercu->height())

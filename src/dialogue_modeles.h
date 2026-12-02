@@ -66,6 +66,9 @@ private:
     QTimer m_lecture, m_attente;
 
     QTreeWidget *m_arbre;
+    QTreeWidgetItem *m_arriveesLogo = nullptr, *m_effetsLogo = nullptr; // seulement s'il y a un logo
+    QTreeWidgetItem *m_animations = nullptr; // « Arrivées et sorties » : titres simples seulement
+    void majCategories();
     bool m_edition = false;
     int m_indice = -1; // modèle choisi dans m_entrees
     QPushButton *m_ajouter, *m_garder;

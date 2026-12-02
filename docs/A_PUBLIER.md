@@ -11,6 +11,8 @@ Les installateurs gardent le numéro 0.18.0 jusqu'à la prochaine publication.
 
 ## Corrections
 
+- Modèles de titres : « Arrivées et sorties » n'avait aucun effet sur un bandeau ou un modèle (il a ses propres arrivées : « Arrivées du texte ») ; la catégorie est maintenant cachée pour eux, comme « Arrivées du logo » et « Effets du logo » quand le titre n'a pas de logo.
+
 ## Le jour de la publication
 
 - [ ] Numéro de version (`CMakeLists.txt` et ligne en tête des guides) selon la règle A.B.C.
