@@ -12,4 +12,17 @@ void vignette(uint8_t *px, int l, int h, double force);        // bords assombri
 void grain(uint8_t *px, int l, int h, double force, uint32_t graine); // grain de film qui change à chaque image
 void glitch(uint8_t *px, int l, int h, double force, uint32_t graine); // bandes décalées, couleurs séparées
 
+// Fond vert (ou d'une autre couleur) rendu transparent. cle = couleur du fond (0xRRGGBB) ; tolerance, douceur et
+// debordement de 0 à 1 (debordement : retire le reflet de la couleur du fond sur les bords et les cheveux).
+void incrustation(uint8_t *px, int l, int h, uint32_t cle, double tolerance, double douceur, double debordement);
+
+// Masque : ne garde que l'intérieur d'un rectangle (forme 1) ou d'une ellipse (forme 2). Centre et taille en fractions
+// de l'image ; douceur 0 à 1 (bord progressif) ; inverse : garde l'extérieur.
+void masque(uint8_t *px, int l, int h, int forme, double cx, double cy, double largeur, double hauteur, double douceur,
+            bool inverse);
+
+// Couleur du fond la plus probable (fond vert ou bleu) : couleur vive la plus présente sur les bords de l'image.
+// Renvoie 0x00B140 (vert) si rien de net. Image RGBA.
+uint32_t couleurDuFond(const uint8_t *px, int l, int h);
+
 } // namespace image

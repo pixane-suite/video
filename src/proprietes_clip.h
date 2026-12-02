@@ -103,6 +103,16 @@ private:
     QSlider *m_forceLut;
     QPushButton *m_retirerLut;
     void envoyerEtalonnage();
+    // fond vert et masque
+    QWidget *m_blocIncruste;
+    QCheckBox *m_incruster;
+    QPushButton *m_couleurFond;
+    QWidget *m_reglagesFond;
+    QComboBox *m_masque;
+    QCheckBox *m_masqueInverse;
+    QWidget *m_reglagesMasque;
+    void envoyerIncruste();
+    void trouverCouleurFond();
     void balanceAuto();
     ReglageFondu m_ouverture, m_fermeture;
     int m_clip = 0;

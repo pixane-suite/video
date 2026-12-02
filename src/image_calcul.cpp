@@ -166,4 +166,138 @@ void glitch(uint8_t *px, int l, int h, double force, uint32_t graine)
     }
 }
 
+namespace {
+
+// chrominance (Cb, Cr) d'une couleur, de -0,5 à 0,5 (BT.709)
+inline void chroma(double r, double g, double b, double &cb, double &cr)
+{
+    const double y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    cb = (b - y) / 1.8556;
+    cr = (r - y) / 1.5748;
+}
+
+inline double lisse(double a, double b, double x)
+{
+    if (b <= a)
+        return x < a ? 0 : 1;
+    const double t = std::clamp((x - a) / (b - a), 0.0, 1.0);
+    return t * t * (3 - 2 * t);
+}
+
+} // namespace
+
+void incrustation(uint8_t *px, int l, int h, uint32_t cle, double tolerance, double douceur, double debordement)
+{
+    double kb, kr;
+    chroma(((cle >> 16) & 255) / 255.0, ((cle >> 8) & 255) / 255.0, (cle & 255) / 255.0, kb, kr);
+    const double kn = std::hypot(kb, kr);
+    if (kn < 0.02)
+        return; // couleur grise : rien à enlever sans abîmer l'image
+    const double ub = kb / kn, ur = kr / kn; // direction de la couleur du fond
+    // distance (dans le plan des couleurs) en dessous de laquelle tout est transparent, puis passage doux
+    const double d0 = kn * (0.15 + 0.75 * tolerance), d1 = d0 + kn * (0.02 + 0.8 * douceur);
+    const size_t n = size_t(l) * h;
+    for (size_t i = 0; i < n; ++i) {
+        uint8_t *p = px + i * 4;
+        if (p[3] == 0)
+            continue;
+        const double r = p[0] / 255.0, g = p[1] / 255.0, b = p[2] / 255.0;
+        double cb, cr;
+        chroma(r, g, b, cb, cr);
+        const double d = std::hypot(cb - kb, cr - kr);
+        const double a = lisse(d0, d1, d);
+        // reflet : la part de la couleur du fond dans ce pixel est retirée (la lumière ne change pas)
+        double s = cb * ub + cr * ur;
+        if (debordement > 0 && s > 0) {
+            s *= debordement * (a < 1 ? 1.0 : std::min(1.0, 1.3 * (1 - d / (d1 + kn))));
+            const double nb = cb - s * ub, nr = cr - s * ur;
+            const double y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            const double R = y + 1.5748 * nr, B = y + 1.8556 * nb;
+            const double G = (y - 0.2126 * R - 0.0722 * B) / 0.7152;
+            p[0] = uint8_t(std::clamp(std::lround(R * 255), 0L, 255L));
+            p[1] = uint8_t(std::clamp(std::lround(G * 255), 0L, 255L));
+            p[2] = uint8_t(std::clamp(std::lround(B * 255), 0L, 255L));
+        }
+        p[3] = uint8_t(std::lround(p[3] * a));
+    }
+}
+
+void masque(uint8_t *px, int l, int h, int forme, double cx, double cy, double largeur, double hauteur, double douceur,
+            bool inverse)
+{
+    if (forme <= 0 || l < 1 || h < 1)
+        return;
+    const double rx = std::max(0.5, largeur * l / 2), ry = std::max(0.5, hauteur * h / 2);
+    const double x0 = cx * l, y0 = cy * h;
+    const double bord = std::max(0.5, douceur * h * 0.25); // largeur du bord progressif, en pixels
+    for (int y = 0; y < h; ++y) {
+        const double dy = y + 0.5 - y0;
+        uint8_t *p = px + size_t(y) * l * 4;
+        for (int x = 0; x < l; ++x, p += 4) {
+            const double dx = x + 0.5 - x0;
+            double d; // distance au bord, négative à l'intérieur (en pixels)
+            if (forme == 1) {
+                const double qx = std::abs(dx) - rx, qy = std::abs(dy) - ry;
+                d = qx > 0 || qy > 0 ? std::hypot(std::max(qx, 0.0), std::max(qy, 0.0)) : std::max(qx, qy);
+            } else {
+                const double k = std::sqrt((dx / rx) * (dx / rx) + (dy / ry) * (dy / ry));
+                d = (k - 1) * std::min(rx, ry);
+            }
+            double a = 1 - lisse(-bord / 2, bord / 2, d);
+            if (inverse)
+                a = 1 - a;
+            if (a < 1)
+                p[3] = uint8_t(std::lround(p[3] * a));
+        }
+    }
+}
+
+uint32_t couleurDuFond(const uint8_t *px, int l, int h)
+{
+    // teintes en 36 cases, pondérées par la vivacité ; pixels des bords seulement (le sujet est plutôt au centre)
+    double poids[36] = {}, somme[36][3] = {};
+    auto voir = [&](int x, int y) {
+        const uint8_t *p = px + (size_t(y) * l + x) * 4;
+        const int r = p[0], g = p[1], b = p[2];
+        const int mx = std::max({r, g, b}), mn = std::min({r, g, b});
+        if (mx < 40 || mx - mn < 40)
+            return; // trop sombre ou trop gris
+        double t;
+        if (mx == r)
+            t = std::fmod((g - b) / double(mx - mn) + 6, 6.0);
+        else if (mx == g)
+            t = (b - r) / double(mx - mn) + 2;
+        else
+            t = (r - g) / double(mx - mn) + 4;
+        const int c = std::clamp(int(t * 6), 0, 35);
+        const double w = (mx - mn) / 255.0;
+        poids[c] += w;
+        somme[c][0] += r * w;
+        somme[c][1] += g * w;
+        somme[c][2] += b * w;
+    };
+    const int bx = std::max(1, l / 8), by = std::max(1, h / 8);
+    for (int y = 0; y < h; y += 2)
+        for (int x = 0; x < l; x += 2)
+            if (x < bx || x >= l - bx || y < by || y >= h - by)
+                voir(x, y);
+    int meilleure = -1;
+    double total = 0, mieux = 0;
+    for (int c = 0; c < 36; ++c) {
+        const double v = poids[(c + 35) % 36] * 0.5 + poids[c] + poids[(c + 1) % 36] * 0.5;
+        total += poids[c];
+        if (v > mieux) {
+            mieux = v;
+            meilleure = c;
+        }
+    }
+    if (meilleure < 0 || mieux < total * 0.25)
+        return 0x00B140;
+    const double w = poids[meilleure];
+    if (w <= 0)
+        return 0x00B140;
+    auto composante = [&](int k) { return uint32_t(std::clamp(std::lround(somme[meilleure][k] / w), 0L, 255L)); };
+    return composante(0) << 16 | composante(1) << 8 | composante(2);
+}
+
 } // namespace image

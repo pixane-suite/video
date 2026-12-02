@@ -10,6 +10,8 @@
 #include <QTemporaryDir>
 #include "../src/exportation.h"
 #include "../src/moteur.h"
+#include "../src/image_calcul.h"
+#include <QPainter>
 #include "../src/dossiers.h"
 #include "../src/import_montage.h"
 #include "../src/sous_titres.h"
@@ -1446,6 +1448,77 @@ int main(int argc, char *argv[])
             Moteur m3;
             m3.depuisJson(m.versJson(QDir::tempPath()), QDir::tempPath());
             verifier(m3.clip(a).effets == k, "images clés gardées dans le projet");
+            m.reglerEffets(a, e);
+        }
+        {   // fond vert et masque
+            const QString sortie = qEnvironmentVariable("PIXANE_ESSAI_LIEU");
+            m.reglerEffets(a, Effets{});
+            // image : fond vert de studio, carré rouge au centre (une « personne »), bord vert-jaune (reflet)
+            QImage vert(640, 360, QImage::Format_RGB32);
+            vert.fill(QColor(30, 175, 70));
+            {
+                QPainter pt(&vert);
+                pt.fillRect(QRect(240, 110, 160, 140), QColor(200, 40, 40));
+            }
+            const QString fichierVert = QDir::temp().filePath(QStringLiteral("pixane-essai-vert.png"));
+            vert.save(fichierVert);
+            const uint32_t trouvee = image::couleurDuFond(vert.convertToFormat(QImage::Format_RGBA8888).constBits(), 640, 360);
+            verifier(std::abs(int((trouvee >> 8) & 255) - 175) < 12 && int((trouvee >> 16) & 255) < 60,
+                     qPrintable(QStringLiteral("fond vert : couleur trouvée (#%1)").arg(trouvee, 6, 16, QLatin1Char('0'))));
+            Moteur mv; // à part : les étapes d'annulation du montage « m » sont comptées plus bas
+            const int va = mv.ajouterALaFin(video);
+            const int pos = mv.clip(va).debut + 20;
+            const int iv = mv.poser(fichierVert, mv.clip(va).debut, mv.pisteVideo(1));
+            const QImage avant = rendre(mv, pos);
+            Effets k;
+            k.incruster = true;
+            k.couleurFond = int(trouvee);
+            mv.reglerEffets(iv, k);
+            const QImage apres = rendre(mv, pos);
+            mv.reglerEffets(iv, Effets{});
+            mv.supprimer(iv, false);
+            const QImage dessous = rendre(mv, pos);
+            if (!sortie.isEmpty()) {
+                avant.save(QDir(sortie).filePath(QStringLiteral("incruste-avant.png")));
+                apres.save(QDir(sortie).filePath(QStringLiteral("incruste-apres.png")));
+            }
+            const QRectF coin(0.05, 0.05, 0.1, 0.1), milieu(0.45, 0.45, 0.1, 0.1);
+            auto couleur = [](const QImage &i, QRectF z) {
+                return i.pixelColor(int((z.x() + z.width() / 2) * i.width()), int((z.y() + z.height() / 2) * i.height()));
+            };
+            verifier(couleur(avant, coin).green() > 150, "fond vert : avant, le vert se voit");
+            verifier(std::abs(lumiere(apres, coin) - lumiere(dessous, coin)) < 6,
+                     qPrintable(QStringLiteral("fond vert : on voit la vidéo du dessous (%1 / %2)")
+                                    .arg(lumiere(apres, coin)).arg(lumiere(dessous, coin))));
+            verifier(couleur(apres, milieu).red() > 170 && couleur(apres, milieu).green() < 80,
+                     "fond vert : la « personne » reste");
+            const int posM = m.clip(a).debut + 20;
+            // masque en ellipse : coins transparents (noirs, rien dessous), centre gardé
+            Effets mq;
+            mq.masque = 2;
+            mq.masqueL = mq.masqueH = 50;
+            const QImage dessousM = rendre(m, posM);
+            m.reglerEffets(a, mq);
+            const QImage ellipse = rendre(m, posM);
+            if (!sortie.isEmpty())
+                ellipse.save(QDir(sortie).filePath(QStringLiteral("masque.png")));
+            verifier(lumiere(ellipse, coin) < 3 && std::abs(lumiere(ellipse, milieu) - lumiere(dessousM, milieu)) < 4,
+                     "masque ellipse : les coins disparaissent, le centre reste");
+            mq.masqueInverse = true;
+            m.reglerEffets(a, mq);
+            const QImage inverse = rendre(m, posM);
+            verifier(lumiere(inverse, milieu) < 3 && std::abs(lumiere(inverse, coin) - lumiere(dessousM, coin)) < 4,
+                     "masque inversé : le centre disparaît");
+            mq.masqueInverse = false;
+            mq.masque = 1;
+            mq.cles[QStringLiteral("masque_x")] = Cles{{m.clip(a).entree + 10, Cle{25, 0}}, {m.clip(a).entree + 30, Cle{75, 0}}};
+            m.reglerEffets(a, mq);
+            const QRectF gauche(0.2, 0.45, 0.1, 0.1), droite(0.7, 0.45, 0.1, 0.1);
+            const QImage m10 = rendre(m, m.clip(a).debut + 10), m30 = rendre(m, m.clip(a).debut + 30);
+            verifier(lumiere(m10, gauche) > 3 && lumiere(m10, droite) < 3 && lumiere(m30, droite) > 3 && lumiere(m30, gauche) < 3,
+                     "masque avec images clés : le rectangle se déplace");
+            const Effets relu = Effets::depuisJson(mq.versJson());
+            verifier(relu == mq && Effets::depuisJson(k.versJson()) == k, "fond vert et masque gardés dans le projet");
             m.reglerEffets(a, e);
         }
         {   // effets d'image : flou, netteté, vignette, grain, glitch

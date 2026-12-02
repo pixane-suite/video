@@ -69,6 +69,7 @@ Les installateurs fabriqués depuis le 17/11/2026 gardent le numéro **0.17.0** 
 - Étalonnage : roues ombres / tons moyens / lumières, courbes (luminance, rouge, vert, bleu), LUT .cube avec sa force, teinte vert / magenta, balance des blancs automatique ; Affichage > Histogramme et vectorscope.
 - Voix off : Montage > Enregistrer une voix off… (micro au choix, niveau, décompte, montage qui défile, son coupé), posée sur une piste de son libre ; réduction du bruit de fond d'un clip de son (un peu / moyennement / beaucoup).
 - Effets d'image : flou, netteté, vignette, grain de film, glitch (0 à 100, avec images clés).
+- Fond vert (couleur trouvée toute seule, tolérance, bords doux, reflet retiré) et masque rectangle / ellipse (bord doux, inversé, images clés).
 - 36 bandeaux (effet derrière le texte) en 5 familles ; familles dans la fenêtre « Modèles de titres ».
 - Modèles de titres « Réseaux sociaux » (bouton S'abonner qui se fait cliquer) et « Logo seul en 3D ».
 - Texte des titres (titres simples, bandeau, modèles) : 11 arrivées lettre par lettre et 5 effets (reflet, lueur, dégradé,

@@ -1335,6 +1335,22 @@ void Moteur::appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int d
         t.chop(1);
         f.set(nom, t.constData());
     };
+    if (e.incruste()) { // avant les couleurs : la couleur du fond est celle du fichier
+        Mlt::Filter f(*m_profil, "pixane_incrustation");
+        f.set("incruster", e.incruster ? 1 : 0);
+        f.set("couleur", e.couleurFond);
+        regler(f, "tolerance", e.tolerance);
+        regler(f, "douceur", e.douceurFond);
+        regler(f, "debordement", e.reflet);
+        f.set("masque", e.masque);
+        f.set("masque_inverse", e.masqueInverse ? 1 : 0);
+        regler(f, "masque_x", e.masqueX);
+        regler(f, "masque_y", e.masqueY);
+        regler(f, "masque_l", e.masqueL);
+        regler(f, "masque_h", e.masqueH);
+        regler(f, "masque_douceur", e.masqueDouceur);
+        p.attach(f);
+    }
     if (e.couleurs()) {
         Mlt::Filter f(*m_profil, "pixane_couleur");
         regler(f, "luminosite", e.luminosite);
@@ -2495,7 +2511,11 @@ const std::vector<std::pair<QString, double Effets::*>> &effetsAnimables()
         {QStringLiteral("y"), &Effets::y},                   {QStringLiteral("rotation"), &Effets::rotation},
         {QStringLiteral("opacite"), &Effets::opacite},       {QStringLiteral("flou"), &Effets::flou},
         {QStringLiteral("nettete"), &Effets::nettete},       {QStringLiteral("vignette"), &Effets::vignette},
-        {QStringLiteral("grain"), &Effets::grain},           {QStringLiteral("glitch"), &Effets::glitch}};
+        {QStringLiteral("grain"), &Effets::grain},           {QStringLiteral("glitch"), &Effets::glitch},
+        {QStringLiteral("tolerance"), &Effets::tolerance},   {QStringLiteral("douceur"), &Effets::douceurFond},
+        {QStringLiteral("debordement"), &Effets::reflet},    {QStringLiteral("masque_x"), &Effets::masqueX},
+        {QStringLiteral("masque_y"), &Effets::masqueY},      {QStringLiteral("masque_l"), &Effets::masqueL},
+        {QStringLiteral("masque_h"), &Effets::masqueH},      {QStringLiteral("masque_douceur"), &Effets::masqueDouceur}};
     return l;
 }
 
@@ -2603,6 +2623,23 @@ QJsonObject Effets::versJson() const
     mettre("vignette", vignette, 0);
     mettre("grain", grain, 0);
     mettre("glitch", glitch, 0);
+    if (incruster) {
+        o.insert("incruster", true);
+        o.insert("couleur_fond", QStringLiteral("#%1").arg(couleurFond & 0xFFFFFF, 6, 16, QLatin1Char('0')));
+        mettre("tolerance", tolerance, -1);
+        mettre("douceur_fond", douceurFond, -1);
+        mettre("reflet", reflet, -1);
+    }
+    if (masque > 0) {
+        o.insert("masque", masque);
+        if (masqueInverse)
+            o.insert("masque_inverse", true);
+        mettre("masque_x", masqueX, -1000);
+        mettre("masque_y", masqueY, -1000);
+        mettre("masque_l", masqueL, -1000);
+        mettre("masque_h", masqueH, -1000);
+        mettre("masque_douceur", masqueDouceur, -1000);
+    }
     if (!cles.isEmpty()) {
         QJsonObject co;
         for (auto it = cles.cbegin(); it != cles.cend(); ++it) {
@@ -2693,6 +2730,19 @@ Effets Effets::depuisJson(const QJsonObject &o)
     e.vignette = lire("vignette", 0, 0, 100);
     e.grain = lire("grain", 0, 0, 100);
     e.glitch = lire("glitch", 0, 0, 100);
+    e.incruster = o.value("incruster").toBool();
+    if (const QString c = o.value("couleur_fond").toString(); c.startsWith(QLatin1Char('#')))
+        e.couleurFond = int(c.mid(1).toUInt(nullptr, 16) & 0xFFFFFF);
+    e.tolerance = lire("tolerance", 35, 0, 100);
+    e.douceurFond = lire("douceur_fond", 15, 0, 100);
+    e.reflet = lire("reflet", 50, 0, 100);
+    e.masque = std::clamp(o.value("masque").toInt(), 0, 2);
+    e.masqueInverse = o.value("masque_inverse").toBool();
+    e.masqueX = lire("masque_x", 50, -100, 200);
+    e.masqueY = lire("masque_y", 50, -100, 200);
+    e.masqueL = lire("masque_l", 60, 0, 300);
+    e.masqueH = lire("masque_h", 60, 0, 300);
+    e.masqueDouceur = lire("masque_douceur", 10, 0, 100);
     const QJsonObject co = o.value("cles").toObject();
     for (const auto &[nom, champ] : effetsAnimables()) {
         Cles c;

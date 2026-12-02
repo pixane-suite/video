@@ -6,11 +6,13 @@
 #include "etalonnage.h"
 #include "cadrage.h"
 #include "detourage.h"
+#include "image_calcul.h"
 #include "moteur.h"
 #include "temps.h"
 #include "transitions.h"
 
 #include <QCheckBox>
+#include <QColorDialog>
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
@@ -33,6 +35,15 @@
 #include <cmath>
 
 namespace {
+
+// bouton qui montre une couleur (gardée dans sa propriété « couleur »)
+void peindreCouleur(QPushButton *b, const QColor &c)
+{
+    b->setProperty("couleur", c);
+    b->setText(c.name().toUpper());
+    b->setStyleSheet(QStringLiteral("QPushButton { background: %1; color: %2; }")
+                         .arg(c.name(), c.lightness() > 140 ? QStringLiteral("#000") : QStringLiteral("#fff")));
+}
 
 QLabel *titreSection(const QString &texte, QWidget *parent)
 {
@@ -451,6 +462,120 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     }
     vc->addWidget(m_blocEtalonnage);
 
+    // fond vert et masque
+    m_blocIncruste = new QWidget(pageClip);
+    {
+        auto *v = new QVBoxLayout(m_blocIncruste);
+        v->setContentsMargins(0, 0, 0, 4);
+        v->addWidget(titreSection(tr("FOND VERT ET MASQUE"), m_blocIncruste));
+        m_incruster = new QCheckBox(tr("Enlever le fond vert (ou d'une autre couleur)"), m_blocIncruste);
+        m_incruster->setToolTip(tr("Rend transparent le fond uni filmé derrière la personne : posez le clip sur une "
+                                   "piste au-dessus du nouveau fond."));
+        v->addWidget(m_incruster);
+        m_reglagesFond = new QWidget(m_blocIncruste);
+        auto *ff = new QFormLayout(m_reglagesFond);
+        ff->setContentsMargins(0, 0, 0, 0);
+        ff->setRowWrapPolicy(QFormLayout::WrapLongRows);
+        auto *ligne = new QWidget(m_reglagesFond);
+        auto *hl = new QHBoxLayout(ligne);
+        hl->setContentsMargins(0, 0, 0, 0);
+        m_couleurFond = new QPushButton(ligne);
+        m_couleurFond->setToolTip(tr("Choisir la couleur du fond"));
+        auto *trouver = new QPushButton(tr("Trouver"), ligne);
+        trouver->setToolTip(tr("Cherche la couleur du fond dans l'image sous la tête de lecture"));
+        hl->addWidget(m_couleurFond, 1);
+        hl->addWidget(trouver);
+        ff->addRow(tr("Couleur du fond"), ligne);
+        ff->addRow(tr("Tolérance"), caseEffet(m_reglagesFond, &Effets::tolerance, 0, 100, QString(), true));
+        ff->addRow(tr("Douceur des bords"), caseEffet(m_reglagesFond, &Effets::douceurFond, 0, 100, QString(), true));
+        ff->addRow(tr("Retirer le reflet"), caseEffet(m_reglagesFond, &Effets::reflet, 0, 100, QString(), true));
+        auto *note = new QLabel(tr("Tolérance : à monter si des morceaux du fond restent, à baisser si la personne "
+                                   "devient transparente."),
+                                m_reglagesFond);
+        note->setObjectName("discret");
+        note->setWordWrap(true);
+        ff->addRow(note);
+        v->addWidget(m_reglagesFond);
+        connect(m_incruster, &QCheckBox::toggled, this, [this](bool oui) {
+            if (m_maj || !m_clip)
+                return;
+            if (oui && !m_moteur->clip(m_clip).effets.incruster) // la première fois : la couleur est cherchée
+                trouverCouleurFond();
+            envoyerIncruste();
+        });
+        connect(trouver, &QPushButton::clicked, this, [this] {
+            trouverCouleurFond();
+            envoyerIncruste();
+        });
+        connect(m_couleurFond, &QPushButton::clicked, this, [this] {
+            const QColor c = QColorDialog::getColor(m_couleurFond->property("couleur").value<QColor>(), this,
+                                                    tr("Couleur du fond"));
+            if (!c.isValid())
+                return;
+            peindreCouleur(m_couleurFond, c);
+            envoyerIncruste();
+        });
+
+        auto *fm = new QFormLayout;
+        fm->setContentsMargins(0, 6, 0, 0);
+        m_masque = new QComboBox(m_blocIncruste);
+        m_masque->addItem(tr("Aucun"));
+        m_masque->addItem(tr("Rectangle"));
+        m_masque->addItem(tr("Ellipse"));
+        m_masque->setToolTip(tr("Ne garde qu'une partie de l'image (le reste devient transparent) : pour cacher un "
+                                "élément, dédoubler une personne, faire un rond autour d'un visage…"));
+        fm->addRow(tr("Masque"), m_masque);
+        v->addLayout(fm);
+        m_reglagesMasque = new QWidget(m_blocIncruste);
+        auto *fmr = new QFormLayout(m_reglagesMasque);
+        fmr->setContentsMargins(0, 0, 0, 0);
+        fmr->setRowWrapPolicy(QFormLayout::WrapLongRows);
+        auto paire = [&](const QString &a, QWidget *wa, const QString &b, QWidget *wb) {
+            auto *w = new QWidget(m_reglagesMasque);
+            auto *h = new QHBoxLayout(w);
+            h->setContentsMargins(0, 0, 0, 0);
+            h->addWidget(new QLabel(a, w));
+            h->addWidget(wa, 1);
+            h->addWidget(new QLabel(b, w));
+            h->addWidget(wb, 1);
+            return w;
+        };
+        fmr->addRow(tr("Centre"), paire(tr("X"), caseEffet(m_reglagesMasque, &Effets::masqueX, -100, 200, tr(" %"), false),
+                                        tr("Y"), caseEffet(m_reglagesMasque, &Effets::masqueY, -100, 200, tr(" %"), false)));
+        fmr->addRow(tr("Taille"), paire(tr("L"), caseEffet(m_reglagesMasque, &Effets::masqueL, 0, 300, tr(" %"), false),
+                                        tr("H"), caseEffet(m_reglagesMasque, &Effets::masqueH, 0, 300, tr(" %"), false)));
+        fmr->addRow(tr("Bord doux"), caseEffet(m_reglagesMasque, &Effets::masqueDouceur, 0, 100, QString(), true));
+        m_masqueInverse = new QCheckBox(tr("Inverser (garder l'extérieur)"), m_reglagesMasque);
+        fmr->addRow(m_masqueInverse);
+        v->addWidget(m_reglagesMasque);
+        connect(m_masque, &QComboBox::activated, this, [this] { envoyerIncruste(); });
+        connect(m_masqueInverse, &QCheckBox::toggled, this, [this] { envoyerIncruste(); });
+        auto *raz = new QPushButton(tr("Retirer le fond vert et le masque"), m_blocIncruste);
+        v->addWidget(raz);
+        connect(raz, &QPushButton::clicked, this, [this] {
+            if (!m_clip)
+                return;
+            Effets e = m_moteur->clip(m_clip).effets;
+            const Effets neutre;
+            e.incruster = false;
+            e.masque = 0;
+            e.masqueInverse = false;
+            for (const char *n : {"tolerance", "douceur", "debordement", "masque_x", "masque_y", "masque_l", "masque_h",
+                                  "masque_douceur"})
+                e.cles.remove(QLatin1String(n));
+            e.tolerance = neutre.tolerance;
+            e.douceurFond = neutre.douceurFond;
+            e.reflet = neutre.reflet;
+            e.masqueX = neutre.masqueX;
+            e.masqueY = neutre.masqueY;
+            e.masqueL = neutre.masqueL;
+            e.masqueH = neutre.masqueH;
+            e.masqueDouceur = neutre.masqueDouceur;
+            m_moteur->reglerEffets(m_clip, e);
+        });
+    }
+    vc->addWidget(m_blocIncruste);
+
     vc->addWidget(titreSection(tr("FONDU D'OUVERTURE"), pageClip));
     m_ouverture = creerFondu(pageClip, true);
     vc->addWidget(titreSection(tr("FONDU DE FERMETURE"), pageClip));
@@ -594,6 +719,31 @@ void ProprietesClip::envoyerEtalonnage()
     }
     e.forceLut = m_forceLut->value();
     m_moteur->reglerEffets(m_clip, e);
+}
+
+void ProprietesClip::envoyerIncruste()
+{
+    if (m_maj || !m_clip)
+        return;
+    Effets e = m_moteur->clip(m_clip).effets;
+    e.incruster = m_incruster->isChecked();
+    e.couleurFond = int(m_couleurFond->property("couleur").value<QColor>().rgb() & 0xFFFFFF);
+    e.masque = m_masque->currentIndex();
+    e.masqueInverse = m_masqueInverse->isChecked();
+    m_moteur->reglerEffets(m_clip, e);
+}
+
+void ProprietesClip::trouverCouleurFond()
+{
+    if (!m_clip)
+        return;
+    // image du fichier, sans les effets (la couleur du fond est celle filmée)
+    const QImage im = m_moteur->imageDuClip(m_clip, m_moteur->position(), QSize(320, 180))
+                          .convertToFormat(QImage::Format_RGBA8888);
+    if (im.isNull())
+        return;
+    const uint32_t c = image::couleurDuFond(im.constBits(), im.width(), im.height());
+    peindreCouleur(m_couleurFond, QColor(QRgb(0xFF000000u | c)));
 }
 
 void ProprietesClip::balanceAuto()
@@ -805,6 +955,7 @@ void ProprietesClip::majClip()
     m_blocVitesse->setVisible(!c.estTitre && !c.estImage && c.figee < 0);
     m_blocEffets->setVisible(!c.estSon && !c.estTitre);
     m_blocEtalonnage->setVisible(!c.estSon && !c.estTitre);
+    m_blocIncruste->setVisible(!c.estSon && !c.estTitre);
     if (!c.estSon && !c.estTitre) {
         m_roues[0]->montrer(c.effets.ombres);
         m_roues[1]->montrer(c.effets.moyens);
@@ -821,6 +972,12 @@ void ProprietesClip::majClip()
         m_anime->setChecked(c.effets.anime);
         m_blocFin->setVisible(c.effets.anime);
         m_detourer->setChecked(c.effets.detourer);
+        m_incruster->setChecked(c.effets.incruster);
+        m_reglagesFond->setVisible(c.effets.incruster);
+        peindreCouleur(m_couleurFond, QColor(QRgb(0xFF000000u | uint32_t(c.effets.couleurFond))));
+        m_masque->setCurrentIndex(std::clamp(c.effets.masque, 0, 2));
+        m_masqueInverse->setChecked(c.effets.masqueInverse);
+        m_reglagesMasque->setVisible(c.effets.masque > 0);
         m_cadrage->setCurrentIndex(std::max(0, m_cadrage->findData(c.effets.cadrage)));
         m_noteDetourage->setVisible(c.effets.detourer && !detourage::pret(c.chemin));
         m_noteDetourage->setText(tr("Calcul du détourage en arrière-plan (avancement en bas de la fenêtre) ; la "

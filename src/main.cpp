@@ -20,6 +20,8 @@
 #include <QMediaDevices>
 #include <QCheckBox>
 #include <QDir>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QElapsedTimer>
 #include <QPushButton>
 #include <QPlainTextEdit>
@@ -261,15 +263,22 @@ int main(int argc, char *argv[])
                     e.cles[QStringLiteral("opacite")] = Cles{{e0, Cle{0, 0}}, {e0 + 25, Cle{100, 0}}};
                     e.moyens = {0.4, 0.3, 10};
                     e.courbes[0] = {{0, 0.05}, {0.3, 0.22}, {0.7, 0.8}, {1, 1}};
+                    e.incruster = true;
+                    e.masque = 2;
                     m.reglerEffets(id, e);
                     m.allerA(m.clip(id).debut + 25);
                     ProprietesClip pc(&m);
-                    pc.resize(460, 2000);
+                    pc.resize(460, 3600);
                     pc.show();
                     pc.montrerClip(id);
                     for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < 3000;)
                         QApplication::processEvents(QEventLoop::AllEvents, 50);
                     pc.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-cles.png")));
+                    for (QScrollArea *z : pc.findChildren<QScrollArea *>()) // le bas du panneau (fond vert, masque)
+                        if (z->isVisible())
+                            z->verticalScrollBar()->setValue(z->verticalScrollBar()->maximum());
+                    QApplication::processEvents();
+                    pc.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-cles-bas.png")));
                     Mesures me;
                     me.resize(560, 300);
                     me.show();

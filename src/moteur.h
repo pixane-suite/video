@@ -113,6 +113,15 @@ struct Effets {
     // effets d'image, 0 à 100 : flou, netteté, vignette (bords sombres), grain de film, glitch
     double flou = 0, nettete = 0, vignette = 0, grain = 0, glitch = 0;
     bool style() const;
+    // fond vert (ou d'une autre couleur, 0xRRGGBB) rendu transparent ; tolérance, douceur des bords, reflet retiré
+    bool incruster = false;
+    int couleurFond = 0x00B140;
+    double tolerance = 35, douceurFond = 15, reflet = 50;
+    // masque : 0 aucun, 1 rectangle, 2 ellipse ; centre et taille en % de l'image ; douceur du bord ; inverse
+    int masque = 0;
+    bool masqueInverse = false;
+    double masqueX = 50, masqueY = 50, masqueL = 60, masqueH = 60, masqueDouceur = 10;
+    bool incruste() const { return incruster || masque > 0; }
     // images clés : réglages qui changent au fil du clip (nom du réglage, voir animables -> clés)
     QMap<QString, Cles> cles;
     bool aDesCles(const QString &nom) const { return !cles.value(nom).isEmpty(); }
@@ -127,7 +136,7 @@ struct Effets {
     bool cadre() const;
     bool neutres() const
     {
-        return !couleurs() && !recadre() && !cadre() && !style() && !detourer && textes.isEmpty() && cadrage.isEmpty()
+        return !couleurs() && !recadre() && !cadre() && !style() && !incruste() && !detourer && textes.isEmpty() && cadrage.isEmpty()
                && cles.isEmpty();
     }
     QJsonObject versJson() const;

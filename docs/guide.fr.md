@@ -269,6 +269,22 @@ glitch) a un petit losange ◇ à droite.
 - Les images clés de zoom et de position remplacent le **Mouvement (Ken Burns)**. Elles suivent les images du
   fichier : elles restent à leur place quand on coupe ou rogne le clip.
 
+## Fond vert et masque
+
+Section **FOND VERT ET MASQUE** des PROPRIÉTÉS d'un clip vidéo ou d'une image.
+
+**Enlever le fond vert (ou d'une autre couleur)** : le fond uni filmé derrière la personne devient transparent ; posez
+le clip sur une piste **au-dessus** du nouveau fond (vidéo, image, titre). La couleur du fond est cherchée toute seule
+dans l'image ; **Trouver** la cherche à nouveau sous la tête de lecture, et un clic sur la couleur permet de la
+choisir. **Tolérance** : à monter si des morceaux du fond restent, à baisser si la personne devient transparente.
+**Douceur des bords** : passage progressif autour de la personne (cheveux). **Retirer le reflet** : enlève la teinte
+verte que le fond renvoie sur les bords et la peau.
+
+**Masque** (**Rectangle** ou **Ellipse**) : ne garde que l'intérieur de la forme, le reste devient transparent.
+**Centre** et **Taille** en % de l'image, **Bord doux**, **Inverser** pour garder l'extérieur. Exemples : cacher un
+élément, faire un rond autour d'un visage, montrer deux fois la même personne (deux clips filmés au même endroit,
+l'un masqué à moitié sur la piste du dessus). Avec des images clés, le masque peut suivre un mouvement.
+
 ## Voix off et bruit de fond
 
 **Montage > Enregistrer une voix off…** : choisissez le **micro** (la barre **Niveau** montre s'il entend ; parlez

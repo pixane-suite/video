@@ -258,6 +258,22 @@ a small diamond ◇ on its right.
 - Zoom and position keyframes replace **Motion (Ken Burns)**. They follow the frames of the file: they stay in place
   when the clip is cut or trimmed.
 
+## Green screen and mask
+
+**GREEN SCREEN AND MASK** section of the PROPERTIES of a video clip or an image.
+
+**Remove the green screen (or another colour)**: the plain background filmed behind the person becomes transparent;
+place the clip on a track **above** the new background (video, image, title). The background colour is found
+automatically; **Find** looks for it again under the playhead, and clicking the colour lets you choose it.
+**Tolerance**: raise it if bits of the background remain, lower it if the person becomes transparent. **Edge
+softness**: gradual edge around the person (hair). **Remove colour spill**: removes the green tint the background
+reflects on edges and skin.
+
+**Mask** (**Rectangle** or **Ellipse**): keeps only the inside of the shape, the rest becomes transparent. **Centre**
+and **Size** in % of the image, **Soft edge**, **Invert** to keep the outside. Examples: hide something, put a circle
+around a face, show the same person twice (two clips filmed at the same place, the top one masked by half). With
+keyframes, the mask can follow a movement.
+
 ## Voice-over and background noise
 
 **Sequence > Record a voice-over…**: choose the **microphone** (the **Level** bar shows whether it hears you; speak

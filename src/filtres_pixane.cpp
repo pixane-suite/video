@@ -378,6 +378,47 @@ mlt_filter styleInit(mlt_profile, mlt_service_type, const char *, const void *)
     return f;
 }
 
+// ---------- pixane_incrustation : fond vert, masque ------------------------------------------------------------
+
+int incrustationImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *largeur, int *hauteur, int ecriture)
+{
+    auto filtre = static_cast<mlt_filter>(mlt_frame_pop_service(trame));
+    mlt_properties p = MLT_FILTER_PROPERTIES(filtre);
+    const mlt_position pos = mlt_filter_get_position(filtre, trame);
+    const mlt_position longueur = mlt_filter_get_length2(filtre, trame);
+    auto lire = [&](const char *nom, double mini, double maxi) {
+        return std::clamp(mlt_properties_anim_get_double(p, nom, pos, longueur), mini, maxi) / 100;
+    };
+    *format = mlt_image_rgba;
+    const int erreur = mlt_frame_get_image(trame, image, format, largeur, hauteur, 1);
+    if (erreur || !*image || *format != mlt_image_rgba)
+        return erreur;
+    const int l = *largeur, h = *hauteur;
+    if (mlt_properties_get_int(p, "incruster"))
+        image::incrustation(*image, l, h, uint32_t(mlt_properties_get_int(p, "couleur")) & 0xFFFFFF,
+                            lire("tolerance", 0, 100), lire("douceur", 0, 100), lire("debordement", 0, 100));
+    if (const int forme = mlt_properties_get_int(p, "masque"); forme > 0)
+        image::masque(*image, l, h, forme, lire("masque_x", -100, 200), lire("masque_y", -100, 200),
+                      lire("masque_l", 0, 300), lire("masque_h", 0, 300), lire("masque_douceur", 0, 100),
+                      mlt_properties_get_int(p, "masque_inverse") != 0);
+    return 0;
+}
+
+mlt_frame incrustationProcess(mlt_filter filtre, mlt_frame trame)
+{
+    mlt_frame_push_service(trame, filtre);
+    mlt_frame_push_get_image(trame, incrustationImage);
+    return trame;
+}
+
+mlt_filter incrustationInit(mlt_profile, mlt_service_type, const char *, const void *)
+{
+    mlt_filter f = mlt_filter_new();
+    if (f)
+        f->process = incrustationProcess;
+    return f;
+}
+
 // ---------- pixane_recadrage ----------------------------------------------------------------------------------
 // bords retirés (gauche, droite, haut, bas, en % de l'image) : rendus transparents (on voit les pistes du dessous)
 
@@ -1145,6 +1186,8 @@ void enregistrerFiltresPixane(Mlt::Repository *depot)
                             reinterpret_cast<mlt_register_callback>(niveauInit));
     depot->register_service(mlt_service_filter_type, "pixane_couleur",
                             reinterpret_cast<mlt_register_callback>(couleurInit));
+    depot->register_service(mlt_service_filter_type, "pixane_incrustation",
+                            reinterpret_cast<mlt_register_callback>(incrustationInit));
     depot->register_service(mlt_service_filter_type, "pixane_style", reinterpret_cast<mlt_register_callback>(styleInit));
     depot->register_service(mlt_service_filter_type, "pixane_recadrage",
                             reinterpret_cast<mlt_register_callback>(recadrageInit));
