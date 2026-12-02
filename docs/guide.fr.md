@@ -269,6 +269,19 @@ glitch) a un petit losange ◇ à droite.
 - Les images clés de zoom et de position remplacent le **Mouvement (Ken Burns)**. Elles suivent les images du
   fichier : elles restent à leur place quand on coupe ou rogne le clip.
 
+## Aperçu calculé (lecture fluide)
+
+Quand un passage demande beaucoup de calcul (effets, étalonnage, titres, transitions, plusieurs vidéos l'une sur
+l'autre, ralenti…), la lecture peut sauter des images. **Montage > Calculer l'aperçu des passages chargés** les
+calcule en tâche de fond (sans gêner le travail) : un **trait orange** sous la règle montre un passage chargé à
+calculer, un **trait vert** un passage prêt, lu tout seul et parfaitement fluide.
+
+Une fois coché, le calcul reprend tout seul après chaque modification (quelques secondes après la dernière retouche,
+quand la lecture est arrêtée). Seuls les passages modifiés sont refaits ; **Annuler** retrouve aussitôt ce qui avait
+déjà été calculé. L'aperçu calculé est plus petit que l'image finale (il ne sert qu'à l'écran) : l'exportation, elle,
+calcule toujours tout en pleine qualité. **Montage > Effacer l'aperçu calculé** libère la place (les fichiers sont
+dans le dossier de travail).
+
 ## Format vertical ou carré (recadrage automatique)
 
 **Montage > Format du montage et recadrage automatique…** : choisissez **Vertical 9:16** (TikTok, Reels, Shorts,

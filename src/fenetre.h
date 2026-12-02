@@ -123,6 +123,7 @@ private:
     FileProxys *m_proxys = nullptr;
     class QLabel *m_etatProxys = nullptr;
     FileDetourage *m_detourage = nullptr;
+    class CacheApercu *m_cacheApercu = nullptr;
     class QLabel *m_etatDetourage = nullptr;
     QStringList m_echecsDetourage;      // fichiers dont le calcul a échoué (pas relancé en boucle)
     bool m_refusModeleDetourage = false; // modèle refusé : ne pas redemander à chaque modification

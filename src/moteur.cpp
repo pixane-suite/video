@@ -5,6 +5,8 @@
 #include "visu_dessin.h"
 
 #include "detourage.h"
+#include "texte_efface.h"
+#include "dossiers.h"
 #include "filtres_pixane.h"
 #include "transitions.h"
 #include "modeles_titres.h"
@@ -12,6 +14,7 @@
 #include <Mlt.h>
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDateTime>
 #include <QFile>
 #include <QDir>
@@ -1478,6 +1481,203 @@ void Moteur::fixerProfil(const QString &chemin)
     m_profilFixe = true;
 }
 
+int Moteur::longueurMorceau() const
+{
+    return std::max(10, int(std::lround(4 * (m_profil->fps() > 0 ? m_profil->fps() : 25))));
+}
+
+int Moteur::nombreMorceaux() const
+{
+    const int d = m_tracteur ? duree() : 0;
+    return d > 0 ? (d + longueurMorceau() - 1) / longueurMorceau() : 0;
+}
+
+bool Moteur::morceauCharge(int k) const
+{
+    const int a = k * longueurMorceau(), b = a + longueurMorceau();
+    QVector<const Clip *> images;
+    for (const Clip &c : m_clips) {
+        if (c.fin() < a || c.debut >= b)
+            continue;
+        if (c.estSon) {
+            if (c.debruitage > 0 || std::abs(c.vitesse - 1) > 1e-6 || !c.separation.isEmpty())
+                return true;
+            continue;
+        }
+        if (!piste(c.piste).masquee)
+            images << &c;
+        if (c.estTitre || !c.effets.neutres() || std::abs(c.vitesse - 1) > 1e-6 || c.inverse || c.figee >= 0
+            || c.ouverture.duree > 0 || c.fermeture.duree > 0)
+            return true;
+    }
+    for (const Trans &t : m_transitions)
+        for (const Clip *c : std::as_const(images))
+            if (c->id == t.gauche || c->id == t.droite)
+                return true;
+    // plusieurs images l'une sur l'autre au même moment
+    for (int i = 0; i < images.size(); ++i)
+        for (int j = i + 1; j < images.size(); ++j)
+            if (images[i]->piste != images[j]->piste && images[i]->debut <= images[j]->fin() && images[j]->debut <= images[i]->fin())
+                return true;
+    return false;
+}
+
+QSize Moteur::tailleApercuCalcule() const
+{
+    // la moitié au-delà de 1280 de large (l'aperçu est petit à l'écran) ; tailles paires
+    QSize t = tailleImage();
+    while (t.width() > 1280)
+        t /= 2;
+    return QSize(std::max(16, t.width() / 2 * 2), std::max(16, t.height() / 2 * 2));
+}
+
+QByteArray Moteur::empreinteMorceau(int k) const
+{
+    const int a = k * longueurMorceau(), b = std::min(a + longueurMorceau(), duree());
+    if (k < 0 || a >= b)
+        return {};
+    QCryptographicHash h(QCryptographicHash::Sha1);
+    auto fichier = [&h](const QString &f) { // un fichier qui change (ou un calcul de l'IA qui finit) change l'empreinte
+        const QFileInfo i(f);
+        h.addData(f.toUtf8());
+        h.addData(QByteArray::number(i.size()) + '/' + QByteArray::number(i.lastModified().toMSecsSinceEpoch()));
+    };
+    h.addData(QByteArray("v1 ") + QByteArray::number(a) + ' ' + QByteArray::number(b) + ' '
+              + QByteArray::number(m_profil->width()) + 'x' + QByteArray::number(m_profil->height()) + ' '
+              + QByteArray::number(m_profil->frame_rate_num()) + '/' + QByteArray::number(m_profil->frame_rate_den()));
+    const QSize t = tailleApercuCalcule();
+    h.addData(QByteArray::number(t.width()) + 'x' + QByteArray::number(t.height()));
+    const QJsonObject tout = versJson(QString());
+    h.addData(QJsonDocument(tout.value("pistes").toArray()).toJson(QJsonDocument::Compact));
+    QSet<int> ici;
+    for (const QJsonValue &v : tout.value("clips").toArray()) {
+        const QJsonObject o = v.toObject();
+        const int debut = o.value("debut").toInt(), id = o.value("id").toInt();
+        const int i = indexDe(id);
+        if (i < 0)
+            continue;
+        const Clip &c = m_clips[i];
+        // les clips du morceau, et ceux qui le touchent par une transition (marge d'une seconde)
+        const int marge = int(m_profil->fps()) + 1;
+        if (c.fin() < a - marge || debut >= b + marge)
+            continue;
+        ici.insert(id);
+        h.addData(QJsonDocument(o).toJson(QJsonDocument::Compact));
+        if (!c.estTitre)
+            fichier(c.chemin);
+        if (c.effets.detourer)
+            fichier(detourage::cheminMasque(c.chemin));
+        for (int r = 0; r < c.effets.textes.size(); ++r)
+            fichier(texteefface::chemin(c.chemin, c.effets.textes, r));
+        if (!c.effets.lut.isEmpty())
+            fichier(c.effets.lut);
+        // calculs de l'IA pas encore finis (détourage) : le morceau sera calculé plus tard
+        if (c.effets.detourer && !detourage::pret(c.chemin))
+            return {};
+    }
+    for (const QJsonValue &v : tout.value("transitions").toArray())
+        if (ici.contains(v.toObject().value("gauche").toInt()) || ici.contains(v.toObject().value("droite").toInt()))
+            h.addData(QJsonDocument(v.toObject()).toJson(QJsonDocument::Compact));
+    return h.result().toHex();
+}
+
+QString Moteur::fichierMorceau(int k) const
+{
+    const QByteArray e = empreinteMorceau(k);
+    return e.isEmpty() ? QString() : dossiers::travail(QStringLiteral("apercu")) + QLatin1Char('/') + QString::fromLatin1(e) + QStringLiteral(".mkv");
+}
+
+Mlt::Producer &Moteur::lecteur() const
+{
+    return m_lecture ? static_cast<Mlt::Producer &>(*m_lecture) : static_cast<Mlt::Producer &>(*m_tracteur);
+}
+
+void Moteur::rafraichirApercu()
+{
+    majLecture();
+    if (m_sortie) {
+        lecteur().seek(m_position);
+        rafraichir();
+    }
+}
+
+void Moteur::lacherApercu()
+{
+    majLecture(true);
+}
+
+void Moteur::majLecture(bool sans)
+{
+    // morceaux prêts : le fichier calculé pour le contenu actuel existe
+    const int n = nombreMorceaux(), lm = longueurMorceau();
+    QVector<bool> prets(n, false);
+    QVector<QString> fichiers(n);
+    bool aucun = true;
+    const QString dossier = dossiers::travail(QStringLiteral("apercu"));
+    if (!sans && n > 0 && QDir(dossier).entryList({QStringLiteral("*.mkv")}, QDir::Files).size() > 0)
+        for (int k = 0; k < n; ++k) {
+            const QString f = fichierMorceau(k);
+            if (!f.isEmpty() && QFileInfo(f).size() > 0) {
+                prets[k] = true;
+                fichiers[k] = f;
+                aucun = false;
+            }
+        }
+    const bool change = prets != m_prets || (!aucun && !m_lecture) || (aucun && m_lecture);
+    m_prets = prets;
+    std::unique_ptr<Mlt::Playlist> lecture;
+    std::vector<std::unique_ptr<Mlt::Producer>> morceaux;
+    if (!aucun) {
+        lecture = std::make_unique<Mlt::Playlist>(*m_profil);
+        const int d = duree();
+        for (int k = 0; k < n;) {
+            const int a = k * lm;
+            if (prets[k]) {
+                auto p = std::make_unique<Mlt::Producer>(*m_profil, fichiers[k].toUtf8().constData());
+                const int longueur = std::min(lm, d - a);
+                if (p->is_valid() && p->get_length() >= longueur - 1) {
+                    lecture->append(*p, 0, longueur - 1);
+                    morceaux.push_back(std::move(p));
+                    ++k;
+                    continue;
+                }
+                prets[k] = false;
+                m_prets[k] = false;
+            }
+            int j = k; // morceaux non calculés qui se suivent : une seule coupe du montage
+            while (j < n && !prets[j])
+                ++j;
+            const int b = std::min(j * lm, d);
+            lecture->append(*m_tracteur, a, b - 1);
+            k = j;
+        }
+    }
+    if (!change && !(m_lecture && lecture))
+        return;
+    const bool enMarche = m_sortie && !m_sortie->is_stopped();
+    if (m_sortie) {
+        const double vitesse = lecteur().get_speed();
+        if (enMarche)
+            m_sortie->stop();
+        if (m_mesureNiveau)
+            lecteur().detach(*m_mesureNiveau);
+        m_lecture = std::move(lecture);
+        m_morceaux = std::move(morceaux);
+        if (m_mesureNiveau && m_mesureNiveau->is_valid())
+            lecteur().attach(*m_mesureNiveau);
+        m_sortie->connect(lecteur());
+        lecteur().set_speed(vitesse);
+        lecteur().seek(m_position);
+        if (enMarche)
+            m_sortie->start();
+    } else {
+        m_lecture = std::move(lecture);
+        m_morceaux = std::move(morceaux);
+    }
+    if (change)
+        emit apercuChange();
+}
+
 void Moteur::changerFormat(QSize taille)
 {
     if (taille.width() < 16 || taille.height() < 16)
@@ -2032,8 +2232,17 @@ void Moteur::construireTracteur()
     const bool enMarche = m_sortie && !m_sortie->is_stopped();
     if (enMarche)
         m_sortie->stop();
-    if (m_sortie)
+    if (m_sortie) {
+        // les morceaux calculés coupaient l'ancien tracteur : refaits plus tard (majLecture)
+        if (m_lecture && m_mesureNiveau)
+            m_lecture->detach(*m_mesureNiveau);
+        m_lecture.reset();
+        m_morceaux.clear();
+        m_prets.clear();
+        if (m_mesureNiveau && m_mesureNiveau->is_valid())
+            tracteur->attach(*m_mesureNiveau);
         m_sortie->connect(*tracteur);
+    }
     m_filtres.clear();
     m_melanges = std::move(melanges);
     m_listes = listes;
@@ -2442,10 +2651,12 @@ void Moteur::reconstruire()
     m_tracteur->refresh();
     if (!m_sortie && !m_clips.isEmpty()) {
         demarrerSortie();
+        majLecture();
     } else if (m_sortie) {
         if (m_position >= duree())
             m_position = std::max(0, duree() - 1);
-        m_tracteur->seek(m_position);
+        majLecture();
+        lecteur().seek(m_position);
         rafraichir();
     }
     emit montageChange();
@@ -3459,7 +3670,7 @@ void Moteur::marquerEnregistre()
 
 bool Moteur::enLecture() const
 {
-    return m_sortie && m_tracteur->get_speed() != 0.0;
+    return m_sortie && lecteur().get_speed() != 0.0;
 }
 
 void Moteur::lire()
@@ -3468,7 +3679,7 @@ void Moteur::lire()
         return;
     if (m_position >= duree() - 1)
         allerA(0); // relire depuis le début
-    m_tracteur->set_speed(1);
+    lecteur().set_speed(1);
     m_sortie->purge();
     m_sortie->set("refresh", 1);
     emit lectureChangee(true);
@@ -3476,7 +3687,7 @@ void Moteur::lire()
 
 double Moteur::vitesseLecture() const
 {
-    return m_sortie ? m_tracteur->get_speed() : 0.0;
+    return m_sortie ? lecteur().get_speed() : 0.0;
 }
 
 void Moteur::lireVitesse(double vitesse)
@@ -3490,7 +3701,7 @@ void Moteur::lireVitesse(double vitesse)
     }
     if (vitesse > 0 && m_position >= duree() - 1)
         allerA(0);
-    m_tracteur->set_speed(vitesse);
+    lecteur().set_speed(vitesse);
     m_sortie->purge();
     m_sortie->set("refresh", 1);
     emit lectureChangee(true);
@@ -3500,9 +3711,9 @@ void Moteur::pause()
 {
     if (!m_sortie)
         return;
-    m_tracteur->set_speed(0);
+    lecteur().set_speed(0);
     m_sortie->purge();
-    m_tracteur->seek(m_position);
+    lecteur().seek(m_position);
     m_sortie->set("refresh", 1);
     emit lectureChangee(false);
 }
@@ -3517,7 +3728,7 @@ void Moteur::allerA(int image)
     if (!m_sortie)
         return;
     m_position = std::clamp(image, 0, std::max(0, duree() - 1));
-    m_tracteur->seek(m_position);
+    lecteur().seek(m_position);
     rafraichir();
 }
 

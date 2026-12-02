@@ -343,6 +343,19 @@ public:
     // Nouvelle taille d'image du montage (format vertical, carré…) ; la cadence ne change pas. Pas d'annulation : on
     // revient en redonnant l'ancienne taille.
     void changerFormat(QSize taille);
+
+    // Aperçu calculé : le montage est découpé en morceaux (environ 4 s) ; un morceau « chargé » (effets, titres,
+    // transitions, plusieurs couches, vitesse…) peut être calculé dans un fichier (cache_apercu.h) ; la lecture prend
+    // ce fichier tant que le contenu du morceau n'a pas changé (empreinte).
+    int longueurMorceau() const;                 // en images
+    int nombreMorceaux() const;
+    bool morceauCharge(int k) const;
+    QByteArray empreinteMorceau(int k) const;    // vide si le morceau ne peut pas être calculé maintenant
+    QString fichierMorceau(int k) const;         // fichier de l'aperçu calculé (qu'il existe ou non)
+    QSize tailleApercuCalcule() const;           // taille des images calculées (allégée)
+    QVector<bool> morceauxPrets() const { return m_prets; }
+    void rafraichirApercu();                     // un morceau vient d'être calculé (ou effacé)
+    void lacherApercu();                         // ne plus lire les fichiers calculés (pour les effacer)
     // Lot : les modifications faites entre les deux ne font qu'une étape d'annulation (import d'un montage).
     void commencerLot() { ++m_lot; }
     void finirLot(const QString &action);
@@ -425,6 +438,7 @@ signals:
     void montageChange();
     void lectureChangee(bool enLecture);
     void niveauSon(double gauche, double droite); // pendant la lecture (crête de chaque canal, 1 = maximum)
+    void apercuChange(); // morceaux d'aperçu calculés (prêts ou non)
 
 public:
     // Appelé par MLT (fil de lecture) quand une image est prête à être montrée.
@@ -505,7 +519,12 @@ private:
     std::vector<std::unique_ptr<Mlt::Transition>> m_melanges;       // superposition et son des pistes
     std::unordered_map<int, std::vector<std::unique_ptr<Mlt::Filter>>> m_filtres; // fondus posés sur les pistes
     std::unique_ptr<Mlt::Consumer> m_sortie;
-    std::unique_ptr<Mlt::Filter> m_mesureNiveau; // niveau du son, posé sur le tracteur
+    std::unique_ptr<Mlt::Filter> m_mesureNiveau; // niveau du son, posé sur ce qui est lu
+    std::unique_ptr<Mlt::Playlist> m_lecture;    // montage + morceaux calculés (nul : le tracteur est lu)
+    std::vector<std::unique_ptr<Mlt::Producer>> m_morceaux;
+    QVector<bool> m_prets;
+    Mlt::Producer &lecteur() const;              // ce que la sortie lit
+    void majLecture(bool sans = false);
     std::unique_ptr<Mlt::Event> m_ecoute;
     mutable QHash<QString, QSizeF> m_tailles; // voir tailleAffichee
     bool m_profilFixe = false;

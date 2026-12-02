@@ -6,6 +6,7 @@
 //   les propriétés sont celles du « consumer » avformat de MLT (vcodec, acodec, vb, ab, f…).
 //   copier_son=<fichier> copier_entree= copier_duree= copier_debut= (secondes) : le son de ce fichier est recopié sans
 //   être réencodé (voir copie_son.h).
+//   morceau_debut= morceau_fin= (images, fin comprise) : seulement ce morceau du montage (aperçu calculé).
 // Sortie standard : « progression <image> <total> » plusieurs fois par seconde, puis « fini » ou « erreur ».
 // Code de retour : 0 = fichier écrit, 1 = mauvais appel, 2 = montage illisible, 3 = encodage impossible.
 
@@ -57,6 +58,7 @@ int wmain(int argc, wchar_t **argv)
     // son recopié : l'image est d'abord encodée seule, dans un fichier à côté
     std::string copier;
     MorceauSon morceau;
+    int partieDebut = -1, partieFin = -1;
     for (int i = 3; i < argc; ++i) {
         const std::string arg = utf8(argv[i]);
         if (arg.rfind("copier_son=", 0) == 0)
@@ -67,6 +69,10 @@ int wmain(int argc, wchar_t **argv)
             morceau.duree = std::atof(arg.c_str() + 13);
         else if (arg.rfind("copier_debut=", 0) == 0)
             morceau.debut = std::atof(arg.c_str() + 13);
+        else if (arg.rfind("morceau_debut=", 0) == 0)
+            partieDebut = std::atoi(arg.c_str() + 14);
+        else if (arg.rfind("morceau_fin=", 0) == 0)
+            partieFin = std::atoi(arg.c_str() + 12);
     }
     const std::wstring cible = std::wstring(argv[2]) + (copier.empty() ? L"" : L".image.part");
     const std::string cibleUtf8 = utf8(cible.c_str());
@@ -83,12 +89,17 @@ int wmain(int argc, wchar_t **argv)
     int code = 0;
     {
         Mlt::Profile profil; // pris dans le fichier du montage (taille, cadence, proportions)
-        Mlt::Producer montageMlt(profil, "xml", montage.c_str());
-        if (!montageMlt.is_valid() || montageMlt.get_playtime() <= 0) {
+        Mlt::Producer complet(profil, "xml", montage.c_str());
+        if (!complet.is_valid() || complet.get_playtime() <= 0) {
             std::printf("erreur montage\n");
             Mlt::Factory::close();
             return 2;
         }
+        // un morceau seulement : une « coupe » du montage (ses images sont numérotées depuis 0)
+        std::unique_ptr<Mlt::Producer> coupe;
+        if (partieDebut >= 0 && partieFin >= partieDebut)
+            coupe.reset(complet.cut(partieDebut, std::min(partieFin, complet.get_playtime() - 1)));
+        Mlt::Producer &montageMlt = coupe ? *coupe : complet;
         const int total = montageMlt.get_playtime();
 
         Mlt::Consumer encodeur(profil, "avformat", cibleUtf8.c_str());
@@ -106,7 +117,7 @@ int wmain(int argc, wchar_t **argv)
         for (int i = 3; i < argc; ++i) {
             const std::string arg = utf8(argv[i]);
             const auto egal = arg.find('=');
-            if (egal != std::string::npos && egal > 0 && arg.rfind("copier_", 0) != 0)
+            if (egal != std::string::npos && egal > 0 && arg.rfind("copier_", 0) != 0 && arg.rfind("morceau_", 0) != 0)
                 encodeur.set(arg.substr(0, egal).c_str(), arg.substr(egal + 1).c_str());
         }
 

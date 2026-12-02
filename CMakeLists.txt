@@ -39,7 +39,7 @@ set(PIXANE_MOTEUR
     src/rythme.cpp src/rythme.h
     src/sous_titres.cpp src/sous_titres.h
     src/modeles_ia.cpp src/modeles_ia.h
-    src/detourage.cpp src/detourage.h src/recadrage_auto.cpp src/recadrage_auto.h
+    src/detourage.cpp src/detourage.h src/recadrage_auto.cpp src/recadrage_auto.h src/cache_apercu.cpp src/cache_apercu.h
     src/texte_efface.cpp src/texte_efface.h
     src/visu_dessin.cpp src/visu_dessin.h
     src/spectres.cpp src/spectres.h src/separation.cpp src/separation.h

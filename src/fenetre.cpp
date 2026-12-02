@@ -55,6 +55,7 @@
 #include "moteur.h"
 #include "recadrage_auto.h"
 #include "capture.h"
+#include "cache_apercu.h"
 #include "dialogue_son_piste.h"
 #include "temps.h"
 
@@ -145,6 +146,11 @@ Fenetre::Fenetre(QWidget *parent)
 
     // détourage des personnes : masques calculés en arrière-plan
     m_detourage = new FileDetourage(this);
+    m_cacheApercu = new CacheApercu(m_moteur, this);
+    connect(m_cacheApercu, &CacheApercu::avance, this, [this](const QString &t) {
+        if (!t.isEmpty())
+            statusBar()->showMessage(t, 6000);
+    });
     m_etatDetourage = new QLabel(this);
     m_etatDetourage->setObjectName("pastille_etat");
     m_etatDetourage->setToolTip(tr("Pixane Video calcule la découpe des personnes (effet « Détourer la personne »)."));
@@ -1163,6 +1169,28 @@ void Fenetre::creerMenus()
     for (const auto &modele : titres::modeles())
         connect(mt->addAction(modele.nom), &QAction::triggered, this,
                 [this, cle = modele.cle] { ajouterTitre(cle); });
+    {
+        auto *a = m->addAction(tr("Calculer l'aperçu des passages chargés"));
+        a->setCheckable(true);
+        a->setToolTip(tr("Les passages lourds (effets, titres, transitions, plusieurs couches) sont calculés en tâche "
+                         "de fond pour une lecture fluide ; trait vert sous la règle = prêt, orange = à calculer"));
+        connect(a, &QAction::toggled, this, [this](bool oui) {
+            if (oui) {
+                m_cacheApercu->demarrer();
+                statusBar()->showMessage(tr("Calcul de l'aperçu lancé : %n passage(s) chargé(s) à calculer.", nullptr,
+                                            m_cacheApercu->restants()), 6000);
+            } else {
+                m_cacheApercu->arreter();
+            }
+        });
+        auto *eff = m->addAction(tr("Effacer l'aperçu calculé"));
+        connect(eff, &QAction::triggered, this, [this] {
+            const double mo = CacheApercu::tailleDossier() / 1048576.0;
+            m_cacheApercu->effacer();
+            statusBar()->showMessage(tr("Aperçu calculé effacé (%1 Mo libérés).").arg(QLocale().toString(mo, 'f', 0)), 6000);
+        });
+        m->addSeparator();
+    }
     {
         auto *a = m->addAction(tr("Capturer l'écran ou la webcam…"));
         a->setToolTip(tr("Enregistrer l'écran (tutoriels, jeux), la webcam et le micro ; posés à la tête de lecture"));

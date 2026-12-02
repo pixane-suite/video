@@ -69,6 +69,7 @@ protected:
     void dropEvent(QDropEvent *e) override;
 
 private:
+    QVector<bool> m_apercuPrets, m_apercuCharges; // morceaux de l'aperçu calculé
     enum class Geste {
         Aucun, Tete, Deplacer, RognerGauche, RognerDroite, FonduOuverture, FonduFermeture, Transition,
         TransitionBord, BoutonPiste, VolumeLigne, VolumePoint, Marqueur

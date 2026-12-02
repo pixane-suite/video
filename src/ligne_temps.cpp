@@ -63,6 +63,16 @@ LigneTemps::LigneTemps(Moteur *moteur, QWidget *parent)
     connect(&Ondes::instance(), &Ondes::pretes, this, qOverload<>(&QWidget::update));
     connect(&Separations::instance(), &Separations::pret, this, qOverload<>(&QWidget::update));
     connect(&Vignettes::instance(), &Vignettes::pretes, this, qOverload<>(&QWidget::update));
+    auto majApercu = [this] { // morceaux d'aperçu calculés (vert) et chargés à calculer (orange)
+        m_apercuPrets = m_moteur->morceauxPrets();
+        m_apercuCharges.clear();
+        if (m_apercuPrets.contains(true))
+            for (int k = 0; k < m_moteur->nombreMorceaux(); ++k)
+                m_apercuCharges << m_moteur->morceauCharge(k);
+        update();
+    };
+    connect(m_moteur, &Moteur::apercuChange, this, majApercu);
+    connect(m_moteur, &Moteur::montageChange, this, majApercu);
     connect(m_moteur, &Moteur::montageChange, this, [this] {
         const bool premier = m_clips.isEmpty();
         m_clips = m_moteur->clips();
@@ -942,6 +952,19 @@ void LigneTemps::paintEvent(QPaintEvent *)
         }
         p.setPen(QColor(c.discret));
         p.drawText(QPointF(x + 4, REGLE - 10), temps::code(image, ips));
+    }
+    // aperçu calculé : trait vert sous la règle (prêt), orange (passage chargé pas encore calculé)
+    {
+        const int lm = m_moteur->longueurMorceau();
+        for (int k = 0; k < m_apercuPrets.size(); ++k) {
+            const bool pret = m_apercuPrets[k], charge = m_apercuCharges.value(k);
+            if (!pret && !charge)
+                continue;
+            const double x0 = xDe(k * lm), x1 = xDe((k + 1) * lm);
+            if (x1 < ENTETE || x0 > width())
+                continue;
+            p.fillRect(QRectF(x0, REGLE - 3, x1 - x0, 3), pret ? QColor(0x3d, 0xc4, 0x6a) : QColor(0xf5, 0x9e, 0x0b));
+        }
     }
     // marqueurs : drapeau de couleur et nom
     for (int i = 0; i < m_marqueurs.size(); ++i) {

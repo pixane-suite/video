@@ -12,6 +12,7 @@
 #include "../src/moteur.h"
 #include "../src/image_calcul.h"
 #include "../src/recadrage_auto.h"
+#include "../src/cache_apercu.h"
 #include <QPainter>
 #include "../src/dossiers.h"
 #include "../src/import_montage.h"
@@ -3022,6 +3023,53 @@ int main(int argc, char *argv[])
                  qPrintable(QStringLiteral("capture : 2 s d'écran enregistrées (%1 s, %2)").arg(secondes).arg(sortie.simplified())));
         verifier(id && mc.tailleImage() == QSize(320, 240), "capture : à la taille de la zone");
         QFile::remove(fichier);
+    }
+    {   // aperçu calculé : morceaux chargés calculés en tâche de fond, relus à la lecture
+        QDir(dossiers::travail(QStringLiteral("apercu"))).removeRecursively();
+        Moteur ma;
+        const int id = ma.ajouterALaFin(video);
+        const int lm = ma.longueurMorceau();
+        verifier(ma.nombreMorceaux() >= 2 && !ma.morceauCharge(0), "aperçu : clip simple, rien à calculer");
+        Effets e;
+        e.luminosite = 20;
+        ma.reglerEffets(id, e);
+        const QByteArray e1 = ma.empreinteMorceau(0);
+        verifier(ma.morceauCharge(0) && !e1.isEmpty(), "aperçu : clip avec effet = passage chargé");
+        CacheApercu cache(&ma);
+        cache.demarrer();
+        QElapsedTimer ch;
+        ch.start();
+        while (cache.restants() > 0 && ch.elapsed() < 180000)
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+        const QVector<bool> prets = ma.morceauxPrets();
+        std::printf("        aperçu : %d morceaux de %d images calculés en %lld ms\n", int(prets.count(true)), lm, ch.elapsed());
+        verifier(cache.restants() == 0 && prets.value(0) && prets.count(true) == ma.nombreMorceaux(),
+                 "aperçu : tous les morceaux chargés sont calculés");
+        Mlt::Profile profil;
+        Mlt::Producer f(profil, ma.fichierMorceau(0).toUtf8().constData());
+        verifier(f.is_valid() && std::abs(f.get_length() - lm) <= 1,
+                 qPrintable(QStringLiteral("aperçu : morceau de la bonne longueur (%1 / %2)").arg(f.is_valid() ? f.get_length() : -1).arg(lm)));
+        {   // lecture sur les morceaux calculés
+            int images = 0;
+            QImage derniere;
+            auto lien = QObject::connect(&ma, &Moteur::imagePrete, [&](const QImage &im, int) { ++images; derniere = im; });
+            ma.allerA(0);
+            ma.lire();
+            for (QElapsedTimer t = [] { QElapsedTimer x; x.start(); return x; }(); t.elapsed() < 2000;)
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+            ma.pause();
+            QObject::disconnect(lien);
+            verifier(images > 20 && ma.position() > 20 && !derniere.isNull() && lumiere(derniere) > 10,
+                     qPrintable(QStringLiteral("aperçu : la lecture passe par les morceaux calculés (%1 images, position %2)").arg(images).arg(ma.position())));
+        }
+        e.luminosite = 30;
+        ma.reglerEffets(id, e);
+        verifier(ma.empreinteMorceau(0) != e1 && !ma.morceauxPrets().value(0), "aperçu : un effet changé = à recalculer");
+        ma.annuler();
+        verifier(ma.morceauxPrets().value(0), "aperçu : annuler retrouve le morceau déjà calculé");
+        cache.arreter();
+        cache.effacer();
+        verifier(!ma.morceauxPrets().contains(true), "aperçu : effacé");
     }
     Moteur::arreter();
     std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);

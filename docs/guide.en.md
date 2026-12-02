@@ -258,6 +258,18 @@ a small diamond ◇ on its right.
 - Zoom and position keyframes replace **Motion (Ken Burns)**. They follow the frames of the file: they stay in place
   when the clip is cut or trimmed.
 
+## Rendered preview (smooth playback)
+
+When a passage needs a lot of computing (effects, colour grading, titles, transitions, several videos on top of each
+other, slow motion…), playback may skip frames. **Sequence > Render the preview of heavy passages** renders them in
+the background (without disturbing your work): an **orange line** under the ruler shows a heavy passage still to
+render, a **green line** a passage that is ready, played on its own and perfectly smooth.
+
+Once ticked, rendering resumes by itself after each change (a few seconds after the last edit, when playback is
+stopped). Only changed passages are redone; **Undo** immediately finds what was already rendered. The rendered
+preview is smaller than the final picture (it is only for the screen): exporting always computes everything at full
+quality. **Sequence > Delete the rendered preview** frees the space (the files are in the work folder).
+
 ## Vertical or square format (auto reframe)
 
 **Sequence > Sequence format and auto reframe…**: choose **Vertical 9:16** (TikTok, Reels, Shorts, stories),
