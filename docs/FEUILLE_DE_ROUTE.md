@@ -38,9 +38,6 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 
 ## Idées notées en passant
 
-- **Prolonger une vidéo par IA** (demandé par Christophe, 01/12/2026) : ajouter petit à petit des images au début ou à la
-  fin d'un clip, sur l'ordinateur (8 Go). Étapes : recherche (modèle, licence, taille, mémoire), accord avant tout
-  téléchargement, essai hors du logiciel, puis décision.
 - **Modèles de titres, état au 01/12/2026** : fait : moteur commun (src/modeles_titres.*, descriptions JSON dans
   ressources/modeles, format des calques en tête de modeles_titres.h), fenêtre « Modèles de titres », « Nom et fonction »,
   mes modèles, arrivées et effets du logo et du texte (src/texte_anime.*). À faire : réseaux sociaux, lieu et date, logo seul en 3D ; puis Ajouter / Partager un modèle en fichier
