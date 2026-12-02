@@ -753,7 +753,11 @@ int main(int argc, char *argv[])
             }
             verifier(n >= 4, "modèles : nom et fonction, lieu et date, réseaux sociaux, logo seul");
             if (!sortie.isEmpty()) // néon : images pour contrôler à l'œil
-                for (const char *ef : {"neon", "neon_deux", "neon_cadre"}) {
+                for (const auto &eff : titres::effetsTexte()) {
+                    if (eff.cle.isEmpty())
+                        continue;
+                    const QByteArray efb = eff.cle.toLatin1();
+                    const char *ef = efb.constData();
                     Titre q = titres::parDefaut(QStringLiteral("centre"));
                     q.texte = QStringLiteral("Bar Le Soleil");
                     q.entree = q.sortie = QStringLiteral("aucune");

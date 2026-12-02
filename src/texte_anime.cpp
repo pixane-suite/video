@@ -406,12 +406,382 @@ void peindreNeon(QPainter &p, const QVector<Lettre> &lettres, const Style &st, c
     }
 }
 
+// ---------- effets du texte (deuxième série) ----------------------------------------------------------------------
+
+// Chaque lettre, avec sa place et son opacité à cet instant.
+template <class F> void pourChaque(QPainter &p, const QVector<Lettre> &lettres, F &&f)
+{
+    const double opacite = p.opacity();
+    for (int i = 0; i < lettres.size(); ++i) {
+        const Lettre &l = lettres[i];
+        if (l.opacite <= 0.001)
+            continue;
+        p.save();
+        p.setOpacity(opacite * l.opacite);
+        p.setTransform(l.t, true);
+        f(l, i);
+        p.restore();
+    }
+}
+
+// Dessine « f » dans une image à part (le texte et une marge), puis la pose : on peut y effacer des morceaux sans toucher
+// à ce qui est dessous.
+template <class F> void aPart(QPainter &p, const QVector<Lettre> &lettres, double marge, F &&f)
+{
+    const QTransform vue = p.combinedTransform();
+    const double k = std::max(0.01, std::hypot(vue.m11(), vue.m12()));
+    QRectF zone;
+    for (const Lettre &l : lettres)
+        if (l.opacite > 0.001)
+            zone |= (l.t * vue).mapRect(l.chemin.boundingRect());
+    const QRect place = zone.adjusted(-marge * k, -marge * k, marge * k, marge * k).toAlignedRect()
+                            .intersected(QRect(0, 0, p.device()->width(), p.device()->height()));
+    if (zone.isEmpty() || place.isEmpty())
+        return;
+    QImage im(place.size(), QImage::Format_ARGB32_Premultiplied);
+    im.fill(Qt::transparent);
+    {
+        QPainter q(&im);
+        q.setRenderHint(QPainter::Antialiasing);
+        q.setTransform(vue * QTransform::fromTranslate(-place.left(), -place.top()));
+        f(q);
+    }
+    p.save();
+    p.setWorldTransform(QTransform());
+    p.setViewTransformEnabled(false);
+    p.drawImage(place.topLeft(), im);
+    p.restore();
+}
+
+QRectF boite(const QVector<Lettre> &lettres)
+{
+    QRectF r;
+    for (const Lettre &l : lettres)
+        r |= l.t.mapRect(l.chemin.boundingRect());
+    return r;
+}
+
+QColor teinte(QColor c, double alpha)
+{
+    c.setAlphaF(float(std::clamp(c.alphaF() * alpha, 0.0, 1.0)));
+    return c;
+}
+
+// Effets qui dessinent tout le texte eux-mêmes ; renvoie faux si l'effet n'en fait pas partie.
+bool effetEntier(QPainter &p, const QVector<Lettre> &lettres, const Style &st, const Anim &an, double h)
+{
+    const QString &e = an.effet;
+    const QRectF tout = boite(lettres);
+    auto remplir = [&](QPainter &q, const QBrush &b) { pourChaque(q, lettres, [&](const Lettre &l, int) { q.fillPath(l.chemin, b); }); };
+    auto degradeVertical = [&](std::initializer_list<std::pair<double, QColor>> arrets) {
+        QLinearGradient g(0, tout.top(), 0, tout.bottom());
+        for (const auto &[a, c] : arrets)
+            g.setColorAt(a, c);
+        return QBrush(g);
+    };
+    if (e == QLatin1String("glitch")) { // l'image « saute » par moments : bandes décalées et couleurs séparées
+        const bool saute = an.phase > 0 && an.force > 0;
+        if (!saute) {
+            remplir(p, st.couleur);
+            return true;
+        }
+        QRandomGenerator g(quint32(an.phase * 1000) + 17);
+        const double d = h * 0.06 * an.force;
+        remplir(p, QColor(255, 0, 60, 170)); // (dessous, décalés)
+        p.save();
+        p.translate(-d, 0);
+        remplir(p, QColor(0, 230, 255, 170));
+        p.restore();
+        for (int b = 0; b < 6; ++b) {
+            const double y = tout.top() + tout.height() * b / 6.0, hb = tout.height() / 6.0;
+            p.save();
+            p.setClipRect(QRectF(tout.left() - h * 2, y, tout.width() + h * 4, hb), Qt::IntersectClip);
+            p.translate((g.generateDouble() - 0.5) * h * 0.5 * an.force, 0);
+            remplir(p, st.couleur);
+            p.restore();
+        }
+        return true;
+    }
+    if (e == QLatin1String("chrome") || e == QLatin1String("dore") || e == QLatin1String("retro80")) {
+        QBrush b;
+        QColor bord;
+        if (e == QLatin1String("chrome")) {
+            b = degradeVertical({{0, QColor(250, 252, 255)}, {0.45, QColor(170, 180, 195)}, {0.5, QColor(70, 78, 92)}, {0.62, QColor(200, 208, 220)},
+                                 {1, QColor(120, 128, 140)}});
+            bord = QColor(40, 44, 52, 220);
+        } else if (e == QLatin1String("dore")) {
+            b = degradeVertical({{0, QColor(255, 244, 190)}, {0.4, QColor(232, 186, 82)}, {0.55, QColor(160, 110, 30)}, {0.7, QColor(240, 200, 100)},
+                                 {1, QColor(150, 100, 25)}});
+            bord = QColor(90, 55, 10, 220);
+        } else {
+            b = degradeVertical({{0, QColor(30, 40, 120)}, {0.45, QColor(120, 200, 255)}, {0.52, QColor(255, 255, 255)}, {0.53, QColor(60, 20, 70)},
+                                 {0.75, QColor(255, 60, 170)}, {1, QColor(255, 200, 120)}});
+            bord = QColor(255, 255, 255, 230);
+            pourChaque(p, lettres, [&](const Lettre &l, int) { p.fillPath(l.chemin.translated(h * 0.05, h * 0.06), QColor(110, 30, 160, 200)); });
+        }
+        pourChaque(p, lettres, [&](const Lettre &l, int) {
+            p.strokePath(l.chemin, QPen(bord, h * 0.035, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            p.fillPath(l.chemin, b);
+        });
+        if (an.phase > 0 && an.phase < 1) { // éclat qui passe (or et chrome)
+            const double large = std::max(tout.width() * 0.12, h * 0.6), x = tout.left() - large + (tout.width() + 2 * large) * an.phase;
+            QLinearGradient d(QPointF(x - large / 2, tout.top()), QPointF(x + large / 2, tout.top() + large * 0.4));
+            d.setColorAt(0, QColor(255, 255, 255, 0));
+            d.setColorAt(0.5, QColor(255, 255, 255, int(230 * an.force)));
+            d.setColorAt(1, QColor(255, 255, 255, 0));
+            remplir(p, d);
+        }
+        return true;
+    }
+    if (e == QLatin1String("double")) { // deux contours, avec du vide entre eux
+        aPart(p, lettres, h * 0.3, [&](QPainter &q) {
+            pourChaque(q, lettres, [&](const Lettre &l, int) {
+                q.strokePath(l.chemin, QPen(st.couleurEffet, h * 0.2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+                q.setCompositionMode(QPainter::CompositionMode_Clear);
+                q.strokePath(l.chemin, QPen(Qt::black, h * 0.11, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+                q.setCompositionMode(QPainter::CompositionMode_SourceOver);
+            });
+            remplir(q, st.couleur);
+        });
+        return true;
+    }
+    if (e == QLatin1String("coupe") || e == QLatin1String("tranches")) { // morceaux qui glissent et se rejoignent
+        const int n = e == QLatin1String("coupe") ? 2 : 5;
+        const double a = ralenti(std::clamp(an.phase, 0.0, 1.0));
+        for (int b = 0; b < n; ++b) {
+            const double y = tout.top() - h * 0.1 + (tout.height() + h * 0.2) * b / n, hb = (tout.height() + h * 0.2) / n;
+            p.save();
+            p.setClipRect(QRectF(tout.left() - tout.width() * 2, y, tout.width() * 5, hb + 0.5), Qt::IntersectClip);
+            p.translate((b % 2 ? 1 : -1) * (1 - a) * (tout.width() * 0.5 + h), 0);
+            p.setOpacity(p.opacity() * std::min(1.0, a * 2.5));
+            remplir(p, st.couleur);
+            p.restore();
+        }
+        if (e == QLatin1String("coupe") && a < 1 && a > 0) { // le trait de la coupe
+            p.fillRect(QRectF(tout.left(), tout.center().y() - h * 0.01, tout.width(), h * 0.02), teinte(st.couleurEffet, 1 - a));
+        }
+        return true;
+    }
+    if (e == QLatin1String("craie") || e == QLatin1String("pochoir") || e == QLatin1String("tampon")) {
+        const bool tampon = e == QLatin1String("tampon");
+        p.save();
+        if (tampon) { // posé d'un coup, de travers
+            const double a = std::clamp(an.phase, 0.0, 1.0), z = 1 + 0.8 * std::pow(1 - a, 2);
+            p.translate(tout.center());
+            p.rotate(-7);
+            p.scale(z, z);
+            p.translate(-tout.center());
+            p.setOpacity(p.opacity() * std::min(1.0, a * 3));
+        }
+        const QColor c = tampon ? st.couleurEffet : st.couleur;
+        aPart(p, lettres, h * (tampon ? 0.9 : 0.2), [&](QPainter &q) {
+            remplir(q, c);
+            if (tampon) {
+                const QRectF r = tout.adjusted(-h * 0.3, -h * 0.25, h * 0.3, h * 0.25);
+                q.setPen(QPen(c, h * 0.06));
+                q.setBrush(Qt::NoBrush);
+                q.drawRoundedRect(r, h * 0.08, h * 0.08);
+                q.setPen(QPen(c, h * 0.025));
+                q.drawRoundedRect(r.adjusted(h * 0.1, h * 0.1, -h * 0.1, -h * 0.1), h * 0.05, h * 0.05);
+            }
+            q.setCompositionMode(QPainter::CompositionMode_DestinationOut);
+            if (e == QLatin1String("pochoir")) { // les ponts du pochoir
+                q.fillRect(QRectF(tout.left() - h, tout.top() + tout.height() * 0.47, tout.width() + 2 * h, h * 0.06), Qt::black);
+                pourChaque(q, lettres, [&](const Lettre &l, int) {
+                    q.fillRect(QRectF(l.case_.center().x() - h * 0.025, tout.top() - h, h * 0.05, tout.height() + 2 * h), Qt::black);
+                });
+            } else { // grain : des points effacés (toujours les mêmes)
+                QRandomGenerator g(99);
+                const QRectF r = tampon ? tout.adjusted(-h * 0.4, -h * 0.35, h * 0.4, h * 0.35) : tout;
+                const int n = int(std::clamp(r.width() * r.height() / (h * h) * (tampon ? 220 : 160), 50.0, 30000.0));
+                q.setPen(Qt::NoPen);
+                for (int i = 0; i < n; ++i) {
+                    const double t = h * (0.006 + (tampon ? 0.03 : 0.018) * g.generateDouble() * g.generateDouble());
+                    q.setBrush(QColor(0, 0, 0, 120 + g.bounded(136)));
+                    q.drawEllipse(QPointF(r.left() + r.width() * g.generateDouble(), r.top() + r.height() * g.generateDouble()), t, t * (0.5 + g.generateDouble()));
+                }
+            }
+        });
+        p.restore();
+        return true;
+    }
+    if (e == QLatin1String("led")) { // lettres faites de points lumineux
+        const double pas = h * 0.085;
+        QPainterPath points;
+        pourChaque(p, lettres, [&](const Lettre &l, int) {
+            const QRectF r = l.chemin.boundingRect();
+            QPainterPath pts;
+            for (double y = std::floor(r.top() / pas) * pas; y <= r.bottom(); y += pas)
+                for (double x = std::floor(r.left() / pas) * pas; x <= r.right(); x += pas)
+                    if (l.chemin.contains(QPointF(x, y)))
+                        pts.addEllipse(QPointF(x, y), pas * 0.36, pas * 0.36);
+            p.fillPath(pts, teinte(st.couleur, 0.25));
+            p.setCompositionMode(QPainter::CompositionMode_Plus);
+            p.fillPath(pts, st.couleurEffet);
+            p.setCompositionMode(QPainter::CompositionMode_SourceOver);
+            points.addPath(l.t.map(pts));
+        });
+        lumiere(p, points, st.couleurEffet, 0.9 * an.force, h * 0.5);
+        pourChaque(p, lettres, [&](const Lettre &l, int) {
+            const QRectF r = l.chemin.boundingRect();
+            QPainterPath pts;
+            for (double y = std::floor(r.top() / pas) * pas; y <= r.bottom(); y += pas)
+                for (double x = std::floor(r.left() / pas) * pas; x <= r.right(); x += pas)
+                    if (l.chemin.contains(QPointF(x, y)))
+                        pts.addEllipse(QPointF(x, y), pas * 0.18, pas * 0.18);
+            p.fillPath(pts, QColor(255, 255, 255, 200));
+        });
+        return true;
+    }
+    if (e == QLatin1String("grossit") || e == QLatin1String("ondule")) {
+        // mots : chaque mot grossit à son tour ; ondule : les lettres flottent sur une vague
+        QVector<int> mot(lettres.size());
+        int m = 0;
+        for (int i = 0; i < lettres.size(); ++i) {
+            if (i > 0 && (lettres[i].ligne != lettres[i - 1].ligne || lettres[i].case_.left() - lettres[i - 1].case_.right() > h * 0.12))
+                ++m;
+            mot[i] = m;
+        }
+        const int nm = m + 1;
+        pourChaque(p, lettres, [&](const Lettre &l, int i) {
+            QTransform t;
+            QBrush b(st.couleur);
+            if (e == QLatin1String("grossit")) {
+                const double q = an.phase * nm - mot[i]; // 0 à 1 : son tour
+                const double z = q > 0 && q < 1 ? std::sin(q * PI) : 0;
+                QRectF r;
+                for (int j = 0; j < lettres.size(); ++j)
+                    if (mot[j] == mot[i])
+                        r |= lettres[j].case_;
+                const QPointF c(r.center().x(), r.bottom());
+                t.translate(c.x(), c.y());
+                t.scale(1 + 0.22 * z * an.force, 1 + 0.22 * z * an.force);
+                t.translate(-c.x(), -c.y());
+                if (z > 0.3)
+                    b = QBrush(st.couleurEffet);
+            } else {
+                t.translate(0, std::sin(2 * PI * an.phase + l.case_.center().x() / (h * 2.2)) * h * 0.09 * an.force);
+            }
+            p.fillPath(t.map(l.chemin), b);
+        });
+        return true;
+    }
+    if (e == QLatin1String("verre")) {
+        pourChaque(p, lettres, [&](const Lettre &l, int) {
+            QLinearGradient g(0, tout.top(), 0, tout.bottom());
+            g.setColorAt(0, QColor(255, 255, 255, 150));
+            g.setColorAt(0.48, QColor(255, 255, 255, 60));
+            g.setColorAt(0.5, QColor(255, 255, 255, 25));
+            g.setColorAt(1, teinte(st.couleurEffet, 0.35));
+            p.fillPath(l.chemin, g);
+            p.strokePath(l.chemin, QPen(QColor(255, 255, 255, 220), h * 0.02, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        });
+        return true;
+    }
+    if (e == QLatin1String("feu")) {
+        // la lumière vacille ; les lettres passent du jaune au rouge
+        QRandomGenerator g(quint32(an.phase * 997) + 5);
+        const double force = (0.75 + 0.35 * g.generateDouble()) * an.force;
+        QPainterPath tout_;
+        for (const Lettre &l : lettres)
+            tout_.addPath(l.t.map(l.chemin));
+        lumiere(p, tout_, QColor(255, 110, 20), force, h);
+        const QBrush b = degradeVertical({{0, QColor(255, 250, 200)}, {0.35, QColor(255, 210, 60)}, {0.75, QColor(255, 120, 20)}, {1, QColor(210, 40, 10)}});
+        pourChaque(p, lettres, [&](const Lettre &l, int i) {
+            const double dy = std::sin(an.phase * 2 * PI * 2 + i) * h * 0.012;
+            p.fillPath(l.chemin.translated(0, dy), b);
+        });
+        return true;
+    }
+    if (e == QLatin1String("fourmis")) { // contour en pointillés qui tourne
+        pourChaque(p, lettres, [&](const Lettre &l, int) {
+            p.fillPath(l.chemin, st.couleur);
+            QPen s(st.couleurEffet, h * 0.035, Qt::CustomDashLine, Qt::FlatCap, Qt::RoundJoin);
+            s.setDashPattern({3, 2});
+            s.setDashOffset(-an.phase * 5);
+            p.strokePath(l.chemin, s);
+        });
+        return true;
+    }
+    return false;
+}
+
+// Effets dessinés sous le texte (avant lui) ou par-dessus (après).
+void effetDessous(QPainter &p, const QVector<Lettre> &lettres, const Style &st, const Anim &an, double h)
+{
+    const QString &e = an.effet;
+    if (e == QLatin1String("ombre_longue")) {
+        const int n = std::clamp(int(h * 0.7 * std::max(0.01, std::hypot(p.combinedTransform().m11(), p.combinedTransform().m12()))), 6, 120);
+        const double long_ = h * 0.7 * an.force;
+        pourChaque(p, lettres, [&](const Lettre &l, int) {
+            QPainterPath ombre;
+            ombre.setFillRule(Qt::WindingFill);
+            for (int i = n; i >= 1; --i)
+                ombre.addPath(l.chemin.translated(long_ * i / n, long_ * i / n));
+            p.fillPath(ombre, teinte(st.couleurEffet.darker(160), 0.85));
+        });
+    } else if (e == QLatin1String("surligneur") && an.phase > 0) {
+        QRectF r;
+        for (const Lettre &l : lettres)
+            if (l.ligne == lettres.first().ligne)
+                r |= l.case_;
+        r.adjust(-h * 0.12, -h * 0.05, h * 0.12, h * 0.22);
+        QPainterPath m;
+        const double long_ = r.width() * ralenti(an.phase) * an.force;
+        m.addPolygon(QPolygonF({QPointF(r.left(), r.top() + h * 0.06), QPointF(r.left() + long_, r.top()), QPointF(r.left() + long_, r.bottom()),
+                                QPointF(r.left(), r.bottom() - h * 0.03)}));
+        p.fillPath(m, teinte(st.couleurEffet, 0.8));
+    } else if (e == QLatin1String("aberration")) {
+        const double d = h * (0.055 + 0.03 * std::sin(2 * PI * an.phase)) * an.force;
+        pourChaque(p, lettres, [&](const Lettre &l, int) {
+            p.fillPath(l.chemin.translated(-d, 0), QColor(255, 30, 80, 190));
+            p.fillPath(l.chemin.translated(d, 0), QColor(30, 220, 255, 190));
+        });
+    }
+}
+
+void effetDessus(QPainter &p, const QVector<Lettre> &lettres, const Style &st, const Anim &an, double h)
+{
+    if (an.effet != QLatin1String("paillettes") || an.force <= 0)
+        return;
+    // petites étoiles qui scintillent sur les lettres (toujours aux mêmes places)
+    QRandomGenerator g(7);
+    const QRectF tout = boite(lettres);
+    QVector<QPointF> places;
+    for (int essai = 0; essai < 4000 && places.size() < std::max(8, int(tout.width() / h * 6)); ++essai) {
+        const QPointF q(tout.left() + tout.width() * g.generateDouble(), tout.top() + tout.height() * g.generateDouble());
+        for (const Lettre &l : lettres)
+            if (l.t.map(l.chemin).contains(q)) {
+                places << q;
+                break;
+            }
+    }
+    p.save();
+    p.setCompositionMode(QPainter::CompositionMode_SourceOver);
+    for (int i = 0; i < places.size(); ++i) {
+        const double v = std::sin(2 * PI * (an.phase + i * 0.137)) * 0.5 + 0.5, z = h * (0.05 + 0.09 * v * v) * an.force;
+        if (z < h * 0.03)
+            continue;
+        QPainterPath etoile;
+        etoile.moveTo(places[i] + QPointF(0, -z));
+        etoile.quadTo(places[i], places[i] + QPointF(z, 0));
+        etoile.quadTo(places[i], places[i] + QPointF(0, z));
+        etoile.quadTo(places[i], places[i] + QPointF(-z, 0));
+        etoile.quadTo(places[i], places[i] + QPointF(0, -z));
+        p.fillPath(etoile, i % 3 ? QColor(Qt::white) : st.couleurEffet.lighter(130));
+    }
+    p.restore();
+}
+
 void peindre(QPainter &p, const QVector<Lettre> &lettres, const Style &st, const Anim &an, double h)
 {
     if (an.effet.startsWith(QLatin1String("neon"))) {
         peindreNeon(p, lettres, st, an, h);
         return;
     }
+    if (effetEntier(p, lettres, st, an, h))
+        return;
+    effetDessous(p, lettres, st, an, h);
     const double opacite = p.opacity();
     auto chaque = [&](auto &&f) {
         for (const Lettre &l : lettres) {
@@ -499,6 +869,7 @@ void peindre(QPainter &p, const QVector<Lettre> &lettres, const Style &st, const
         fond = QBrush(d);
     }
     chaque([&](const Lettre &l) { p.fillPath(l.chemin, fond); });
+    effetDessus(p, lettres, st, an, h);
     if (an.effet == QLatin1String("reflet") && an.phase > 0 && an.phase < 1) {
         const double large = std::max(tout.width() * 0.16, h * 0.8), x = tout.left() - large + (tout.width() + 2 * large) * an.phase;
         QLinearGradient d(QPointF(x - large / 2, tout.top()), QPointF(x + large / 2, tout.top() + large * 0.3));
@@ -545,6 +916,27 @@ double phase(const QString &effet, int i, int i0, double ips)
     }
     if (effet == QLatin1String("souligne"))
         return std::clamp((i - i0 + 1) / std::max(1.0, 0.6 * ips), 0.0, 1.0);
+    if (effet == QLatin1String("surligneur") || effet == QLatin1String("coupe") || effet == QLatin1String("tranches")
+        || effet == QLatin1String("tampon")) // une fois, quand le texte est là
+        return std::clamp((i - i0 + 1) / std::max(1.0, (effet == QLatin1String("tampon") ? 0.35 : 0.7) * ips), 0.0, 1.0);
+    if (effet == QLatin1String("glitch")) { // de courts sauts toutes les 3 secondes
+        const int n = std::max(2, int(std::lround(3 * ips))), q = i % n;
+        return q < std::max(2, int(0.3 * ips)) ? 0.01 + q : 0;
+    }
+    if (effet == QLatin1String("chrome") || effet == QLatin1String("dore")) { // un éclat toutes les 4 secondes
+        const int n = std::max(2, int(std::lround(4 * ips))), m = std::max(2, int(std::lround(1.0 * ips))), q = std::max(0, i - i0) % n;
+        return i >= i0 && q < m ? double(q) / m : 0;
+    }
+    if (effet == QLatin1String("aberration") || effet == QLatin1String("paillettes") || effet == QLatin1String("ondule"))
+        return boucle(2);
+    if (effet == QLatin1String("grossit"))
+        return boucle(3);
+    if (effet == QLatin1String("feu")) {
+        const int n = std::max(2, int(std::lround(1.2 * ips)));
+        return double(i % n) / n;
+    }
+    if (effet == QLatin1String("fourmis"))
+        return boucle(1);
     return 0;
 }
 

@@ -881,7 +881,27 @@ QVector<Modele> effetsTexte()
     return {{"", tr("Aucun")},          {"reflet", tr("Reflet")},        {"lueur", tr("Lueur (néon)")},
             {"degrade", tr("Dégradé qui bouge")}, {"souligne", tr("Soulignement")}, {"relief", tr("Épaisseur 3D")},
             {"neon", tr("Néon en tubes (s'allume en grésillant)")}, {"neon_deux", tr("Néon en tubes, deux couleurs")},
-            {"neon_cadre", tr("Néon en tubes, avec un cadre")}};
+            {"neon_cadre", tr("Néon en tubes, avec un cadre")},
+            {"glitch", tr("Glitch (l'image saute)")},
+            {"aberration", tr("Couleurs séparées")},
+            {"chrome", tr("Chrome")},
+            {"dore", tr("Doré")},
+            {"ombre_longue", tr("Ombre longue")},
+            {"double", tr("Double contour")},
+            {"coupe", tr("Coupées en deux, puis rejointes")},
+            {"tranches", tr("Tranches qui glissent")},
+            {"surligneur", tr("Surligneur qui passe")},
+            {"craie", tr("Craie")},
+            {"pochoir", tr("Pochoir")},
+            {"paillettes", tr("Paillettes")},
+            {"led", tr("Lettres en points (LED)")},
+            {"grossit", tr("Mots qui grossissent à tour de rôle")},
+            {"ondule", tr("Ondulation")},
+            {"verre", tr("Lettres en verre")},
+            {"tampon", tr("Tampon")},
+            {"fourmis", tr("Contour en pointillés qui tourne")},
+            {"feu", tr("Feu doux")},
+            {"retro80", tr("Rétro années 80")}};
 }
 
 QVector<Modele> effetsLogo()

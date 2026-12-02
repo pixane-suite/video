@@ -400,7 +400,10 @@ For a song: remove the voice (keep the music, for karaoke or background music) o
   exit is the same animation played backwards. Scripts whose letters join (Arabic, Hindi…) arrive as whole lines.
 - **Text effect**: light sweep (every 5 seconds), pulsing glow (neon), moving gradient, underline, 3D thickness, **neon tubes** (the outline
   of the letters becomes a glowing tube that flickers on letter by letter; then one letter blinks now and then), two-colour
-  neon (every other word takes the text colour), neon with a frame. The colour is chosen next to it; no effect on karaoke, credits and scrolling text.
+  neon (every other word takes the text colour), neon with a frame; and also: glitch (the picture jumps now and then), split colours, chrome, gold (with a light
+  sweep), long shadow, double outline, letters cut in two then joined, sliding slices, highlighter, chalk, stencil,
+  glitter, dotted letters (LED), words growing in turn, ripple, glass letters, rubber stamp, moving dotted outline, soft
+  fire, 1980s retro. The colour is chosen next to it; no effect on karaoke, credits and scrolling text.
 - A title is moved, trimmed, split and deleted like a clip. It can also go on track V1 (black background) by
   dragging it.
 - Titles are drawn by Pixane Video and kept in the work folder (`%LOCALAPPDATA%\Pixane\Pixane Video\travail`).

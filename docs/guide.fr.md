@@ -417,7 +417,10 @@ voix.
 - **Effet du texte** : reflet (toutes les 5 secondes), lueur (néon) qui palpite, dégradé qui bouge, soulignement, épaisseur
   3D, **néon en tubes** (le contour des lettres devient un tube lumineux qui s'allume lettre par lettre en grésillant ;
   ensuite une lettre clignote de temps en temps), néon en deux couleurs (un mot sur deux prend la couleur du texte), néon
-  avec un cadre. La couleur se choisit à côté ; pas d'effet sur le karaoké, le générique et le texte défilant.
+  avec un cadre ; et aussi : glitch (l'image saute par moments), couleurs séparées, chrome, doré (avec un éclat qui
+  passe), ombre longue, double contour, lettres coupées en deux puis rejointes, tranches qui glissent, surligneur qui
+  passe, craie, pochoir, paillettes, lettres en points (LED), mots qui grossissent à tour de rôle, ondulation, lettres en
+  verre, tampon, contour en pointillés qui tourne, feu doux, rétro années 80. La couleur se choisit à côté ; pas d'effet sur le karaoké, le générique et le texte défilant.
 - Un titre se déplace, se rogne, se coupe et se supprime comme un clip. Il peut aussi aller sur la piste V1 (fond
   noir) en le glissant.
 - Les titres sont dessinés par Pixane Video et gardés dans le dossier de travail
