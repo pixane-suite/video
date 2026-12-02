@@ -38,6 +38,7 @@
 #include "fenetre.h"
 #include "capture.h"
 #include "dialogue_multicam.h"
+#include "cadreur.h"
 #include "modeles_titres.h"
 #include <QLabel>
 #include <QTreeWidget>
@@ -282,6 +283,66 @@ int main(int argc, char *argv[])
                     for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < 600;)
                         QApplication::processEvents(QEventLoop::AllEvents, 20);
                     de.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-egaliseur.png")));
+                }
+                // cadre à la souris : PIXANE_CADRE=<vidéo> (-cadre1.png : titre choisi, -cadre2.png : glissé à droite et
+                // agrandi, -cadre3.png : vidéo recadrée à la souris)
+                if (!qEnvironmentVariableIsEmpty("PIXANE_CADRE")) {
+                    auto attendreUnPeu = [](int ms) {
+                        for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < ms;)
+                            QApplication::processEvents(QEventLoop::AllEvents, 20);
+                    };
+                    Moteur m;
+                    m.ajouterALaFin(qEnvironmentVariable("PIXANE_CADRE"));
+                    const int video = m.clips().isEmpty() ? 0 : m.clips().first().id;
+                    Titre t = titres::parDefaut(QStringLiteral("centre"));
+                    t.texte = QStringLiteral("Pixane Video");
+                    const int titre = m.ajouterTitre(t, 0);
+                    EcranVideo ecran;
+                    ecran.resize(800, 470);
+                    auto *cadreur = new Cadreur(&m, &ecran);
+                    QObject::connect(&m, &Moteur::imagePrete, &ecran, [&](const QImage &im) { ecran.montrer(im, m.rapportAffichage()); });
+                    ecran.show();
+                    m.allerA(40);
+                    cadreur->setClip(titre);
+                    attendreUnPeu(1500);
+                    const QString base = QString(capture).replace(QStringLiteral(".png"), QString());
+                    ecran.grab().save(base + QStringLiteral("-cadre1.png"));
+                    auto souris = [&](QEvent::Type type, QPointF p) {
+                        QMouseEvent ev(type, p, cadreur->mapToGlobal(p), type == QEvent::MouseButtonRelease ? Qt::LeftButton : Qt::LeftButton,
+                                       type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
+                        QApplication::sendEvent(cadreur, &ev);
+                    };
+                    QRectF image, visible;
+                    cadreur->zones(image, visible);
+                    const QRectF ec = ecran.cadre();
+                    const QPointF milieu(ec.left() + visible.center().x() * ec.width(), ec.top() + visible.center().y() * ec.height());
+                    souris(QEvent::MouseButtonPress, milieu);
+                    souris(QEvent::MouseMove, milieu + QPointF(160, 90));
+                    souris(QEvent::MouseButtonRelease, milieu + QPointF(160, 90));
+                    cadreur->zones(image, visible);
+                    const QPointF coin(ec.left() + visible.right() * ec.width(), ec.top() + visible.bottom() * ec.height());
+                    souris(QEvent::MouseButtonPress, coin);
+                    souris(QEvent::MouseMove, coin + QPointF(60, 30));
+                    souris(QEvent::MouseButtonRelease, coin + QPointF(60, 30));
+                    attendreUnPeu(1500);
+                    ecran.grab().save(base + QStringLiteral("-cadre2.png"));
+                    std::printf("cadre titre : x %.1f y %.1f zoom %.1f\n", m.clip(titre).effets.x, m.clip(titre).effets.y, m.clip(titre).effets.zoom);
+                    cadreur->setClip(video);
+                    cadreur->setRecadrer(true);
+                    attendreUnPeu(300);
+                    cadreur->zones(image, visible);
+                    const QPointF gauche(ec.left() + visible.left() * ec.width(), ec.top() + visible.center().y() * ec.height());
+                    souris(QEvent::MouseButtonPress, gauche);
+                    souris(QEvent::MouseMove, gauche + QPointF(150, 0));
+                    souris(QEvent::MouseButtonRelease, gauche + QPointF(150, 0));
+                    const QPointF haut(ec.left() + visible.center().x() * ec.width(), ec.top() + visible.top() * ec.height());
+                    souris(QEvent::MouseButtonPress, haut);
+                    souris(QEvent::MouseMove, haut + QPointF(0, 60));
+                    souris(QEvent::MouseButtonRelease, haut + QPointF(0, 60));
+                    attendreUnPeu(1500);
+                    ecran.grab().save(base + QStringLiteral("-cadre3.png"));
+                    std::printf("recadrage video : gauche %.1f haut %.1f\n", m.clip(video).effets.gauche, m.clip(video).effets.haut);
+                    std::fflush(stdout);
                 }
                 // multicaméra : PIXANE_MULTICAM=<vidéo a>|<vidéo b> (-multicam.png : choix, -cameras.png : panneau)
                 if (!qEnvironmentVariableIsEmpty("PIXANE_MULTICAM")) {

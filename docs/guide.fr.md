@@ -285,6 +285,21 @@ glitch) a un petit losange ◇ à droite.
 - Les images clés de zoom et de position remplacent le **Mouvement (Ken Burns)**. Elles suivent les images du
   fichier : elles restent à leur place quand on coupe ou rogne le clip.
 
+## Placer, agrandir et recadrer à la souris
+
+Choisissez un clip sur la ligne de temps (vidéo, photo, titre, bandeau, particules…) et mettez la tête de lecture
+dessus : un **cadre avec des poignées** l'entoure dans l'aperçu (pas pendant la lecture).
+
+- **Glisser l'intérieur du cadre** : le clip se déplace où vous voulez (il s'aimante au centre). Pour un titre ou un
+  bandeau, cela affine sa place en plus des 9 positions de la grille.
+- **Tirer un coin** : le clip s'agrandit ou se réduit depuis son centre.
+- **Bouton Recadrer** (à droite sous l'aperçu) : les poignées des bords et des coins retirent des bords ; la partie
+  retirée est assombrie ; glisser l'intérieur déplace la découpe. Rappuyez sur le bouton pour revenir au déplacement.
+- **Clic droit sur le cadre** : remettre le clip à sa place (taille et position d'origine), enlever le recadrage.
+
+Les valeurs vont dans PROPRIÉTÉS > EFFETS (Zoom, Position X / Y, Recadrer) ; Annuler (Ctrl+Z) défait un glisser en une
+fois. Un clip avec un mouvement animé (Ken Burns, images clés) se règle dans PROPRIÉTÉS.
+
 ## Multicaméra (plusieurs caméras calées par le son)
 
 Un concert, un mariage, une interview filmés en même temps par plusieurs caméras ou téléphones : importez les vidéos

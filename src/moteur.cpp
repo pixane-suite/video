@@ -1903,7 +1903,7 @@ int Moteur::poserMorceau(const QString &chemin, int debut, int piste, int entree
 bool Moteur::reglerEffets(int id, const Effets &effets)
 {
     const int i = indexDe(id);
-    if (i < 0 || m_clips[i].estSon || m_clips[i].estTitre || m_clips[i].effets == effets)
+    if (i < 0 || m_clips[i].estSon || m_clips[i].effets == effets)
         return false;
     m_clips[i].effets = effets;
     memoriser(tr("Régler les effets"), QStringLiteral("effets:%1").arg(id));
@@ -2675,7 +2675,7 @@ void Moteur::reconstruire()
             // clip avec des effets : posé dans une enveloppe qui porte les filtres (gardés aussi pendant les
             // transitions, qui recoupent l'enveloppe)
             std::shared_ptr<Mlt::Playlist> enveloppe;
-            if (!c.estSon && !c.estTitre && !c.effets.neutres()) {
+            if (!c.estSon && !c.effets.neutres()) { // titres aussi : placés et agrandis à la souris
                 enveloppe = std::make_shared<Mlt::Playlist>(*m_profil);
                 m_vivants.push_back(enveloppe);
             }
@@ -2684,7 +2684,7 @@ void Moteur::reconstruire()
                 auto p = c.titre.estVisualiseur()   ? producteurVisualiseur(c, avant, apres)
                          : c.titre.estParticules() ? producteurParticules(c, avant, apres)
                                                    : producteurTitre(c, avant, apres);
-                liste.append(*p, 0, avant + c.duree() + apres - 1);
+                cible->append(*p, 0, avant + c.duree() + apres - 1);
             } else if (c.estImage || c.figee >= 0) {
                 // image fixe : toujours depuis le début du fichier (le filtre « freeze » la répète)
                 cible->append(*c.source, 0, avant + c.duree() + apres - 1);

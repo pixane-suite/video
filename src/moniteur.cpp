@@ -1,4 +1,5 @@
 #include "moniteur.h"
+#include "cadreur.h"
 
 #include "icones.h"
 #include "moteur.h"
@@ -241,6 +242,7 @@ Moniteur::Moniteur(Moteur *moteur, QWidget *parent)
     , m_moteur(moteur)
 {
     m_ecran = new EcranVideo(this);
+    m_cadreur = new Cadreur(moteur, m_ecran);
 
     auto bouton = [this](const QString &astuce) {
         auto *b = new QToolButton(this);
@@ -271,7 +273,14 @@ Moniteur::Moniteur(Moteur *moteur, QWidget *parent)
     for (auto *b : {m_debut, m_prec, m_lecture, m_suiv, m_fin})
         barre->addWidget(b);
     barre->addStretch();
-    barre->addSpacing(m_temps->sizeHint().width() + m_total->sizeHint().width()); // boutons bien centrés
+    // recadrer à la souris (sinon : déplacer et agrandir le clip choisi)
+    m_recadrer = bouton(tr("Recadrer le clip choisi à la souris : tirez les poignées des bords (sinon, le cadre sert à "
+                           "déplacer et agrandir le clip)"));
+    m_recadrer->setCheckable(true);
+    connect(m_recadrer, &QToolButton::toggled, m_cadreur, &Cadreur::setRecadrer);
+    connect(m_cadreur, &Cadreur::recadrerChange, m_recadrer, &QToolButton::setChecked);
+    barre->addSpacing(std::max(0, m_temps->sizeHint().width() + m_total->sizeHint().width() - m_recadrer->sizeHint().width()));
+    barre->addWidget(m_recadrer); // boutons de lecture bien centrés
 
     auto *v = new QVBoxLayout(this);
     v->setContentsMargins(0, 0, 0, 0);
@@ -301,6 +310,7 @@ void Moniteur::majIcones()
     m_lecture->setIcon(icones::icone(m_moteur->enLecture() ? "pause" : "lecture", 28));
     m_suiv->setIcon(icones::icone("image_suiv"));
     m_fin->setIcon(icones::icone("fin"));
+    m_recadrer->setIcon(icones::icone("recadrer"));
     m_ecran->update();
 }
 

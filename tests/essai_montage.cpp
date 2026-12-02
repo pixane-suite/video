@@ -3348,6 +3348,60 @@ int main(int argc, char *argv[])
             }
         }
     }
+    {   // titre placé et agrandi à la souris (effets du clip : x, y, zoom), recadré
+        const QString noir = QDir::temp().filePath(QStringLiteral("pixane-essai-noir3.png"));
+        {
+            QImage n(320, 180, QImage::Format_RGB32);
+            n.fill(Qt::black);
+            n.save(noir);
+        }
+        Moteur mt;
+        mt.ajouterALaFin(video);
+        mt.poser(noir, 0, mt.pisteVideo(0));
+        Titre t = titres::parDefaut(QStringLiteral("centre"));
+        t.texte = QStringLiteral("PIXANE");
+        t.entree = t.sortie = QStringLiteral("aucune");
+        const int id = mt.ajouterTitre(t, 0);
+        // centre horizontal de ce qui est clair
+        auto centreX = [](const QImage &im) {
+            double somme = 0, n = 0;
+            for (int y = 0; y < im.height(); ++y)
+                for (int x = 0; x < im.width(); ++x)
+                    if (qGray(im.pixel(x, y)) > 128) {
+                        somme += x;
+                        ++n;
+                    }
+            return n > 0 ? somme / n / im.width() : -1.0;
+        };
+        auto clairs = [](const QImage &im) {
+            int n = 0;
+            for (int y = 0; y < im.height(); ++y)
+                for (int x = 0; x < im.width(); ++x)
+                    n += qGray(im.pixel(x, y)) > 128;
+            return n;
+        };
+        const QImage a = rendre(mt, 10);
+        Effets e = mt.clip(id).effets;
+        e.x = 25;
+        const bool regle = mt.reglerEffets(id, e);
+        const QImage b = rendre(mt, 10);
+        verifier(regle && centreX(a) > 0.4 && centreX(a) < 0.6 && centreX(b) > centreX(a) + 0.18,
+                 qPrintable(QStringLiteral("titre déplacé à la souris (centre %1 -> %2)").arg(centreX(a)).arg(centreX(b))));
+        e.x = 0;
+        e.zoom = 200;
+        mt.reglerEffets(id, e);
+        const int grand = clairs(rendre(mt, 10));
+        verifier(grand > clairs(a) * 2.5, qPrintable(QStringLiteral("titre agrandi à la souris (%1 -> %2 points)").arg(clairs(a)).arg(grand)));
+        e.zoom = 100;
+        e.droite = 50;
+        mt.reglerEffets(id, e);
+        const QImage c = rendre(mt, 10);
+        verifier(clairs(c) < clairs(a) * 0.7 && centreX(c) < 0.5, "titre recadré (moitié droite retirée)");
+        Moteur mj;
+        mj.depuisJson(mt.versJson(QString()), QString());
+        verifier(mj.clip(id).effets.droite == 50, "titre : place et recadrage gardés dans le projet");
+        QFile::remove(noir);
+    }
     Moteur::arreter();
     std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);
     std::fflush(stdout);

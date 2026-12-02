@@ -54,6 +54,7 @@
 #include "ligne_temps.h"
 #include "medias.h"
 #include "moniteur.h"
+#include "cadreur.h"
 #include "moteur.h"
 #include "recadrage_auto.h"
 #include "capture.h"
@@ -1605,6 +1606,7 @@ void Fenetre::creerPanneaux()
         QSettings().setValue("ligne_temps/magnetisme", actif);
     });
     connect(m_ligneTemps, &LigneTemps::selectionChangee, this, &Fenetre::majEdition);
+    connect(m_ligneTemps, &LigneTemps::selectionChangee, m_moniteur->cadreur(), &Cadreur::setClip);
     connect(m_ligneTemps, &LigneTemps::transitionChangee, this, &Fenetre::majEdition);
     auto montrerProprietes = [this] {
         if (auto *d = findChild<QDockWidget *>("dock_proprietes")) {

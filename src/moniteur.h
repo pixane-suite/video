@@ -5,6 +5,7 @@
 #include <QWidget>
 
 class Moteur;
+class Cadreur;
 class QLabel;
 class QToolButton;
 
@@ -20,6 +21,8 @@ public:
     double zoom() const { return m_zoom; }
     void zoomer(double facteur, QPointF souris);
     void imageEntiere();
+    const QImage &image() const { return m_image; }
+    QRectF cadre() const;       // l'image à l'écran (avec le zoom)
 
 signals:
     void doubleClic();
@@ -35,7 +38,6 @@ protected:
 
 private:
     QRectF cadreEntier() const; // image entière, centrée
-    QRectF cadre() const;       // avec le zoom
     QRectF pastille() const;    // pourcentage, en haut à droite
     QString texteZoom() const;
     void borner();
@@ -77,6 +79,7 @@ public:
     explicit Moniteur(Moteur *moteur, QWidget *parent = nullptr);
     void majIcones();
     EcranVideo *ecran() const { return m_ecran; }
+    Cadreur *cadreur() const { return m_cadreur; }
 
 signals:
     void pleinEcranDemande();
@@ -86,6 +89,8 @@ private:
 
     Moteur *m_moteur;
     EcranVideo *m_ecran;
+    Cadreur *m_cadreur;
+    QToolButton *m_recadrer;
     QLabel *m_temps;
     QLabel *m_total;
     QToolButton *m_debut, *m_prec, *m_lecture, *m_suiv, *m_fin;
