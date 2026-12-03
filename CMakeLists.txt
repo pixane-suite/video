@@ -63,7 +63,7 @@ if(MSVC)
     target_compile_options(pixane_son PRIVATE /utf-8 /W0 /Zc:char8_t-)
 endif()
 target_link_libraries(pixane_son PUBLIC "${PIXANE_VST3_LIB}/base.lib" "${PIXANE_VST3_LIB}/pluginterfaces.lib" ole32 shell32)
-link_libraries(pixane_son)
+link_libraries(pixane_son "${PIXANE_VCPKG}/lib/avformat.lib" "${PIXANE_VCPKG}/lib/avcodec.lib" "${PIXANE_VCPKG}/lib/avutil.lib")
 set(PIXANE_OFX "${PIXANE_DEV}/openfx-src")
 file(GLOB PIXANE_OFX_SOURCES "${PIXANE_OFX}/HostSupport/src/*.cpp")
 add_library(pixane_ofx STATIC ${PIXANE_OFX_SOURCES} src/ofx_hote.cpp src/ofx_hote.h)
@@ -87,6 +87,8 @@ set(PIXANE_MOTEUR
     src/dossiers.cpp src/dossiers.h
     src/packs.cpp src/packs.h
     src/plugins_audio.cpp src/plugins_audio.h
+    src/infos_fichier.cpp src/infos_fichier.h
+    src/polices_chaud.cpp src/polices_chaud.h
     src/import_montage.cpp src/import_montage.h
     src/rassembler.cpp src/rassembler.h
     src/rythme.cpp src/rythme.h
@@ -135,6 +137,7 @@ add_executable(PixaneVideo WIN32
     src/dialogue_sous_titres.cpp src/dialogue_sous_titres.h src/recherche_parole.cpp src/recherche_parole.h
     src/dialogue_traduction.cpp src/dialogue_traduction.h
     src/dialogue_packs.cpp src/dialogue_packs.h
+    src/dialogue_infos_fichier.cpp src/dialogue_infos_fichier.h
     ressources/ressources.qrc
     ressources/pixane-video.rc
 )
@@ -146,7 +149,7 @@ if(MSVC)
 endif()
 # les en-têtes de MLT demandent pthread.h (PThreads4W, fourni par vcpkg)
 target_include_directories(PixaneVideo PRIVATE "${PIXANE_VCPKG}/include")
-target_link_libraries(PixaneVideo PRIVATE Qt6::Widgets Qt6::Svg Qt6::Network Qt6::Multimedia Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" "${PIXANE_VCPKG}/lib/ebur128.lib" advapi32 dbghelp)
+target_link_libraries(PixaneVideo PRIVATE Qt6::Widgets Qt6::Svg Qt6::Network Qt6::Multimedia Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" "${PIXANE_VCPKG}/lib/ebur128.lib" "${PIXANE_VCPKG}/lib/avformat.lib" "${PIXANE_VCPKG}/lib/avcodec.lib" "${PIXANE_VCPKG}/lib/avutil.lib" advapi32 dbghelp)
 
 # Après compilation : mettre à côté du programme tout ce qu'il faut pour le lancer
 # (MLT et ses modules, bibliothèques vcpkg, Qt).
@@ -170,7 +173,7 @@ if(MSVC)
     target_compile_options(essai_montage PRIVATE /utf-8)
 endif()
 target_include_directories(essai_montage PRIVATE "${PIXANE_VCPKG}/include")
-target_link_libraries(essai_montage PRIVATE Qt6::Gui Qt6::Network Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" "${PIXANE_VCPKG}/lib/ebur128.lib")
+target_link_libraries(essai_montage PRIVATE Qt6::Gui Qt6::Network Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" "${PIXANE_VCPKG}/lib/ebur128.lib" "${PIXANE_VCPKG}/lib/avformat.lib" "${PIXANE_VCPKG}/lib/avcodec.lib" "${PIXANE_VCPKG}/lib/avutil.lib")
 add_dependencies(essai_montage pixane_export)
 
 # Programme d'exportation, lancé par la file d'exportation dans un processus séparé (n'utilise que MLT et FFmpeg, LGPL)

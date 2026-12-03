@@ -159,6 +159,8 @@ Clicking or dragging on the timeline moves the playhead.
   two independent pieces.
 - **Move**: drag the clip. At its new place it **overwrites** what was there (the clip it covers is shortened or
   split). Its original place is shown dotted while dragging.
+- **Duplicate**: **Alt + drag** the clip. A copy (with its linked picture or sound, its effects and settings) is placed
+  where you drop it; the original stays in place. Hold Alt while dragging (the cursor shows a +).
 - **Trim**: move the mouse near an edge of the clip (the cursor becomes ↔), then drag. You cannot go past the start
   or the end of the file, nor onto the neighbouring clip.
 - **Snapping** (magnet button, **N** key): while dragging, edges snap to the start of the edit, the playhead and the
@@ -198,6 +200,13 @@ Right-click a clip on the timeline:
   (colours, frame, crop… reset; the size in the edit stays), **Delete (leave the gap)**, **Delete and close the gap**.
 - **Open the original file** (in the Windows player), **Show in Explorer**, **Show in MEDIA**, **Rename…** (the name
   shown on the timeline; the file does not change).
+- **File information…** (also in the right-click menu of **MEDIA** and **PROJECT**): everything known about the file,
+  sorted into parts. **General**: size, format, duration, overall bit rate, dates, title, artist, device that filmed
+  it, software that made it. **Video**: codec, profile and level, picture size, aspect ratio, frame rate (constant or
+  variable), bit rate, bit depth (8 or 10 bits), chroma subsampling (4:2:0…), range, colours and HDR, scan type,
+  rotation, transparency. **Sound** (one part per track): codec, channels, sample rate, bit depth, bit rate,
+  language. **Subtitles** and **chapters** if any. **Copy** puts all the text (or only the selected lines) on the
+  clipboard, handy to ask for help; **Save…** makes a .txt file of it.
 - **Clip enabled**: unticked, the clip stays in place but is neither seen nor heard (it is greyed out); handy to
   compare with and without. **Unlink picture and sound**. **Colour**: 8 colours to sort your clips (one colour per
   camera, per person…), or the colour of its kind.
@@ -709,6 +718,8 @@ For a song: remove the voice (keep the music, for karaoke or background music) o
   the clip (7 seconds at first; make it longer, the animation adapts). The logo is kept in the project. Use a logo with a **transparent
   background**: with a solid one (JPEG), a plate comes in. Everything can be
   changed afterwards in **PROPERTIES**.
+- **Fonts**: all the fonts installed on the computer are offered. A font installed while Pixane Video is open appears
+  in the lists right away, without restarting (a message at the bottom of the window says so).
 - The chosen title is set in **PROPERTIES**: text (several lines), subtitle, font, size, bold, italic, colour,
   outline (with transparency), shadow, background (with transparency), position (grid of 9 places), **in** and **out** animation (none,
   fade, slide, zoom, zoom with bounce, from the left, right, top or bottom, or **letter by letter**), **text effect**, speed of the credits, of the scrolling
@@ -968,6 +979,7 @@ language is used the next time Pixane Video starts.
 | Quit | Ctrl+Q |
 | Undo / redo | Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) |
 | Copy / paste the clip | Ctrl+C / Ctrl+V |
+| Duplicate the clip | Alt + drag |
 | Paste effects | Ctrl+Alt+V |
 | Delete the clip / delete and close the gap | Del / Shift+Del |
 | Split at the playhead | Ctrl+K or S |

@@ -30,6 +30,7 @@ const QHash<QString, QString> &dessins()
         {"supprimer", R"(<path d="M4 7h16M9.5 7V4.5h5V7M6 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5L18 7"/><path d="M10 11v6M14 11v6"/>)"},
         {"reglages", R"(<path d="M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1"/><path stroke="A" d="M15 4.5v4M9 10v4M17 15.5v4"/>)"},
         {"texte", R"(<path d="M5 6.5V4.5h14v2M12 4.5v15M9 19.5h6"/>)"},
+        {"info", R"(<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><path stroke="A" d="M12 7.6v.2"/>)"},
         {"oeil", R"(<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>)"},
         // propres à Pixane Video
         {"importer", R"(<path d="M3.5 18.5V6a1.5 1.5 0 0 1 1.5-1.5h4l2 2.5h8A1.5 1.5 0 0 1 20.5 8.5v10A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5z"/><path stroke="A" d="M12 9.5v7M9 13.5l3 3 3-3"/>)"},

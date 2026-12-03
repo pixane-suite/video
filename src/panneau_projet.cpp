@@ -1,5 +1,6 @@
 #include "panneau_projet.h"
 
+#include "dialogue_infos_fichier.h"
 #include "icones.h"
 #include "medias.h"
 #include "panneau_exports.h"
@@ -330,6 +331,9 @@ void PanneauProjet::menu(const QPoint &pos)
     montrer->setEnabled(clip != 0);
     menu.addAction(icones::icone("dossier"), tr("Afficher dans l'Explorateur"), this,
                    [chemin] { PanneauExports::montrerDansExplorateur(chemin); });
+    menu.addAction(icones::icone("info"), tr("Informations sur le fichier…"), this, [this, chemin] {
+        DialogueInfosFichier(chemin, this).exec();
+    })->setEnabled(QFileInfo::exists(chemin));
     menu.addSeparator();
     auto *retirer = menu.addAction(icones::icone("supprimer"), tr("Retirer des médias"), this, [this, deMedias] {
         m_medias->retirer(deMedias);

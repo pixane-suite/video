@@ -1,5 +1,6 @@
 #include "medias.h"
 
+#include "dialogue_infos_fichier.h"
 #include "icones.h"
 #include "theme.h"
 
@@ -129,6 +130,10 @@ Medias::Medias(Moteur *moteur, QWidget *parent)
             return;
         QMenu menu(this);
         menu.addAction(icones::icone("ligne_temps"), tr("Poser sur la ligne de temps"), this, ajouterChoisis);
+        const QString chemin = m_liste->itemAt(pos)->data(Qt::UserRole).toString();
+        menu.addAction(icones::icone("info"), tr("Informations sur le fichier…"), this, [this, chemin] {
+            DialogueInfosFichier(chemin, this).exec();
+        })->setEnabled(QFileInfo::exists(chemin));
         menu.addSeparator();
         menu.addAction(icones::icone("supprimer"), tr("Retirer des médias"), this, [this] {
             QStringList l;

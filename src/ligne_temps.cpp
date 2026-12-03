@@ -10,6 +10,7 @@
 #include <QDesktopServices>
 #include <QInputDialog>
 
+#include "dialogue_infos_fichier.h"
 #include "cadrage.h"
 #include "icones.h"
 #include "ondes.h"
@@ -851,7 +852,7 @@ void LigneTemps::paintEvent(QPaintEvent *)
     const QVector<int> glisses = m_geste == Geste::Contenu && m_bouge ? lies(m_idGeste) : QVector<int>();
     for (const ClipPose &clip : std::as_const(m_clips)) {
         ClipPose montre = clip;
-        if (deplaces.contains(clip.id)) {
+        if (deplaces.contains(clip.id) && !m_copie) {
             dessinerClip(clip, true); // place d'origine en pointillé
             continue;
         }
@@ -1344,7 +1345,8 @@ void LigneTemps::mouseMoveEvent(QMouseEvent *e)
         break;
     case Geste::Deplacer:
         if (m_bouge && c) {
-            setCursor(Qt::ClosedHandCursor);
+            m_copie = e->modifiers() & Qt::AltModifier; // Alt : copie (l'original reste à sa place)
+            setCursor(m_copie ? Qt::DragCopyCursor : Qt::ClosedHandCursor);
             const QVector<int> groupe = lies(c->id);
             int debut = std::max(0, image - m_decalage);
             // l'un ou l'autre bord du clip s'aimante
@@ -1542,6 +1544,7 @@ void LigneTemps::mouseReleaseEvent(QMouseEvent *e)
     m_apercu = m_repere = -1;
     m_pisteApercu = 0;
     m_bouge = false;
+    m_copie = false;
     setCursor(Qt::ArrowCursor);
     if (geste == Geste::Marqueur) {
         const auto l = m_moteur->marqueurs();
@@ -1557,7 +1560,11 @@ void LigneTemps::mouseReleaseEvent(QMouseEvent *e)
         return;
     }
     if (bouge && apercu >= 0) {
-        if (geste == Geste::Deplacer)
+        if (geste == Geste::Deplacer && (e->modifiers() & Qt::AltModifier)) { // Alt : copie, l'original reste
+            const QVector<int> l = m_moteur->dupliquer(id, apercu, piste);
+            if (!l.isEmpty())
+                choisir(l.first());
+        } else if (geste == Geste::Deplacer)
             m_moteur->deplacer(id, apercu, piste);
         else if (geste == Geste::RognerGauche)
             m_moteur->rogner(id, true, apercu);
@@ -1845,6 +1852,9 @@ void LigneTemps::menuClip(QMenu &menu, int id, int x)
             QProcess::startDetached(QStringLiteral("explorer.exe"), {QStringLiteral("/select,"), QDir::toNativeSeparators(chemin)});
         })->setEnabled(QFileInfo::exists(c.chemin));
         menu.addAction(tr("Montrer dans MÉDIAS"), this, [this, chemin = c.chemin] { emit montrerMedia(chemin); });
+        menu.addAction(icones::icone("info"), tr("Informations sur le fichier…"), this, [this, chemin = c.chemin] {
+            DialogueInfosFichier(chemin, this).exec();
+        })->setEnabled(QFileInfo::exists(c.chemin));
     }
     menu.addAction(tr("Renommer…"), this, [this, id] {
         bool ok = false;

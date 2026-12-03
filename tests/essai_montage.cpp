@@ -28,6 +28,8 @@
 #include "../src/couleurs_calcul.h"
 #include "../src/hote_son.h"
 #include "../src/plugins_audio.h"
+#include "../src/infos_fichier.h"
+#include "../src/polices_chaud.h"
 #include "../src/carte_ia.h"
 #include "../src/detourage.h"
 #include "../src/texte_efface.h"
@@ -1407,6 +1409,23 @@ int main(int argc, char *argv[])
         verifier(m.clip(b).effets.rotation == 0, "annuler « coller les effets »");
         m.annuler();
         verifier(int(m.clips().size()) == avant, "annuler « coller »");
+        // Alt + glisser : une copie posée ailleurs, l'original reste à sa place
+        {
+            const int nb = int(m.clips().size());
+            const int debutA = m.clip(a).debut;
+            const QVector<int> d = m.dupliquer(a, 900);
+            verifier(d.size() == int(m.lies(a).size()) && int(m.clips().size()) == nb + d.size() && m.clip(a).debut == debutA
+                         && m.clip(d.first()).debut == 900 && m.clip(d.first()).effets.luminosite == 30
+                         && m.lies(d.first()).size() == d.size() && m.clip(d.first()).lien != m.clip(a).lien,
+                     "Alt + glisser : copie à 900 avec son son lié et ses effets, original à sa place");
+            m.annuler();
+            verifier(int(m.clips().size()) == nb, "annuler « dupliquer »");
+            const auto parties = infosfichier::lire(video);
+            const QString t = infosfichier::enTexte(parties);
+            verifier(parties.size() >= 3 && t.contains(QStringLiteral("1280 × 720")) && t.contains(QStringLiteral("h264"))
+                         && t.contains(QStringLiteral("aac")) && t.contains(QStringLiteral("25 images/s")),
+                     "informations sur le fichier : général, vidéo (1280 × 720, H.264, 25 i/s), son (AAC)");
+        }
         // coller par-dessus un clip : la place est libérée (pas de chevauchement)
         m.coller(100);
         QVector<ClipPose> v1 = m.clipsV1();
@@ -1415,6 +1434,20 @@ int main(int argc, char *argv[])
             chevauche |= v1[i - 1].fin() > v1[i].debut;
         verifier(!chevauche, "coller par-dessus : pas de chevauchement");
         m.pause();
+    }
+    // --- polices installées pendant que le programme tourne (dossier d'essai, jamais celui de Windows)
+    {
+        const QString d = QDir::temp().filePath(QStringLiteral("pixane-essai-polices"));
+        QDir(d).removeRecursively();
+        QDir().mkpath(d);
+        SurveillancePolices s(nullptr, {d});
+        const QString source = qEnvironmentVariable("WINDIR", QStringLiteral("C:/Windows")) + QStringLiteral("/Fonts/consola.ttf");
+        QFile::copy(source, d + QStringLiteral("/essai-police.ttf"));
+        const QStringList f = s.verifier();
+        verifier(f.contains(QStringLiteral("Consolas")), qPrintable(QStringLiteral("police ajoutée à chaud : %1").arg(f.join(", "))));
+        QFile::remove(d + QStringLiteral("/essai-police.ttf"));
+        verifier(s.verifier().isEmpty(), "police retirée : rien de nouveau");
+        QDir(d).removeRecursively();
     }
     // --- effets de base : couleurs, recadrage, zoom / position (Ken Burns), rotation
     {

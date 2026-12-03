@@ -297,6 +297,9 @@ public:
     int ajouterTitre(const Titre &titre, int position); // sur V2 (créée au besoin), à la position donnée
     bool modifierTitre(int id, const Titre &titre);     // les retouches rapprochées comptent pour une seule étape
     bool deplacer(int id, int debut, int piste = -1);   // avec ses clips liés ; écrase ce qui se trouve à la place
+    // Copie du clip (et de ses clips liés) posée à « debut » sur « piste », l'original reste ; renvoie les ids des
+    // copies (la première : celle du clip choisi). Alt + glisser sur la ligne de temps.
+    QVector<int> dupliquer(int id, int debut, int piste = -1);
     bool rogner(int id, bool gauche, int position);     // bord gauche ou droit amené à « position » (et clips liés)
     int rognageAutorise(int id, bool gauche, int position) const; // position corrigée (source, voisins)
     bool couperA(int position, int idPrefere = 0);      // coupe le clip choisi (et ses liés), ou tous, à la position

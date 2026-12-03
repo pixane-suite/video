@@ -54,6 +54,7 @@
 #include <QLabel>
 #include <QTreeWidget>
 #include "dialogue_son_piste.h"
+#include "dialogue_infos_fichier.h"
 #include "langue.h"
 #include "moteur.h"
 #include "theme.h"
@@ -404,6 +405,15 @@ int main(int argc, char *argv[])
                     for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < 400;)
                         QApplication::processEvents(QEventLoop::AllEvents, 20);
                     t.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-traduction.png")));
+                }
+                // informations sur un fichier : PIXANE_INFOS=<fichier> (-infos.png)
+                if (const QString fi = qEnvironmentVariable("PIXANE_INFOS"); !fi.isEmpty()) {
+                    DialogueInfosFichier d(fi, f);
+                    d.show();
+                    for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < 400;)
+                        QApplication::processEvents(QEventLoop::AllEvents, 20);
+                    d.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-infos.png")));
+                    std::fputs(d.texte().toUtf8().constData(), stdout);
                 }
                 // égaliseur, compresseur et plugins d'une piste : PIXANE_PLUGIN=<fichier .clap> (-son-piste.png)
                 if (const QString pl = qEnvironmentVariable("PIXANE_PLUGIN"); !pl.isEmpty()) {

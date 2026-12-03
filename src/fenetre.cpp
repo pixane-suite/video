@@ -1,6 +1,7 @@
 #include "fenetre.h"
 #include <QFrame>
 
+#include "polices_chaud.h"
 #include "etalonnage.h"
 #include "voix_off.h"
 #include "dossiers.h"
@@ -152,6 +153,11 @@ Fenetre::Fenetre(QWidget *parent)
         m_etatProxys->setText(tr("Copies allégées : %n à faire (%1 %)", nullptr, n).arg(m_proxys->pourcentEnCours()));
     });
     m_moteur->setProxysActifs(m_aProxys->isChecked());
+
+    // polices installées pendant que Pixane Video tourne : chargées tout de suite (listes « Police »)
+    connect(new SurveillancePolices(this), &SurveillancePolices::nouvelles, this, [this](const QStringList &f) {
+        statusBar()->showMessage(tr("Nouvelle police disponible : %1").arg(f.join(QStringLiteral(", "))), 8000);
+    });
 
     // détourage des personnes : masques calculés en arrière-plan
     m_detourage = new FileDetourage(this);

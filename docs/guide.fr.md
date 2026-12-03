@@ -166,6 +166,8 @@ Cliquer ou glisser sur la ligne de temps déplace la tête de lecture.
   coupé en deux morceaux indépendants.
 - **Déplacer** : glisser le clip. À sa nouvelle place, il **écrase** ce qui s'y trouvait (le clip touché est
   raccourci ou coupé). Sa place d'origine est montrée en pointillé pendant le glissement.
+- **Dupliquer** : **Alt + glisser** le clip. Une copie (avec son image ou son son lié, ses effets et ses réglages) est
+  posée là où on lâche ; l'original reste à sa place. Appuyez sur Alt pendant le glissement (le curseur montre un +).
 - **Rogner** : approcher la souris d'un bord du clip (le curseur devient ↔), puis glisser. On ne peut pas aller
   au-delà du début ou de la fin du fichier, ni sur le clip voisin.
 - **Magnétisme** (bouton aimant, touche **N**) : en glissant, les bords s'aimantent au début du montage, à la tête
@@ -207,6 +209,14 @@ Clic droit sur un clip de la ligne de temps :
   (laisser l'espace)**, **Supprimer et refermer l'espace**.
 - **Ouvrir le fichier d'origine** (dans le lecteur de Windows), **Afficher dans l'Explorateur**, **Montrer dans
   MÉDIAS**, **Renommer…** (le nom affiché sur la ligne de temps ; le fichier ne change pas).
+- **Informations sur le fichier…** (aussi dans le clic droit de **MÉDIAS** et de **PROJET**) : tout ce que l'on sait du
+  fichier, rangé par parties. **Général** : taille, format, durée, débit total, dates, titre, artiste, appareil qui a
+  filmé, logiciel qui l'a créé. **Vidéo** : codec, profil et niveau, taille de l'image, format d'image, images par
+  seconde (fixes ou variables), débit, profondeur (8 ou 10 bits), échantillonnage des couleurs (4:2:0…), plage,
+  couleurs et HDR, balayage, rotation, transparence. **Son** (une partie par piste) : codec, canaux, fréquence,
+  profondeur, débit, langue. **Sous-titres** et **chapitres** s'il y en a. **Copier** met tout le texte (ou seulement
+  les lignes choisies) dans le presse-papiers, pratique pour demander de l'aide ; **Enregistrer…** en fait un fichier
+  .txt.
 - **Clip activé** : décoché, le clip reste à sa place mais on ne le voit ni ne l'entend (il est grisé) ; pratique pour
   comparer avec et sans. **Délier l'image et le son**. **Couleur** : 8 couleurs pour ranger ses clips (une couleur
   par caméra, par personne…), ou la couleur de son genre.
@@ -734,6 +744,8 @@ voix.
   relief**, posé à plat, se redresse de face avec des particules et un trait qui en fait le tour ; deux barres montent et
   découvrent les textes, et tout repart avant la fin du clip (7 secondes au départ ; rallongez-le, l'animation s'adapte). Le logo est gardé dans
   le projet. Prenez un logo à **fond transparent** : avec un fond plein (JPEG), c'est une plaque qui arrive. Tout se change ensuite dans **PROPRIÉTÉS**.
+- **Polices** : toutes les polices installées sur l'ordinateur sont proposées. Une police installée pendant que Pixane
+  Video est ouvert apparaît tout de suite dans les listes, sans redémarrer (un message l'annonce en bas de la fenêtre).
 - Le titre choisi se règle dans **PROPRIÉTÉS** : texte (plusieurs lignes), sous-titre, police, taille, gras,
   italique, couleur, contour (avec transparence), ombre, fond (avec transparence), position (grille de 9 places), animation d'**entrée**
   et de **sortie** (aucune, fondu, glissement, zoom, zoom avec rebond, par la gauche, la droite, le haut ou le
@@ -1001,6 +1013,7 @@ Menu **Aide** (comme dans Pixane Photo) :
 | Quitter | Ctrl+Q |
 | Annuler / rétablir | Ctrl+Z / Ctrl+Y (ou Ctrl+Maj+Z) |
 | Copier / coller le clip | Ctrl+C / Ctrl+V |
+| Dupliquer le clip | Alt + glisser |
 | Coller les effets | Ctrl+Alt+V |
 | Supprimer le clip / supprimer et refermer l'espace | Suppr / Maj+Suppr |
 | Couper à la tête de lecture | Ctrl+K ou S |

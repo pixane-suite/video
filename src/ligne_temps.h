@@ -153,6 +153,7 @@ private:
     Outil m_outil = Outil::Selection;
     int m_idCoupe2 = 0;      // déplacer une coupe : le clip de droite
     QVector<int> m_suite;    // tout ce qui suit : les clips décalés ensemble
+    bool m_copie = false;    // déplacer avec Alt : une copie
     int m_glisse = 0;        // glisser le contenu / tout ce qui suit : décalage (images)
     int m_survolClip = 0;    // rasoir : clip sous la souris
     double m_survolX = -1;   // rasoir : trait de la coupe

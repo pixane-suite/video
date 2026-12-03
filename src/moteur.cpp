@@ -1265,6 +1265,57 @@ bool Moteur::deplacer(int id, int debut, int pisteCible)
     return true;
 }
 
+QVector<int> Moteur::dupliquer(int id, int debut, int pisteCible)
+{
+    QVector<int> poses;
+    const int i = indexDe(id);
+    if (i < 0)
+        return poses;
+    const QVector<int> ms = membres(id);
+    int delta = std::max(0, debut) - m_clips[i].debut;
+    for (int m : ms)
+        delta = std::max(delta, -m_clips[indexDe(m)].debut);
+    int nouvellePiste = m_clips[i].piste;
+    if (pisteCible >= 0 && indexPiste(pisteCible) >= 0 && pisteVideoId(pisteCible) == pisteVideoId(nouvellePiste))
+        nouvellePiste = pisteCible;
+    const int decalageRang = rangPiste(nouvellePiste) - rangPiste(m_clips[i].piste);
+    QVector<Clip> copies;
+    QHash<int, int> liens;
+    for (int m : ms) {
+        Clip c = m_clips[indexDe(m)];
+        c.debut += delta;
+        if (m == id) {
+            c.piste = nouvellePiste;
+        } else if (decalageRang != 0) {
+            const bool video = pisteVideoId(c.piste);
+            const int rang = std::max(0, rangPiste(c.piste) + decalageRang);
+            if (const int autre = video ? pisteVideo(rang) : pisteAudio(rang))
+                c.piste = autre;
+        }
+        if (pisteVerrouillee(c.piste))
+            return poses; // une piste verrouillée : rien n'est posé
+        c.id = m_prochainId++;
+        if (c.lien) {
+            if (!liens.contains(c.lien))
+                liens.insert(c.lien, m_prochainId++);
+            c.lien = liens.value(c.lien);
+        }
+        if (m == id)
+            copies.prepend(c);
+        else
+            copies << c;
+    }
+    for (const Clip &c : std::as_const(copies)) {
+        liberer(c.piste, c.debut, c.fin(), {});
+        m_clips << c;
+        poses << c.id;
+    }
+    trier();
+    nettoyerTransitions();
+    memoriser(tr("Dupliquer un clip"));
+    return poses;
+}
+
 int Moteur::rognageSeul(const Clip &c, bool gauche, int position) const
 {
     if (gauche) {
