@@ -138,6 +138,7 @@ add_executable(PixaneVideo WIN32
     src/dialogue_traduction.cpp src/dialogue_traduction.h
     src/dialogue_packs.cpp src/dialogue_packs.h
     src/dialogue_infos_fichier.cpp src/dialogue_infos_fichier.h
+    src/dialogue_logo.cpp src/dialogue_logo.h
     ressources/ressources.qrc
     ressources/pixane-video.rc
 )

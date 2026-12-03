@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QImageReader>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSettings>
@@ -86,7 +87,7 @@ QJsonObject Reglages::json() const
     return {{"format", format},       {"video", video},         {"materiel", materiel}, {"qualite", qualite},
             {"debit", debit},         {"variante", variante},   {"son", son},           {"debitSon", debitSon},
             {"frequence", frequence}, {"canaux", canaux},       {"sonie", sonie},       {"cote", cote},         {"largeur", perso.width()},
-            {"hauteur", perso.height()}};
+            {"hauteur", perso.height()}, {"logo", logo}, {"logoX", logoX}, {"logoY", logoY}, {"logoL", logoL}};
 }
 
 Reglages Reglages::depuis(const QJsonObject &o)
@@ -106,6 +107,10 @@ Reglages Reglages::depuis(const QJsonObject &o)
     if (r.sonie != 0 && r.sonie != -16 && r.sonie != -23)
         r.sonie = -14;
     r.cote = o.value("cote").toInt(0);
+    r.logo = o.value("logo").toString();
+    r.logoL = std::clamp(o.value("logoL").toDouble(r.logoL), 0.01, 1.0);
+    r.logoX = std::clamp(o.value("logoX").toDouble(r.logoX), -0.5, 1.0);
+    r.logoY = std::clamp(o.value("logoY").toDouble(r.logoY), -0.5, 1.0);
     r.perso = QSize(pair(std::clamp(o.value("largeur").toInt(1920), 16, 8192)),
                     pair(std::clamp(o.value("hauteur").toInt(1080), 16, 8192)));
     // format inconnu ou codec impossible dans ce format : les choix conseillés
@@ -427,6 +432,13 @@ QStringList proprietes(const Reglages &r, QSize taille, double ips)
           << QStringLiteral("channels=%1").arg(r.canaux);
         if (r.sonie != 0) // volume final : mesuré puis réglé par pixane-export (voir pixane_export.cpp)
             p << QStringLiteral("sonie=%1").arg(r.sonie);
+    }
+    if (!r.logo.isEmpty() && QFileInfo::exists(r.logo) && taille.width() > 0 && taille.height() > 0) {
+        // logo : place en % de l'image (hauteur d'après les proportions du logo), posé par pixane-export
+        const QSize l = QImageReader(r.logo).size();
+        const double h = l.width() > 0 ? r.logoL * l.height() / l.width() * taille.width() / taille.height() : r.logoL;
+        p << QStringLiteral("logo=%1|%2%/%3%:%4%x%5%").arg(r.logo).arg(r.logoX * 100, 0, 'f', 3).arg(r.logoY * 100, 0, 'f', 3)
+                 .arg(r.logoL * 100, 0, 'f', 3).arg(h * 100, 0, 'f', 3);
     }
     return p;
 }

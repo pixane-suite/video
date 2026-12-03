@@ -30,6 +30,9 @@ struct Reglages {
     int cote = 0;                            // 0 = comme le montage ; > 0 = petit côté ; -1 vertical ; -2 carré ;
                                              // -3 = taille personnalisée
     QSize perso = QSize(1920, 1080);
+    // logo posé sur toute la vidéo : fichier image, place et largeur en fraction de l'image (0..1)
+    QString logo;
+    double logoX = 0.82, logoY = 0.05, logoL = 0.14;
 
     QJsonObject json() const;
     static Reglages depuis(const QJsonObject &o);

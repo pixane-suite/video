@@ -1,4 +1,5 @@
 #include "dialogue_export.h"
+#include "dialogue_logo.h"
 #include "dossiers.h"
 
 #include <QComboBox>
@@ -217,6 +218,20 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
     m_formVideo->addRow(tr("Codec"), m_codec);
     m_formVideo->addRow(tr("Calcul"), m_materiel);
     m_formVideo->addRow(tr("Taille de l'image"), m_taille);
+    m_boutonLogo = new QPushButton(formeVideo);
+    m_formVideo->addRow(tr("Logo"), m_boutonLogo);
+    connect(m_boutonLogo, &QPushButton::clicked, this, [this] {
+        const QSize t = taille();
+        DialogueLogo d(m_fond, t.height() > 0 ? double(t.width()) / t.height() : 16.0 / 9, m_logo, m_logoX, m_logoY, m_logoL, this);
+        if (d.exec() != QDialog::Accepted)
+            return;
+        m_logo = d.logo();
+        m_logoX = d.x();
+        m_logoY = d.y();
+        m_logoL = d.largeur();
+        majLogo();
+        change();
+    });
     m_formVideo->addRow(QString(), m_lignePerso);
     m_formVideo->addRow(tr("Réglage"), m_mode);
     m_formVideo->addRow(tr("Qualité"), m_ligneQualite);
@@ -393,8 +408,18 @@ void DialogueExport::choisirPrereglage()
     majResume();
 }
 
+void DialogueExport::majLogo()
+{
+    m_boutonLogo->setText(m_logo.isEmpty() ? tr("Ajouter un logo…") : tr("%1 (changer, placer…)").arg(QFileInfo(m_logo).fileName()));
+}
+
 void DialogueExport::charger(const Reglages &r)
 {
+    m_logo = r.logo;
+    m_logoX = r.logoX;
+    m_logoY = r.logoY;
+    m_logoL = r.logoL;
+    majLogo();
     m_chargement = true;
     choisir(m_format, r.format);
     majFormat();
@@ -520,6 +545,10 @@ Reglages DialogueExport::reglages() const
     r.sonie = m_sonie->currentData().toInt();
     r.cote = m_taille->currentData().toInt();
     r.perso = QSize(m_largeur->value(), m_hauteur->value());
+    r.logo = m_logo;
+    r.logoX = m_logoX;
+    r.logoY = m_logoY;
+    r.logoL = m_logoL;
     return Reglages::depuis(r.json()); // valeurs rendues sûres
 }
 

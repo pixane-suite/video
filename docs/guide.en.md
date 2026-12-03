@@ -887,7 +887,12 @@ capitals and punctuation do not matter ("ete" finds "été").
 ## Export
 
 - **File → Export…** (**Ctrl+M**) or the **Export…** button in the toolbar.
-- On the left, the **presets**: one click fills in all the settings on the right.
+- On the left, the **presets**: one click fills in all the settings on the right. **Save…** keeps your settings
+  (logo included) under a name, in the list; **Delete** removes one of your presets.
+- **Logo** (video settings): **Add a logo…** opens a window with the picture of the edit. Choose the picture (PNG with
+  a transparent background advised), **drag** the logo to place it (a click elsewhere brings it there), make it bigger
+  or smaller with the **bottom-right corner**, the **wheel** or the **Size** slider. It is placed over the whole
+  exported video, at the same place whatever the export size.
   - **YouTube**: MP4, high quality H.264, AAC sound 320 kb/s (also for Vimeo, Facebook);
   - **Instagram / TikTok (vertical)**: upright MP4 1080 × 1920 (Reels, TikTok, Shorts); **Instagram (square)**:
     1080 × 1080; a landscape edit gets black bars;

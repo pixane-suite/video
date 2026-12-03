@@ -5,6 +5,7 @@
 #include "exportation.h"
 
 #include <QDialog>
+#include <QImage>
 #include <QSize>
 
 class QComboBox;
@@ -34,8 +35,14 @@ public:
     QStringList proprietes() const;
 
     void accept() override;
+    void setImageFond(const QImage &i) { m_fond = i; } // image du montage, pour placer le logo
 
 private:
+    QImage m_fond;
+    QString m_logo;
+    double m_logoX = 0.82, m_logoY = 0.05, m_logoL = 0.14;
+    class QPushButton *m_boutonLogo = nullptr;
+    void majLogo();
     void remplirListe(const QString &selection);
     void choisirPrereglage();
     void charger(const exportation::Reglages &r);

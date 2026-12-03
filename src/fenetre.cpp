@@ -2351,6 +2351,7 @@ void Fenetre::exporter()
     const auto copiable = m_moteur->sonCopiable();
     DialogueExport d(m_moteur->tailleImage(), m_moteur->rapportAffichage(), m_moteur->duree(), m_moteur->ips(),
                      copiable.possible ? copiable.codec : QString(), this);
+    d.setImageFond(m_moniteur->ecran()->image());
     if (d.exec() != QDialog::Accepted)
         return;
 

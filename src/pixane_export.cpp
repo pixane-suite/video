@@ -111,6 +111,7 @@ int wmain(int argc, wchar_t **argv)
     MorceauSon morceau;
     int partieDebut = -1, partieFin = -1;
     double sonieVoulue = 0;
+    std::string logo; // « fichier|x%/y%:l%xh% » : image posée sur toute la vidéo
     for (int i = 3; i < argc; ++i) {
         const std::string arg = utf8(argv[i]);
         if (arg.rfind("copier_son=", 0) == 0)
@@ -127,6 +128,8 @@ int wmain(int argc, wchar_t **argv)
             partieFin = std::atoi(arg.c_str() + 12);
         else if (arg.rfind("sonie=", 0) == 0)
             sonieVoulue = std::atof(arg.c_str() + 6);
+        else if (arg.rfind("logo=", 0) == 0)
+            logo = arg.substr(5);
     }
     const std::wstring cible = std::wstring(argv[2]) + (copier.empty() ? L"" : L".image.part");
     const std::string cibleUtf8 = utf8(cible.c_str());
@@ -206,6 +209,18 @@ int wmain(int argc, wchar_t **argv)
             }
         }
         const bool moitie = mesure; // la barre : la mesure a fait la première moitié
+        std::unique_ptr<Mlt::Filter> filigrane;
+        if (const size_t barre = logo.rfind('|'); barre != std::string::npos) {
+            filigrane = std::make_unique<Mlt::Filter>(profil, "watermark", logo.substr(0, barre).c_str());
+            if (filigrane->is_valid()) {
+                filigrane->set("composite.rect", logo.substr(barre + 1).c_str());
+                filigrane->set("composite.distort", 0);
+                filigrane->set("composite.fill", 1);
+                filigrane->set("composite.halign", "left");
+                filigrane->set("composite.valign", "top");
+                montageMlt.attach(*filigrane);
+            }
+        }
         encodeur.connect(montageMlt);
         montageMlt.set_speed(1);
         montageMlt.seek(0);

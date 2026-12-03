@@ -9,6 +9,8 @@ Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
+- **Logo à l'exportation** : choisi, placé à la souris, agrandi ou rétréci sur l'image du montage, posé sur toute la vidéo ; gardé dans les préréglages personnels.
+
 - **Informations sur le fichier** (clic droit sur un clip, dans MÉDIAS ou PROJET) : format, codecs, taille, images par seconde, couleurs et HDR, pistes de son, sous-titres, chapitres, appareil ; à copier ou enregistrer en .txt.
 - **Dupliquer un clip par Alt + glisser** : une copie posée où l'on lâche, l'original reste.
 - **Polices ajoutées à chaud** : une police installée pendant que Pixane Video est ouvert apparaît tout de suite dans les listes.

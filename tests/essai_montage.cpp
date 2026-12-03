@@ -221,6 +221,70 @@ int main(int argc, char *argv[])
     std::setlocale(LC_NUMERIC, "C");
     if (QDir(QStringLiteral("D:/dev-pixane/ofx-plugins")).exists()) // plugins OpenFX d'exemple
         qputenv("OFX_PLUGIN_PATH", "D:\\dev-pixane\\ofx-plugins");
+    if (qEnvironmentVariable("PIXANE_ESSAI_SEUL") == QLatin1String("vitesse")) { // vitesse de l'aperçu d'un projet (mesure)
+    QFile f(qEnvironmentVariable("PIXANE_ESSAI_PROJET"));
+    f.open(QIODevice::ReadOnly);
+    const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
+    Moteur::demarrer();
+    std::puts("lecture");
+    std::fflush(stdout);
+    Moteur m;
+    std::puts("moteur pret");
+    std::fflush(stdout);
+    m.depuisJson(o.value("montage").toObject(), QFileInfo(f).absolutePath());
+    const QString xml = qEnvironmentVariableIsEmpty("PIXANE_ESSAI_XML") ? QDir::temp().filePath(QStringLiteral("pixane-essai-vitesse.mlt")) : qEnvironmentVariable("PIXANE_ESSAI_XML");
+    if (const QString d = qEnvironmentVariable("PIXANE_ESSAI_PROXYS"); !d.isEmpty()) { // copies allégées existantes
+        for (const ClipPose &c : m.clips())
+            if (const QString p = d + QLatin1Char('/') + dossiers::empreinte(c.chemin) + QStringLiteral(".mkv"); QFile::exists(p)) {
+                m.ajouterProxy(c.chemin, p);
+                std::puts(qPrintable(QStringLiteral("copie allegee : ") + QFileInfo(p).fileName()));
+            }
+        m.setProxysActifs(true);
+    }
+    std::printf("montage lu : %d clips", int(m.clips().size()));
+    std::puts("");
+    std::fflush(stdout);
+    if (qEnvironmentVariableIsEmpty("PIXANE_ESSAI_XML"))
+        m.enregistrerMontage(xml);
+    std::puts("xml ecrit");
+    std::fflush(stdout);
+    const int depart = qEnvironmentVariableIntValue("PIXANE_ESSAI_DEPART"), n = qEnvironmentVariableIntValue("PIXANE_ESSAI_NOMBRE");
+    struct Essai { int largeur, hauteur, temps_reel; };
+    const Essai essais[] = {{0, 0, 1}, {1920, 0, 1}, {1280, 0, 1}, {0, 0, -4}, {1920, 0, -4}, {1280, 0, -4}};
+    for (const Essai &e : essais) {
+        Mlt::Profile profil;
+        const QString seul = qEnvironmentVariable("PIXANE_ESSAI_FICHIER"); // un fichier seul (décodage)
+        Mlt::Producer p(profil, seul.isEmpty() ? "xml" : "avformat", (seul.isEmpty() ? xml : seul).toUtf8().constData());
+        if (!seul.isEmpty()) {
+            p.set("video_index", 0);
+            p.set("audio_index", -1);
+            if (qEnvironmentVariableIsSet("PIXANE_ESSAI_THREADS"))
+                p.set("threads", qEnvironmentVariableIntValue("PIXANE_ESSAI_THREADS"));
+            profil.from_producer(p);
+        }
+        profil.set_explicit(1);
+        const int L = e.largeur ? e.largeur : profil.width();
+        const int H = e.largeur ? (L * profil.height() / profil.width()) & ~1 : profil.height();
+        p.set_in_and_out(depart, depart + n - 1);
+        Mlt::Consumer c(profil, "null");
+        c.set("width", L);
+        c.set("height", H);
+        c.set("real_time", e.temps_reel);
+        c.set("mlt_image_format", "rgba");
+        c.set("rescale", "bilinear");
+        c.set("terminate_on_pause", 1);
+        c.connect(p);
+        QElapsedTimer t;
+        t.start();
+        c.start();
+        while (!c.is_stopped())
+            QThread::msleep(20);
+        const double s = t.elapsed() / 1000.0;
+        std::printf("%4dx%-4d coeurs %d : %.1f images/s\n", L, H, e.temps_reel < 0 ? -e.temps_reel : 1, n / s);
+        std::fflush(stdout);
+    }
+        return 0;
+    }
     if (qEnvironmentVariable("PIXANE_ESSAI_SEUL") == QLatin1String("telechargement")) { // téléchargement seul
         modelesia::Modele petit;
         for (const auto &m : traduction::modeles(traduction::chemin("de", "en")))

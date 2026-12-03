@@ -1599,5 +1599,12 @@
   "progressif": "progressive",
   "stéréo": "stereo",
   "Échantillonnage des couleurs": "Chroma subsampling",
-  "— pixels non carrés %1:%2": "— non-square pixels %1:%2"
+  "— pixels non carrés %1:%2": "— non-square pixels %1:%2",
+  "%1 (changer, placer…)": "%1 (change, place…)",
+  "Ajouter un logo…": "Add a logo…",
+  "Choisir l'image…": "Choose the picture…",
+  "Glissez le logo pour le placer ; le coin en bas à droite ou la roulette l'agrandit ou le rétrécit. Il est posé sur toute la vidéo exportée. Prenez une image à fond transparent (PNG).": "Drag the logo to place it; the bottom-right corner or the wheel makes it bigger or smaller. It is placed over the whole exported video. Use a picture with a transparent background (PNG).",
+  "Images (*.png *.webp *.jpg *.jpeg *.bmp *.tif *.tiff)": "Pictures (*.png *.webp *.jpg *.jpeg *.bmp *.tif *.tiff)",
+  "Logo sur la vidéo": "Logo on the video",
+  "Retirer le logo": "Remove the logo"
 }
