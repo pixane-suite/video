@@ -40,6 +40,8 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 
 ## Idées notées en passant
 
+- **Performance (demandé le 03/12/2026, plus tard)** : aperçu fluide même avec effets en 4K (« affine » lent, conversion et mise à l'échelle MLT sur un seul fil, aperçu à taille réduite, carte graphique). Mesure : `PIXANE_ESSAI_SEUL=vitesse` d'essai_montage.
+
 - **Modèles de titres, état au 01/12/2026** : fait : moteur commun (src/modeles_titres.*, descriptions JSON dans
   ressources/modeles, format des calques en tête de modeles_titres.h), fenêtre « Modèles de titres », « Nom et fonction »,
   mes modèles, arrivées et effets du logo et du texte (src/texte_anime.*). « Lieu et date » (temps qui défile : champ « temps » de genre choix, « {horloge} », titres::preparer(…, debutMontage)). « Réseaux sociaux », « Logo seul en 3D » (calque « centre ») ; 36 bandeaux fabriqués par outils/bandeaux.py (formes libres, dégradés, traits tracés, lumière, copies ; familles). À faire : puis Ajouter / Partager un modèle en fichier
