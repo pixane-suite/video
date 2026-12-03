@@ -484,9 +484,9 @@ verte que le fond renvoie sur les bords et la peau.
 élément, faire un rond autour d'un visage, montrer deux fois la même personne (deux clips filmés au même endroit,
 l'un masqué à moitié sur la piste du dessus). Avec des images clés, le masque peut suivre un mouvement.
 
-## Égaliseur et compresseur d'une piste
+## Égaliseur, compresseur et plugins d'une piste
 
-Clic droit sur une piste audio > **Égaliseur et compresseur de la piste A…**. Les réglages s'appliquent à tous les
+Clic droit sur une piste audio > **Égaliseur, compresseur et plugins de la piste A…**. Les réglages s'appliquent à tous les
 clips de la piste et s'entendent tout de suite pendant la lecture.
 
 - **Égaliseur** : cinq curseurs de −12 à +12 dB : **Graves** (80 Hz), **Bas-médiums** (250 Hz), **Médiums** (1 kHz),
@@ -497,7 +497,26 @@ clips de la piste et s'entendent tout de suite pendant la lecture.
   régulièrement.
 
 Un limiteur évite la saturation quand le son est monté. **Annuler** remet les réglages d'avant ; **Tout remettre à
-plat** enlève tout. Le menu indique « (réglés) » quand une piste a un égaliseur ou un compresseur.
+plat** remet l'égaliseur et le compresseur à zéro. Le menu indique « (réglés) » quand une piste a un égaliseur, un
+compresseur ou des plugins.
+
+### Plugins audio (VST3, CLAP)
+
+Des effets de son d'autres éditeurs (réverbération, débruiteur, de-esser, limiteur, effets de voix…) au format
+**VST3** ou **CLAP** se posent sur une piste, après l'égaliseur et le compresseur.
+
+- **Ajouter…** : la première fois, Pixane Video cherche les plugins installés dans les dossiers VST3 et CLAP de
+  Windows (`C:\Program Files\Common Files\VST3`, `…\CLAP`, et les mêmes dans `%LOCALAPPDATA%\Programs\Common`)
+  et dans le dossier **Plugins audio** des Préférences (onglet Dossiers). **Chercher à nouveau les plugins installés**
+  après en avoir installé d'autres. Seuls les effets sont proposés (pas les instruments).
+- **Régler…** (ou double-clic) ouvre la fenêtre du plugin ; un plugin sans fenêtre à lui reçoit des curseurs. Les
+  changements s'entendent pendant la lecture et sont gardés dans le projet.
+- Le son passe par les plugins **de haut en bas** (**Monter** / **Descendre**) ; la **case** coupe un plugin sans le
+  retirer. Les plugins servent aussi à l'exportation.
+- Un plugin introuvable (projet ouvert sur un autre ordinateur) est signalé et passé : le son continue sans lui.
+- La recherche et les fenêtres de réglage tournent à part : un plugin qui plante à ce moment-là ne ferme pas Pixane
+  Video. Pendant la lecture, il tourne dans Pixane Video : **enregistrez votre projet** avant d'essayer un nouveau
+  plugin. Les plugins ne sont pas livrés : chacun garde la licence de son éditeur.
 
 ## Capturer l'écran ou la webcam
 

@@ -59,16 +59,27 @@ struct InfosMedia {
 // Une piste de la ligne de temps.
 // Égaliseur (5 bandes : 80 Hz, 250 Hz, 1 kHz, 4 kHz, 12 kHz ; gains en dB, ±12) et compresseur (0 non, 1 léger,
 // 2 moyen, 3 fort) d'une piste audio.
+// Plugin audio (VST3 ou CLAP) posé sur une piste, après l'égaliseur et le compresseur ; « etat » : ses réglages
+// (octets donnés par le plugin, gardés dans le projet).
+struct PluginSon {
+    QString genre, chemin, id, nom;
+    QByteArray etat;
+    bool actif = true;
+    bool operator==(const PluginSon &o) const = default;
+};
+
 struct SonPiste {
     double bandes[5] = {0, 0, 0, 0, 0};
     int compresseur = 0;
-    bool neutre() const
+    QVector<PluginSon> plugins;
+    bool sansEgaliseur() const
     {
         for (double b : bandes)
             if (std::abs(b) > 0.05)
                 return false;
         return compresseur == 0;
     }
+    bool neutre() const { return sansEgaliseur() && plugins.isEmpty(); }
     bool operator==(const SonPiste &o) const = default;
 };
 

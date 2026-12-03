@@ -405,6 +405,22 @@ int main(int argc, char *argv[])
                         QApplication::processEvents(QEventLoop::AllEvents, 20);
                     t.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-traduction.png")));
                 }
+                // égaliseur, compresseur et plugins d'une piste : PIXANE_PLUGIN=<fichier .clap> (-son-piste.png)
+                if (const QString pl = qEnvironmentVariable("PIXANE_PLUGIN"); !pl.isEmpty()) {
+                    Moteur m;
+                    SonPiste sp;
+                    sp.bandes[0] = 4;
+                    sp.plugins << PluginSon{QStringLiteral("clap"), pl, QStringLiteral("net.pixane.essai.gain"),
+                                            QStringLiteral("Gain d'essai"), {}, true}
+                               << PluginSon{QStringLiteral("vst3"), QStringLiteral("C:/absent/Exemple.vst3"), QStringLiteral("0"),
+                                            QStringLiteral("Réverbération"), {}, false};
+                    m.reglerSonPiste(m.pisteAudio(0), sp);
+                    DialogueSonPiste d(&m, m.pisteAudio(0), f);
+                    d.show();
+                    for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < 400;)
+                        QApplication::processEvents(QEventLoop::AllEvents, 20);
+                    d.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-son-piste.png")));
+                }
                 // fenêtre Packs Pixane avec un pack ajouté : PIXANE_PACKS=<.pixpack> (-packs.png)
                 if (const QString pk = qEnvironmentVariable("PIXANE_PACKS"); !pk.isEmpty()) {
                     DialoguePacks d(f);

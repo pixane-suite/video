@@ -178,6 +178,10 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
         f->addRow(QString(), note(tr("Effets d'autres éditeurs (fichiers .ofx.bundle) : posés dans ce dossier ou installés "
                                      "dans le dossier OpenFX de Windows, ils apparaissent dans Effets ajoutés > Ajouter "
                                      "un effet. Relancer Pixane Video après en avoir ajouté.")));
+        f->addRow(tr("Plugins audio"), ligneDossier(dossiers::Genre::PluginsAudio, tr("Dossier des plugins audio")));
+        f->addRow(QString(), note(tr("Effets de son VST3 et CLAP : posés dans ce dossier ou installés dans les dossiers "
+                                     "VST3 et CLAP de Windows, ils se choisissent dans l'égaliseur de la piste (clic droit "
+                                     "sur une piste audio).")));
 
         // place prise par le dossier de travail, et bouton pour le vider
         m_place = new QLabel(this);

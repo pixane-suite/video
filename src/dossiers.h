@@ -5,7 +5,7 @@
 
 namespace dossiers {
 
-enum class Genre { Projets, Travail, Exportations, Sauvegardes, PluginsOfx };
+enum class Genre { Projets, Travail, Exportations, Sauvegardes, PluginsOfx, PluginsAudio };
 
 QString defaut(Genre g);              // dossier proposé de base
 QString dossier(Genre g);             // dossier réglé (ou celui de base), sans le créer

@@ -26,6 +26,8 @@
 #include "../src/cartes_ia.h"
 #include "../src/packs.h"
 #include "../src/couleurs_calcul.h"
+#include "../src/hote_son.h"
+#include "../src/plugins_audio.h"
 #include "../src/carte_ia.h"
 #include "../src/detourage.h"
 #include "../src/texte_efface.h"
@@ -2440,6 +2442,24 @@ int main(int argc, char *argv[])
                      "recherche : parole entendue enregistrée puis relue à l'identique");
             QFile::remove(fp);
             const QString e1 = soustitres::empreinteMontage(m), e2 = soustitres::empreinteMontage(m);
+            {   // recherche des plugins audio (seulement les plugins d'essai : jamais ceux de l'ordinateur)
+                QStringList d{QCoreApplication::applicationDirPath() + QStringLiteral("/plugins-essai")};
+                if (QFileInfo::exists(QStringLiteral("D:/dev-pixane/vst3-build/VST3/Release/again.vst3")))
+                    d << QStringLiteral("D:/dev-pixane/vst3-build/VST3/Release");
+                qputenv("PIXANE_PLUGINS_AUDIO", d.join(QLatin1Char(';')).toUtf8());
+                qputenv("PIXANE_PLUGINS_AUDIO_SEUL", "1");
+                int etapes = 0;
+                const auto trouves = pluginsaudio::chercher([&etapes](int, int, const QString &) { ++etapes; return true; });
+                bool gain = false, again = d.size() < 2;
+                for (const auto &p : trouves) {
+                    gain = gain || (p.genre == "clap" && p.nom == QStringLiteral("Gain d'essai"));
+                    again = again || (p.genre == "vst3" && p.nom == QStringLiteral("AGain VST3"));
+                }
+                verifier(gain && again && pluginsaudio::connus().size() == trouves.size() && etapes > 1,
+                         qPrintable(QStringLiteral("plugins audio : %1 trouvé(s) (CLAP d'essai, AGain VST3)").arg(trouves.size())));
+                qunsetenv("PIXANE_PLUGINS_AUDIO_SEUL");
+                qunsetenv("PIXANE_PLUGINS_AUDIO");
+            }
             {   // packs Pixane : créer un .pixpack depuis un dossier, l'ajouter, le lire, le retirer
                 const QString src = dossiers::travail(QStringLiteral("essai-pack/source"));
                 const QString sous = QDir(src).filePath(QStringLiteral("looks"));
@@ -2999,6 +3019,34 @@ int main(int argc, char *argv[])
                 bandes(50, bq2, hq2, cq2);
                 verifier(cf2 / cq2 < cf / cq * 0.7,
                          qPrintable(QStringLiteral("compresseur : écart fort / faible réduit (%1 -> %2)").arg(cf / cq).arg(cf2 / cq2)));
+                {   // plugin CLAP d'essai (gain) sur la piste : -12 dB baisse le son ; coupé = son d'origine ; projet
+                    const QString gainClap = QCoreApplication::applicationDirPath() + QStringLiteral("/plugins-essai/essai-gain.clap");
+                    auto inst = hoteson::Instance::creer("clap", gainClap.toUtf8().toStdString(), "net.pixane.essai.gain", 48000, 2, 4096);
+                    verifier(inst != nullptr, "plugin CLAP d'essai chargé");
+                    if (inst) {
+                        double bp0, hp0, cp0, bp1, hp1, cp1, bp2, hp2, cp2;
+                        me.reglerSonPiste(pa, SonPiste{});
+                        bandes(0, bp0, hp0, cp0);
+                        inst->reglerParametre(0, 0.25); // -12 dB (de -24 à +24)
+                        SonPiste sp2;
+                        sp2.plugins << PluginSon{QStringLiteral("clap"), gainClap, QStringLiteral("net.pixane.essai.gain"),
+                                                 QStringLiteral("Gain d'essai"), QByteArray::fromStdString(inst->etat()), true};
+                        verifier(me.reglerSonPiste(pa, sp2), "plugin posé sur la piste");
+                        bandes(0, bp1, hp1, cp1);
+                        verifier(cp1 < cp0 * 0.33 && cp1 > cp0 * 0.18,
+                                 qPrintable(QStringLiteral("plugin CLAP : son baissé de 12 dB (crête %1 -> %2)").arg(cp0).arg(cp1)));
+                        sp2.plugins[0].actif = false;
+                        me.reglerSonPiste(pa, sp2);
+                        bandes(0, bp2, hp2, cp2);
+                        verifier(std::abs(cp2 - cp0) < cp0 * 0.05, "plugin coupé : son d'origine");
+                        sp2.plugins[0].actif = true;
+                        me.reglerSonPiste(pa, sp2);
+                        Moteur me3;
+                        me3.depuisJson(me.versJson(QDir::tempPath()), QDir::tempPath());
+                        verifier(me3.piste(pa).son == sp2, "plugins de la piste gardés dans le projet (avec leurs réglages)");
+                        me.reglerSonPiste(pa, comp);
+                    }
+                }
                 const QJsonObject js = me.versJson(QDir::tempPath());
                 Moteur me2;
                 me2.depuisJson(js, QDir::tempPath());

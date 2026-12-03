@@ -12,6 +12,7 @@
 #include "lottie_mlt.h"
 #include "transitions.h"
 #include "modeles_titres.h"
+#include "hote_son.h"
 
 #include <Mlt.h>
 
@@ -2987,7 +2988,7 @@ void Moteur::reconstruire()
         liste.clear();
         // piste vidéo : image seulement ; piste audio : son seulement (hide : 1 = image, 2 = son, 3 = les deux)
         liste.set("hide", video ? (pisteInfo.masquee ? 3 : 2) : (pisteInfo.muette ? 3 : 1));
-        if (!video && !pisteInfo.son.neutre()) { // égaliseur et compresseur de la piste
+        if (!video && !pisteInfo.son.sansEgaliseur()) { // égaliseur et compresseur de la piste
             auto f = std::make_unique<Mlt::Filter>(*m_profil, "pixane_egaliseur");
             if (f->is_valid()) {
                 QByteArray b;
@@ -2997,6 +2998,21 @@ void Moteur::reconstruire()
                 f->set("compresseur", pisteInfo.son.compresseur);
                 liste.attach(*f);
                 m_filtres[piste].push_back(std::move(f));
+            }
+        }
+        if (!video) { // plugins VST3 / CLAP de la piste, dans l'ordre
+            std::vector<hoteson::Element> l;
+            for (const PluginSon &ps : pisteInfo.son.plugins)
+                if (ps.actif)
+                    l.push_back({ps.genre.toStdString(), ps.chemin.toUtf8().toStdString(), ps.id.toStdString(),
+                                 ps.etat.toStdString()});
+            if (!l.empty()) {
+                auto f = std::make_unique<Mlt::Filter>(*m_profil, "pixane_plugins");
+                if (f->is_valid()) {
+                    f->set("plugins", hoteson::ecrireListe(l).c_str());
+                    liste.attach(*f);
+                    m_filtres[piste].push_back(std::move(f));
+                }
             }
         }
 
@@ -3985,6 +4001,12 @@ QJsonObject Moteur::versJson(const QString &dossier) const
                 b.append(g);
             o.insert("egaliseur", b);
             o.insert("compresseur", p.son.compresseur);
+            QJsonArray pl;
+            for (const PluginSon &ps : p.son.plugins)
+                pl.append(QJsonObject{{"genre", ps.genre}, {"chemin", ps.chemin}, {"id", ps.id}, {"nom", ps.nom},
+                                      {"etat", QString::fromLatin1(ps.etat.toBase64())}, {"actif", ps.actif}});
+            if (!pl.isEmpty())
+                o.insert("plugins", pl);
         }
         if (p.angle)
             o.insert("angle", p.angle);
@@ -4135,6 +4157,14 @@ bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringLis
             for (int k = 0; k < 5 && k < b.size(); ++k)
                 info.son.bandes[k] = std::clamp(b[k].toDouble(), -12.0, 12.0);
             info.son.compresseur = std::clamp(p.value("compresseur").toInt(), 0, 3);
+            for (const QJsonValue &v : p.value("plugins").toArray()) {
+                const QJsonObject o = v.toObject();
+                PluginSon ps{o.value("genre").toString(), o.value("chemin").toString(), o.value("id").toString(),
+                             o.value("nom").toString(), QByteArray::fromBase64(o.value("etat").toString().toLatin1()),
+                             o.value("actif").toBool(true)};
+                if ((ps.genre == QLatin1String("vst3") || ps.genre == QLatin1String("clap")) && !ps.chemin.isEmpty())
+                    info.son.plugins << ps;
+            }
         }
         if (info.id <= 0)
             continue;

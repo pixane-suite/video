@@ -17,6 +17,7 @@ Les installateurs gardent le numéro 0.19.0 jusqu'à la prochaine publication.
 - **Carte graphique pour l'IA** (Préférences > Intelligence artificielle) : choisir la carte qui fait les calculs de l'IA sur un ordinateur à plusieurs cartes, ou le processeur seul ; en automatique, celle qui a le plus de mémoire vidéo (avant : toujours la première).
 - **Réduire le bruit de l'image** (effets du clip, 0 à 100) : enlève le fourmillement des vidéos filmées dans le noir et les défauts de compression (filtre fftdnoiz de FFmpeg).
 - **Packs Pixane** (Fichier > Packs Pixane…) : ajouter ou créer des packs (.pixpack) de LUT, animations Lottie, vidéos d'effets et modèles de titres ; LUT proposées par le bouton LUT, modèles dans « Modèles de titres ».
+- **Plugins audio VST3 et CLAP** (égaliseur de la piste) : effets de son d'autres éditeurs, dans l'ordre choisi, avec leur fenêtre (ou des curseurs), gardés dans le projet et utilisés à l'exportation ; recherche et réglage dans un programme à part (pixane-plugins).
 ## Corrections
 
 - Boutons principaux (orange) : le texte en gras n'est plus coupé (« Ajoute… »).

@@ -24,6 +24,8 @@ QString cle(Genre g)
         return QStringLiteral("dossiers/sauvegardes");
     case Genre::PluginsOfx:
         return QStringLiteral("dossiers/plugins_ofx");
+    case Genre::PluginsAudio:
+        return QStringLiteral("dossiers/plugins_audio");
     }
     return {};
 }
@@ -52,6 +54,8 @@ QString defaut(Genre g)
         return donneesPixane() + QStringLiteral("/sauvegardes");
     case Genre::PluginsOfx: // dossier commun de la Suite
         return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/Pixane/Plugins OpenFX");
+    case Genre::PluginsAudio: // dossier commun de la Suite
+        return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/Pixane/Plugins audio");
     }
     return {};
 }

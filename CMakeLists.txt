@@ -42,6 +42,28 @@ link_libraries(bcrypt crypt32) # vérification des signatures (Windows)
 
 # Plugins OpenFX : bibliothèque HostSupport de l'OpenFX SDK (BSD-3, D:/dev-pixane/openfx-src) + expat (MIT, vcpkg),
 # et notre hôte (src/ofx_hote.*). Compilée sans UNICODE (HostSupport utilise les fonctions Windows en « char »).
+# plugins audio : VST3 (kit de Steinberg, MIT ; bibliothèques compilées par scriptsuild-vst3-exemples.cmd) et CLAP (MIT)
+set(PIXANE_VST3 "${PIXANE_DEV}/vst3sdk")
+set(PIXANE_VST3_LIB "${PIXANE_DEV}/vst3-build/lib")
+set(PIXANE_CLAP "${PIXANE_DEV}/clap")
+add_library(essai_gain_clap MODULE tests/clap_essai.cpp) # plugin CLAP d'essai (jamais livré)
+set_target_properties(essai_gain_clap PROPERTIES OUTPUT_NAME "essai-gain" SUFFIX ".clap" PREFIX ""
+    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/plugins-essai")
+target_include_directories(essai_gain_clap PRIVATE "${PIXANE_CLAP}/include")
+set(PIXANE_VST3_HOTE module.cpp module_win32.cpp plugprovider.cpp hostclasses.cpp processdata.cpp parameterchanges.cpp
+    connectionproxy.cpp pluginterfacesupport.cpp eventlist.cpp)
+list(TRANSFORM PIXANE_VST3_HOTE PREPEND "${PIXANE_VST3}/public.sdk/source/vst/hosting/")
+add_library(pixane_son STATIC src/hote_son.cpp src/hote_son.h src/hote_vst3.cpp src/hote_clap.cpp ${PIXANE_VST3_HOTE}
+    "${PIXANE_VST3}/public.sdk/source/common/memorystream.cpp" "${PIXANE_VST3}/public.sdk/source/vst/utility/stringconvert.cpp"
+    "${PIXANE_VST3}/public.sdk/source/vst/vstinitiids.cpp" "${PIXANE_VST3}/public.sdk/source/common/threadchecker_win32.cpp"
+    "${PIXANE_VST3}/public.sdk/source/common/commonstringconvert.cpp" "${PIXANE_VST3}/public.sdk/source/common/commoniids.cpp")
+target_include_directories(pixane_son PRIVATE "${PIXANE_VST3}" "${PIXANE_CLAP}/include")
+target_compile_definitions(pixane_son PRIVATE NOMINMAX RELEASE=1 _UNICODE UNICODE)
+if(MSVC)
+    target_compile_options(pixane_son PRIVATE /utf-8 /W0 /Zc:char8_t-)
+endif()
+target_link_libraries(pixane_son PUBLIC "${PIXANE_VST3_LIB}/base.lib" "${PIXANE_VST3_LIB}/pluginterfaces.lib" ole32 shell32)
+link_libraries(pixane_son)
 set(PIXANE_OFX "${PIXANE_DEV}/openfx-src")
 file(GLOB PIXANE_OFX_SOURCES "${PIXANE_OFX}/HostSupport/src/*.cpp")
 add_library(pixane_ofx STATIC ${PIXANE_OFX_SOURCES} src/ofx_hote.cpp src/ofx_hote.h)
@@ -64,6 +86,7 @@ set(PIXANE_MOTEUR
     src/filtres_pixane.cpp src/filtres_pixane.h src/lottie_mlt.cpp src/lottie_mlt.h src/couleurs_calcul.cpp src/couleurs_calcul.h src/son_calcul.cpp src/son_calcul.h src/image_calcul.cpp src/image_calcul.h src/effets_image.cpp src/effets_image.h src/particules.cpp src/particules.h
     src/dossiers.cpp src/dossiers.h
     src/packs.cpp src/packs.h
+    src/plugins_audio.cpp src/plugins_audio.h
     src/import_montage.cpp src/import_montage.h
     src/rassembler.cpp src/rassembler.h
     src/rythme.cpp src/rythme.h
@@ -151,6 +174,14 @@ target_link_libraries(essai_montage PRIVATE Qt6::Gui Qt6::Network Mlt7::mlt++ "$
 add_dependencies(essai_montage pixane_export)
 
 # Programme d'exportation, lancé par la file d'exportation dans un processus séparé (n'utilise que MLT et FFmpeg, LGPL)
+# pixane-plugins.exe : recherche des plugins audio et fenêtre de réglage, dans un processus à part
+add_executable(pixane_plugins WIN32 src/pixane_plugins.cpp)
+set_target_properties(pixane_plugins PROPERTIES OUTPUT_NAME "pixane-plugins")
+target_compile_definitions(pixane_plugins PRIVATE NOMINMAX UNICODE _UNICODE)
+if(MSVC)
+    target_compile_options(pixane_plugins PRIVATE /utf-8)
+endif()
+target_link_libraries(pixane_plugins PRIVATE Qt6::Widgets user32 gdi32)
 add_executable(pixane_export src/pixane_export.cpp src/filtres_pixane.cpp src/filtres_pixane.h src/lottie_mlt.cpp src/lottie_mlt.h src/couleurs_calcul.cpp src/couleurs_calcul.h src/son_calcul.cpp src/son_calcul.h src/image_calcul.cpp src/image_calcul.h src/effets_image.cpp src/effets_image.h src/particules.cpp src/particules.h
     src/visu_dessin.cpp src/visu_dessin.h src/copie_son.cpp src/copie_son.h)
 set_target_properties(pixane_export PROPERTIES OUTPUT_NAME "pixane-export")
@@ -243,6 +274,7 @@ target_link_libraries(pixane_capture PRIVATE "${PIXANE_VCPKG}/lib/avdevice.lib" 
 add_dependencies(PixaneVideo pixane_capture)
 
 # Essai des plugins OpenFX : build\essai_ofx.exe [image] [dossier de sortie]
+add_executable(essai_plugins tests/essai_plugins.cpp) # essai de l'hôte des plugins audio
 add_executable(essai_ofx tests/essai_ofx.cpp src/effets_image.cpp src/effets_image.h src/image_calcul.cpp src/image_calcul.h)
 target_compile_definitions(essai_ofx PRIVATE NOMINMAX UNICODE _UNICODE)
 if(MSVC)

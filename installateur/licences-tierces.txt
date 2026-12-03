@@ -54,6 +54,13 @@ Pixane Video uses the following libraries, unmodified except MLT (see below). Th
   (University of Helsinki, Apache-2.0 or CC-BY-4.0; ONNX version from the Xenova repositories) are not shipped:
   downloaded on request. Attribution : J. Tiedemann et S. Thottingal, « OPUS-MT — Building open translation services
   for the World », EAMT 2020.
+- VST 3 SDK (Steinberg Media Technologies) — MIT — https://github.com/steinbergmedia/vst3sdk — pour utiliser des
+  plugins audio VST3 / to use VST3 audio plugins (intégré à Pixane Video, pixane-export et pixane-plugins / built into
+  Pixane Video, pixane-export and pixane-plugins) — vst3sdk.txt. VST est une marque déposée de Steinberg Media
+  Technologies GmbH / VST is a registered trademark of Steinberg Media Technologies GmbH.
+- CLAP (free-audio, Alexandre Bique) — MIT — https://github.com/free-audio/clap — en-têtes pour utiliser des plugins
+  audio CLAP / headers to use CLAP audio plugins — clap.txt. Les plugins audio ne sont pas livrés : chacun garde la
+  licence de son éditeur / audio plugins are not shipped: each keeps its publisher's licence.
 - OpenFX SDK, bibliothèque HostSupport (OpenFX, Academy Software Foundation) — BSD-3-Clause —
   https://github.com/AcademySoftwareFoundation/openfx — pour utiliser des plugins d'effets OpenFX / to use OpenFX
   effect plugins (intégrée au programme / built into the program) — openfx.txt ; expat (MIT, libexpat.dll) —

@@ -19,7 +19,7 @@ FFMPEG_SRC = Path(r"D:\dev-pixane\vcpkg\buildtrees\ffmpeg\src")
 MLT_SRC = Path(r"D:\dev-pixane\mlt-src")
 CRT = Path(r"C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Redist\MSVC")
 
-PROGRAMMES = ["Pixane Video.exe", "pixane-export.exe", "pixane-ia.exe", "pixane-capture.exe"]
+PROGRAMMES = ["Pixane Video.exe", "pixane-export.exe", "pixane-ia.exe", "pixane-capture.exe", "pixane-plugins.exe"]
 WHISPER_SRC = Path(r"D:\dev-pixane\whisper-src")
 DOSSIERS_QT = ["generic", "iconengines", "imageformats", "multimedia", "networkinformation", "platforms", "styles", "tls",
                "translations"]
@@ -89,6 +89,8 @@ def main():
     copier(MLT_SRC / "COPYING", lic / "mlt.txt")
     copier(WHISPER_SRC / "LICENSE", lic / "whisper.cpp.txt")
     copier(Path(r"D:\dev-pixane\openfx-src") / "LICENSE.md", lic / "openfx.txt")  # HostSupport (BSD-3)
+    copier(Path(r"D:\dev-pixanest3sdk") / "LICENSE.txt", lic / "vst3sdk.txt")  # plugins audio VST3 (MIT)
+    copier(Path(r"D:\dev-pixane\clap") / "LICENSE", lic / "clap.txt")  # plugins audio CLAP (MIT)
     onnx = Path(r"D:\dev-pixane\onnx")
     copier(onnx / "ort" / "LICENSE", lic / "onnxruntime.txt")
     copier(onnx / "ort" / "ThirdPartyNotices.txt", lic / "onnxruntime-tiers.txt")

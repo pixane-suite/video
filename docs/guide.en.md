@@ -464,9 +464,9 @@ and **Size** in % of the image, **Soft edge**, **Invert** to keep the outside. E
 around a face, show the same person twice (two clips filmed at the same place, the top one masked by half). With
 keyframes, the mask can follow a movement.
 
-## Track equaliser and compressor
+## Track equaliser, compressor and plugins
 
-Right-click an audio track > **Equaliser and compressor of track A…**. The settings apply to all clips of the track
+Right-click an audio track > **Equaliser, compressor and plugins of track A…**. The settings apply to all clips of the track
 and can be heard right away during playback.
 
 - **Equaliser**: five sliders from −12 to +12 dB: **Bass** (80 Hz), **Low mids** (250 Hz), **Mids** (1 kHz),
@@ -477,7 +477,27 @@ and can be heard right away during playback.
   evenly.
 
 A limiter prevents clipping when the sound is raised. **Cancel** restores the previous settings; **Reset all to flat**
-removes everything. The menu shows “(set)” when a track has an equaliser or a compressor.
+puts the equaliser and compressor back to zero. The menu shows “(set)” when a track has an equaliser, a compressor or
+plugins.
+
+### Audio plugins (VST3, CLAP)
+
+Sound effects from other publishers (reverb, denoiser, de-esser, limiter, voice effects…) in **VST3** or **CLAP**
+format can be placed on a track, after the equaliser and the compressor.
+
+- **Add…**: the first time, Pixane Video searches for the plugins installed in the Windows VST3 and CLAP folders
+  (`C:\Program Files\Common Files\VST3`, `…\CLAP`, and the same in `%LOCALAPPDATA%\Programs\Common`) and in the
+  **Audio plugins** folder of the Preferences (Folders tab). **Search the installed plugins again** after installing
+  others. Only effects are offered (not instruments).
+- **Adjust…** (or double-click) opens the plugin's window; a plugin without its own window gets sliders. Changes are
+  heard during playback and kept in the project.
+- The sound goes through the plugins **from top to bottom** (**Move up** / **Move down**); the **box** turns a plugin
+  off without removing it. Plugins are also used when exporting.
+- A plugin that cannot be found (project opened on another computer) is shown and skipped: the sound goes on without
+  it.
+- The search and the settings windows run separately: a plugin that crashes at that moment does not close Pixane
+  Video. During playback it runs inside Pixane Video: **save your project** before trying a new plugin. Plugins are
+  not shipped: each keeps its publisher's licence.
 
 ## Recording the screen or the webcam
 

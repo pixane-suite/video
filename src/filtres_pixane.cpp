@@ -6,6 +6,7 @@
 #include "image_calcul.h"
 #include "particules.h"
 #include "son_calcul.h"
+#include "hote_son.h"
 
 #include "visu_dessin.h"
 
@@ -243,6 +244,83 @@ mlt_filter egaliseurInit(mlt_profile, mlt_service_type, const char *, const void
     mlt_filter f = mlt_filter_new();
     if (f)
         f->process = egaliseurProcess;
+    return f;
+}
+
+// ---------- pixane_plugins : plugins audio VST3 / CLAP d'une piste (hote_son.h) ---------------------------------
+// « plugins » = liste écrite par hoteson::ecrireListe (un plugin par ligne, avec son état). Les plugins sont créés au
+// premier son (et refaits si la liste, la fréquence ou le nombre de canaux change) ; un plugin qui ne se charge pas
+// est passé (le son continue sans lui).
+
+struct EtatPlugins {
+    std::string liste;
+    int frequence = 0, canaux = 0;
+    std::vector<std::unique_ptr<hoteson::Instance>> instances;
+    mlt_position suivante = -1;
+};
+
+int pluginsSon(mlt_frame trame, void **tampon, mlt_audio_format *format, int *frequence, int *canaux, int *echantillons)
+{
+    auto filtre = static_cast<mlt_filter>(mlt_frame_pop_audio(trame));
+    mlt_properties p = MLT_FILTER_PROPERTIES(filtre);
+    const mlt_position pos = mlt_frame_get_position(trame);
+    *format = mlt_audio_f32le;
+    const int erreur = mlt_frame_get_audio(trame, tampon, format, frequence, canaux, echantillons);
+    if (erreur || !*tampon || *format != mlt_audio_f32le || *echantillons <= 0 || *canaux <= 0)
+        return erreur;
+    const char *texte = mlt_properties_get(p, "plugins");
+    mlt_service_lock(MLT_FILTER_SERVICE(filtre));
+    auto *etat = static_cast<EtatPlugins *>(mlt_properties_get_data(p, "etat", nullptr));
+    if (!etat) {
+        etat = new EtatPlugins;
+        mlt_properties_set_data(p, "etat", etat, 0, [](void *e) { delete static_cast<EtatPlugins *>(e); }, nullptr);
+    }
+    constexpr int BLOC = 4096;
+    const std::string liste = texte ? texte : "";
+    if (liste != etat->liste || *frequence != etat->frequence || *canaux != etat->canaux) {
+        etat->instances.clear();
+        etat->liste = liste;
+        etat->frequence = *frequence;
+        etat->canaux = *canaux;
+        for (const hoteson::Element &e : hoteson::lireListe(liste)) {
+            std::string err;
+            auto i = hoteson::Instance::creer(e.genre, e.chemin, e.id, *frequence, *canaux, BLOC, &err);
+            if (!i) {
+                std::fprintf(stderr, "pixane_plugins : %s : %s\n", e.chemin.c_str(), err.c_str());
+                continue;
+            }
+            if (!e.etat.empty())
+                i->chargerEtat(e.etat);
+            etat->instances.push_back(std::move(i));
+        }
+        etat->suivante = pos;
+    }
+    if (pos != etat->suivante)
+        for (auto &i : etat->instances)
+            i->reprendre();
+    etat->suivante = pos + 1;
+    auto *x = static_cast<float *>(*tampon);
+    for (int fait = 0; fait < *echantillons; fait += BLOC) {
+        const int n = std::min(BLOC, *echantillons - fait);
+        for (auto &i : etat->instances)
+            i->traiter(x + size_t(fait) * size_t(*canaux), n, *canaux);
+    }
+    mlt_service_unlock(MLT_FILTER_SERVICE(filtre));
+    return 0;
+}
+
+mlt_frame pluginsProcess(mlt_filter filtre, mlt_frame trame)
+{
+    mlt_frame_push_audio(trame, filtre);
+    mlt_frame_push_audio(trame, reinterpret_cast<void *>(pluginsSon));
+    return trame;
+}
+
+mlt_filter pluginsInit(mlt_profile, mlt_service_type, const char *, const void *)
+{
+    mlt_filter f = mlt_filter_new();
+    if (f)
+        f->process = pluginsProcess;
     return f;
 }
 
@@ -1394,6 +1472,7 @@ void enregistrerFiltresPixane(Mlt::Repository *depot)
                             reinterpret_cast<mlt_register_callback>(volumeInit));
     depot->register_service(mlt_service_filter_type, "pixane_egaliseur",
                             reinterpret_cast<mlt_register_callback>(egaliseurInit));
+    depot->register_service(mlt_service_filter_type, "pixane_plugins", reinterpret_cast<mlt_register_callback>(pluginsInit));
     depot->register_service(mlt_service_filter_type, "pixane_debruit", reinterpret_cast<mlt_register_callback>(debruitInit));
     depot->register_service(mlt_service_filter_type, "pixane_niveau",
                             reinterpret_cast<mlt_register_callback>(niveauInit));
