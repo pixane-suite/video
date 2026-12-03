@@ -17,6 +17,8 @@ Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 
 ## Corrections
 
+- **Aperçu bien plus fluide** pour les grandes vidéos (4K) : un clip sans effet est pris tel quel, l'image est calculée sur plusieurs cœurs pendant la lecture (environ 15 → 60 images par seconde sur un clip 4K VP9).
+
 ## Le jour de la publication
 
 - [ ] Numéro de version (`CMakeLists.txt` et ligne en tête des guides) selon la règle A.B.C.

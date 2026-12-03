@@ -16,6 +16,7 @@
 
 #include <Mlt.h>
 
+#include <QThread>
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -3161,6 +3162,14 @@ void Moteur::reconstruire()
                 appliquerEffets(*enveloppe, c.effets, avant, c.duree(), c.chemin, c.entree);
                 liste.append(*enveloppe, 0, avant + c.duree() + apres - 1);
             }
+            if (!enveloppe && !c.estSon && !c.estTitre) { // clip vidéo sans effet : pixane_melange le prend tel quel (rapide)
+                std::unique_ptr<Mlt::Producer> morceau(liste.get_clip(liste.count() - 1));
+                if (morceau && morceau->is_valid()) {
+                    Mlt::Filter f(*m_profil, "pixane_mode");
+                    f.set("mode", -1);
+                    morceau->attach(f);
+                }
+            }
             indexListe[c.id] = liste.count() - 1;
             t = c.fin();
         }
@@ -4400,12 +4409,28 @@ bool Moteur::enLecture() const
     return m_sortie && lecteur().get_speed() != 0.0;
 }
 
+// En lecture : plusieurs images calculées en même temps (4 fils au plus), bien plus fluide en 4K. À l'arrêt : un seul
+// fil (le montage peut changer pendant que l'image se calcule). Changer le nombre de fils relance la sortie.
+void Moteur::fils(bool lecture)
+{
+    const int voulu = lecture ? -std::clamp(QThread::idealThreadCount() / 2, 1, 4) : 1;
+    if (!m_sortie || m_sortie->get_int("real_time") == voulu)
+        return;
+    const bool enMarche = !m_sortie->is_stopped();
+    if (enMarche)
+        m_sortie->stop();
+    m_sortie->set("real_time", voulu);
+    if (enMarche)
+        m_sortie->start();
+}
+
 void Moteur::lire()
 {
     if (!m_sortie || duree() <= 0)
         return;
     if (m_position >= duree() - 1)
         allerA(0); // relire depuis le début
+    fils(true);
     lecteur().set_speed(1);
     m_sortie->purge();
     m_sortie->set("refresh", 1);
@@ -4428,6 +4453,7 @@ void Moteur::lireVitesse(double vitesse)
     }
     if (vitesse > 0 && m_position >= duree() - 1)
         allerA(0);
+    fils(true);
     lecteur().set_speed(vitesse);
     m_sortie->purge();
     m_sortie->set("refresh", 1);
@@ -4439,6 +4465,7 @@ void Moteur::pause()
     if (!m_sortie)
         return;
     lecteur().set_speed(0);
+    fils(false);
     m_sortie->purge();
     lecteur().seek(m_position);
     m_sortie->set("refresh", 1);
@@ -4490,7 +4517,7 @@ void Moteur::demarrerSortie()
     if (!m_sortie->is_valid())
         m_sortie = std::make_unique<Mlt::Consumer>(*m_profil, "sdl2_audio");
     m_sortie->set("mlt_image_format", "rgba");
-    m_sortie->set("real_time", 1);         // sauter des images plutôt que ralentir
+    m_sortie->set("real_time", 1); // sauter des images plutôt que ralentir ; plusieurs fils en lecture (fils())
     m_sortie->set("terminate_on_pause", 0);
     m_sortie->set("rescale", "bilinear");
     m_sortie->set("channels", 2);

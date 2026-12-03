@@ -1,7 +1,16 @@
 diff --git a/src/modules/avformat/producer_avformat.c b/src/modules/avformat/producer_avformat.c
-index 669d865..125b7f3 100644
+index 669d865..823bde2 100644
 --- a/src/modules/avformat/producer_avformat.c
 +++ b/src/modules/avformat/producer_avformat.c
+@@ -2589,7 +2589,7 @@ static void convert_image(producer_avformat self,
+         c = (width + ctx.slice_w - 1) / ctx.slice_w;
+         int last_slice_w = width - ctx.slice_w * (c - 1);
+ 
+-        if (sliced && (last_slice_w % 8) == 0
++        if (sliced && (last_slice_w % 2) == 0 // Pixane : largeurs non multiples de 8 (ex. 3490) aussi en tranches
+             && !(ctx.src_format == AV_PIX_FMT_YUV422P && last_slice_w % 16)) {
+ #if LIBAVUTIL_VERSION_INT >= ((58 << 16) + (7 << 8) + 100)
+             c *= (frame->flags & AV_FRAME_FLAG_INTERLACED) ? 2 : 1;
 @@ -2785,7 +2785,7 @@ static int producer_get_image(mlt_frame frame,
      pthread_mutex_lock(&self->video_mutex);
      mlt_log_timings_begin();

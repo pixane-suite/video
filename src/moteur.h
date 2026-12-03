@@ -509,6 +509,7 @@ public slots:
     void lireVitesse(double vitesse);
     void pause();
     void lireOuPause();
+    void fils(bool lecture); // nombre de fils de calcul de l'aperçu (plusieurs en lecture)
     void allerA(int image);
     void avancer(int images);
 

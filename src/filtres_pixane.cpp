@@ -1428,9 +1428,58 @@ int melangeImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *wi
     return 0;
 }
 
+// Image du dessus opaque, pleine image et aux bonnes proportions : elle cache tout le dessous, prise telle quelle
+// (sans « affine », qui coûte cher en 4K). Sinon : « affine » (proportions, transparence).
+int directImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *width, int *height, int writable)
+{
+    mlt_frame b = mlt_frame_pop_frame(a);
+    auto *affine = static_cast<mlt_transition>(mlt_frame_pop_service(a));
+    mlt_properties pb = MLT_FRAME_PROPERTIES(b);
+    const int ml = mlt_properties_get_int(pb, "meta.media.width"), mh = mlt_properties_get_int(pb, "meta.media.height");
+    const double sar = mlt_properties_get_double(pb, "aspect_ratio") > 0 ? mlt_properties_get_double(pb, "aspect_ratio") : 1.0;
+    const double attendu = *width > 0 && *height > 0 ? double(*width) / *height * mlt_frame_get_aspect_ratio(a) : 0;
+    const bool proportions = ml > 0 && mh > 0 && attendu > 0 && std::abs(ml * sar / mh - (attendu > 0 ? attendu : 1)) < 0.01 * attendu;
+    if (proportions && mlt_properties_get_int(pb, "pixane.fusion") == -1 && !mlt_properties_get_int(pb, "test_image")) {
+        mlt_image_format fb = mlt_image_rgba;
+        int lb = *width, hb = *height;
+        uint8_t *dessus = nullptr;
+        if (mlt_frame_get_image(b, &dessus, &fb, &lb, &hb, 0) == 0 && dessus && fb == mlt_image_rgba && lb == *width
+            && hb == *height) {
+            // effets du clip (place, taille, recadrage, rotation : « transition.* ») ou transparence à part : affine
+            bool opaque = !mlt_frame_get_alpha(b);
+            for (int i = 0; i < mlt_properties_count(pb) && opaque; ++i) {
+                const char *nom = mlt_properties_get_name(pb, i);
+                opaque = !(nom && std::strncmp(nom, "transition.", 11) == 0);
+            }
+            const int n = lb * hb;
+            for (int i = 3; i < n * 4 && opaque; i += 4 * 61) // échantillon : pas de transparence
+                opaque = dessus[i] == 255;
+            if (opaque) {
+                const int taille = n * 4;
+                auto *copie = static_cast<uint8_t *>(mlt_pool_alloc(taille));
+                std::memcpy(copie, dessus, size_t(taille));
+                mlt_frame_set_image(a, copie, taille, mlt_pool_release);
+                *image = copie;
+                *format = mlt_image_rgba;
+                return 0;
+            }
+        }
+    }
+    if (!affine)
+        return mlt_frame_get_image(a, image, format, width, height, writable);
+    mlt_transition_process(affine, a, b);
+    return mlt_frame_get_image(a, image, format, width, height, writable);
+}
+
 mlt_frame melangeProcess(mlt_transition t, mlt_frame a, mlt_frame b)
 {
     auto *affine = static_cast<mlt_transition>(mlt_properties_get_data(MLT_TRANSITION_PROPERTIES(t), "affine", nullptr));
+    if (mlt_properties_get_int(MLT_FRAME_PROPERTIES(b), "pixane.fusion") == -1 && affine) { // clip sans effet
+        mlt_frame_push_service(a, affine);
+        mlt_frame_push_frame(a, b);
+        mlt_frame_push_get_image(a, directImage);
+        return a;
+    }
     if (mlt_properties_get_int(MLT_FRAME_PROPERTIES(b), "pixane.fusion") <= 0 && affine)
         return mlt_transition_process(affine, a, b);
     mlt_frame_push_frame(a, b);

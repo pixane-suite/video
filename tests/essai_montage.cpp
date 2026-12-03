@@ -266,6 +266,25 @@ int main(int argc, char *argv[])
         const int L = e.largeur ? e.largeur : profil.width();
         const int H = e.largeur ? (L * profil.height() / profil.width()) & ~1 : profil.height();
         p.set_in_and_out(depart, depart + n - 1);
+        if (e.temps_reel == 1) { // chaque image calculée, une par une (débit réel, sans images sautées)
+            QElapsedTimer t;
+            t.start();
+            p.seek(0);
+            for (int i = 0; i < n; ++i) {
+                std::unique_ptr<Mlt::Frame> fr(p.get_frame());
+                mlt_image_format fmt = qEnvironmentVariableIsSet("PIXANE_ESSAI_YUV") ? mlt_image_yuv420p : mlt_image_rgba;
+                int l = L, h = H;
+                fr->set("consumer.rescale", "bilinear");
+                fr->get_image(fmt, l, h);
+                mlt_audio_format fa = mlt_audio_s16;
+                int frequence = 48000, canaux = 2, echantillons = 1602;
+                fr->get_audio(fa, frequence, canaux, echantillons);
+                p.seek(i + 1);
+            }
+            std::printf("%4dx%-4d une par une : %.1f images/s\n", L, H, n / (t.elapsed() / 1000.0));
+            std::fflush(stdout);
+            continue;
+        }
         Mlt::Consumer c(profil, "null");
         c.set("width", L);
         c.set("height", H);
