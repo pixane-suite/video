@@ -8,6 +8,7 @@
 // largeur / hauteur), personne = part de l'image occupée par des personnes (0 : pas de personne). Changement de plan
 // (image très différente de la précédente) : une ligne « coupe temps(s) », et le sujet est cherché tout de suite.
 
+#include "carte_ia.h"
 #include "ia_cadrage.h"
 
 #include <onnxruntime_cxx_api.h>
@@ -98,12 +99,12 @@ int cadrer(int argc, wchar_t **argv)
         if (carte) {
             options.DisableMemPattern();
             options.SetExecutionMode(ExecutionMode::ORT_SEQUENTIAL);
-            Ort::ThrowOnError(OrtSessionOptionsAppendExecutionProvider_DML(options, 0));
+            Ort::ThrowOnError(OrtSessionOptionsAppendExecutionProvider_DML(options, carteia::indexDirectML()));
         }
         session = std::make_unique<Ort::Session>(env, modele.wstring().c_str(), options);
     };
     try {
-        creer(!processeur);
+        creer(!processeur && !carteia::processeur());
     } catch (const Ort::Exception &) {
         try {
             creer(false);

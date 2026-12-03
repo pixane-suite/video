@@ -40,6 +40,7 @@
 //   pour finir : position de la table (u64), premiere (i32), nombre (u32), « PXTEXT01 ».
 // Image n° i = image du fichier au temps i / ips.
 
+#include "carte_ia.h"
 #include "ia_suivi.h"
 #include "ia_texte.h"
 
@@ -283,8 +284,8 @@ std::unique_ptr<Ort::Session> session(Ort::Env &env, const std::filesystem::path
     options.DisableMemPattern();
     options.SetExecutionMode(ExecutionMode::ORT_SEQUENTIAL);
     carte = false;
-    try {
-        Ort::ThrowOnError(OrtSessionOptionsAppendExecutionProvider_DML(options, 0));
+    if (!carteia::processeur()) try {
+        Ort::ThrowOnError(OrtSessionOptionsAppendExecutionProvider_DML(options, carteia::indexDirectML()));
         carte = true;
         return std::make_unique<Ort::Session>(env, modele.wstring().c_str(), options);
     } catch (const Ort::Exception &) {

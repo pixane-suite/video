@@ -12,6 +12,7 @@
 //   et pour finir : position de la table (u64), nombre de masques (u32), « PXMASQ01 ».
 // Masque n° i = image du fichier au temps i / ips.
 
+#include "carte_ia.h"
 #include "ia_detourage.h"
 
 #include <onnxruntime_cxx_api.h>
@@ -53,6 +54,11 @@ std::string utf8(const std::wstring &texte)
 
 // Nom de la carte graphique utilisée par DirectML (la première, celle de l'écran principal).
 std::string nomCarte()
+{
+    return carteia::utf8(carteia::utilisee().nom);
+}
+
+[[maybe_unused]] std::string nomPremiereCarte()
 {
     IDXGIFactory1 *usine = nullptr;
     if (FAILED(CreateDXGIFactory1(__uuidof(IDXGIFactory1), reinterpret_cast<void **>(&usine))))
@@ -197,11 +203,11 @@ int detourer(int argc, wchar_t **argv)
     Ort::SessionOptions options;
     options.SetGraphOptimizationLevel(GraphOptimizationLevel::ORT_ENABLE_ALL);
     bool carte = false;
-    if (!processeur) {
+    if (!processeur && !carteia::processeur()) {
         options.DisableMemPattern();
         options.SetExecutionMode(ExecutionMode::ORT_SEQUENTIAL);
         try {
-            Ort::ThrowOnError(OrtSessionOptionsAppendExecutionProvider_DML(options, 0));
+            Ort::ThrowOnError(OrtSessionOptionsAppendExecutionProvider_DML(options, carteia::indexDirectML()));
             carte = true;
         } catch (const Ort::Exception &) {
             carte = false;

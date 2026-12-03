@@ -1,3 +1,4 @@
+#include "cartes_ia.h"
 #include "preferences.h"
 
 #include "cadrage.h"
@@ -244,6 +245,22 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
             std::max(0, m_langueParlee->findData(reglages.value("ia/langue_parlee", "auto").toString())));
         f->addRow(tr("Langue parlée des vidéos"), m_langueParlee);
         f->addRow(QString(), note(tr("Choix de départ pour les sous-titres automatiques (modifiable à chaque fois).")));
+        m_carte = new QComboBox(this);
+        const QString autoNom = cartesia::automatique();
+        m_carte->addItem(autoNom.isEmpty() ? tr("Automatique") : tr("Automatique (%1)").arg(autoNom), QString());
+        for (const QString &n : cartesia::noms())
+            m_carte->addItem(n, n);
+        m_carte->addItem(tr("Processeur seulement (plus lent)"), QStringLiteral("processeur"));
+        const QString choix = cartesia::choix();
+        int ic = m_carte->findData(choix);
+        if (ic < 0 && !choix.isEmpty()) { // carte enlevée de l'ordinateur : gardée dans la liste, l'automatique la remplace
+            m_carte->addItem(tr("%1 (absente)").arg(choix), choix);
+            ic = m_carte->count() - 1;
+        }
+        m_carte->setCurrentIndex(std::max(0, ic));
+        f->addRow(tr("Carte graphique pour l'IA"), m_carte);
+        f->addRow(QString(), note(tr("Carte qui fait les calculs de l'IA (sous-titres, détourage, enlever un texte, "
+                                     "suivi…). En automatique : celle qui a le plus de mémoire vidéo.")));
         f->addRow(tr("Sous-titres automatiques"),
                    ligneModele({modelesia::whisper()}, QStringLiteral("Whisper large-v3-turbo (OpenAI, MIT)")));
         f->addRow(tr("Détourage des personnes"), ligneModele({modelesia::modnet()}, QStringLiteral("MODNet (Apache-2.0)")));
@@ -426,4 +443,6 @@ void DialoguePreferences::appliquer()
     r.setValue("apercu/agrandi", m_agrandi->currentData());
     r.setValue("apercu/ecran", m_ecran->currentData());
     r.setValue("ia/langue_parlee", m_langueParlee->currentData());
+    r.setValue("ia/carte", m_carte->currentData());
+    cartesia::appliquer();
 }

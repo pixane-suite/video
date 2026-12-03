@@ -1460,5 +1460,11 @@
   "Traduire": "Translate",
   "Traduire en": "Translate into",
   "Traduire les sous-titres": "Translate the subtitles",
-  "Traduire les sous-titres du montage dans une autre langue (sur cet ordinateur)": "Translate the edit's subtitles into another language (on this computer)"
+  "Traduire les sous-titres du montage dans une autre langue (sur cet ordinateur)": "Translate the edit's subtitles into another language (on this computer)",
+  "%1 (absente)": "%1 (missing)",
+  "Automatique": "Automatic",
+  "Automatique (%1)": "Automatic (%1)",
+  "Carte graphique pour l'IA": "Graphics card for AI",
+  "Carte qui fait les calculs de l'IA (sous-titres, détourage, enlever un texte, suivi…). En automatique : celle qui a le plus de mémoire vidéo.": "Card that does the AI computations (subtitles, cutout, removing a text, tracking…). Automatic: the one with the most video memory.",
+  "Processeur seulement (plus lent)": "Processor only (slower)"
 }

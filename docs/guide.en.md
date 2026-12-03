@@ -64,7 +64,10 @@ Each panel can be hidden or shown again from the **View** menu.
 - **Backup**: automatic backup every 1, 2, 5 or 10 minutes, or never.
 - **Artificial intelligence**: language spoken in videos (default choice for automatic subtitles); download or
   delete the models for automatic subtitles (548 MB), person cutout (25 MB) and voice / music separation
-  (166 MB).
+  (166 MB); **graphics card for AI**: on a computer with several cards (laptop with the processor's card and a
+  separate card, or two cards), the one that does the AI computations (subtitles, cutout, removing a text, tracking,
+  reframing). **Automatic** takes the one with the most video memory; **Processor only** helps if a card causes
+  trouble (slower). The choice applies to the computations started afterwards.
 
 ## Importing media
 

@@ -42,7 +42,7 @@ private:
     QHash<int, QLineEdit *> m_champs; // par genre de dossier
     QComboBox *m_minutes;
     QComboBox *m_theme, *m_langue, *m_echelle, *m_icones, *m_hauteur;
-    QComboBox *m_agrandi, *m_ecran, *m_langueParlee;
+    QComboBox *m_agrandi, *m_ecran, *m_langueParlee, *m_carte;
     QComboBox *m_proxys;
     QComboBox *m_cadrage;
     QLabel *m_place;

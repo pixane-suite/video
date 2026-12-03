@@ -1,6 +1,7 @@
 // Pixane Video — logiciel de montage vidéo de la Suite Pixane.
 // Licence Pixane 1.3 (voir LICENSE).
 
+#include "cartes_ia.h"
 #include "aide.h"
 #include "recherche_parole.h"
 #include "dialogue_traduction.h"
@@ -192,6 +193,7 @@ int main(int argc, char *argv[])
         }
     }
 
+    cartesia::appliquer();      // carte graphique de l'IA (Préférences), pour pixane-ia
     dossiers::reglerPluginsOfx(); // plugins OpenFX : dossier des Préférences (aussi pour pixane-export)
     if (!Moteur::demarrer()) {
         QMessageBox::critical(nullptr, QStringLiteral("Pixane Video"),

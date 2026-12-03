@@ -166,7 +166,11 @@ Chaque panneau peut être caché ou remis par le menu **Affichage**.
 - **Sauvegarde** : sauvegarde automatique toutes les 1, 2, 5 ou 10 minutes, ou jamais.
 - **Intelligence artificielle** : langue parlée des vidéos (choix de départ des sous-titres automatiques) ;
   télécharger ou supprimer les modèles des sous-titres automatiques (548 Mo), du détourage des personnes (25 Mo) et
-  de la séparation voix / musique (166 Mo).
+  de la séparation voix / musique (166 Mo) ; **carte graphique pour l'IA** : sur un ordinateur à plusieurs cartes
+  (portable avec la carte du processeur et une carte séparée, ou deux cartes), celle qui fait les calculs de l'IA
+  (sous-titres, détourage, enlever un texte, suivi, cadrage). **Automatique** prend celle qui a le plus de mémoire
+  vidéo ; **Processeur seulement** sert si une carte pose problème (plus lent). Le choix vaut pour les calculs lancés
+  ensuite.
 
 ## Importer des médias
 

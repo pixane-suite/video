@@ -14,6 +14,7 @@ Les installateurs gardent le numéro 0.19.0 jusqu'à la prochaine publication.
 - **Plugins OpenFX** : les effets d'autres éditeurs (fichiers .ofx.bundle, installés dans le dossier OpenFX de Windows ou dans le dossier « Plugins OpenFX » des Préférences) apparaissent dans Ajouter un effet, avec leurs réglages, dans l'aperçu et à l'exportation.
 - **Rechercher dans ce qui est dit** (Sous-titres, Ctrl+F) : un mot ou une phrase, trouvé dans les sous-titres ou dans la parole du montage (écoutée une fois par Whisper), la tête de lecture va au mot exact ; marqueurs sur les résultats.
 - **Traduire les sous-titres** (Sous-titres) : 24 langues de départ, 19 d'arrivée (modèles Opus-MT de l'université d'Helsinki, téléchargés à la demande, calcul sur l'ordinateur), sur une nouvelle piste au même style ; passage par l'anglais si besoin.
+- **Carte graphique pour l'IA** (Préférences > Intelligence artificielle) : choisir la carte qui fait les calculs de l'IA sur un ordinateur à plusieurs cartes, ou le processeur seul ; en automatique, celle qui a le plus de mémoire vidéo (avant : toujours la première).
 ## Corrections
 
 - Boutons principaux (orange) : le texte en gras n'est plus coupé (« Ajoute… »).

@@ -23,6 +23,8 @@
 #include "../src/import_montage.h"
 #include "../src/sous_titres.h"
 #include "../src/traduction.h"
+#include "../src/cartes_ia.h"
+#include "../src/carte_ia.h"
 #include "../src/detourage.h"
 #include "../src/texte_efface.h"
 #include "../src/modeles_ia.h"
@@ -48,6 +50,7 @@
 #include <QPainter>
 #include <QProcess>
 #include <QEventLoop>
+#include <QSettings>
 #include <QUrl>
 #include <QFile>
 #include <QDataStream>
@@ -2427,6 +2430,25 @@ int main(int argc, char *argv[])
                      "recherche : parole entendue enregistrée puis relue à l'identique");
             QFile::remove(fp);
             const QString e1 = soustitres::empreinteMontage(m), e2 = soustitres::empreinteMontage(m);
+            {   // carte graphique pour l'IA
+                const QStringList cartes = cartesia::noms();
+                std::printf("        cartes : %s (automatique : %s)\n", qPrintable(cartes.join(", ")),
+                            qPrintable(cartesia::automatique()));
+                verifier(cartes.isEmpty() || cartes.contains(cartesia::automatique()), "carte IA : l'automatique est une des cartes");
+                QSettings().setValue("ia/carte", "processeur");
+                cartesia::appliquer();
+                const bool proc = carteia::processeur();
+                QSettings().setValue("ia/carte", cartes.value(cartes.size() - 1));
+                cartesia::appliquer();
+                const bool derniere = cartes.isEmpty() || carteia::utilisee().nom == cartes.last().toStdWString();
+                QSettings().remove("ia/carte");
+                cartesia::appliquer();
+                verifier(proc && derniere && !carteia::processeur() && qEnvironmentVariableIsEmpty("PIXANE_CARTE"),
+                         "carte IA : processeur, carte choisie, automatique (PIXANE_CARTE)");
+                verifier(carteia::memeNom("NVIDIA GeForce RTX 3060 Ti", "nvidia geforce rtx 3060 ti ")
+                             && !carteia::memeNom("Intel(R) UHD Graphics", "NVIDIA GeForce RTX 3060 Ti"),
+                         "carte IA : même carte malgré l'écriture");
+            }
             {   // traduction des sous-titres
                 verifier(traduction::chemin("fr", "en").size() == 1 && traduction::chemin("fr", "de").size() == 1
                              && traduction::chemin("ko", "fr").size() == 2 && traduction::chemin("fr", "fr").isEmpty(),

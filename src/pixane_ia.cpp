@@ -17,6 +17,7 @@
 // Sortie standard : « materiel <nom> », « langue <code> », « progression <0-100> », puis « fini » ou « erreur … ».
 // Code de retour : 0 = fini, 1 = mauvais appel, 2 = son illisible, 3 = modèle illisible, 4 = calcul impossible.
 
+#include "carte_ia.h"
 #include "ia_cadrage.h"
 #include "ia_detourage.h"
 #include "ia_separation.h"
@@ -449,7 +450,23 @@ int wmain(int argc, wchar_t **argv)
     listerMateriel();
 
     whisper_context_params cp = whisper_context_default_params();
-    cp.use_gpu = true;
+    cp.use_gpu = !carteia::processeur();
+    { // carte choisie dans les Préférences : sa place parmi les cartes de whisper.cpp (Vulkan)
+        const std::string voulue = carteia::utf8(carteia::utilisee().nom);
+        int n = 0;
+        for (size_t i = 0; i < ggml_backend_dev_count(); ++i) {
+            ggml_backend_dev_t d = ggml_backend_dev_get(i);
+            const auto t = ggml_backend_dev_type(d);
+            if (t != GGML_BACKEND_DEVICE_TYPE_GPU && t != GGML_BACKEND_DEVICE_TYPE_IGPU)
+                continue;
+            if (carteia::memeNom(ggml_backend_dev_description(d), voulue)) {
+                cp.gpu_device = n;
+                std::printf("materiel choisi %s\n", ggml_backend_dev_description(d));
+                break;
+            }
+            ++n;
+        }
+    }
     cp.flash_attn = true;
     cp.dtw_token_timestamps = true; // calage des mots (demande whisper-pixane.patch avec flash_attn)
     cp.dtw_aheads_preset = WHISPER_AHEADS_LARGE_V3_TURBO;
