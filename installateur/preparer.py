@@ -89,8 +89,8 @@ def main():
     copier(MLT_SRC / "COPYING", lic / "mlt.txt")
     copier(WHISPER_SRC / "LICENSE", lic / "whisper.cpp.txt")
     copier(Path(r"D:\dev-pixane\openfx-src") / "LICENSE.md", lic / "openfx.txt")  # HostSupport (BSD-3)
-    copier(Path(r"D:\dev-pixanest3sdk") / "LICENSE.txt", lic / "vst3sdk.txt")  # plugins audio VST3 (MIT)
-    copier(Path(r"D:\dev-pixane\clap") / "LICENSE", lic / "clap.txt")  # plugins audio CLAP (MIT)
+    copier(Path(r"D:/dev-pixane/vst3sdk") / "LICENSE.txt", lic / "vst3sdk.txt")  # plugins audio VST3 (MIT)
+    copier(Path(r"D:/dev-pixane/clap") / "LICENSE", lic / "clap.txt")  # plugins audio CLAP (MIT)
     onnx = Path(r"D:\dev-pixane\onnx")
     copier(onnx / "ort" / "LICENSE", lic / "onnxruntime.txt")
     copier(onnx / "ort" / "ThirdPartyNotices.txt", lic / "onnxruntime-tiers.txt")
