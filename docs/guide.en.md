@@ -1,6 +1,6 @@
 # Pixane Video guide
 
-*Version 0.19.0 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
+*Version 0.20.0 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
 
 ## The window
 

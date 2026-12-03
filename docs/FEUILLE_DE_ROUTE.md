@@ -3,7 +3,7 @@
 Liste des étapes décidées avec Christophe (même méthode que Pixane Photo). Cocher quand c'est fait (et mettre à jour
 les guides docs/guide.fr.md et docs/guide.en.md).
 
-**Dernière version publiée : 0.19.0** (02/12/2026, pré-version non finie). Version de travail : 0.19.0.
+**Dernière version publiée : 0.20.0** (03/12/2026, pré-version non finie). Version de travail : 0.20.0.
 
 ## Fait
 
@@ -15,7 +15,8 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 - [x] IA : sous-titres automatiques (0.14.0), détourage des personnes (0.15.0).
 - [x] Idées 1 à 6 (0.16.0) : copier / coller, J/K/L et plein écran, vignettes, marqueurs, rassembler, rythme.
 - [x] Préférences en onglets, aperçu dans une fenêtre à part ; Aide comme Pixane Photo (0.17.0).
-- [x] Effets ajoutés (31 effets Pixane) et plugins OpenFX d'autres éditeurs (02/12/2026, après 0.19.0).
+- [x] Effets ajoutés (31 effets Pixane) et plugins OpenFX d'autres éditeurs (0.20.0).
+- [x] 0.20.0 (03/12/2026) : rechercher dans ce qui est dit, traduire les sous-titres, carte graphique pour l'IA, réduire le bruit de l'image, packs Pixane, plugins audio VST3 et CLAP.
 
 ## À faire (ordre prévu : 7, 8, 10, 15, 9, puis 11 à 22, sauf décision contraire)
 

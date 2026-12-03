@@ -28,7 +28,8 @@ Free **video editing** software for Windows, with artificial intelligence that *
 **Picture**
 - Colours, **colour grading** (wheels, curves, .cube LUT), histogram and vectorscope
 - **Place, resize and crop with the mouse** in the preview; zoom, position, rotation, Ken Burns, **keyframes**
-- Effects: blur, sharpen, vignette, grain, glitch; **green screen**, masks; **blend modes** (Screen, Add, Multiply…)
+- Effects: blur, sharpen, vignette, grain, glitch, **picture noise reduction**; **green screen**, masks; **blend modes** (Screen, Add, Multiply…)
+- **31 stackable effects** with a gallery (glow, light leak, motion blur, waves, kaleidoscope, comic book, oil painting, VHS, old film…) and **OpenFX plugins** from other publishers
 - Speed: slow motion, fast motion, reverse, freeze frame
 - Fades and 17 transitions; **particles** (snow, rain, confetti, sparks…, trial)
 
@@ -39,13 +40,14 @@ Free **video editing** software for Windows, with artificial intelligence that *
 
 **Sound**
 - Volume, volume points, level meter; **loudness normalization** (EBU R128); **music lowered under the voice** automatically
-- Equalizer and compressor per track; **voice-over**; background noise reduction
+- Equalizer and compressor per track, **VST3 and CLAP audio plugins**; **voice-over**; background noise reduction
 
 **Artificial intelligence, on your PC**
-- **Automatic subtitles** (Whisper), .srt, timing of each word
+- **Automatic subtitles** (Whisper), .srt, timing of each word; **subtitle translation** (24 languages, Opus-MT); **search in what is said**
 - **Cut out a person** (no green screen)
 - **Remove the voice** from a song or keep only the voice (HT-Demucs)
 - **Remove a text or an object** from a video (burned-in title, logo, passer-by…), even if it moves (SAM 2.1 + LaMa)
+- Choice of the **graphics card** that does the AI work
 
 **Capture and export**
 - Screen, webcam and microphone recording
@@ -54,6 +56,7 @@ Free **video editing** software for Windows, with artificial intelligence that *
 **Comfort**
 - Interface in **French** and **English**, light or dark theme, interface size from 75 % to 200 %
 - Built-in guide with search (F1) and **28 illustrated step-by-step tutorials** ([first tutorial](docs/tutoriels/en/01-first-edit.md))
+- **Pixane packs** (.pixpack): LUTs, Lottie animations, effect videos and title templates to add, create and share
 - **One-click updates**, **signed by the author** and checked before being installed
 
 ![Pixane Video: a title on the timeline, PROPERTIES panel on the right](installateur/images/capture-en.png)
@@ -98,7 +101,7 @@ Welcome to all future Pixane Video users!
 What follows is the full guide. It is the same text as the `docs\guide.en.md` file shipped with the program and shown in its **Help > Pixane Video guide** window (with a search; **F1** opens it on the shortcuts). The tutorials are in [`docs/tutoriels/en`](docs/tutoriels/en).
 
 <!-- guide -->
-*Version 0.19.0 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
+*Version 0.20.0 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
 
 ## The window
 

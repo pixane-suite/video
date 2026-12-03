@@ -28,7 +28,8 @@ Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence arti
 **Image**
 - Couleurs, **étalonnage** (roues, courbes, LUT .cube), histogramme et vectorscope
 - **Placer, agrandir et recadrer à la souris** dans l'aperçu ; zoom, position, rotation, Ken Burns, **images clés**
-- Effets : flou, netteté, vignette, grain, glitch ; **fond vert**, masques ; **modes de fusion** (Écran, Addition, Produit…)
+- Effets : flou, netteté, vignette, grain, glitch, **réduction du bruit de l'image** ; **fond vert**, masques ; **modes de fusion** (Écran, Addition, Produit…)
+- **31 effets à empiler** avec une galerie (lueur, fuite de lumière, flou de mouvement, vagues, kaléidoscope, bande dessinée, peinture à l'huile, VHS, vieux film…) et **plugins OpenFX** d'autres éditeurs
 - Vitesse : ralenti, accéléré, marche arrière, image figée
 - Fondus et 17 transitions ; **particules** (neige, pluie, confettis, étincelles…, à l'essai)
 
@@ -39,13 +40,14 @@ Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence arti
 
 **Son**
 - Volume, points de volume, niveau ; **égaliser le volume** (EBU R128) ; **baisser la musique sous la voix** automatiquement
-- Égaliseur et compresseur par piste ; **voix off** ; réduction du bruit de fond
+- Égaliseur et compresseur par piste, **plugins audio VST3 et CLAP** ; **voix off** ; réduction du bruit de fond
 
 **Intelligence artificielle, sur votre PC**
-- **Sous-titres automatiques** (Whisper), .srt, temps de chaque mot
+- **Sous-titres automatiques** (Whisper), .srt, temps de chaque mot ; **traduire les sous-titres** (24 langues, Opus-MT) ; **rechercher dans ce qui est dit**
 - **Détourer une personne** (sans fond vert)
 - **Enlever la voix** d'une chanson ou garder seulement la voix (HT-Demucs)
 - **Enlever un texte ou un élément** d'une vidéo (titre incrusté, logo, passant…), même s'il bouge (SAM 2.1 + LaMa)
+- Choix de la **carte graphique** qui fait les calculs de l'IA
 
 **Capture et exportation**
 - Capture de l'écran, de la webcam et du micro
@@ -54,6 +56,7 @@ Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence arti
 **Confort**
 - Interface en **français** et en **anglais**, thème clair ou sombre, taille de l'interface de 75 % à 200 %
 - Guide intégré avec recherche (F1) et **28 tutoriels** pas à pas illustrés ([premier tutoriel](docs/tutoriels/fr/01-premier-montage.md))
+- **Packs Pixane** (.pixpack) : LUT, animations Lottie, vidéos d'effets et modèles de titres à ajouter, créer et partager
 - **Mises à jour en un clic**, **signées par l'auteur** et vérifiées avant d'être installées
 
 ![Pixane Video : un titre sur la ligne de temps, panneau PROPRIÉTÉS à droite](installateur/images/capture-fr.png)
@@ -98,7 +101,7 @@ Bienvenue à tous les futurs utilisateurs de Pixane Video !
 Ce qui suit est le guide complet. C'est le même texte que le fichier `docs\guide.fr.md` livré avec le programme et affiché dans sa fenêtre **Aide > Guide de Pixane Video** (avec une recherche ; **F1** l'ouvre sur les raccourcis). Les tutoriels sont dans [`docs/tutoriels/fr`](docs/tutoriels/fr).
 
 <!-- guide -->
-*Version 0.19.0 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
+*Version 0.20.0 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
 
 ## La fenêtre
 
