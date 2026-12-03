@@ -1,5 +1,7 @@
 #include "modeles_titres.h"
 
+#include "packs.h"
+
 #include "logo3d.h"
 #include "temps.h"
 #include "texte_anime.h"
@@ -18,6 +20,7 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QSettings>
+#include <QFileInfo>
 #include <QStandardPaths>
 #include <QUuid>
 
@@ -665,6 +668,19 @@ QVector<Entree> tous()
     }();
     for (const QJsonObject &d : livres)
         l << Entree{d.value("id").toString(), nom(d), false, nouveau(d), local(d.value("famille"))};
+    // packs Pixane ajoutés par l'utilisateur : une famille par pack
+    for (const packs::Pack &p : packs::installes())
+        for (const QString &f : p.titres) {
+            const QJsonObject o = packs::lireJson(f);
+            const QString id = QStringLiteral("pack:") + f;
+            if (valide(o)) {
+                l << Entree{id, nom(o), false, nouveau(o), p.nom};
+            } else {
+                const Titre t = Titre::depuisJson(o.value("titre").toObject());
+                if (t.estClip() || (t.estModele() && valide(t.definition)))
+                    l << Entree{id, o.value("nom").toString(QFileInfo(f).completeBaseName()), false, t, p.nom};
+            }
+        }
     return l + lesMiens();
 }
 

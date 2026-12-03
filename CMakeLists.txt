@@ -63,6 +63,7 @@ set(PIXANE_MOTEUR
     src/transitions.cpp src/transitions.h
     src/filtres_pixane.cpp src/filtres_pixane.h src/lottie_mlt.cpp src/lottie_mlt.h src/couleurs_calcul.cpp src/couleurs_calcul.h src/son_calcul.cpp src/son_calcul.h src/image_calcul.cpp src/image_calcul.h src/effets_image.cpp src/effets_image.h src/particules.cpp src/particules.h
     src/dossiers.cpp src/dossiers.h
+    src/packs.cpp src/packs.h
     src/import_montage.cpp src/import_montage.h
     src/rassembler.cpp src/rassembler.h
     src/rythme.cpp src/rythme.h
@@ -110,6 +111,7 @@ add_executable(PixaneVideo WIN32
     src/editeur_visualiseur.cpp src/editeur_visualiseur.h
     src/dialogue_sous_titres.cpp src/dialogue_sous_titres.h src/recherche_parole.cpp src/recherche_parole.h
     src/dialogue_traduction.cpp src/dialogue_traduction.h
+    src/dialogue_packs.cpp src/dialogue_packs.h
     ressources/ressources.qrc
     ressources/pixane-video.rc
 )

@@ -53,7 +53,7 @@ les guides docs/guide.fr.md et docs/guide.en.md).
   images clés (18) ; couleurs : roues, courbes, LUT, balance des blancs (17), histogramme et vectorscope ; voix off (13)
   et réduction du bruit (14) ; effets : flou, netteté, vignette, glitch, grain ; fond vert et masques (16) ; recadrage
   automatique 9:16 et 1:1 (9) ; capture d'écran et webcam (11) ; égaliseur et compresseur par piste ; cache de rendu de
-  l'aperçu ; multicaméra avec calage par le son. Ensuite : 20, 21, débruitage et agrandissement de l'image par IA (22),
+  l'aperçu ; multicaméra avec calage par le son. Ensuite : 20, 21, débruitage de l'image (fait le 03/12/2026 : « Réduire le bruit », fftdnoiz) et agrandissement par IA (22, plus tard),
   Lottie, choix de la carte graphique (fait le 03/12/2026 : pour l'IA, Préférences). Écartés : nœuds / 3D, Dolby Vision, rendu distant, SDI, Blackmagic RAW, photo.
 - **Tutoriels : EN COURS** (Christophe, 29/11/2026) : un tutoriel pour l'utilisation de **chaque fonction** (pas à
   pas, français et anglais), dans `docs/tutoriels/` ; captures par scénario (`outils/tutos/LISEZMOI.md`). Tutoriel

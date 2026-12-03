@@ -5,6 +5,7 @@
 #include "aide.h"
 #include "recherche_parole.h"
 #include "dialogue_traduction.h"
+#include "dialogue_packs.h"
 #include "pile_effets.h"
 #include "titres.h"
 #include "dossiers.h"
@@ -403,6 +404,15 @@ int main(int argc, char *argv[])
                     for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < 400;)
                         QApplication::processEvents(QEventLoop::AllEvents, 20);
                     t.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-traduction.png")));
+                }
+                // fenêtre Packs Pixane avec un pack ajouté : PIXANE_PACKS=<.pixpack> (-packs.png)
+                if (const QString pk = qEnvironmentVariable("PIXANE_PACKS"); !pk.isEmpty()) {
+                    DialoguePacks d(f);
+                    d.ajouter(pk);
+                    d.show();
+                    for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < 400;)
+                        QApplication::processEvents(QEventLoop::AllEvents, 20);
+                    d.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-packs.png")));
                 }
                 // galerie des effets, catégorie Plugins OpenFX : PIXANE_EFFETS=1 (-effets.png)
                 if (!qEnvironmentVariableIsEmpty("PIXANE_EFFETS")) {

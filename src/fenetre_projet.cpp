@@ -439,6 +439,7 @@ void Fenetre::ouvrirDemande(const QStringList &fichiers)
     }
     if (!projet.isEmpty() && QFileInfo(projet) != QFileInfo(m_projet) && demanderEnregistrer())
         chargerProjet(projet, false);
+    medias = ouvrirPacks(medias);
     if (!medias.isEmpty())
         m_medias->importer(medias);
 }
@@ -475,6 +476,7 @@ void Fenetre::demarrerAvec(const QStringList &arguments)
     }
     if (!projet.isEmpty())
         chargerProjet(projet, false);
+    medias = ouvrirPacks(medias);
     if (!medias.isEmpty())
         m_medias->importer(medias);
 }

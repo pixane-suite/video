@@ -15,6 +15,8 @@ Les installateurs gardent le numéro 0.19.0 jusqu'à la prochaine publication.
 - **Rechercher dans ce qui est dit** (Sous-titres, Ctrl+F) : un mot ou une phrase, trouvé dans les sous-titres ou dans la parole du montage (écoutée une fois par Whisper), la tête de lecture va au mot exact ; marqueurs sur les résultats.
 - **Traduire les sous-titres** (Sous-titres) : 24 langues de départ, 19 d'arrivée (modèles Opus-MT de l'université d'Helsinki, téléchargés à la demande, calcul sur l'ordinateur), sur une nouvelle piste au même style ; passage par l'anglais si besoin.
 - **Carte graphique pour l'IA** (Préférences > Intelligence artificielle) : choisir la carte qui fait les calculs de l'IA sur un ordinateur à plusieurs cartes, ou le processeur seul ; en automatique, celle qui a le plus de mémoire vidéo (avant : toujours la première).
+- **Réduire le bruit de l'image** (effets du clip, 0 à 100) : enlève le fourmillement des vidéos filmées dans le noir et les défauts de compression (filtre fftdnoiz de FFmpeg).
+- **Packs Pixane** (Fichier > Packs Pixane…) : ajouter ou créer des packs (.pixpack) de LUT, animations Lottie, vidéos d'effets et modèles de titres ; LUT proposées par le bouton LUT, modèles dans « Modèles de titres ».
 ## Corrections
 
 - Boutons principaux (orange) : le texte en gras n'est plus coupé (« Ajoute… »).

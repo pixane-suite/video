@@ -89,13 +89,14 @@ Name: "english"; MessagesFile: "compiler:Default.isl"; LicenseFile: "..\LICENSE.
 [CustomMessages]
 french.DossierProtege=Windows n'autorise pas Pixane Video à écrire dans « %1 » : c'est un dossier protégé (comme Program Files), et l'installation se fait « pour moi seulement », sans droits administrateur.%n%nChoisissez un autre dossier, par exemple :%n%2%n%nou relancez l'installateur et choisissez « Installer pour tous les utilisateurs ».
 french.CreerIcone=Créer une icône sur le Bureau
-french.Associer=Ouvrir les projets Pixane Video (.pixvid) avec Pixane Video
+french.Associer=Ouvrir les projets (.pixvid) et les packs (.pixpack) avec Pixane Video
 french.TailleInterface=Taille de l'interface (modifiable ensuite dans Affichage > Taille de l'interface ; ce choix ne remplace pas celui déjà fait dans Pixane Video) :
 french.Taille100=Normale (100 %)
 french.Taille85=Compacte (85 %, pour les petits écrans)
 french.Taille125=Grande (125 %)
 french.Taille150=Très grande (150 %, pour les écrans 4K)
 french.TypeProjet=Projet Pixane Video
+french.TypePack=Pack Pixane
 french.GroupeIA=Intelligence artificielle (modifiable ensuite dans Édition > Préférences) :
 french.ModeleIA=Télécharger le modèle des sous-titres automatiques (Whisper, 548 Mo, licence MIT, depuis Hugging Face)
 french.ModeleDetourage=Télécharger le modèle du détourage des personnes (MODNet, 25 Mo, licence Apache 2.0, depuis Hugging Face)
@@ -106,13 +107,14 @@ french.EchecModele=Un modèle d'intelligence artificielle n'a pas pu être tél�
 french.DesinstReglages=Supprimer aussi les réglages de Pixane Video (langue, dossiers choisis, projets récents…), son dossier de travail et ses sauvegardes automatiques ?%n%nTes projets et tes vidéos exportées ne sont pas touchés.%n%nNon : les réglages resserviront si tu réinstalles Pixane Video.
 english.DossierProtege=Windows does not allow Pixane Video to write to "%1": it is a protected folder (like Program Files), and the installation is "for me only", without administrator rights.%n%nChoose another folder, for example:%n%2%n%nor run the installer again and choose "Install for all users".
 english.CreerIcone=Create a desktop icon
-english.Associer=Open Pixane Video projects (.pixvid) with Pixane Video
+english.Associer=Open projects (.pixvid) and packs (.pixpack) with Pixane Video
 english.TailleInterface=Interface size (can be changed later in View > Interface size; this choice does not replace one already made in Pixane Video):
 english.Taille100=Normal (100 %)
 english.Taille85=Compact (85 %, for small screens)
 english.Taille125=Large (125 %)
 english.Taille150=Very large (150 %, for 4K screens)
 english.TypeProjet=Pixane Video project
+english.TypePack=Pixane pack
 english.GroupeIA=Artificial intelligence (can be changed later in Edit > Preferences):
 english.ModeleIA=Download the automatic subtitles model (Whisper, 548 MB, MIT licence, from Hugging Face)
 english.ModeleDetourage=Download the person cutout model (MODNet, 25 MB, Apache 2.0 licence, from Hugging Face)
@@ -176,6 +178,10 @@ Root: HKA; Subkey: "Software\Classes\.pixvid"; ValueType: string; ValueName: "";
 Root: HKA; Subkey: "Software\Classes\Pixane.Video.Projet"; ValueType: string; ValueName: ""; ValueData: "{cm:TypeProjet}"; Flags: uninsdeletekey; Tasks: associer
 Root: HKA; Subkey: "Software\Classes\Pixane.Video.Projet\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\pixane-video.ico"; Tasks: associer
 Root: HKA; Subkey: "Software\Classes\Pixane.Video.Projet\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Pixane Video.exe"" ""%1"""; Tasks: associer
+Root: HKA; Subkey: "Software\Classes\.pixpack"; ValueType: string; ValueName: ""; ValueData: "Pixane.Video.Pack"; Flags: uninsdeletevalue; Tasks: associer
+Root: HKA; Subkey: "Software\Classes\Pixane.Video.Pack"; ValueType: string; ValueName: ""; ValueData: "{cm:TypePack}"; Flags: uninsdeletekey; Tasks: associer
+Root: HKA; Subkey: "Software\Classes\Pixane.Video.Pack\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\pixane-video.ico"; Tasks: associer
+Root: HKA; Subkey: "Software\Classes\Pixane.Video.Pack\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Pixane Video.exe"" ""%1"""; Tasks: associer
 #endif
 
 [Icons]

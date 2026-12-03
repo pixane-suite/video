@@ -94,6 +94,24 @@ tournez-la avec les effets (zoom, position, rotation), comme une vidéo.
 Les formes, textes, masques, dégradés et tracés animés sont pris en charge ; certains effets propres à After Effects
 (flous, particules, 3D) ne le sont pas.
 
+### Packs Pixane
+
+Un **pack** réunit des **LUT** (.cube), des **animations Lottie**, des **vidéos d'effets** (étincelles, fumée, poussière,
+fuites de lumière… avec ou sans transparence), des images et des **modèles de titres**, en un seul fichier **.pixpack**
+à partager. Pixane Video n'en livre aucun : chacun ajoute ceux qu'il a reçus ou crée les siens.
+
+- **Fichier > Packs Pixane…** : **Ajouter un pack…** (ou glisser le fichier .pixpack / .zip dans la fenêtre). Le pack
+  est copié dans `%LOCALAPPDATA%\Pixane\Pixane Video\packs` ; sa fiche montre son auteur, sa **licence** (à vérifier
+  avant de s'en servir) et ce qu'il contient.
+- **Animations et vidéos** : **Ajouter aux médias** (ou double-clic) les met dans MÉDIAS.
+- **LUT** : bouton **LUT (.cube)…** de l'étalonnage : un menu propose les LUT de chaque pack.
+- **Modèles de titres** : dans la fenêtre **Modèles de titres**, une catégorie au nom du pack.
+- **Créer un pack…** : choisissez un dossier avec vos fichiers (sous-dossiers permis), donnez un nom, un auteur, une
+  licence et une description : Pixane Video garde les fichiers qu'il reconnaît et écrit le .pixpack. Un modèle de
+  titre enregistré (« Mes modèles ») se trouve dans `%LOCALAPPDATA%\Pixane\Pixane Video\modeles` : copiez son .json
+  dans le dossier du pack.
+- **Retirer** enlève le pack ; les clips qui utilisaient ses fichiers ne les trouvent plus.
+
 ### Les fichiers du projet
 
 Le panneau **PROJET** montre le fichier du projet (`.pixvid`, avec une étoile s'il reste des changements à enregistrer)
@@ -323,6 +341,10 @@ Choisir un clip vidéo ou une photo, puis PROPRIÉTÉS > EFFETS (un clip avec de
 - **Flou**, **Netteté** (détails plus marqués), **Vignette** (bords assombris), **Grain** (grain de film qui bouge),
   **Glitch** (couleurs séparées et bandes qui sautent par moments) : de 0 à 100. Avec des images clés, un flou peut
   par exemple arriver ou partir doucement.
+- **Réduire le bruit** (0 à 100) : enlève le bruit de l'image, ce grain qui fourmille dans les vidéos filmées le soir
+  ou dans une pièce sombre (téléphone, petite caméra), et les petits défauts de compression. De 20 à 40 suffit
+  souvent ; trop fort, l'image devient lisse comme de la cire. Le calcul se fait image par image, avant les autres
+  effets.
 - **Retirer les effets** remet tout à zéro (sauf la taille dans le montage). Les retouches successives d'un même clip s'annulent en une fois.
 
 ### Effets ajoutés : lueur, VHS, tourbillon…

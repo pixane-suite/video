@@ -45,6 +45,8 @@ public:
 
     // Fichiers donnés au lancement (« Ouvrir avec Pixane Video ») : importés dans MÉDIAS.
     void importer(const QStringList &chemins);
+    // fichiers .pixpack : ajoutés par la fenêtre Packs Pixane ; renvoie les autres fichiers
+    QStringList ouvrirPacks(const QStringList &fichiers);
     // Au lancement : sauvegarde automatique à récupérer, projet (.pixvid) ou médias donnés.
     void demarrerAvec(const QStringList &arguments);
     void ouvrirDemande(const QStringList &fichiers); // Pixane Video relancé : passer devant et ouvrir ces fichiers

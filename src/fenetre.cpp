@@ -27,6 +27,7 @@
 #include "dialogue_sous_titres.h"
 #include "recherche_parole.h"
 #include "dialogue_traduction.h"
+#include "dialogue_packs.h"
 #include <QClipboard>
 #include <QInputDialog>
 #include <QProgressDialog>
@@ -262,8 +263,24 @@ void Fenetre::majEdition()
 
 void Fenetre::importer(const QStringList &chemins)
 {
-    if (!chemins.isEmpty())
-        m_medias->importer(chemins);
+    if (const QStringList reste = ouvrirPacks(chemins); !reste.isEmpty())
+        m_medias->importer(reste);
+}
+
+QStringList Fenetre::ouvrirPacks(const QStringList &fichiers)
+{
+    QStringList reste, packsRecus;
+    for (const QString &f : fichiers)
+        (f.endsWith(QLatin1String(".pixpack"), Qt::CaseInsensitive) ? packsRecus : reste) << f;
+    if (!packsRecus.isEmpty()) {
+        DialoguePacks d(this);
+        d.importer = [this](const QStringList &f) { m_medias->importer(f); };
+        d.show();
+        for (const QString &p : std::as_const(packsRecus))
+            d.ajouter(p);
+        d.exec();
+    }
+    return reste;
 }
 
 void Fenetre::importerMontage()
@@ -1190,6 +1207,15 @@ void Fenetre::creerMenus()
     m->addSeparator();
     m->addAction(m_aImporter);
     m->addAction(m_aImporterMontage);
+    {
+        QAction *packs = m->addAction(tr("Packs Pixane…"));
+        packs->setToolTip(tr("LUT, animations, vidéos d'effets et modèles de titres ajoutés ou partagés en packs"));
+        connect(packs, &QAction::triggered, this, [this] {
+            DialoguePacks d(this);
+            d.importer = [this](const QStringList &f) { importer(f); };
+            d.exec();
+        });
+    }
     m->addAction(m_aExporter);
     m->addSeparator();
     m->addAction(m_aQuitter);

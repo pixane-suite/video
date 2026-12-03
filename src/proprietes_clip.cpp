@@ -1,4 +1,6 @@
 #include "proprietes_clip.h"
+
+#include "packs.h"
 #include "pile_effets.h"
 #include <functional>
 #include <QCoreApplication>
@@ -22,6 +24,7 @@
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
+#include <QMenu>
 #include <QFileInfo>
 #include <QFormLayout>
 #include <QFrame>
@@ -421,6 +424,12 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
         m_moteur->reglerEffets(m_clip, e);
     });
     fe->addRow(tr("Fusion"), m_fusion);
+    {
+        QWidget *d = caseEffet(m_blocEffets, &Effets::debruit, 0, 100, QString(), true);
+        d->setToolTip(tr("Enlève le bruit de l'image (grain des vidéos filmées dans le noir, compression) ; trop fort, "
+                         "l'image devient lisse comme de la cire."));
+        fe->addRow(tr("Réduire le bruit"), d);
+    }
     fe->addRow(tr("Flou"), caseEffet(m_blocEffets, &Effets::flou, 0, 100, QString(), true));
     fe->addRow(tr("Netteté"), caseEffet(m_blocEffets, &Effets::nettete, 0, 100, QString(), true));
     fe->addRow(tr("Vignette"), caseEffet(m_blocEffets, &Effets::vignette, 0, 100, QString(), true));
@@ -519,11 +528,31 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
         hf->addWidget(m_forceLut, 1);
         v->addLayout(hf);
         connect(m_forceLut, &QSlider::valueChanged, this, &ProprietesClip::envoyerEtalonnage);
-        connect(choisirLut, &QPushButton::clicked, this, [this] {
+        connect(choisirLut, &QPushButton::clicked, this, [this, choisirLut] {
             if (!m_clip)
                 return;
-            const QString f = QFileDialog::getOpenFileName(this, tr("Choisir une LUT"), QString(),
-                                                           tr("LUT 3D (*.cube)"));
+            QString f;
+            QVector<packs::Pack> avecLut;
+            for (const packs::Pack &p : packs::installes())
+                if (!p.luts.isEmpty())
+                    avecLut << p;
+            if (avecLut.isEmpty()) {
+                f = QFileDialog::getOpenFileName(this, tr("Choisir une LUT"), QString(), tr("LUT 3D (*.cube)"));
+            } else { // LUT des packs Pixane, ou un fichier
+                QMenu menu(this);
+                QAction *fichier = menu.addAction(tr("Choisir un fichier…"));
+                menu.addSeparator();
+                for (const packs::Pack &p : std::as_const(avecLut)) {
+                    QMenu *sous = menu.addMenu(p.nom);
+                    for (const QString &l : p.luts)
+                        sous->addAction(QFileInfo(l).completeBaseName())->setData(l);
+                }
+                QAction *a = menu.exec(choisirLut->mapToGlobal(QPoint(0, choisirLut->height())));
+                if (!a)
+                    return;
+                f = a == fichier ? QFileDialog::getOpenFileName(this, tr("Choisir une LUT"), QString(), tr("LUT 3D (*.cube)"))
+                                 : a->data().toString();
+            }
             if (f.isEmpty())
                 return;
             if (!couleurs::lut(f.toUtf8().toStdString())) {

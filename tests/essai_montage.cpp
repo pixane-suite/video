@@ -24,6 +24,8 @@
 #include "../src/sous_titres.h"
 #include "../src/traduction.h"
 #include "../src/cartes_ia.h"
+#include "../src/packs.h"
+#include "../src/couleurs_calcul.h"
 #include "../src/carte_ia.h"
 #include "../src/detourage.h"
 #include "../src/texte_efface.h"
@@ -1647,6 +1649,14 @@ int main(int argc, char *argv[])
                                     .arg(lumiere(ref, centre)).arg(lumiere(vi, centre))));
             const QImage gr = essai(&Effets::grain, "grain");
             verifier(ecartVoisins(gr) > d0 + 3, "grain : du grain apparaît");
+            const QImage db = essai(&Effets::debruit, "debruit");
+            verifier(ecartVoisins(db) < d0 && db != ref,
+                     qPrintable(QStringLiteral("réduire le bruit : image plus lisse (%1 -> %2)").arg(d0).arg(ecartVoisins(db))));
+            {
+                Effets x;
+                x.debruit = 42;
+                verifier(Effets::depuisJson(x.versJson()).debruit == 42 && !x.neutres(), "réduire le bruit : enregistré dans le projet");
+            }
             const QImage gl = essai(&Effets::glitch, "glitch");
             verifier(gl != ref, "glitch : l'image est dérangée");
             Effets k;
@@ -2430,6 +2440,49 @@ int main(int argc, char *argv[])
                      "recherche : parole entendue enregistrée puis relue à l'identique");
             QFile::remove(fp);
             const QString e1 = soustitres::empreinteMontage(m), e2 = soustitres::empreinteMontage(m);
+            {   // packs Pixane : créer un .pixpack depuis un dossier, l'ajouter, le lire, le retirer
+                const QString src = dossiers::travail(QStringLiteral("essai-pack/source"));
+                const QString sous = QDir(src).filePath(QStringLiteral("looks"));
+                QDir().mkpath(sous);
+                auto ecrire = [](const QString &f, const QByteArray &d) {
+                    QFile x(f);
+                    return x.open(QIODevice::WriteOnly) && x.write(d) == d.size();
+                };
+                QByteArray cube = "LUT_3D_SIZE 2\n";
+                for (int b = 0; b < 2; ++b)
+                    for (int g = 0; g < 2; ++g)
+                        for (int r = 0; r < 2; ++r)
+                            cube += QByteArray::number(r) + ' ' + QByteArray::number(g) + ' ' + QByteArray::number(b) + '\n';
+                ecrire(QDir(sous).filePath("Chaud.cube"), cube);
+                ecrire(QDir(src).filePath("anim.json"), R"({"v":"5.7.0","fr":25,"ip":0,"op":25,"w":64,"h":64,"layers":[]})");
+                QImage(32, 32, QImage::Format_ARGB32).save(QDir(src).filePath("etincelle.png"));
+                ecrire(QDir(src).filePath("lisez-moi.txt"), "rien");
+                ecrire(QDir(src).filePath("titre.json"),
+                       QJsonDocument(QJsonObject{{"nom", "Titre du pack"}, {"titre", titres::parDefaut("clip").versJson()}}).toJson());
+                const QString fichier = dossiers::travail(QStringLiteral("essai-pack")) + QStringLiteral("/Essai été.pixpack");
+                const QString e1 = packs::creer(src, QJsonObject{{"nom", "Pack d'essai été"}, {"licence", "CC0-1.0"}}, fichier);
+                verifier(e1.isEmpty() && QFileInfo(fichier).size() > 100, qPrintable(QStringLiteral("packs : .pixpack créé %1").arg(e1)));
+                QString nom;
+                const QString e2 = packs::installer(fichier, &nom);
+                packs::Pack p;
+                for (const packs::Pack &x : packs::installes())
+                    if (x.nom == nom)
+                        p = x;
+                verifier(e2.isEmpty() && nom == QStringLiteral("Pack d'essai été") && p.licence == "CC0-1.0" && p.luts.size() == 1
+                             && p.lotties.size() == 1 && p.videos.size() == 1 && p.titres.size() == 1
+                             && !QFile::exists(QDir(p.dossier).filePath("lisez-moi.txt")),
+                         qPrintable(QStringLiteral("packs : ajouté et lu (%1 : %2 LUT, %3 Lottie, %4 vidéos, %5 titres) %6")
+                                        .arg(nom).arg(p.luts.size()).arg(p.lotties.size()).arg(p.videos.size()).arg(p.titres.size()).arg(e2)));
+                bool titre = false;
+                for (const modeles::Entree &x : modeles::tous())
+                    titre = titre || (x.famille == nom && x.nom == QStringLiteral("Titre du pack"));
+                verifier(titre, "packs : modèle de titre du pack dans « Modèles de titres »");
+                verifier(couleurs::lut(p.luts.value(0).toUtf8().toStdString()) != nullptr, "packs : LUT du pack lisible");
+                verifier(!packs::installer(src + QStringLiteral("/lisez-moi.txt")).isEmpty()
+                             && !packs::retirer(src) && packs::retirer(p.dossier) && !QDir(p.dossier).exists(),
+                         "packs : fichier non valable refusé, retrait (seulement dans le dossier des packs)");
+                QDir(dossiers::travail(QStringLiteral("essai-pack"))).removeRecursively();
+            }
             {   // carte graphique pour l'IA
                 const QStringList cartes = cartesia::noms();
                 std::printf("        cartes : %s (automatique : %s)\n", qPrintable(cartes.join(", ")),

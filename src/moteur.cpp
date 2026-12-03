@@ -1709,6 +1709,13 @@ void Moteur::appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int d
         t.chop(1);
         f.set(nom, t.constData());
     };
+    if (e.debruit > 0.01) { // en premier : le bruit du fichier, avant les couleurs et le grain ajouté
+        Mlt::Filter f(*m_profil, "avfilter.fftdnoiz"); // par transformée de Fourier, image par image (LGPL)
+        if (f.is_valid()) {
+            f.set("av.sigma", 1 + e.debruit * 0.14); // 1 (léger) à 15 (fort)
+            p.attach(f);
+        }
+    }
     if (e.incruste()) { // avant les couleurs : la couleur du fond est celle du fichier
         Mlt::Filter f(*m_profil, "pixane_incrustation");
         f.set("incruster", e.incruster ? 1 : 0);
@@ -1748,7 +1755,8 @@ void Moteur::appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int d
         }
         p.attach(f);
     }
-    if (e.style()) {
+    if (e.style() && (e.flou > 0.01 || e.nettete > 0.01 || e.vignette > 0.01 || e.grain > 0.01 || e.glitch > 0.01
+                      || !e.cles.isEmpty())) {
         Mlt::Filter f(*m_profil, "pixane_style");
         regler(f, "flou", e.flou);
         regler(f, "nettete", e.nettete);
@@ -3386,7 +3394,7 @@ bool Effets::style() const
     for (const char *n : {"flou", "nettete", "vignette", "grain", "glitch"})
         if (aDesCles(QLatin1String(n)))
             return true;
-    return flou > 0.01 || nettete > 0.01 || vignette > 0.01 || grain > 0.01 || glitch > 0.01;
+    return flou > 0.01 || nettete > 0.01 || vignette > 0.01 || grain > 0.01 || glitch > 0.01 || debruit > 0.01;
 }
 
 bool Effets::recadre() const
@@ -3466,6 +3474,7 @@ QJsonObject Effets::versJson() const
     mettre("vignette", vignette, 0);
     mettre("grain", grain, 0);
     mettre("glitch", glitch, 0);
+    mettre("debruit", debruit, 0);
     if (incruster) {
         o.insert("incruster", true);
         o.insert("couleur_fond", QStringLiteral("#%1").arg(couleurFond & 0xFFFFFF, 6, 16, QLatin1Char('0')));
@@ -3587,6 +3596,7 @@ Effets Effets::depuisJson(const QJsonObject &o)
     e.vignette = lire("vignette", 0, 0, 100);
     e.grain = lire("grain", 0, 0, 100);
     e.glitch = lire("glitch", 0, 0, 100);
+    e.debruit = lire("debruit", 0, 0, 100);
     e.incruster = o.value("incruster").toBool();
     if (const QString c = o.value("couleur_fond").toString(); c.startsWith(QLatin1Char('#')))
         e.couleurFond = int(c.mid(1).toUInt(nullptr, 16) & 0xFFFFFF);

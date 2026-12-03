@@ -142,6 +142,7 @@ struct Effets {
     int fusion = 0;       // mode de fusion avec les pistes du dessous (0 normal ; voir modesFusion())
     // effets d'image, 0 à 100 : flou, netteté, vignette (bords sombres), grain de film, glitch
     double flou = 0, nettete = 0, vignette = 0, grain = 0, glitch = 0;
+    double debruit = 0; // réduction du bruit de l'image (0 à 100) : filtre fftdnoiz de FFmpeg (LGPL), avant les autres effets
     bool style() const;
     // fond vert (ou d'une autre couleur, 0xRRGGBB) rendu transparent ; tolérance, douceur des bords, reflet retiré
     bool incruster = false;

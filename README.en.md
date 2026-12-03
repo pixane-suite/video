@@ -186,6 +186,23 @@ a video.
 Shapes, text, masks, gradients and animated paths are supported; some effects specific to After Effects (blurs,
 particles, 3D) are not.
 
+### Pixane packs
+
+A **pack** gathers **LUTs** (.cube), **Lottie animations**, **effect videos** (sparks, smoke, dust, light leaks… with
+or without transparency), pictures and **title templates** into a single **.pixpack** file to share. Pixane Video does
+not ship any: everyone adds the ones they received or creates their own.
+
+- **File > Pixane packs…**: **Add a pack…** (or drop the .pixpack / .zip file onto the window). The pack is copied into
+  `%LOCALAPPDATA%\Pixane\Pixane Video\packs`; its card shows its author, its **licence** (check it before using it)
+  and what it contains.
+- **Animations and videos**: **Add to media** (or double-click) puts them in MEDIA.
+- **LUTs**: the **LUT (.cube)…** button of colour grading: a menu offers the LUTs of each pack.
+- **Title templates**: in the **Title templates** window, a category named after the pack.
+- **Create a pack…**: choose a folder with your files (subfolders allowed), give a name, an author, a licence and a
+  description: Pixane Video keeps the files it recognises and writes the .pixpack. A saved title template ("My
+  templates") is in `%LOCALAPPDATA%\Pixane\Pixane Video\modeles`: copy its .json into the pack folder.
+- **Remove** takes the pack away; clips that used its files no longer find them.
+
 ### The project files
 
 The **PROJECT** panel shows the project file (`.pixvid`, with a star if changes are still to be saved) and, under it,
@@ -407,6 +424,9 @@ Select a video clip or a photo, then PROPERTIES > EFFECTS (a clip with effects s
 - **Blur**, **Sharpness** (stronger details), **Vignette** (darker edges), **Grain** (moving film grain), **Glitch**
   (split colours and bands that jump now and then): from 0 to 100. With keyframes, a blur can for example come in or
   go away smoothly.
+- **Reduce noise** (0 to 100): removes image noise, the swarming grain of videos filmed in the evening or in a dark
+  room (phone, small camera), and small compression flaws. 20 to 40 is often enough; too strong, the picture becomes
+  smooth like wax. It is computed picture by picture, before the other effects.
 - **Remove effects** resets everything (except the size in the edit). Successive changes to the same clip are undone in one go.
 
 ### Added effects: glow, VHS, twirl…
