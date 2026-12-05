@@ -67,6 +67,8 @@ private:
     bool supprimerClips(const QVector<int> &ids, bool refermer, int *reste = nullptr); // une seule annulation
     void choisirModeleTitre();
     void poserTransition(const QString &genre); // sur la coupe la plus proche de la tête de lecture
+    // panneau EFFETS : effet (ou « fondu:<genre> ») ajouté à un clip ; debut : fondu d'ouverture (sinon de fin)
+    void appliquerEffet(int clip, const QString &effet, bool debut);
     void supprimerChoix();
     void ajouterALaLigneDeTemps(const QStringList &chemins);
     void poserMedia(const QString &chemin, int debut, int piste);
@@ -127,6 +129,7 @@ private:
     LigneTemps *m_ligneTemps;
     ProprietesClip *m_proprietes;
     PanneauTransitions *m_transitions;
+    class PanneauEffets *m_panneauEffets;
     PanneauProjet *m_panneauProjet = nullptr;
     FileExport *m_exports;
     FileProxys *m_proxys = nullptr;

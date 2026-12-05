@@ -15,6 +15,7 @@ Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 - **Ligne de temps** : choisir plusieurs clips (Ctrl + clic ou Maj + clic) pour les supprimer ou les déplacer ensemble ; taper un temps au clavier (clic sur le temps sous l'aperçu) ; la piste cliquée devient la piste choisie, où vont les titres.
 - **Effets** : retourner l'image (miroir de gauche à droite, tête en bas) ; nombres à virgule dans les réglages des effets (recadrage, zoom, position, rotation, opacité…).
 - **Effets du son** (clip de son > EFFETS AJOUTÉS) : écho, salle, téléphone, vieille radio, graves, aigus, basses profondes, clarté, moins de sifflantes, compresseur, stéréo élargie, chorus, flanger, phaser, trémolo, vibrato, son qui tourne, son abîmé. **Forme des fondus du son** : linéaire, puissance constante, exponentiel.
+- **Panneau EFFETS** (sous TRANSITIONS) : effets de l'image, du son et fondus, avec aperçu, recherche et genres ; à glisser sur un clip ou double-cliquer. **Nouveaux fondus** : Flou et Brûlure de film.
 
 - **Informations sur le fichier** (clic droit sur un clip, dans MÉDIAS ou PROJET) : format, codecs, taille, images par seconde, couleurs et HDR, pistes de son, sous-titres, chapitres, appareil ; à copier ou enregistrer en .txt.
 - **Dupliquer un clip par Alt + glisser** : une copie posée où l'on lâche, l'original reste.

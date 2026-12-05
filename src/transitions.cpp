@@ -103,7 +103,11 @@ QString nom(const QString &cle)
 
 QVector<Genre> genresFondu()
 {
-    return {{"noir", tr("Noir")}, {"blanc", tr("Blanc")}, {"transparent", tr("Transparence")}};
+    return {{"noir", tr("Noir")},
+            {"blanc", tr("Blanc")},
+            {"transparent", tr("Transparence")},
+            {"flou", tr("Flou")},
+            {"film", tr("Brûlure de film")}};
 }
 
 QString couleurPassage(const QString &cle)

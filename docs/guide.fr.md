@@ -903,6 +903,8 @@ exact**. Les accents, les majuscules et la ponctuation ne comptent pas (« ete �
 
 - Chaque clip a un **fondu d'ouverture** et un **fondu de fermeture**, réglables dans **PROPRIÉTÉS** : durée, depuis
   / vers le **noir**, le **blanc** ou la **transparence** (on voit la piste du dessous), et « le son suit le fondu ».
+- Deux genres en plus : **Flou** (l'image devient floue en s'assombrissant) et **Brûlure de film** (l'image se
+  surexpose, comme une pellicule qui brûle, et finit en blanc chaud).
 - Pour un **clip de son**, la **forme** du fondu : **linéaire** (gain constant, le volume change régulièrement),
   **puissance constante** (plus naturel à l'oreille, sans creux au milieu) ou **exponentiel** (le son disparaît
   surtout à la fin).
@@ -925,6 +927,17 @@ exact**. Les accents, les majuscules et la ponctuation ne comptent pas (« ete �
   jusqu'au bout du fichier), la dernière image du clip de gauche ou la première du clip de droite est **répétée**
   (PROPRIÉTÉS l'indique) : rogner un peu les clips l'évite. Une transition prend au plus la moitié de chaque clip.
   La durée du montage ne change pas.
+
+## Panneau EFFETS
+
+Sous TRANSITIONS, le panneau **EFFETS** réunit tous les effets, avec un aperçu : **Image** (lueur, VHS, flou…),
+**Son** (écho, salle, téléphone…) et **Ouvertures et fins** (fondus). Un champ de recherche et une liste de choix
+aident à trouver le bon.
+- **Glisser** un effet sur un clip de la ligne de temps (le clip visé s'entoure de la couleur d'accent), ou
+  **double-cliquer** dessus pour l'ajouter au clip choisi. Ses réglages s'ouvrent dans PROPRIÉTÉS.
+- Un effet de l'image glissé sur un son (ou un effet du son sur une vidéo) va au **clip lié** du bon genre.
+- Un fondu déposé sur la **moitié gauche** d'un clip devient son fondu d'**ouverture**, sur la **moitié droite** son
+  fondu de **fin** (double-clic : fin). Durée d'une seconde s'il n'y en avait pas.
 
 ## Aperçu fluide : les copies allégées
 

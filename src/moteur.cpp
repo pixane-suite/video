@@ -3406,6 +3406,8 @@ void Moteur::reconstruire()
                     const QString couleur = f.genre == QLatin1String("blanc") ? QStringLiteral("#ffffff")
                                                                               : QStringLiteral("#000000");
                     ajouterFiltre("pixane_fondu", debut, n, "niveau", cles, couleur, alpha);
+                    if (f.genre == QLatin1String("flou") || f.genre == QLatin1String("film"))
+                        m_filtres[piste].back()->set("mode", f.genre.toUtf8().constData()); // flou / brûlure de film
                 } else if (f.courbe == 0) {
                     ajouterFiltre("pixane_volume", debut, n, "gain", cles, QString(), false);
                 } else {

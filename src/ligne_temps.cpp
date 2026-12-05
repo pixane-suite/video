@@ -16,6 +16,7 @@
 #include "ondes.h"
 #include "separation.h"
 #include "vignettes.h"
+#include "panneau_effets.h"
 #include "panneau_transitions.h"
 #include "temps.h"
 #include "theme.h"
@@ -761,7 +762,8 @@ void LigneTemps::paintEvent(QPaintEvent *)
             }
             rampe.closeSubpath();
             const QString genre = ouverture ? clip.ouverture.genre : clip.fermeture.genre;
-            QColor ombre = genre == QLatin1String("blanc") && !clip.estSon ? QColor(255, 255, 255, 90)
+            QColor ombre = (genre == QLatin1String("blanc") || genre == QLatin1String("film")) && !clip.estSon
+                               ? QColor(255, 255, 255, 90)
                                                                             : QColor(0, 0, 0, 90);
             if (genre == QLatin1String("transparent") && !clip.estSon)
                 ombre = QColor(c.fond).darker(105);
@@ -1021,6 +1023,13 @@ void LigneTemps::paintEvent(QPaintEvent *)
         if (m_depot.son)
             fantome(pisteMemeGenre(m_depot.piste, false), true);
     }
+    // clip visé par un dépôt d'effet
+    if (m_clipVise)
+        if (const ClipPose *cv = clip(m_clipVise)) {
+            p.setPen(QPen(QColor(c.accent), 3));
+            p.setBrush(Qt::NoBrush);
+            p.drawRoundedRect(rectClip(*cv).adjusted(1, 1, -1, -1), 5, 5);
+        }
     // coupe visée par un dépôt de transition
     if (m_coupeVisee >= 0 && m_pisteVisee)
         if (const Rangee *rv = rangee(m_pisteVisee)) {
@@ -1777,7 +1786,7 @@ void LigneTemps::wheelEvent(QWheelEvent *e)
 
 void LigneTemps::dragEnterEvent(QDragEnterEvent *e)
 {
-    if (e->mimeData()->hasFormat(PanneauTransitions::TYPE_MIME)) {
+    if (e->mimeData()->hasFormat(PanneauTransitions::TYPE_MIME) || e->mimeData()->hasFormat(PanneauEffets::TYPE_MIME)) {
         e->acceptProposedAction();
         return;
     }
@@ -1804,6 +1813,17 @@ void LigneTemps::dragEnterEvent(QDragEnterEvent *e)
 
 void LigneTemps::dragMoveEvent(QDragMoveEvent *e)
 {
+    if (e->mimeData()->hasFormat(PanneauEffets::TYPE_MIME)) {
+        const Touche t = toucheA(e->position());
+        const ClipPose *c = t.id > 0 ? clip(t.id) : nullptr;
+        m_clipVise = c ? c->id : 0;
+        if (m_clipVise)
+            e->acceptProposedAction();
+        else
+            e->ignore();
+        update();
+        return;
+    }
     if (e->mimeData()->hasFormat(TYPE_MEDIA) && !m_depot.chemin.isEmpty()) {
         const int piste = pisteA(e->position().y());
         // vidéo ou image : pistes vidéo seulement ; son : pistes audio seulement
@@ -1845,6 +1865,7 @@ void LigneTemps::dragMoveEvent(QDragMoveEvent *e)
 
 void LigneTemps::dragLeaveEvent(QDragLeaveEvent *)
 {
+    m_clipVise = 0;
     m_coupeVisee = -1;
     m_pisteVisee = 0;
     m_depot = Depot{};
@@ -1854,6 +1875,18 @@ void LigneTemps::dragLeaveEvent(QDragLeaveEvent *)
 
 void LigneTemps::dropEvent(QDropEvent *e)
 {
+    if (e->mimeData()->hasFormat(PanneauEffets::TYPE_MIME)) {
+        const int id = m_clipVise;
+        m_clipVise = 0;
+        update();
+        if (const ClipPose *c = id ? clip(id) : nullptr) {
+            const QRectF r = rectClip(*c);
+            emit effetDepose(id, QString::fromUtf8(e->mimeData()->data(PanneauEffets::TYPE_MIME)),
+                             e->position().x() < r.center().x());
+            e->acceptProposedAction();
+        }
+        return;
+    }
     if (e->mimeData()->hasFormat(TYPE_MEDIA) && m_depot.debut >= 0) {
         const Depot d = m_depot;
         m_depot = Depot{};

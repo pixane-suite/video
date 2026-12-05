@@ -968,6 +968,8 @@ capitals and punctuation do not matter ("ete" finds "été").
 
 - Each clip has a **fade in** and a **fade out**, set in **PROPERTIES**: length, from / to **black**, **white** or
   **transparency** (the track below shows through), and "sound follows the fade".
+- Two more kinds: **Blur** (the picture blurs as it darkens) and **Film burn** (the picture overexposes, like
+  burning film, and ends in warm white).
 - For a **sound clip**, the fade **shape**: **linear** (constant gain, the volume changes steadily), **constant
   power** (more natural to the ear, no dip in the middle) or **exponential** (the sound mostly fades at the end).
 - On the timeline, the chosen clip shows two **small round handles** at its top corners: drag them inwards to set the
@@ -989,6 +991,17 @@ capitals and punctuation do not matter ("ete" finds "été").
   the last frame of the left clip or the first frame of the right clip is **repeated** (PROPERTIES says so):
   trimming the clips a little avoids it. A transition takes at most half of each clip. The length of the edit
   does not change.
+
+## EFFECTS panel
+
+Below TRANSITIONS, the **EFFECTS** panel gathers every effect, with a preview: **Picture** (glow, VHS, blur…),
+**Sound** (echo, room, telephone…) and **Fade ins and outs**. A search box and a drop-down list help you find the
+right one.
+- **Drag** an effect onto a timeline clip (the target clip gets an accent-coloured outline), or **double-click** it
+  to add it to the chosen clip. Its settings open in PROPERTIES.
+- A picture effect dropped on a sound (or a sound effect on a video) goes to the **linked clip** of the right kind.
+- A fade dropped on the **left half** of a clip becomes its **fade in**, on the **right half** its **fade out**
+  (double-click: fade out). One second long if there was none.
 
 ## Smooth preview: the lighter copies
 

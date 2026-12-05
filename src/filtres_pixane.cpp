@@ -35,6 +35,35 @@ namespace {
 
 // ---------- pixane_fondu --------------------------------------------------------------------------------------
 
+// flou de boîte horizontal puis vertical (somme glissante), rayon r, sur une image RGBA
+void flouBoite(uint8_t *px, int l, int h, int r)
+{
+    if (r < 1)
+        return;
+    std::vector<uint8_t> ligne(size_t(std::max(l, h)) * 4);
+    const int n = 2 * r + 1;
+    auto passe = [&](uint8_t *debut, int compte, int pas) {
+        for (int i = 0; i < compte; ++i)
+            std::memcpy(&ligne[size_t(i) * 4], debut + size_t(i) * pas, 4);
+        int somme[4] = {0, 0, 0, 0};
+        auto lire = [&](int i, int c) { return int(ligne[size_t(std::clamp(i, 0, compte - 1)) * 4 + c]); };
+        for (int c = 0; c < 4; ++c)
+            for (int k = -r; k <= r; ++k)
+                somme[c] += lire(k, c);
+        for (int i = 0; i < compte; ++i) {
+            uint8_t *q = debut + size_t(i) * pas;
+            for (int c = 0; c < 4; ++c) {
+                q[c] = uint8_t(somme[c] / n);
+                somme[c] += lire(i + r + 1, c) - lire(i - r, c);
+            }
+        }
+    };
+    for (int y = 0; y < h; ++y)
+        passe(px + size_t(y) * l * 4, l, 4);
+    for (int x = 0; x < l; ++x)
+        passe(px + size_t(x) * 4, h, l * 4);
+}
+
 int fonduImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *largeur, int *hauteur, int ecriture)
 {
     auto filtre = static_cast<mlt_filter>(mlt_frame_pop_service(trame));
@@ -44,6 +73,8 @@ int fonduImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *
     const double niveau = std::clamp(mlt_properties_anim_get_double(p, "niveau", pos, longueur), 0.0, 1.0);
     const char *mode = mlt_properties_get(p, "mode");
     const bool alpha = mode && std::strcmp(mode, "alpha") == 0;
+    const bool flou = mode && std::strcmp(mode, "flou") == 0;
+    const bool film = mode && std::strcmp(mode, "film") == 0;
 
     if (niveau >= 0.999) // rien à faire : laisser l'image dans son format
         return mlt_frame_get_image(trame, image, format, largeur, hauteur, ecriture);
@@ -55,6 +86,30 @@ int fonduImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *
 
     const int n = *largeur * *hauteur;
     uint8_t *px = *image;
+    if (flou) { // l'image devient floue en s'assombrissant (flou de plus en plus fort, 3 passes ≈ gaussien)
+        const double t = 1 - niveau;
+        const int r = int(std::lround(t * t * std::min(*largeur, *hauteur) / 30.0));
+        for (int k = 0; k < 3; ++k)
+            flouBoite(px, *largeur, *hauteur, r);
+        const int g = int(std::pow(niveau, 0.8) * 256);
+        for (int i = 0; i < n; ++i, px += 4)
+            for (int c = 0; c < 3; ++c)
+                px[c] = uint8_t((px[c] * g) >> 8);
+        return 0;
+    }
+    if (film) { // brûlure de pellicule : surexposition chaude, puis blanc chaud
+        const double t = 1 - niveau;
+        const double gain = 1 + 3 * t;
+        const double teinte[3] = {255 * t * 0.9, 120 * t * 0.9, 30 * t * 0.9};
+        const double fin[3] = {255, 236, 205};
+        const double m = t * t * (3 - 2 * t); // mélange vers le blanc chaud (doux)
+        for (int i = 0; i < n; ++i, px += 4)
+            for (int c = 0; c < 3; ++c) {
+                const double v = std::min(255.0, px[c] * gain + teinte[c]);
+                px[c] = uint8_t(std::lround(v * (1 - m) + fin[c] * m));
+            }
+        return 0;
+    }
     if (alpha) {
         const int k = int(niveau * 256);
         for (int i = 0; i < n; ++i, px += 4)

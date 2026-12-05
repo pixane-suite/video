@@ -581,6 +581,44 @@ int main(int argc, char *argv[])
         verifier(m3.depuisJson(m.versJson(QDir::tempPath()), QDir::tempPath()) && m3.clip(son).ouverture.courbe == 2,
                  "forme du fondu relue depuis le projet");
     }
+    { // groupe E : fondus « flou » et « brûlure de film »
+        Moteur m;
+        const int a = m.ajouterALaFin(video);
+        const ClipPose c = m.clip(a);
+        auto detail = [](const QImage &i) {
+            double s = 0;
+            int n = 0;
+            for (int y = i.height() / 4; y < i.height() * 3 / 4; y += 3)
+                for (int x = i.width() / 4; x < i.width() * 3 / 4; x += 3, ++n)
+                    s += std::abs(qGray(i.pixel(x, y)) - qGray(i.pixel(x + 1, y)));
+            return n ? s / n : 0.0;
+        };
+        auto clarte = [](const QImage &i) {
+            double s = 0;
+            int n = 0;
+            for (int y = 0; y < i.height(); y += 7)
+                for (int x = 0; x < i.width(); x += 7, ++n)
+                    s += qGray(i.pixel(x, y));
+            return n ? s / n : 0.0;
+        };
+        const int pos = c.fin() - 12; // fondu de 24 images : à mi-chemin
+        const QImage ref = rendre(m, pos);
+        Fondu f;
+        f.duree = 24;
+        f.genre = QStringLiteral("flou");
+        verifier(m.reglerFondu(a, false, f), "fondu de fermeture « flou » posé");
+        const QImage fl = rendre(m, pos);
+        std::printf("        flou : détail %.2f -> %.2f, clarté %.1f -> %.1f%c", detail(ref), detail(fl), clarte(ref), clarte(fl), 10);
+        verifier(detail(fl) < detail(ref) * 0.7 && clarte(fl) < clarte(ref), "fondu flou : l'image est floue et plus sombre");
+        f.genre = QStringLiteral("film");
+        m.reglerFondu(a, false, f);
+        const QImage fi = rendre(m, pos);
+        std::printf("        brûlure de film : clarté %.1f -> %.1f, rouge %d bleu %d%c", clarte(ref), clarte(fi),
+                    qRed(fi.pixel(fi.width() / 2, fi.height() / 2)), qBlue(fi.pixel(fi.width() / 2, fi.height() / 2)), 10);
+        verifier(clarte(fi) > clarte(ref) + 30, "brûlure de film : l'image s'éclaire");
+        const QImage derniere = rendre(m, c.fin() - 1);
+        verifier(qGray(derniere.pixel(derniere.width() / 2, derniere.height() / 2)) > 200, "brûlure de film : finit en blanc chaud");
+    }
     { // groupe E : retourner (miroir) l'image
         QImage moitie(640, 360, QImage::Format_RGB32);
         moitie.fill(Qt::black);

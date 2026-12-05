@@ -58,7 +58,7 @@ les guides docs/guide.fr.md et docs/guide.en.md).
     glisser qu'une fois posé, image noire après le trait jaune (« ajout de piste », « ajout de piste 2 ») ; (6) vignettes
     de la piste vidéo fausses (image « défaut ») ; (7) taper le temps au clavier ; (28) choisir plusieurs clips
     (Maj + clic, Ctrl + clic) ; (10) « 00:00:03:29 → 00:00:04:00 en une image » (vidéo « problème de temps ») : à vérifier.
-  - **E. Effets** : (1) rotation, miroir, opacité en % ; (13) volet « Effets » sous « Transitions » (vidéo et son) ;
+  - **E. Effets** (✅ fait le 05/12/2026 : retourner, nombres à virgule, panneau EFFETS, 18 effets du son, fondus Flou et Brûlure de film, formes des fondus du son ; rotation et opacité en % existaient déjà) : (1) rotation, miroir, opacité en % ; (13) volet « Effets » sous « Transitions » (vidéo et son) ;
     (11) fins : fondu au noir, fondu de film… ; (12) fondus du son (gain constant, exponentiel…) et effets audio en
     volet ; (14) nombres à virgule dans les propriétés (recadrage…).
   - **F. Médias** : (2) couleur ou icône par sorte de fichier dans PROJET.

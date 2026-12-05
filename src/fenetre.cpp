@@ -9,6 +9,7 @@
 #include "ondes.h"
 #include "separation.h"
 #include <atomic>
+#include <cstring>
 #include <thread>
 #include "volume_r128.h"
 #include "ducking.h"
@@ -51,6 +52,8 @@
 #include "icones.h"
 #include "panneau_exports.h"
 #include "panneau_projet.h"
+#include "effets_image.h"
+#include "panneau_effets.h"
 #include "panneau_transitions.h"
 #include "proprietes_clip.h"
 #include "titres.h"
@@ -216,7 +219,7 @@ Fenetre::Fenetre(QWidget *parent)
         restoreState(reglages.value("fenetre/etat").toByteArray());
     else
         reglages.setValue("fenetre/panneaux_empiles", true);
-    for (const char *nom : {"dock_medias", "dock_projet", "dock_transitions"})
+    for (const char *nom : {"dock_medias", "dock_projet", "dock_transitions", "dock_effets"})
         if (auto *t = titrePanneau(nom))
             t->replier(reglages.value(QStringLiteral("fenetre/replie_") + QLatin1String(nom),
                                       qstrcmp(nom, "dock_medias") != 0).toBool());
@@ -1567,7 +1570,7 @@ TitrePanneau *Fenetre::titrePanneau(const char *nom) const
 // MÉDIAS, PROJET et TRANSITIONS l'un au-dessus de l'autre, à gauche
 void Fenetre::empilerPanneaux()
 {
-    for (const char *nom : {"dock_medias", "dock_projet", "dock_transitions"}) {
+    for (const char *nom : {"dock_medias", "dock_projet", "dock_transitions", "dock_effets"}) {
         auto *dock = findChild<QDockWidget *>(QLatin1String(nom));
         if (!dock)
             continue;
@@ -1603,6 +1606,16 @@ void Fenetre::creerPanneaux()
     auto *dockTransitions = dock;
     connect(m_transitions, &PanneauTransitions::appliquer, this, &Fenetre::poserTransition);
 
+    m_panneauEffets = new PanneauEffets(this);
+    dock = new QDockWidget(tr("EFFETS"), this);
+    dock->setObjectName("dock_effets");
+    dock->setWidget(m_panneauEffets);
+    addDockWidget(Qt::LeftDockWidgetArea, dock);
+    new TitrePanneau(this, dock);
+    auto *dockEffets = dock;
+    connect(m_panneauEffets, &PanneauEffets::appliquer, this,
+            [this](const QString &effet) { appliquerEffet(m_ligneTemps->selection(), effet, false); });
+
     m_panneauProjet = new PanneauProjet(m_moteur, m_medias, this);
     dock = new QDockWidget(tr("PROJET"), this);
     dock->setObjectName("dock_projet");
@@ -1611,6 +1624,7 @@ void Fenetre::creerPanneaux()
     new TitrePanneau(this, dock);
     affichage->addAction(dock->toggleViewAction());
     affichage->addAction(dockTransitions->toggleViewAction());
+    affichage->addAction(dockEffets->toggleViewAction());
     empilerPanneaux();
     connect(m_panneauProjet, &PanneauProjet::ajouterDemande, this, &Fenetre::ajouterALaLigneDeTemps);
     connect(m_panneauProjet, &PanneauProjet::enregistrerDemande, this, [this] { enregistrerProjet(false); });
@@ -1722,6 +1736,7 @@ void Fenetre::creerPanneaux()
         if (id)
             montrerProprietes();
     });
+    connect(m_ligneTemps, &LigneTemps::effetDepose, this, &Fenetre::appliquerEffet);
     connect(m_ligneTemps, &LigneTemps::transitionDeposee, this,
             [this](int gauche, int droite, const QString &genre) {
                 const int id = m_moteur->ajouterTransition(gauche, droite, genre,
@@ -2219,6 +2234,57 @@ void Fenetre::choisirModeleTitre()
         return;
     m_ligneTemps->choisir(id);
     statusBar()->showMessage(tr("Titre ajouté sur la piste %1 ; ses réglages sont dans le panneau PROPRIÉTÉS.").arg(m_moteur->piste(m_moteur->clip(id).piste).nom), 6000);
+}
+
+void Fenetre::appliquerEffet(int clip, const QString &effet, bool debut)
+{
+    if (!clip || effet.isEmpty()) {
+        statusBar()->showMessage(tr("Choisissez d'abord un clip sur la ligne de temps (ou glissez l'effet dessus)."), 6000);
+        return;
+    }
+    const ClipPose c = m_moteur->clip(clip);
+    const bool fondu = effet.startsWith(QLatin1String(PanneauEffets::PREFIXE_FONDU));
+    const bool son = !fondu && effets::estSon(effet.toStdString());
+    // clip qui reçoit l'effet : le clip visé, ou son clip lié du bon genre (image <-> son)
+    int cible = 0;
+    const bool veutSon = son;
+    if (c.estSon == veutSon && !(c.estTitre && !fondu))
+        cible = clip;
+    else
+        for (int l : m_moteur->lies(clip))
+            if (m_moteur->clip(l).estSon == veutSon && !m_moteur->clip(l).estTitre)
+                cible = l;
+    if (fondu && c.estTitre)
+        cible = clip;
+    if (!cible) {
+        statusBar()->showMessage(son ? tr("Cet effet du son se pose sur un clip de son (piste A).")
+                                     : fondu ? tr("Ce fondu se pose sur un clip vidéo, une image ou un titre.")
+                                             : tr("Cet effet de l'image se pose sur un clip vidéo ou une image."),
+                                 6000);
+        return;
+    }
+    const ClipPose t = m_moteur->clip(cible);
+    if (fondu) {
+        Fondu f = debut ? t.ouverture : t.fermeture;
+        f.genre = effet.mid(int(std::strlen(PanneauEffets::PREFIXE_FONDU)));
+        if (f.duree <= 0)
+            f.duree = std::max(1, int(std::lround(m_moteur->ips())));
+        f.duree = std::min(f.duree, std::max(1, t.duree() / 2));
+        m_moteur->reglerFondu(cible, debut, f);
+    } else {
+        Effets e = t.effets;
+        EffetAjoute a;
+        a.id = effet;
+        for (double x : effets::valeursParDefaut(effet.toStdString()))
+            a.valeurs << x;
+        e.pile << a;
+        m_moteur->reglerEffets(cible, e);
+    }
+    m_ligneTemps->choisir(cible);
+    if (auto *d = findChild<QDockWidget *>("dock_proprietes")) {
+        d->show();
+        d->raise();
+    }
 }
 
 void Fenetre::poserTransition(const QString &genre)

@@ -1707,5 +1707,15 @@
   "Vieille radio": "Old radio",
   "Voix au téléphone : sans graves ni aigus.": "Voice on the phone: no lows or highs.",
   "Écarte la gauche et la droite : le son paraît plus large.": "Spreads left and right apart: the sound feels wider.",
-  "Écho": "Echo"
+  "Écho": "Echo",
+  "Brûlure de film": "Film burn",
+  "Ce fondu se pose sur un clip vidéo, une image ou un titre.": "This fade goes on a video clip, a picture or a title.",
+  "Cet effet de l'image se pose sur un clip vidéo ou une image.": "This picture effect goes on a video clip or a picture.",
+  "Cet effet du son se pose sur un clip de son (piste A).": "This sound effect goes on a sound clip (track A).",
+  "Choisissez d'abord un clip sur la ligne de temps (ou glissez l'effet dessus).": "First choose a clip on the timeline (or drag the effect onto it).",
+  "Déposé sur la fin d'un clip : fondu de fermeture ; sur son début : fondu d'ouverture.": "Dropped on the end of a clip: fade out; on its start: fade in.",
+  "Fondu : %1": "Fade: %1",
+  "Glisser un effet sur un clip de la ligne de temps, ou double-cliquer dessus pour l'ajouter au clip choisi": "Drag an effect onto a timeline clip, or double-click it to add it to the chosen clip",
+  "Ouvertures et fins": "Fade ins and outs",
+  "Tous les effets": "All effects"
 }

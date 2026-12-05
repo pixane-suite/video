@@ -56,6 +56,7 @@ signals:
     void titreDemande(int position);   // outil Texte : un titre à cette position
     void transitionChangee(int id);
     void transitionDeposee(int gauche, int droite, const QString &genre);
+    void effetDepose(int clip, const QString &effet, bool debut); // panneau EFFETS ; debut : moitié gauche du clip
     void message(const QString &texte);
     void rythmeDemande(int id); // marqueurs sur le rythme de la musique du clip
     void visualiseurDemande(int id); // visualiseur audio pour le son de ce clip
@@ -171,6 +172,7 @@ private:
     int m_repere = -1;      // repère magnétique atteint (trait affiché)
     QPointF m_appui;
     bool m_bouge = false;
+    int m_clipVise = 0;     // glisser-déposer d'un effet : clip visé
     int m_coupeVisee = -1;  // glisser-déposer d'une transition : position de la coupe visée
     int m_pisteVisee = 0;
     int m_pisteChoisie = 0; // dernière piste cliquée (en-tête, zone vide ou clip) : les titres y vont
