@@ -2887,31 +2887,24 @@ std::shared_ptr<Mlt::Producer> Moteur::producteurTitre(const Clip &c, int avant,
     }
     const auto morceaux = titres::preparer(titres::decale(c.titre, c.entree - c.dureeSource / 2), taille,
                                            m_profil->fps(), c.duree(), c.debut);
-    auto liste = std::make_shared<Mlt::Playlist>(*m_profil);
-    QHash<QString, std::shared_ptr<Mlt::Producer>> images; // une seule ouverture par fichier
-    auto image = [&](const QString &fichier) {
-        auto p = images.value(fichier);
-        if (!p) {
-            p = std::make_shared<Mlt::Producer>(*m_profil, "avformat", fichier.toUtf8().constData());
-            p->set("length", 24 * 3600 * 60);
-            p->set("out", 24 * 3600 * 60 - 1);
-            figer(*p, *m_profil);
-            images.insert(fichier, p);
-        }
-        return p;
-    };
+    // une image par morceau, lue au moment voulu par le filtre pixane_sequence (un lecteur par image remplissait la
+    // mémoire avec les longs titres animés en 4K et bloquait l'exportation)
+    QByteArray liste;
     if (!morceaux.isEmpty() && avant > 0)
-        liste->append(*image(morceaux.first().fichier), 0, avant - 1);
-    else if (avant > 0)
-        liste->blank(avant - 1);
-    for (const auto &m : morceaux) {
-        liste->append(*image(m.fichier), 0, m.duree - 1);
-    }
+        liste += QByteArray::number(avant) + '|' + morceaux.first().fichier.toUtf8() + char(10);
+    for (const auto &m : morceaux)
+        liste += QByteArray::number(m.duree) + '|' + m.fichier.toUtf8() + char(10);
     if (!morceaux.isEmpty() && apres > 0)
-        liste->append(*image(morceaux.last().fichier), 0, apres - 1);
-    else if (apres > 0)
-        liste->blank(apres - 1);
-    std::shared_ptr<Mlt::Producer> p = liste;
+        liste += QByteArray::number(apres) + '|' + morceaux.last().fichier.toUtf8() + char(10);
+    const int longueur = avant + c.duree() + apres;
+    auto p = std::make_shared<Mlt::Producer>(*m_profil, "color", "#00000000");
+    p->set("length", longueur);
+    p->set("out", longueur - 1);
+    if (!morceaux.isEmpty()) {
+        Mlt::Filter f(*m_profil, "pixane_sequence");
+        f.set("liste", liste.constData());
+        p->attach(f);
+    }
     m_titresPrets.insert(cle, p);
     return p;
 }

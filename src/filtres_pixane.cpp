@@ -1227,6 +1227,173 @@ mlt_filter defileInit(mlt_profile, mlt_service_type, const char *, const void *)
     return f;
 }
 
+// ---------- pixane_sequence -----------------------------------------------------------------------------------
+// Titre animé : une image QOI par morceau (titres::preparer), lue au moment voulu sur un fond transparent. Remplace
+// un lecteur par image (des milliers en 4K : mémoire pleine, exportation bloquée). Réglage : liste (« duree|fichier »
+// par ligne, dans l'ordre). Garde en mémoire les 4 dernières images lues seulement.
+
+bool lireQoi(const char *chemin, std::vector<uint8_t> &rgba, int &l, int &h)
+{
+#ifdef _WIN32
+    FILE *f = nullptr;
+    {
+        const int n = MultiByteToWideChar(CP_UTF8, 0, chemin, -1, nullptr, 0);
+        std::wstring w(size_t(std::max(n, 1)), L'\0');
+        MultiByteToWideChar(CP_UTF8, 0, chemin, -1, w.data(), n);
+        f = _wfopen(w.c_str(), L"rb");
+    }
+#else
+    FILE *f = std::fopen(chemin, "rb");
+#endif
+    if (!f)
+        return false;
+    std::vector<uint8_t> d;
+    uint8_t tampon[65536];
+    size_t n;
+    while ((n = std::fread(tampon, 1, sizeof tampon, f)) > 0)
+        d.insert(d.end(), tampon, tampon + n);
+    std::fclose(f);
+    if (d.size() < 22 || std::memcmp(d.data(), "qoif", 4) != 0)
+        return false;
+    auto be = [&](size_t i) { return uint32_t(d[i]) << 24 | uint32_t(d[i + 1]) << 16 | uint32_t(d[i + 2]) << 8 | d[i + 3]; };
+    l = int(be(4));
+    h = int(be(8));
+    if (l <= 0 || h <= 0 || l > 16384 || h > 16384)
+        return false;
+    const size_t total = size_t(l) * h;
+    rgba.assign(total * 4, 0);
+    uint8_t index[64][4] = {};
+    uint8_t px[4] = {0, 0, 0, 255};
+    size_t p = 14, fin = d.size() - 8;
+    int run = 0;
+    for (size_t i = 0; i < total; ++i) {
+        if (run > 0) {
+            --run;
+        } else if (p < fin) {
+            const uint8_t b1 = d[p++];
+            if (b1 == 0xfe) {
+                px[0] = d[p++], px[1] = d[p++], px[2] = d[p++];
+            } else if (b1 == 0xff) {
+                px[0] = d[p++], px[1] = d[p++], px[2] = d[p++], px[3] = d[p++];
+            } else if ((b1 & 0xc0) == 0x00) {
+                std::memcpy(px, index[b1], 4);
+            } else if ((b1 & 0xc0) == 0x40) {
+                px[0] += ((b1 >> 4) & 3) - 2, px[1] += ((b1 >> 2) & 3) - 2, px[2] += (b1 & 3) - 2;
+            } else if ((b1 & 0xc0) == 0x80) {
+                const uint8_t b2 = d[p++];
+                const int vg = (b1 & 0x3f) - 32;
+                px[0] += vg - 8 + ((b2 >> 4) & 0x0f), px[1] += vg, px[2] += vg - 8 + (b2 & 0x0f);
+            } else {
+                run = b1 & 0x3f;
+            }
+            std::memcpy(index[(px[0] * 3 + px[1] * 5 + px[2] * 7 + px[3] * 11) % 64], px, 4);
+        }
+        std::memcpy(&rgba[i * 4], px, 4);
+    }
+    return true;
+}
+
+struct Sequence {
+    struct Image {
+        std::string fichier;
+        std::shared_ptr<std::vector<uint8_t>> rgba;
+        int l = 0, h = 0;
+    };
+    std::vector<std::pair<int64_t, std::string>> morceaux; // fin (exclue) du morceau, fichier
+    std::vector<Image> pretes;                             // 4 au plus, la plus récente à la fin
+    std::mutex verrou;
+};
+
+void detruireSequence(void *s) { delete static_cast<Sequence *>(s); }
+
+int sequenceImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *largeur, int *hauteur, int)
+{
+    auto filtre = static_cast<mlt_filter>(mlt_frame_pop_service(trame));
+    mlt_properties p = MLT_FILTER_PROPERTIES(filtre);
+    const mlt_position pos = mlt_filter_get_position(filtre, trame);
+    mlt_service_lock(MLT_FILTER_SERVICE(filtre));
+    auto *s = static_cast<Sequence *>(mlt_properties_get_data(p, "_sequence", nullptr));
+    if (!s) {
+        s = new Sequence;
+        const char *liste = mlt_properties_get(p, "liste");
+        int64_t fin = 0;
+        for (const char *c = liste ? liste : ""; *c;) {
+            const char *nl = std::strchr(c, '\n');
+            const std::string ligne(c, nl ? size_t(nl - c) : std::strlen(c));
+            const size_t barre = ligne.find('|');
+            if (barre != std::string::npos) {
+                fin += std::max(1, std::atoi(ligne.substr(0, barre).c_str()));
+                s->morceaux.emplace_back(fin, ligne.substr(barre + 1));
+            }
+            c = nl ? nl + 1 : c + std::strlen(c);
+        }
+        mlt_properties_set_data(p, "_sequence", s, 0, detruireSequence, nullptr);
+    }
+    mlt_service_unlock(MLT_FILTER_SERVICE(filtre));
+
+    *format = mlt_image_rgba;
+    const int erreur = mlt_frame_get_image(trame, image, format, largeur, hauteur, 1);
+    if (erreur || !*image || *format != mlt_image_rgba || s->morceaux.empty())
+        return erreur;
+    auto it = std::upper_bound(s->morceaux.begin(), s->morceaux.end(), int64_t(std::max<mlt_position>(pos, 0)),
+                               [](int64_t v, const auto &m) { return v < m.first; });
+    const std::string &fichier = (it == s->morceaux.end() ? s->morceaux.back() : *it).second;
+    Sequence::Image im;
+    {
+        std::lock_guard<std::mutex> g(s->verrou);
+        for (auto &x : s->pretes)
+            if (x.fichier == fichier)
+                im = x;
+    }
+    if (!im.rgba) {
+        im.fichier = fichier;
+        im.rgba = std::make_shared<std::vector<uint8_t>>();
+        if (!lireQoi(fichier.c_str(), *im.rgba, im.l, im.h))
+            return 0;
+        std::lock_guard<std::mutex> g(s->verrou);
+        s->pretes.push_back(im);
+        if (s->pretes.size() > 4)
+            s->pretes.erase(s->pretes.begin());
+    }
+    const int L = *largeur, H = *hauteur;
+    const uint8_t *src = im.rgba->data();
+    if (L == im.l && H == im.h) {
+        std::memcpy(*image, src, size_t(L) * H * 4);
+        return 0;
+    }
+    for (int y = 0; y < H; ++y) { // autre taille : bilinéaire
+        const float fy = std::clamp((y + 0.5f) * im.h / H - 0.5f, 0.0f, float(im.h - 1));
+        const int y0 = int(fy), y1 = std::min(y0 + 1, im.h - 1);
+        const float ay = fy - y0;
+        uint8_t *o = *image + size_t(y) * L * 4;
+        for (int x = 0; x < L; ++x, o += 4) {
+            const float fx = std::clamp((x + 0.5f) * im.l / L - 0.5f, 0.0f, float(im.l - 1));
+            const int x0 = int(fx), x1 = std::min(x0 + 1, im.l - 1);
+            const float ax = fx - x0;
+            const uint8_t *a = src + (size_t(y0) * im.l + x0) * 4, *b = src + (size_t(y0) * im.l + x1) * 4,
+                          *c = src + (size_t(y1) * im.l + x0) * 4, *e = src + (size_t(y1) * im.l + x1) * 4;
+            for (int k = 0; k < 4; ++k)
+                o[k] = uint8_t((a[k] * (1 - ax) + b[k] * ax) * (1 - ay) + (c[k] * (1 - ax) + e[k] * ax) * ay + 0.5f);
+        }
+    }
+    return 0;
+}
+
+mlt_frame sequenceProcess(mlt_filter filtre, mlt_frame trame)
+{
+    mlt_frame_push_service(trame, filtre);
+    mlt_frame_push_get_image(trame, sequenceImage);
+    return trame;
+}
+
+mlt_filter sequenceInit(mlt_profile, mlt_service_type, const char *, const void *)
+{
+    mlt_filter f = mlt_filter_new();
+    if (f)
+        f->process = sequenceProcess;
+    return f;
+}
+
 // ---------- pixane_visualiseur --------------------------------------------------------------------------------
 // Visualiseur audio : dessine les barres d'après le spectre des sons qui jouent au même moment (voir visu_dessin.h).
 // « segments » : une ligne par son, « debut;fin;seconde;vitesse;fichier » : de la position « debut » à « fin » (en
@@ -1539,4 +1706,5 @@ void enregistrerFiltresPixane(Mlt::Repository *depot)
     depot->register_service(mlt_service_filter_type, "pixane_visualiseur",
                             reinterpret_cast<mlt_register_callback>(visualiseurInit));
     depot->register_service(mlt_service_filter_type, "pixane_defile", reinterpret_cast<mlt_register_callback>(defileInit));
+    depot->register_service(mlt_service_filter_type, "pixane_sequence", reinterpret_cast<mlt_register_callback>(sequenceInit));
 }
