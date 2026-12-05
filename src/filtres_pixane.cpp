@@ -13,6 +13,7 @@
 #include <Mlt.h>
 
 #include <algorithm>
+#include <cfloat>
 #include <sstream>
 #include <cmath>
 #include <cstdint>
@@ -526,6 +527,131 @@ mlt_filter couleurInit(mlt_profile, mlt_service_type, const char *, const void *
         mlt_properties_set(MLT_FILTER_PROPERTIES(f), "temperature", "0");
         mlt_properties_set(MLT_FILTER_PROPERTIES(f), "teinte", "0");
     }
+    return f;
+}
+
+// ---------- pixane_cadre ---------------------------------------------------------------------------------------
+// zoom, position, rotation d'un clip (remplace « affine » de MLT : l'image du fichier n'est plus agrandie d'abord
+// en un seul fil ; elle est prise à sa taille, puis posée en une passe, sur tous les cœurs).
+// « transition.rect » : « x% y% l% h% opacité » (images clés possibles) ; l'image tient dans ce rectangle, centrée,
+// sans déformation ; « transition.fix_rotate_x » : rotation en degrés ; le reste est transparent.
+
+int cadreImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *largeur, int *hauteur, int)
+{
+    auto filtre = static_cast<mlt_filter>(mlt_frame_pop_service(trame));
+    mlt_properties p = MLT_FILTER_PROPERTIES(filtre);
+    mlt_properties pt = MLT_FRAME_PROPERTIES(trame);
+    mlt_profile profil = mlt_service_profile(MLT_FILTER_SERVICE(filtre));
+    const mlt_position pos = mlt_filter_get_position(filtre, trame);
+    const mlt_position longueur = mlt_filter_get_length2(filtre, trame);
+    const int L = profil ? profil->width : *largeur, H = profil ? profil->height : *hauteur;
+    const double sarSortie = profil ? std::max(1e-3, mlt_profile_sar(profil)) : 1.0;
+
+    mlt_rect r = mlt_properties_anim_get_rect(p, "transition.rect", pos, longueur);
+    const char *texte = mlt_properties_get(p, "transition.rect");
+    if (texte && std::strchr(texte, '%')) {
+        r.x *= L, r.w *= L;
+        r.y *= H, r.h *= H;
+    }
+    const double opacite = (r.o == DBL_MIN || r.o < 0) ? 1.0 : std::min(r.o, 1.0);
+    const double angle = mlt_properties_anim_get_double(p, "transition.fix_rotate_x", pos, longueur) * 3.14159265358979323846 / 180;
+
+    // taille demandée au fichier : la sienne, ou moins si elle dépasse nettement ce qui sera affiché
+    int sl = mlt_properties_get_int(pt, "meta.media.width"), sh = mlt_properties_get_int(pt, "meta.media.height");
+    double darSource = sl > 0 && sh > 0 ? double(sl) / sh : double(L) * sarSortie / H;
+    if (const double sar = mlt_properties_get_double(pt, "meta.media.sample_aspect_num"),
+        sard = mlt_properties_get_double(pt, "meta.media.sample_aspect_den");
+        sar > 0 && sard > 0)
+        darSource *= sar / sard;
+    const double affL = std::min(r.w, r.h * darSource / sarSortie); // largeur affichée (pixels du montage)
+    const double affH = affL * sarSortie / darSource;
+    if (sl <= 0 || sh <= 0) {
+        sl = L;
+        sh = H;
+    }
+    if (sh > affH * 1.5 && affH >= 8) { // image bien plus grande que l'affichage : la réduire d'abord
+        const double k = affH * 1.25 / sh;
+        sl = std::max(2, int(std::lround(sl * k)) & ~1);
+        sh = std::max(2, int(std::lround(sh * k)) & ~1);
+    }
+    mlt_properties_set_int(pt, "distort", 1); // pas de bandes ajoutées par MLT : l'image entière, déformée nulle part
+    mlt_image_format f = mlt_image_rgba;
+    uint8_t *src = nullptr;
+    int lw = sl, lh = sh;
+    const int erreur = mlt_frame_get_image(trame, &src, &f, &lw, &lh, 0);
+    if (erreur || !src || f != mlt_image_rgba || lw < 1 || lh < 1)
+        return erreur ? erreur : 1;
+
+    const size_t taille = size_t(L) * H * 4;
+    auto *dst = static_cast<uint8_t *>(mlt_pool_alloc(int(taille)));
+    if (!dst)
+        return 1;
+    const double ex = affL / lw, ey = affH / lh; // pixels du montage par pixel du fichier
+    const double cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    const double co = std::cos(angle), si = std::sin(angle);
+    const int a8 = int(std::lround(opacite * 256));
+    image::parLignes(H, size_t(L) * H, [&](int ya, int yb) {
+        for (int y = ya; y < yb; ++y) {
+            uint8_t *o = dst + size_t(y) * L * 4;
+            const double dy = y + 0.5 - cy;
+            for (int x = 0; x < L; ++x, o += 4) {
+                const double dx = x + 0.5 - cx;
+                // point du fichier qui arrive ici (rotation inverse, puis échelle)
+                const double u = (dx * co + dy * si) / ex + lw / 2.0 - 0.5;
+                const double v = (-dx * si + dy * co) / ey + lh / 2.0 - 0.5;
+                if (u <= -1 || v <= -1 || u >= lw || v >= lh) {
+                    std::memset(o, 0, 4);
+                    continue;
+                }
+                const int x0 = int(std::floor(u)), y0 = int(std::floor(v));
+                const double fx = u - x0, fy = v - y0;
+                double s[4] = {0, 0, 0, 0};
+                for (int j = 0; j < 2; ++j) {
+                    const int yy = y0 + j;
+                    if (yy < 0 || yy >= lh)
+                        continue;
+                    const double wy = j ? fy : 1 - fy;
+                    for (int i = 0; i < 2; ++i) {
+                        const int xx = x0 + i;
+                        if (xx < 0 || xx >= lw)
+                            continue;
+                        const double w = wy * (i ? fx : 1 - fx);
+                        const uint8_t *q = src + (size_t(yy) * lw + xx) * 4;
+                        const double a = q[3] * w; // couleurs pondérées par l'opacité (bords nets, sans halo)
+                        s[0] += q[0] * a, s[1] += q[1] * a, s[2] += q[2] * a, s[3] += a;
+                    }
+                }
+                if (s[3] < 0.5) {
+                    std::memset(o, 0, 4);
+                    continue;
+                }
+                o[0] = uint8_t(std::min(255.0, s[0] / s[3] + 0.5));
+                o[1] = uint8_t(std::min(255.0, s[1] / s[3] + 0.5));
+                o[2] = uint8_t(std::min(255.0, s[2] / s[3] + 0.5));
+                o[3] = uint8_t((int(std::min(255.0, s[3] + 0.5)) * a8) >> 8);
+            }
+        }
+    });
+    mlt_frame_set_image(trame, dst, int(taille), mlt_pool_release);
+    *image = dst;
+    *format = mlt_image_rgba;
+    *largeur = L;
+    *hauteur = H;
+    return 0;
+}
+
+mlt_frame cadreProcess(mlt_filter filtre, mlt_frame trame)
+{
+    mlt_frame_push_service(trame, filtre);
+    mlt_frame_push_get_image(trame, cadreImage);
+    return trame;
+}
+
+mlt_filter cadreInit(mlt_profile, mlt_service_type, const char *, const void *)
+{
+    mlt_filter f = mlt_filter_new();
+    if (f)
+        f->process = cadreProcess;
     return f;
 }
 
@@ -1863,6 +1989,7 @@ void enregistrerFiltresPixane(Mlt::Repository *depot)
                             reinterpret_cast<mlt_register_callback>(couleurInit));
     depot->register_service(mlt_service_filter_type, "pixane_incrustation",
                             reinterpret_cast<mlt_register_callback>(incrustationInit));
+    depot->register_service(mlt_service_filter_type, "pixane_cadre", reinterpret_cast<mlt_register_callback>(cadreInit));
     depot->register_service(mlt_service_filter_type, "pixane_style", reinterpret_cast<mlt_register_callback>(styleInit));
     depot->register_service(mlt_service_filter_type, "pixane_pile", reinterpret_cast<mlt_register_callback>(pileInit));
     depot->register_service(mlt_service_filter_type, "pixane_recadrage",

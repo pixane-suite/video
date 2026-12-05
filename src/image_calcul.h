@@ -2,9 +2,14 @@
 // Les tailles suivent la hauteur de l'image : le rendu est le même dans l'aperçu réduit et à l'exportation.
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
+#include <functional>
 
 namespace image {
+
+// f(début, fin) sur des tranches de 0..n, en plusieurs fils si l'image est assez grande (pixels)
+void parLignes(int n, size_t pixels, const std::function<void(int, int)> &f);
 
 void flou(uint8_t *px, int l, int h, double rayon);            // rayon en pixels (flou gaussien approché)
 void nettete(uint8_t *px, int l, int h, double force);         // force 0 à 1

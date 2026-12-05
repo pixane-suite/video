@@ -252,7 +252,14 @@ int main(int argc, char *argv[])
     Moteur m;
     std::puts("moteur pret");
     std::fflush(stdout);
-    m.depuisJson(o.value("montage").toObject(), QFileInfo(f).absolutePath());
+    if (const QString v = qEnvironmentVariable("PIXANE_ESSAI_VIDEO"); !v.isEmpty()) { // une vidéo, avec un flou (0 à 100)
+        const int id = m.ajouterALaFin(v);
+        Effets e = m.clip(id).effets;
+        e.flou = qEnvironmentVariableIntValue("PIXANE_ESSAI_FLOU");
+        m.reglerEffets(id, e);
+    } else {
+        m.depuisJson(o.value("montage").toObject(), QFileInfo(f).absolutePath());
+    }
     const QString xml = qEnvironmentVariableIsEmpty("PIXANE_ESSAI_XML") ? QDir::temp().filePath(QStringLiteral("pixane-essai-vitesse.mlt")) : qEnvironmentVariable("PIXANE_ESSAI_XML");
     if (const QString d = qEnvironmentVariable("PIXANE_ESSAI_PROXYS"); !d.isEmpty()) { // copies allégées existantes
         for (const ClipPose &c : m.clips())
@@ -270,9 +277,16 @@ int main(int argc, char *argv[])
     std::puts("xml ecrit");
     std::fflush(stdout);
     const int depart = qEnvironmentVariableIntValue("PIXANE_ESSAI_DEPART"), n = qEnvironmentVariableIntValue("PIXANE_ESSAI_NOMBRE");
+    if (const QString img = qEnvironmentVariable("PIXANE_ESSAI_IMAGE"); !img.isEmpty()) { // une image du montage
+        m.allerA(depart);
+        rendre(m, depart).save(img);
+        return 0;
+    }
     struct Essai { int largeur, hauteur, temps_reel; };
     const Essai essais[] = {{0, 0, 1}, {1920, 0, 1}, {1280, 0, 1}, {0, 0, -4}, {1920, 0, -4}, {1280, 0, -4}};
     for (const Essai &e : essais) {
+        if (qEnvironmentVariableIsSet("PIXANE_ESSAI_RAPIDE") && !(e.largeur == 0 && e.temps_reel == -4))
+            continue; // seulement : pleine taille, 4 cœurs
         Mlt::Profile profil;
         const QString seul = qEnvironmentVariable("PIXANE_ESSAI_FICHIER"); // un fichier seul (décodage)
         Mlt::Producer p(profil, seul.isEmpty() ? "xml" : "avformat", (seul.isEmpty() ? xml : seul).toUtf8().constData());

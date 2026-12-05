@@ -23,6 +23,7 @@ Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 - **Polices ajoutées à chaud** : une police installée pendant que Pixane Video est ouvert apparaît tout de suite dans les listes.
 
 ## Corrections
+- **Aperçu plus fluide avec zoom / position / rotation** (par exemple un fond flou agrandi) : notre propre filtre, sur tous les cœurs, sans agrandir l'image d'abord ; un montage « fond flou » 1080p passe de 19 à 53 images par seconde.
 
 - **Exportation bien plus rapide** : plusieurs images calculées en même temps, titres et sous-titres posés directement sur la zone du texte (montage 4K avec karaoké : 17 min 33 s → 2 min 46 s) ; flou fort calculé sur l'image réduite, clips avec effets posés sans second calcul. L'aperçu en profite aussi.
 - **Aperçu vidé** : en fermant le projet ou en vidant le montage, l'aperçu ne garde plus la dernière image.

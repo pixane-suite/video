@@ -1877,8 +1877,9 @@ void Moteur::appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int d
     }
     const double k = facteurCadrage(e.cadrage, chemin); // remplir, taille d'origine
     if (e.cadre() || std::abs(k - 1) > 1e-4) {
-        // filtre « affine » (module plus de MLT, LGPL) : l'image est posée dans un rectangle, le reste transparent
-        Mlt::Filter f(*m_profil, "affine");
+        // notre filtre pixane_cadre (même réglages que « affine » de MLT, plus rapide) : l'image est posée dans un
+        // rectangle, le reste transparent
+        Mlt::Filter f(*m_profil, "pixane_cadre");
         if (!f.is_valid())
             return;
         // en % de l'image : juste aussi pour une exportation dans une autre taille

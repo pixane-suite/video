@@ -77,6 +77,11 @@ uint32_t hasard(uint32_t &g)
 
 } // namespace
 
+void parLignes(int n, size_t pixels, const std::function<void(int, int)> &f)
+{
+    enParallele(n, pixels, [&f](int a, int b) { f(a, b); });
+}
+
 void flou(uint8_t *px, int l, int h, double rayon)
 {
     if (rayon < 0.5 || l < 2 || h < 2)
