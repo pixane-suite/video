@@ -1285,6 +1285,11 @@ bool lireQoi(const char *chemin, std::vector<uint8_t> &rgba, int &l, int &h)
                 px[0] += vg - 8 + ((b2 >> 4) & 0x0f), px[1] += vg, px[2] += vg - 8 + (b2 & 0x0f);
             } else {
                 run = b1 & 0x3f;
+                if ((px[0] | px[1] | px[2] | px[3]) == 0) { // suite de pixels vides : déjà à zéro, sautée d'un coup
+                    i += size_t(run);
+                    run = 0;
+                    continue;
+                }
             }
             std::memcpy(index[(px[0] * 3 + px[1] * 5 + px[2] * 7 + px[3] * 11) % 64], px, 4);
         }
@@ -1298,6 +1303,7 @@ struct Sequence {
         std::string fichier;
         std::shared_ptr<std::vector<uint8_t>> rgba;
         int l = 0, h = 0;
+        int x0 = 0, y0 = 0, x1 = -1, y1 = -1; // zone non transparente (vide si x1 < x0)
     };
     std::vector<std::pair<int64_t, std::string>> morceaux; // fin (exclue) du morceau, fichier
     std::vector<Image> pretes;                             // 4 au plus, la plus récente à la fin
@@ -1350,6 +1356,14 @@ int sequenceImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, in
         im.rgba = std::make_shared<std::vector<uint8_t>>();
         if (!lireQoi(fichier.c_str(), *im.rgba, im.l, im.h))
             return 0;
+        im.x0 = im.l, im.y0 = im.h;
+        for (int y = 0; y < im.h; ++y) {
+            const uint8_t *l = im.rgba->data() + size_t(y) * im.l * 4;
+            for (int x = 0; x < im.l; ++x)
+                if (l[x * 4 + 3]) {
+                    im.x0 = std::min(im.x0, x), im.x1 = std::max(im.x1, x), im.y0 = std::min(im.y0, y), im.y1 = y;
+                }
+        }
         std::lock_guard<std::mutex> g(s->verrou);
         s->pretes.push_back(im);
         if (s->pretes.size() > 4)
@@ -1357,8 +1371,15 @@ int sequenceImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, in
     }
     const int L = *largeur, H = *hauteur;
     const uint8_t *src = im.rgba->data();
-    if (L == im.l && H == im.h) {
-        std::memcpy(*image, src, size_t(L) * H * 4);
+    if (L == im.l && H == im.h) { // fond déjà transparent : seule la zone du texte est recopiée
+        for (int y = im.y0; y <= im.y1 && im.x1 >= im.x0; ++y)
+            std::memcpy(*image + (size_t(y) * L + im.x0) * 4, src + (size_t(y) * L + im.x0) * 4, size_t(im.x1 - im.x0 + 1) * 4);
+        mlt_properties pt = MLT_FRAME_PROPERTIES(trame);
+        mlt_properties_set_int(pt, "pixane.boite", 1); // lue par pixane_melange (pas besoin de chercher le texte)
+        mlt_properties_set_int(pt, "pixane.boite_x0", im.x0);
+        mlt_properties_set_int(pt, "pixane.boite_y0", im.y0);
+        mlt_properties_set_int(pt, "pixane.boite_x1", im.x1);
+        mlt_properties_set_int(pt, "pixane.boite_y1", im.y1);
         return 0;
     }
     for (int y = 0; y < H; ++y) { // autre taille : bilinéaire
@@ -1605,7 +1626,9 @@ int directImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *wid
     const int ml = mlt_properties_get_int(pb, "meta.media.width"), mh = mlt_properties_get_int(pb, "meta.media.height");
     const double sar = mlt_properties_get_double(pb, "aspect_ratio") > 0 ? mlt_properties_get_double(pb, "aspect_ratio") : 1.0;
     const double attendu = *width > 0 && *height > 0 ? double(*width) / *height * mlt_frame_get_aspect_ratio(a) : 0;
-    const bool proportions = ml > 0 && mh > 0 && attendu > 0 && std::abs(ml * sar / mh - (attendu > 0 ? attendu : 1)) < 0.01 * attendu;
+    // sans taille d'origine (titre, couleur) : l'image est faite à la taille demandée
+    const bool proportions = (ml <= 0 && mh <= 0)
+                             || (ml > 0 && mh > 0 && attendu > 0 && std::abs(ml * sar / mh - attendu) < 0.01 * attendu);
     if (proportions && mlt_properties_get_int(pb, "pixane.fusion") == -1 && !mlt_properties_get_int(pb, "test_image")) {
         mlt_image_format fb = mlt_image_rgba;
         int lb = *width, hb = *height;
@@ -1613,11 +1636,12 @@ int directImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *wid
         if (mlt_frame_get_image(b, &dessus, &fb, &lb, &hb, 0) == 0 && dessus && fb == mlt_image_rgba && lb == *width
             && hb == *height) {
             // effets du clip (place, taille, recadrage, rotation : « transition.* ») ou transparence à part : affine
-            bool opaque = !mlt_frame_get_alpha(b);
-            for (int i = 0; i < mlt_properties_count(pb) && opaque; ++i) {
+            bool simple = true; // image RGBA : sa transparence est dans l'image (le masque à part ne sert pas)
+            for (int i = 0; i < mlt_properties_count(pb) && simple; ++i) {
                 const char *nom = mlt_properties_get_name(pb, i);
-                opaque = !(nom && std::strncmp(nom, "transition.", 11) == 0);
+                simple = !(nom && std::strncmp(nom, "transition.", 11) == 0);
             }
+            bool opaque = simple;
             const int n = lb * hb;
             for (int i = 3; i < n * 4 && opaque; i += 4 * 61) // échantillon : pas de transparence
                 opaque = dessus[i] == 255;
@@ -1629,6 +1653,56 @@ int directImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *wid
                 *image = copie;
                 *format = mlt_image_rgba;
                 return 0;
+            }
+            if (simple) { // transparent (titre, sous-titre) : posé tel quel, seulement là où il y a quelque chose
+                int x0 = lb, y0 = hb, x1 = -1, y1 = -1;
+                const bool connue = mlt_properties_get_int(pb, "pixane.boite");
+                if (connue) {
+                    x0 = std::max(0, mlt_properties_get_int(pb, "pixane.boite_x0"));
+                    y0 = std::max(0, mlt_properties_get_int(pb, "pixane.boite_y0"));
+                    x1 = std::min(lb - 1, mlt_properties_get_int(pb, "pixane.boite_x1"));
+                    y1 = std::min(hb - 1, mlt_properties_get_int(pb, "pixane.boite_y1"));
+                }
+                for (int y = 0; y < hb && !connue; ++y) {
+                    const uint8_t *l = dessus + size_t(y) * lb * 4;
+                    for (int x = 0; x < lb; ++x)
+                        if (l[x * 4 + 3]) {
+                            x0 = std::min(x0, x);
+                            x1 = std::max(x1, x);
+                            y0 = std::min(y0, y);
+                            y1 = y;
+                        }
+                }
+                mlt_image_format fa = mlt_image_rgba;
+                int la = *width, ha = *height;
+                uint8_t *fond = nullptr;
+                if (mlt_frame_get_image(a, &fond, &fa, &la, &ha, 1) == 0 && fond && fa == mlt_image_rgba && la == lb
+                    && ha == hb) {
+                    for (int y = y0; y <= y1; ++y) {
+                        const uint8_t *d = dessus + (size_t(y) * lb + x0) * 4;
+                        uint8_t *o = fond + (size_t(y) * la + x0) * 4;
+                        for (int x = x0; x <= x1; ++x, d += 4, o += 4) {
+                            const int al = d[3];
+                            if (al == 0)
+                                continue;
+                            if (al == 255) {
+                                std::memcpy(o, d, 4);
+                                continue;
+                            }
+                            const int ao = o[3] * (255 - al) / 255, as = al + ao;
+                            for (int k = 0; k < 3; ++k)
+                                o[k] = uint8_t((d[k] * al + o[k] * ao + as / 2) / std::max(as, 1));
+                            o[3] = uint8_t(as);
+                        }
+                    }
+                    *image = fond;
+                    *format = mlt_image_rgba;
+                    *width = la;
+                    *height = ha;
+                    return 0;
+                }
+                if (fond) // le fond n'a pas la bonne forme : rien de plus à faire, il reste tel quel
+                    return mlt_frame_get_image(a, image, format, width, height, writable);
             }
         }
     }

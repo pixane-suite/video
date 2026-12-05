@@ -165,7 +165,14 @@ int wmain(int argc, wchar_t **argv)
             Mlt::Factory::close();
             return 3;
         }
-        encodeur.set("real_time", -1);           // calculer chaque image, ne jamais en sauter
+        // calculer chaque image, ne jamais en sauter ; plusieurs images en même temps (négatif = fils sans saut)
+        {
+            const unsigned coeurs = std::max(1u, std::thread::hardware_concurrency());
+            int fils = int(std::clamp(coeurs / 2, 1u, 8u));
+            if (const char *e = std::getenv("PIXANE_EXPORT_FILS"))
+                fils = std::clamp(std::atoi(e), 1, 32);
+            encodeur.set("real_time", -fils);
+        }
         encodeur.set("terminate_on_pause", 1);    // s'arrêter à la fin du montage
         encodeur.set("rescale", "bicubic");
         encodeur.set("channels", 2);

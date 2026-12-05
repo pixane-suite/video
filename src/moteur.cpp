@@ -3155,7 +3155,7 @@ void Moteur::reconstruire()
                 appliquerEffets(*enveloppe, c.effets, avant, c.duree(), c.chemin, c.entree);
                 liste.append(*enveloppe, 0, avant + c.duree() + apres - 1);
             }
-            if (!enveloppe && !c.estSon && !c.estTitre) { // clip vidéo sans effet : pixane_melange le prend tel quel (rapide)
+            if (!enveloppe && !c.estSon) { // clip vidéo ou titre sans effet : pixane_melange le prend tel quel (rapide)
                 std::unique_ptr<Mlt::Producer> morceau(liste.get_clip(liste.count() - 1));
                 if (morceau && morceau->is_valid()) {
                     Mlt::Filter f(*m_profil, "pixane_mode");
