@@ -2300,7 +2300,18 @@ void Moteur::changerFormat(QSize taille)
     m_profil->set_explicit(1);
     m_profilFixe = true;
     m_etatEnregistre = -1; // le projet est à enregistrer
+    if (m_sortie) { // la sortie de l'aperçu a gardé l'ancienne taille d'image : la lui donner, sinon pas de bandes
+        const bool enMarche = !m_sortie->is_stopped();
+        if (enMarche)
+            m_sortie->stop();
+        m_sortie->set("width", l);
+        m_sortie->set("height", h);
+        m_sortie->set("display_ratio", double(l) / h);
+        if (enMarche)
+            m_sortie->start();
+    }
     reconstruire();
+    rafraichir();
 }
 
 int Moteur::ipsNum() const { return m_profil->frame_rate_num(); }

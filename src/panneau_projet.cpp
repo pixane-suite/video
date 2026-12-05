@@ -28,6 +28,7 @@ namespace {
 constexpr int ROLE_CHEMIN = Qt::UserRole;
 constexpr int ROLE_TRI = Qt::UserRole + 1;
 constexpr int ROLE_GLISSER = Qt::UserRole + 2;
+constexpr int ROLE_MONTAGE = Qt::UserRole + 3; // ligne « Montage » (réglages du montage), toujours en tête
 
 enum Colonne { NOM, TYPE, UTILISE, DUREE, IMAGE, TAILLE, MODIFIE, DOSSIER, NB_COLONNES };
 
@@ -38,6 +39,9 @@ public:
     using QTreeWidgetItem::QTreeWidgetItem;
     bool operator<(const QTreeWidgetItem &autre) const override
     {
+        const bool montant = !treeWidget() || treeWidget()->header()->sortIndicatorOrder() == Qt::AscendingOrder;
+        if (data(0, ROLE_MONTAGE).toBool() != autre.data(0, ROLE_MONTAGE).toBool()) // « Montage » d'abord
+            return data(0, ROLE_MONTAGE).toBool() == montant;
         const int c = treeWidget() ? treeWidget()->sortColumn() : 0;
         const QVariant a = data(c, ROLE_TRI), b = autre.data(c, ROLE_TRI);
         if (a.isValid() && b.isValid())
@@ -129,7 +133,9 @@ PanneauProjet::PanneauProjet(Moteur *moteur, Medias *medias, QWidget *parent)
 
     connect(m_arbre, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem *it) {
         const QString c = it->data(0, ROLE_CHEMIN).toString();
-        if (!it->parent())
+        if (it->data(0, ROLE_MONTAGE).toBool())
+            emit reglagesMontageDemande();
+        else if (!it->parent())
             it->setExpanded(!it->isExpanded());
         else if (QFileInfo::exists(c))
             emit ajouterDemande({c});
@@ -163,7 +169,7 @@ QStringList PanneauProjet::choisis() const
 {
     QStringList l;
     for (const auto *it : m_arbre->selectedItems())
-        if (it->parent())
+        if (it->parent() && !it->data(0, ROLE_MONTAGE).toBool())
             l << it->data(0, ROLE_CHEMIN).toString();
     return l;
 }
@@ -248,6 +254,24 @@ void PanneauProjet::actualiser()
         racine->setText(DOSSIER, QDir::toNativeSeparators(fp.absolutePath()));
     }
 
+    { // le montage lui-même : taille, cadence, durée ; double-clic = Réglages du montage
+        auto *it = new Element(racine);
+        const QSize t = m_moteur->tailleImage();
+        const double ips = m_moteur->ips();
+        it->setData(0, ROLE_MONTAGE, true);
+        it->setText(NOM, tr("Montage"));
+        it->setIcon(NOM, icones::icone("ligne_temps"));
+        it->setText(TYPE, tr("Montage · %1 i/s").arg(QLocale().toString(ips, 'g', 5)));
+        it->setText(IMAGE, m_moteur->clips().isEmpty() && !m_moteur->profilFixe()
+                               ? tr("automatique")
+                               : QStringLiteral("%1 × %2").arg(t.width()).arg(t.height()));
+        it->setText(DUREE, temps::code(m_moteur->duree(), ips));
+        const QString aide = tr("Réglages du montage (taille de l'image, cadence) : double-clic pour les changer");
+        for (int k = 0; k < NB_COLONNES; ++k)
+            it->setToolTip(k, aide);
+        it->setFont(NOM, gras);
+    }
+
     int utilises = 0, absents = 0;
     qint64 total = 0;
     for (const Fichier &f : l) {
@@ -306,6 +330,12 @@ void PanneauProjet::menu(const QPoint &pos)
         return;
     const QString chemin = sous->data(0, ROLE_CHEMIN).toString();
     QMenu menu(this);
+    if (sous->data(0, ROLE_MONTAGE).toBool()) {
+        menu.addAction(icones::icone("reglages"), tr("Réglages du montage…"), this,
+                       &PanneauProjet::reglagesMontageDemande);
+        menu.exec(m_arbre->viewport()->mapToGlobal(pos));
+        return;
+    }
     if (!sous->parent()) { // le projet
         menu.addAction(icones::icone("enregistrer"), tr("Enregistrer le projet"), this, &PanneauProjet::enregistrerDemande);
         if (!chemin.isEmpty())

@@ -511,6 +511,38 @@ int main(int argc, char *argv[])
     QJsonObject projetVolume; // montage avec des points de volume (relu plus bas)
     QMap<int, double> pointsVolume;
     int idSonVolume = 0;
+    { // réglages du montage : vidéo 16:10 (comme 3456 × 2160) passée en montage 16:9 -> bandes noires sur les côtés
+        const QString b1610 = QStringLiteral("D:/dev-pixane/essais/blanc_16x10.mp4");
+        if (QFileInfo::exists(b1610)) {
+            Moteur m;
+            m.ajouterALaFin(b1610);
+            verifier(m.tailleImage() == QSize(1600, 1000), "16:10 : le montage prend la taille de la vidéo");
+            auto largeurBlanche = [](const QImage &i) {
+                int l = 0;
+                for (int x = 0; x < i.width(); ++x)
+                    l += i.pixelColor(x, i.height() / 2).red() > 128;
+                std::printf("        blanc : %d sur %d%c", l, i.width(), 10);
+                return l;
+            };
+            verifier(largeurBlanche(rendre(m, 10)) >= 1595, "16:10 : toute l'image avant le changement");
+            verifier(m.reglerMontage(QSize(1920, 1080), 25, 1, false) && m.tailleImage() == QSize(1920, 1080),
+                     "16:10 -> 1920 x 1080");
+            const int l = largeurBlanche(rendre(m, 10));
+            verifier(std::abs(l - 1728) <= 4, "16:10 dans 16:9 : bandes noires sur les côtés (1728 de large)");
+            // et dans l'aperçu (la sortie gardait l'ancienne taille : pas de bandes)
+            QImage vue;
+            auto lien = QObject::connect(&m, &Moteur::imagePrete, [&](const QImage &im, int) { vue = im; });
+            vue = QImage();
+            m.allerA(12);
+            for (QElapsedTimer t = [] { QElapsedTimer x; x.start(); return x; }(); t.elapsed() < 3000 && vue.isNull();)
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+            QObject::disconnect(lien);
+            const double part = vue.isNull() ? 0 : double(largeurBlanche(vue)) / vue.width();
+            verifier(!vue.isNull() && std::abs(part - 0.9) < 0.01,
+                     qPrintable(QStringLiteral("16:10 dans 16:9 : bandes aussi dans l'aperçu (%1 x %2, blanc %3)")
+                                    .arg(vue.width()).arg(vue.height()).arg(part, 0, 'f', 3)));
+        }
+    }
     { // groupe D : temps tapé, durée dans MÉDIAS, place des titres, plusieurs clips déplacés ensemble
         verifier(temps::lire(QStringLiteral("1:20:05"), 30, 0) == (80 * 30 + 5), "temps tapé : 1:20:05");
         verifier(temps::lire(QStringLiteral("1000"), 25, 0) == 250, "temps tapé : 1000 = 10 s");

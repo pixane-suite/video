@@ -1614,6 +1614,7 @@ void Fenetre::creerPanneaux()
     empilerPanneaux();
     connect(m_panneauProjet, &PanneauProjet::ajouterDemande, this, &Fenetre::ajouterALaLigneDeTemps);
     connect(m_panneauProjet, &PanneauProjet::enregistrerDemande, this, [this] { enregistrerProjet(false); });
+    connect(m_panneauProjet, &PanneauProjet::reglagesMontageDemande, this, [this] { reglagesMontage(false); });
     connect(m_panneauProjet, &PanneauProjet::montrerDemande, this, [this](int id) {
         for (const ClipPose &c : m_moteur->clips())
             if (c.id == id) {

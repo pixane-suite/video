@@ -66,7 +66,7 @@ bool pour(Moteur &m, const QString &chemin, QWidget *parent, QString &cle, QStri
 
 } // namespace cadrage
 
-DialogueCadrage::DialogueCadrage(Moteur &m, const QString &chemin, QWidget *parent)
+DialogueCadrage::DialogueCadrage(Moteur &m, const QString &chemin, QWidget *parent, int nombre)
     : QDialog(parent)
 {
     setWindowTitle(tr("Taille différente du montage"));
@@ -81,7 +81,12 @@ DialogueCadrage::DialogueCadrage(Moteur &m, const QString &chemin, QWidget *pare
                                  .arg(std::lround(cadre.width()))
                                  .arg(std::lround(cadre.height())),
                              this);
-    auto *nom = new QLabel(QStringLiteral("<b>%1</b>").arg(QFileInfo(chemin).fileName().toHtmlEscaped()), this);
+    auto *nom = new QLabel(nombre > 0 ? QStringLiteral("<b>%1</b>")
+                                            .arg(tr("Nouvelle taille du montage : %n clip(s) n'ont plus la même taille. "
+                                                    "Comment les placer ?", nullptr, nombre)
+                                                     .toHtmlEscaped())
+                                      : QStringLiteral("<b>%1</b>").arg(QFileInfo(chemin).fileName().toHtmlEscaped()),
+                           this);
     nom->setWordWrap(true);
     v->addWidget(nom);
     v->addWidget(titre);
@@ -129,11 +134,13 @@ DialogueCadrage::DialogueCadrage(Moteur &m, const QString &chemin, QWidget *pare
     v->addWidget(m_plus);
     auto *boutons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     auto *ok = boutons->button(QDialogButtonBox::Ok);
-    ok->setText(tr("Poser le clip"));
+    ok->setText(nombre > 0 ? tr("Appliquer") : tr("Poser le clip"));
+    if (nombre > 0)
+        m_plus->hide(); // ce n'est pas la question posée à chaque clip
     QFont gras = ok->font(); // le bouton principal est en gras (feuille de style) : lui laisser la place
     gras.setWeight(QFont::DemiBold);
     ok->setMinimumWidth(QFontMetrics(gras).horizontalAdvance(ok->text()) + 40);
-    boutons->button(QDialogButtonBox::Cancel)->setText(tr("Annuler"));
+    boutons->button(QDialogButtonBox::Cancel)->setText(nombre > 0 ? tr("Ne rien changer") : tr("Annuler"));
     connect(boutons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(boutons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     v->addWidget(boutons);

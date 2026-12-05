@@ -2,6 +2,7 @@
 // Un projet est un fichier « .pixvid » en JSON : le montage (moteur), la liste des médias, la tête de lecture.
 #include "fenetre.h"
 
+#include "cadrage.h"
 #include "dialogue_montage.h"
 #include "panneau_projet.h"
 #include "rassembler.h"
@@ -187,8 +188,30 @@ void Fenetre::reglagesMontage(bool nouveau)
                       vide, this);
     if (d.exec() != QDialog::Accepted)
         return;
+    const QSize avant = m_moteur->tailleImage();
     if (!m_moteur->reglerMontage(d.taille(), d.ipsNum(), d.ipsDen(), d.automatique()))
         return;
+    if (!vide && m_moteur->tailleImage() != avant) {
+        // clips déjà posés qui n'ont plus la taille du montage : demander comment les placer (comme à la pose)
+        QVector<ClipPose> autres;
+        QString premier;
+        for (const ClipPose &c : m_moteur->clips())
+            if (!c.estSon && !c.estTitre && !c.chemin.isEmpty() && m_moteur->tailleDifferente(c.chemin)) {
+                autres << c;
+                if (premier.isEmpty())
+                    premier = c.chemin;
+            }
+        if (!autres.isEmpty()) {
+            DialogueCadrage dc(*m_moteur, premier, this, int(autres.size()));
+            if (dc.exec() == QDialog::Accepted) {
+                m_moteur->commencerLot();
+                bool change = false;
+                for (const ClipPose &c : std::as_const(autres))
+                    change |= m_moteur->reglerCadrage(c.id, dc.cle());
+                m_moteur->finirLot(change ? tr("Taille des clips dans le montage") : QString());
+            }
+        }
+    }
     if (d.automatique())
         statusBar()->showMessage(tr("Montage automatique : le premier clip vidéo posé décidera de la taille et de la "
                                     "cadence."),

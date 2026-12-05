@@ -140,7 +140,11 @@ Chaque panneau peut être caché ou remis par le menu **Affichage**.
   carré, portrait 4:5, vertical 4K, chacun en plusieurs cadences (23,976 à 60 i/s) ; à droite, la description et
   les réglages à la main. **Automatique** (le choix de départ) : le premier clip vidéo posé décide, comme avant.
   La cadence ne change que sur un montage **vide** (les positions sont comptées en images) ; la taille peut changer
-  à tout moment (par exemple une vidéo filmée en 3456 × 2160 posée dans un montage UHD 4K 3840 × 2160).
+  à tout moment (par exemple une vidéo filmée en 3456 × 2160 posée dans un montage UHD 4K 3840 × 2160). Si des clips
+  déjà posés n'ont plus la taille du montage, une question suit : **ajuster** (toute l'image, bandes noires sur les
+  côtés si besoin), **remplir** (bords coupés) ou **taille d'origine** ; le choix vaut pour tous ces clips.
+  La ligne **Montage**, en tête du panneau PROJET, montre la taille, la cadence et la durée du montage ; un
+  double-clic (ou clic droit) ouvre aussi ces réglages.
 - Le titre de la fenêtre montre le nom du projet ; une **\*** veut dire « modifié, pas encore enregistré ». En
   fermant, en ouvrant un autre projet ou en commençant un nouveau, Pixane Video propose d'enregistrer.
 - Si les médias ont été déplacés **avec** le projet (dans le même dossier ou un sous-dossier), ils sont retrouvés.

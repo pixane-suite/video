@@ -28,6 +28,7 @@ signals:
     void montrerDemande(int clip); // montrer ce clip sur la ligne de temps
     void selection(const InfosMedia &infos);
     void enregistrerDemande();
+    void reglagesMontageDemande(); // double-clic sur la ligne « Montage »
 
 protected:
     void showEvent(QShowEvent *e) override;

@@ -38,7 +38,10 @@ Each panel can be hidden or shown again from the **View** menu.
   vertical 4K, each in several frame rates (23.976 to 60 fps); on the right, the description and the manual settings.
   **Automatic** (the default): the first video clip placed decides, as before. The frame rate only changes on an
   **empty** edit (positions are counted in frames); the size can change at any time (for example a video shot in
-  3456 × 2160 placed in a UHD 4K 3840 × 2160 edit).
+  3456 × 2160 placed in a UHD 4K 3840 × 2160 edit). If clips already placed no longer have the edit's size, a question
+  follows: **fit** (the whole picture, black bars at the sides if needed), **fill** (edges cut) or **original size**;
+  the choice applies to all these clips. The **Edit** line, at the top of the PROJECT panel, shows the size, frame
+  rate and length of the edit; a double-click (or right-click) also opens these settings.
 - The window title shows the project name; a **\*** means "modified, not saved yet". When closing, opening another
   project or starting a new one, Pixane Video offers to save.
 - If the media were moved **together with** the project (same folder or a sub-folder), they are found again. A

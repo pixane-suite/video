@@ -1653,5 +1653,11 @@
   "Position (heures:minutes:secondes:image). Cliquez pour taper un temps : « 1:20:05 », « 1000 » (10 s), « +2:00 » (2 s plus loin), puis Entrée": "Position (hours:minutes:seconds:frame). Click to type a time: \"1:20:05\", \"1000\" (10 s), \"+2:00\" (2 s further), then Enter",
   "Supprimer des clips": "Delete clips",
   "Titre ajouté sur la piste %1 : écrivez le texte dans le panneau PROPRIÉTÉS.": "Title added on track %1: type the text in the PROPERTIES panel.",
-  "Titre ajouté sur la piste %1 ; ses réglages sont dans le panneau PROPRIÉTÉS.": "Title added on track %1; its settings are in the PROPERTIES panel."
+  "Titre ajouté sur la piste %1 ; ses réglages sont dans le panneau PROPRIÉTÉS.": "Title added on track %1; its settings are in the PROPERTIES panel.",
+  "Montage · %1 i/s": "Sequence · %1 fps",
+  "Ne rien changer": "Change nothing",
+  "Nouvelle taille du montage : %n clip(s) n'ont plus la même taille. Comment les placer ?": "New edit size: %n clip(s) no longer have the same size. How should they be placed?",
+  "Réglages du montage (taille de l'image, cadence) : double-clic pour les changer": "Edit settings (frame size, frame rate): double-click to change them",
+  "Taille des clips dans le montage": "Size of the clips in the edit",
+  "automatique": "automatic"
 }

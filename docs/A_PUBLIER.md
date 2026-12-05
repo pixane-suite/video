@@ -11,7 +11,7 @@ Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 
 - **Logo à l'exportation** : choisi, placé à la souris, agrandi ou rétréci sur l'image du montage, posé sur toute la vidéo  ; position toute faite (coins, bords, milieu), place au pixel près, taille en %, opacité, fondu au début et à la fin ; gardé dans les préréglages personnels.
 - **Fenêtre d'exportation** : aperçu de la vidéo telle qu'elle sera exportée (grande image, lecture, image par image, curseur sur toute la durée), temps écoulé dans le panneau EXPORTATIONS, bouton « Comme le fichier d'origine » (format, codecs, débit, son, taille), nom du premier fichier posé proposé.
-- **Réglages du montage** (Montage > Réglages du montage…, et à chaque nouveau projet) : taille de l'image et cadence choisies dans des préréglages (HD, UHD 4K 3840 × 2160, 4K cinéma, 2K, 720p, vertical, carré, portrait) ou à la main ; « Automatique » garde l'ancien comportement. **Fermer le projet** (Ctrl+Maj+W).
+- **Réglages du montage** (Montage > Réglages du montage…, et à chaque nouveau projet) : taille de l'image et cadence choisies dans des préréglages (HD, UHD 4K 3840 × 2160, 4K cinéma, 2K, 720p, vertical, carré, portrait) ou à la main ; « Automatique » garde l'ancien comportement. Question ajuster / remplir / taille d'origine pour les clips déjà posés ; ligne « Montage » dans PROJET (double-clic = réglages). **Fermer le projet** (Ctrl+Maj+W).
 - **Ligne de temps** : choisir plusieurs clips (Ctrl + clic ou Maj + clic) pour les supprimer ou les déplacer ensemble ; taper un temps au clavier (clic sur le temps sous l'aperçu) ; la piste cliquée devient la piste choisie, où vont les titres.
 
 - **Informations sur le fichier** (clic droit sur un clip, dans MÉDIAS ou PROJET) : format, codecs, taille, images par seconde, couleurs et HDR, pistes de son, sous-titres, chapitres, appareil ; à copier ou enregistrer en .txt.
@@ -22,6 +22,7 @@ Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 
 - **Exportation bien plus rapide** : plusieurs images calculées en même temps, titres et sous-titres posés directement sur la zone du texte (montage 4K avec karaoké : 17 min 33 s → 2 min 46 s) ; flou fort calculé sur l'image réduite, clips avec effets posés sans second calcul. L'aperçu en profite aussi.
 - **Aperçu vidé** : en fermant le projet ou en vidant le montage, l'aperçu ne garde plus la dernière image.
+- **Changer la taille du montage** : l'aperçu garde maintenant la nouvelle taille (bandes noires visibles tout de suite).
 - **Vidéo noire avant la fin du clip** (vidéos à 29,97 / 30 i/s avec copies allégées) : les copies allégées sont rouvertes quand la cadence du montage change.
 - **Durée dans MÉDIAS** et clip pendant le glisser trop courts pour les vidéos qui ne sont pas à 25 i/s.
 - **Titre ajouté** : il ne coupe plus la vidéo de V2 ; il va sur la piste choisie, ou la première libre au-dessus.

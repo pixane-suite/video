@@ -34,7 +34,8 @@ class DialogueCadrage : public QDialog
 {
     Q_OBJECT
 public:
-    DialogueCadrage(Moteur &m, const QString &chemin, QWidget *parent = nullptr);
+    // nombre > 0 : question posée après un changement de taille du montage, pour « nombre » clips déjà posés
+    DialogueCadrage(Moteur &m, const QString &chemin, QWidget *parent = nullptr, int nombre = 0);
     QString cle() const;
     bool nePlusDemander() const;
 
