@@ -1727,5 +1727,12 @@
   "Son : gain constant": "Sound: constant gain",
   "Son : puissance constante": "Sound: constant power",
   "Transition du son : à glisser sur la fin d'un clip de son (le son baisse jusqu'au silence, pour terminer), sur son début (le son monte), ou sur une coupe entre deux sons (fondu croisé).": "Sound transition: drag it onto the end of a sound clip (the sound fades to silence, to finish), onto its start (the sound fades in), or onto a cut between two sounds (crossfade).",
-  "Transitions du son": "Sound transitions"
+  "Transitions du son": "Sound transitions",
+  "&IA": "&AI",
+  "Efface un objet ou une personne de l'image du clip choisi ; l'IA le suit s'il bouge": "Erases an object or a person from the chosen clip's picture; the AI follows it if it moves",
+  "Efface un texte incrusté dans l'image du clip choisi (logo, sous-titres gravés…)": "Erases text burnt into the chosen clip's picture (logo, hard subtitles…)",
+  "Garde la ou les personnes du clip choisi et rend le reste transparent": "Keeps the person or people of the chosen clip and makes the rest transparent",
+  "Réglages de l'IA…": "AI settings…",
+  "Vertical (9:16), carré… : le cadre de chaque clip suit la personne": "Vertical (9:16), square…: each clip's frame follows the person",
+  "Voix et musique (IA) du son du clip choisi": "Voice and music (AI) of the chosen clip's sound"
 }

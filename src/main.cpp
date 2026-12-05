@@ -384,6 +384,10 @@ int main(int argc, char *argv[])
                     for (QAction *a : menu.actions())
                         if (a->menu() && a->text().startsWith(QLatin1String("So")))
                             montrer(a->menu(), QStringLiteral("-menu-son.png"));
+                    if (auto *ia = f->findChild<QMenu *>(QStringLiteral("menu_ia"))) { // menu IA de la fenêtre
+                        emit ia->aboutToShow();
+                        montrer(ia, QStringLiteral("-menu-ia.png"));
+                    }
                 }
                 // recherche dans ce qui est dit : PIXANE_RECHERCHE=<vidéo> (-recherche.png ; sous-titres d'exemple)
                 if (!qEnvironmentVariableIsEmpty("PIXANE_RECHERCHE")) {

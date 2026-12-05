@@ -612,6 +612,19 @@ l'**histogramme** (rouge, vert, bleu et luminance : à gauche les noirs, à droi
 **vectorscope** (plus un point est loin du centre, plus la couleur est vive ; les carrés marquent le rouge, le jaune,
 le vert, le cyan, le bleu et le magenta ; le trait en pointillé est la ligne des tons de peau).
 
+## Le menu IA
+
+Toutes les fonctions d'intelligence artificielle sont réunies dans le menu **IA** (comme dans Pixane Photo). Elles
+agissent sur le **clip choisi** de la ligne de temps (ou sur son clip lié : l'image pour enlever un texte, le son pour
+la voix et la musique) ; les lignes sont grisées si le clip choisi ne convient pas.
+- **Sous-titres automatiques…**, **Traduire les sous-titres…**, **Rechercher dans ce qui est dit…**
+- **Enlever un texte (IA)…**, **Enlever un élément (IA)…**, **Remettre l'image d'origine**
+- **Détourer la personne (IA)** (case à cocher), **Format du montage et recadrage automatique…**
+- **Enlever la voix (garder la musique)**, **Garder seulement la voix**, **Son d'origine**
+- **Réglages de l'IA…** : ouvre les Préférences sur l'onglet Intelligence artificielle (carte graphique, langue).
+
+Ces fonctions restent aussi dans le clic droit d'un clip et dans PROPRIÉTÉS.
+
 ## Détourer une personne (IA)
 
 Dans **PROPRIÉTÉS > EFFETS** d'un clip vidéo ou d'une photo, cochez **Détourer la personne (IA)** : la ou les

@@ -588,6 +588,19 @@ green, blue and luminance: blacks on the left, whites on the right) and the **ve
 from the centre, the more vivid the colour; the squares mark red, yellow, green, cyan, blue and magenta; the dotted
 line is the skin-tone line).
 
+## The AI menu
+
+All the artificial intelligence features are gathered in the **AI** menu (as in Pixane Photo). They act on the
+timeline's **chosen clip** (or its linked clip: the picture to remove a text, the sound for voice and music); the
+lines are greyed out if the chosen clip does not fit.
+- **Automatic subtitles…**, **Translate the subtitles…**, **Search what is said…**
+- **Remove a text (AI)…**, **Remove an object (AI)…**, **Put back the original picture**
+- **Cut out the person (AI)** (tick box), **Sequence format and auto reframe…**
+- **Remove the voice (keep the music)**, **Keep only the voice**, **Original sound**
+- **AI settings…**: opens Preferences on the Artificial intelligence tab (graphics card, language).
+
+These features also stay in a clip's right-click menu and in PROPERTIES.
+
 ## Cutting out a person (AI)
 
 In **PROPERTIES > EFFECTS** of a video clip or photo, tick **Cut out the person (AI)**: the person or people are

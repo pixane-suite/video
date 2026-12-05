@@ -1509,6 +1509,86 @@ void Fenetre::creerMenus()
     m->addSeparator();
     m->setObjectName("menu_affichage"); // les panneaux s'ajoutent dans creerPanneaux()
 
+    // IA : toutes les fonctions d'intelligence artificielle réunies (comme dans Pixane Photo) ; elles agissent sur le
+    // clip choisi de la ligne de temps (ou son clip lié du bon genre)
+    m = menuBar()->addMenu(tr("&IA"));
+    m->setObjectName("menu_ia");
+    m->setToolTipsVisible(true);
+    {
+        // clip d'image (vidéo d'un fichier) et clip de son du clip choisi
+        auto clipImage = [this] {
+            const int id = m_ligneTemps->selection();
+            for (int l : id ? m_moteur->lies(id) : QVector<int>{}) {
+                const ClipPose c = m_moteur->clip(l);
+                if (!c.estSon && !c.estTitre && !c.estImage && !c.chemin.isEmpty())
+                    return l;
+            }
+            const ClipPose c = m_moteur->clip(id);
+            return id && !c.estSon && !c.estTitre && !c.estImage && !c.chemin.isEmpty() ? id : 0;
+        };
+        auto clipSon = [this] {
+            const int id = m_ligneTemps->selection();
+            if (id && m_moteur->clip(id).estSon)
+                return id;
+            for (int l : id ? m_moteur->lies(id) : QVector<int>{})
+                if (m_moteur->clip(l).estSon)
+                    return l;
+            return 0;
+        };
+        m->addAction(m_aSousTitresAuto);
+        m->addAction(m_aTraduire);
+        m->addAction(m_aRecherche);
+        m->addSeparator();
+        auto *texte = m->addAction(tr("Enlever un texte (IA)…"), this, [this, clipImage] { enleverTexte(clipImage(), 1); });
+        texte->setToolTip(tr("Efface un texte incrusté dans l'image du clip choisi (logo, sous-titres gravés…)"));
+        auto *element = m->addAction(tr("Enlever un élément (IA)…"), this, [this, clipImage] { enleverTexte(clipImage(), 3); });
+        element->setToolTip(tr("Efface un objet ou une personne de l'image du clip choisi ; l'IA le suit s'il bouge"));
+        auto *remettre = m->addAction(tr("Remettre l'image d'origine (textes et éléments)"), this,
+                                      [this, clipImage] { enleverTexte(clipImage(), 0); });
+        auto *detourer = m->addAction(tr("Détourer la personne (IA)"));
+        detourer->setCheckable(true);
+        detourer->setToolTip(tr("Garde la ou les personnes du clip choisi et rend le reste transparent"));
+        connect(detourer, &QAction::triggered, this, [this, clipImage](bool oui) {
+            if (const int id = clipImage()) {
+                Effets e = m_moteur->clip(id).effets;
+                e.detourer = oui;
+                m_moteur->reglerEffets(id, e);
+            }
+        });
+        auto *format = m->addAction(tr("Format du montage et recadrage automatique…"), this, &Fenetre::formatMontage);
+        format->setToolTip(tr("Vertical (9:16), carré… : le cadre de chaque clip suit la personne"));
+        m->addSeparator();
+        auto *sansVoix = m->addAction(tr("Enlever la voix (garder la musique)"), this,
+                                      [this, clipSon] { separerVoix(clipSon(), QStringLiteral("sans_voix")); });
+        auto *voix = m->addAction(tr("Garder seulement la voix"), this,
+                                  [this, clipSon] { separerVoix(clipSon(), QStringLiteral("voix")); });
+        auto *origine = m->addAction(tr("Son d'origine"), this, [this, clipSon] { separerVoix(clipSon(), QString()); });
+        for (QAction *a : {sansVoix, voix, origine}) {
+            a->setCheckable(true);
+            a->setToolTip(tr("Voix et musique (IA) du son du clip choisi"));
+        }
+        m->addSeparator();
+        m->addAction(tr("Réglages de l'IA…"), this, [this] {
+            m_ongletPreferences = 5; // onglet « Intelligence artificielle »
+            preferences();
+            m_ongletPreferences = -1;
+        });
+        // grisé sans clip qui convienne ; cases cochées selon le clip
+        connect(m, &QMenu::aboutToShow, this, [=, this] {
+            const int img = clipImage(), son = clipSon();
+            for (QAction *a : {texte, element, detourer})
+                a->setEnabled(img);
+            remettre->setEnabled(img && !m_moteur->clip(img).effets.textes.isEmpty());
+            detourer->setChecked(img && m_moteur->clip(img).effets.detourer);
+            const QString sep = son ? m_moteur->clip(son).separation : QString();
+            for (QAction *a : {sansVoix, voix, origine})
+                a->setEnabled(son);
+            sansVoix->setChecked(son && sep == QLatin1String("sans_voix"));
+            voix->setChecked(son && sep == QLatin1String("voix"));
+            origine->setChecked(son && sep.isEmpty());
+        });
+    }
+
     m = menuBar()->addMenu(tr("&Aide"));
     m->addAction(m_aGuide);
     m->addAction(m_aTutoriels);

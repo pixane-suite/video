@@ -117,6 +117,7 @@ private:
     void sauvegardeAuto();
     void reglerSauvegardeAuto();
     void preferences();
+    int m_ongletPreferences = -1; // onglet ouvert par preferences() (menu IA : l'onglet de l'IA)
     QString dossierProjets() const;
     QString fichierAuto();
 

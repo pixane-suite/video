@@ -7,6 +7,7 @@
 #include "panneau_projet.h"
 #include "rassembler.h"
 #include "langue.h"
+#include <QTabWidget>
 #include <QTimer>
 
 #include <QProgressDialog>
@@ -391,6 +392,8 @@ void Fenetre::majRecents()
 void Fenetre::preferences()
 {
     DialoguePreferences d(this);
+    if (auto *onglets = d.findChild<QTabWidget *>(); onglets && m_ongletPreferences >= 0)
+        onglets->setCurrentIndex(std::min(m_ongletPreferences, onglets->count() - 1));
     // vider le dossier de travail efface aussi les copies allégées : arrêter celle en cours d'abord
     connect(&d, &DialoguePreferences::avantVider, m_proxys, &FileProxys::toutArreter);
     connect(&d, &DialoguePreferences::avantVider, m_detourage, &FileDetourage::toutArreter);
