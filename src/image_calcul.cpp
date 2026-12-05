@@ -81,6 +81,47 @@ void flou(uint8_t *px, int l, int h, double rayon)
 {
     if (rayon < 0.5 || l < 2 || h < 2)
         return;
+    // flou fort : calculé sur l'image réduite (f × f pixels moyennés), puis remise à la taille ; même résultat à l'œil
+    // et bien moins de calcul (un flou de 40 pixels efface tous les détails qu'enlève la réduction)
+    const int f = std::clamp(int(rayon / 6), 1, 8);
+    if (f >= 2 && l / f >= 4 && h / f >= 4) {
+        const int pl = (l + f - 1) / f, ph = (h + f - 1) / f;
+        std::vector<uint8_t> petit(size_t(pl) * ph * 4);
+        enParallele(ph, size_t(l) * h, [&](int ya, int yb) {
+        for (int y = ya; y < yb; ++y)
+            for (int x = 0; x < pl; ++x) {
+                int somme[4] = {0, 0, 0, 0}, nb = 0;
+                for (int j = y * f; j < std::min(h, y * f + f); ++j)
+                    for (int i = x * f; i < std::min(l, x * f + f); ++i, ++nb) {
+                        const uint8_t *p = px + (size_t(j) * l + i) * 4;
+                        for (int k = 0; k < 4; ++k)
+                            somme[k] += p[k];
+                    }
+                uint8_t *o = petit.data() + (size_t(y) * pl + x) * 4;
+                for (int k = 0; k < 4; ++k)
+                    o[k] = uint8_t((somme[k] + nb / 2) / std::max(nb, 1));
+            }
+        });
+        flou(petit.data(), pl, ph, rayon / f);
+        enParallele(h, size_t(l) * h, [&](int ya, int yb) {
+        for (int y = ya; y < yb; ++y) { // retour à la taille : bilinéaire
+            const float fy = std::clamp((y + 0.5f) / f - 0.5f, 0.0f, float(ph - 1));
+            const int y0 = int(fy), y1 = std::min(y0 + 1, ph - 1);
+            const float ay = fy - y0;
+            uint8_t *o = px + size_t(y) * l * 4;
+            for (int x = 0; x < l; ++x, o += 4) {
+                const float fx = std::clamp((x + 0.5f) / f - 0.5f, 0.0f, float(pl - 1));
+                const int x0 = int(fx), x1 = std::min(x0 + 1, pl - 1);
+                const float ax = fx - x0;
+                const uint8_t *a = &petit[(size_t(y0) * pl + x0) * 4], *b = &petit[(size_t(y0) * pl + x1) * 4],
+                              *c = &petit[(size_t(y1) * pl + x0) * 4], *d = &petit[(size_t(y1) * pl + x1) * 4];
+                for (int k = 0; k < 4; ++k)
+                    o[k] = uint8_t((a[k] * (1 - ax) + b[k] * ax) * (1 - ay) + (c[k] * (1 - ax) + d[k] * ax) * ay + 0.5f);
+            }
+        }
+        });
+        return;
+    }
     // trois flous « boîte » de suite ≈ un flou gaussien
     const int r = std::max(1, int(std::lround(rayon / 1.7)));
     std::vector<uint8_t> tmp;

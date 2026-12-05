@@ -3155,11 +3155,13 @@ void Moteur::reconstruire()
                 appliquerEffets(*enveloppe, c.effets, avant, c.duree(), c.chemin, c.entree);
                 liste.append(*enveloppe, 0, avant + c.duree() + apres - 1);
             }
-            if (!enveloppe && !c.estSon) { // clip vidéo ou titre sans effet : pixane_melange le prend tel quel (rapide)
+            // clip vidéo ou titre (effets compris : leur image est déjà à la taille du montage), sans mode de fusion :
+            // pixane_melange le pose tel quel (rapide) quand l'image a la bonne forme, sinon « affine »
+            if (!c.estSon && c.effets.fusion <= 0) {
                 std::unique_ptr<Mlt::Producer> morceau(liste.get_clip(liste.count() - 1));
                 if (morceau && morceau->is_valid()) {
                     Mlt::Filter f(*m_profil, "pixane_mode");
-                    f.set("mode", -1);
+                    f.set("mode", enveloppe ? -3 : -1);
                     morceau->attach(f);
                 }
             }

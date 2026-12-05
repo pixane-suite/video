@@ -1629,7 +1629,7 @@ int directImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *wid
     // sans taille d'origine (titre, couleur) : l'image est faite à la taille demandée
     const bool proportions = (ml <= 0 && mh <= 0)
                              || (ml > 0 && mh > 0 && attendu > 0 && std::abs(ml * sar / mh - attendu) < 0.01 * attendu);
-    if (proportions && mlt_properties_get_int(pb, "pixane.fusion") == -1 && !mlt_properties_get_int(pb, "test_image")) {
+    if (proportions && (mlt_properties_get_int(pb, "pixane.fusion") == -1 || mlt_properties_get_int(pb, "pixane.fusion") == -3) && !mlt_properties_get_int(pb, "test_image")) {
         mlt_image_format fb = mlt_image_rgba;
         int lb = *width, hb = *height;
         uint8_t *dessus = nullptr;
@@ -1656,7 +1656,8 @@ int directImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *wid
             }
             if (simple) { // transparent (titre, sous-titre) : posé tel quel, seulement là où il y a quelque chose
                 int x0 = lb, y0 = hb, x1 = -1, y1 = -1;
-                const bool connue = mlt_properties_get_int(pb, "pixane.boite");
+                // zone donnée par pixane_sequence : juste seulement sans effet (-1) ; un effet a pu déplacer le titre
+                const bool connue = mlt_properties_get_int(pb, "pixane.boite") && mlt_properties_get_int(pb, "pixane.fusion") == -1;
                 if (connue) {
                     x0 = std::max(0, mlt_properties_get_int(pb, "pixane.boite_x0"));
                     y0 = std::max(0, mlt_properties_get_int(pb, "pixane.boite_y0"));
@@ -1715,7 +1716,7 @@ int directImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *wid
 mlt_frame melangeProcess(mlt_transition t, mlt_frame a, mlt_frame b)
 {
     auto *affine = static_cast<mlt_transition>(mlt_properties_get_data(MLT_TRANSITION_PROPERTIES(t), "affine", nullptr));
-    if (mlt_properties_get_int(MLT_FRAME_PROPERTIES(b), "pixane.fusion") == -1 && affine) { // clip sans effet
+    if ((mlt_properties_get_int(MLT_FRAME_PROPERTIES(b), "pixane.fusion") == -1 || mlt_properties_get_int(MLT_FRAME_PROPERTIES(b), "pixane.fusion") == -3) && affine) { // -1 : sans effet, -3 : avec effets
         mlt_frame_push_service(a, affine);
         mlt_frame_push_frame(a, b);
         mlt_frame_push_get_image(a, directImage);

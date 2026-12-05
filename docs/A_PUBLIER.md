@@ -17,7 +17,7 @@ Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 
 ## Corrections
 
-- **Exportation bien plus rapide** : plusieurs images calculées en même temps, titres et sous-titres posés directement sur la zone du texte (montage 4K avec karaoké : 17 min 33 s → 2 min 46 s). L'aperçu en profite aussi.
+- **Exportation bien plus rapide** : plusieurs images calculées en même temps, titres et sous-titres posés directement sur la zone du texte (montage 4K avec karaoké : 17 min 33 s → 2 min 46 s) ; flou fort calculé sur l'image réduite, clips avec effets posés sans second calcul. L'aperçu en profite aussi.
 
 - **Exportation bloquée vers 66 %** avec les longs titres animés (karaoké, sous-titres…) en 4K : chaque image du titre était ouverte à part et remplissait la mémoire ; elles sont maintenant lues une à une, au moment voulu.
 
