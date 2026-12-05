@@ -1659,5 +1659,10 @@
   "Nouvelle taille du montage : %n clip(s) n'ont plus la même taille. Comment les placer ?": "New edit size: %n clip(s) no longer have the same size. How should they be placed?",
   "Réglages du montage (taille de l'image, cadence) : double-clic pour les changer": "Edit settings (frame size, frame rate): double-click to change them",
   "Taille des clips dans le montage": "Size of the clips in the edit",
-  "automatique": "automatic"
+  "automatique": "automatic",
+  "De gauche à droite": "Left to right",
+  "De haut en bas": "Upside down",
+  "L'image est retournée de haut en bas (la tête en bas)": "The picture is flipped upside down",
+  "Miroir : l'image est retournée de gauche à droite (la droite passe à gauche)": "Mirror: the picture is flipped left to right (the right goes to the left)",
+  "Retourner": "Flip"
 }

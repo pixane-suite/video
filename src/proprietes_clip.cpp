@@ -325,7 +325,7 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
                             bool curseur) -> QWidget * {
         auto *s = new QDoubleSpinBox(parent);
         s->setRange(mini, maxi);
-        s->setDecimals(0);
+        s->setDecimals(2); // nombres à virgule permis (recadrage, zoom, position…) ; la flèche avance de 1
         s->setSuffix(suffixe);
         s->setKeyboardTracking(false);
         QString nom;
@@ -410,6 +410,21 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     fe->addRow(tr("Position"), rangee({{tr("X"), caseEffet(m_blocEffets, &Effets::x, -200, 200, tr(" %"), false)},
                                        {tr("Y"), caseEffet(m_blocEffets, &Effets::y, -200, 200, tr(" %"), false)}}));
     fe->addRow(tr("Rotation"), caseEffet(m_blocEffets, &Effets::rotation, -360, 360, tr(" °"), true));
+    {
+        auto *w = new QWidget(m_blocEffets);
+        auto *h = new QHBoxLayout(w);
+        h->setContentsMargins(0, 0, 0, 0);
+        m_miroirH = new QCheckBox(tr("De gauche à droite"), w);
+        m_miroirV = new QCheckBox(tr("De haut en bas"), w);
+        m_miroirH->setToolTip(tr("Miroir : l'image est retournée de gauche à droite (la droite passe à gauche)"));
+        m_miroirV->setToolTip(tr("L'image est retournée de haut en bas (la tête en bas)"));
+        h->addWidget(m_miroirH);
+        h->addWidget(m_miroirV);
+        h->addStretch(1);
+        for (QCheckBox *c : {m_miroirH, m_miroirV})
+            connect(c, &QCheckBox::toggled, this, &ProprietesClip::envoyerEffets);
+        fe->addRow(tr("Retourner"), w);
+    }
     fe->addRow(tr("Opacité"), caseEffet(m_blocEffets, &Effets::opacite, 0, 100, tr(" %"), true));
     m_fusion = new QComboBox(m_blocEffets);
     m_fusion->addItems(modesFusion());
@@ -823,6 +838,7 @@ void ProprietesClip::envoyerEffets()
         }
     }
     e.anime = m_anime->isChecked();
+    e.miroir = (m_miroirH->isChecked() ? 1 : 0) | (m_miroirV->isChecked() ? 2 : 0);
     e.detourer = m_detourer->isChecked();
     e.cadrage = m_cadrage->currentData().toString();
     m_moteur->reglerEffets(m_clip, e);
@@ -1101,6 +1117,8 @@ void ProprietesClip::majClip()
     if (!c.estSon && !c.estTitre) {
         majCles(c);
         m_anime->setChecked(c.effets.anime);
+        m_miroirH->setChecked(c.effets.miroir & 1);
+        m_miroirV->setChecked(c.effets.miroir & 2);
         m_blocFin->setVisible(c.effets.anime);
         m_detourer->setChecked(c.effets.detourer);
         m_incruster->setChecked(c.effets.incruster);

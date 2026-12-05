@@ -360,7 +360,8 @@ Choisir un clip vidéo ou une photo, puis PROPRIÉTÉS > EFFETS (un clip avec de
 - **Recadrer** : retirer les bords gauche (G), droit (D), haut (H), bas (B), en % ; ils deviennent transparents
   (on voit la piste du dessous, ou du noir).
 - **Zoom** (100 % = taille normale), **Position** X / Y (décalage en % de l'image), **Rotation** en degrés. Ce qui
-  sort du cadre est transparent.
+  sort du cadre est transparent. Les réglages acceptent les **nombres à virgule** (par exemple 12,5 %).
+- **Retourner** : **de gauche à droite** (miroir) et / ou **de haut en bas** (tête en bas).
 - **Mouvement (Ken Burns)** : le zoom et la position ci-dessus sont ceux du **début** du clip ; régler ceux de la
   **fin** : l'image glisse doucement de l'un à l'autre (idéal pour animer des photos).
 - **Opacité** : 100 % = normal, 0 % = invisible (on voit la piste du dessous).

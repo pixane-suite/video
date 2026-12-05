@@ -83,6 +83,7 @@ private:
     PileEffets *m_pile;
     QWidget *m_blocFin;
     QCheckBox *m_anime;
+    QCheckBox *m_miroirH = nullptr, *m_miroirV = nullptr; // retourner l'image
     QCheckBox *m_detourer;
     QComboBox *m_cadrage;
     QLabel *m_noteDetourage;

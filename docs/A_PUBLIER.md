@@ -13,6 +13,7 @@ Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 - **Fenêtre d'exportation** : aperçu de la vidéo telle qu'elle sera exportée (grande image, lecture, image par image, curseur sur toute la durée), temps écoulé dans le panneau EXPORTATIONS, bouton « Comme le fichier d'origine » (format, codecs, débit, son, taille), nom du premier fichier posé proposé.
 - **Réglages du montage** (Montage > Réglages du montage…, et à chaque nouveau projet) : taille de l'image et cadence choisies dans des préréglages (HD, UHD 4K 3840 × 2160, 4K cinéma, 2K, 720p, vertical, carré, portrait) ou à la main ; « Automatique » garde l'ancien comportement. Question ajuster / remplir / taille d'origine pour les clips déjà posés ; ligne « Montage » dans PROJET (double-clic = réglages). **Fermer le projet** (Ctrl+Maj+W).
 - **Ligne de temps** : choisir plusieurs clips (Ctrl + clic ou Maj + clic) pour les supprimer ou les déplacer ensemble ; taper un temps au clavier (clic sur le temps sous l'aperçu) ; la piste cliquée devient la piste choisie, où vont les titres.
+- **Effets** : retourner l'image (miroir de gauche à droite, tête en bas) ; nombres à virgule dans les réglages des effets (recadrage, zoom, position, rotation, opacité…).
 
 - **Informations sur le fichier** (clic droit sur un clip, dans MÉDIAS ou PROJET) : format, codecs, taille, images par seconde, couleurs et HDR, pistes de son, sous-titres, chapitres, appareil ; à copier ou enregistrer en .txt.
 - **Dupliquer un clip par Alt + glisser** : une copie posée où l'on lâche, l'original reste.

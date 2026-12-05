@@ -149,6 +149,7 @@ struct Effets {
     bool anime = false;
     double zoomFin = 100, xFin = 0, yFin = 0;
     double rotation = 0; // degrés
+    int miroir = 0;      // retourner : 1 = de gauche à droite, 2 = de haut en bas, 3 = les deux
     double opacite = 100; // % (0 = invisible : on voit les pistes du dessous)
     int fusion = 0;       // mode de fusion avec les pistes du dessous (0 normal ; voir modesFusion())
     // effets d'image, 0 à 100 : flou, netteté, vignette (bords sombres), grain de film, glitch
@@ -187,6 +188,7 @@ struct Effets {
     bool neutres() const
     {
         return !couleurs() && !recadre() && !cadre() && !style() && !incruste() && !detourer && textes.isEmpty() && cadrage.isEmpty()
+               && miroir == 0
                && cles.isEmpty() && fusion == 0 && pile.isEmpty();
     }
     QJsonObject versJson() const;

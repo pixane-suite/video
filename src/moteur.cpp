@@ -1860,6 +1860,11 @@ void Moteur::appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int d
         f.set("pile", effets::ecrirePile(pile).c_str());
         p.attach(f);
     }
+    if (e.miroir > 0) { // retourner l'image du fichier (avant le recadrage : les bords retirés restent ceux vus)
+        Mlt::Filter f(*m_profil, "pixane_retourner");
+        f.set("sens", e.miroir);
+        p.attach(f);
+    }
     if (e.recadre()) {
         Mlt::Filter f(*m_profil, "pixane_recadrage");
         regler(f, "gauche", e.gauche);
@@ -3625,6 +3630,8 @@ QJsonObject Effets::versJson() const
         o.insert("y_fin", yFin);
     }
     mettre("rotation", rotation, 0);
+    if (miroir > 0)
+        o.insert("miroir", miroir);
     mettre("opacite", opacite, 100);
     if (fusion > 0)
         o.insert("fusion", fusion);
@@ -3748,6 +3755,7 @@ Effets Effets::depuisJson(const QJsonObject &o)
     e.xFin = lire("x_fin", 0, -200, 200);
     e.yFin = lire("y_fin", 0, -200, 200);
     e.rotation = lire("rotation", 0, -360, 360);
+    e.miroir = std::clamp(o.value("miroir").toInt(), 0, 3);
     e.opacite = lire("opacite", 100, 0, 100);
     e.fusion = std::clamp(o.value("fusion").toInt(), 0, 9);
     e.flou = lire("flou", 0, 0, 100);

@@ -653,6 +653,43 @@ mlt_filter recadrageInit(mlt_profile, mlt_service_type, const char *, const void
     return f;
 }
 
+// ---------- pixane_retourner ---------------------------------------------------------------------------------
+// miroir : « sens » 1 = de gauche à droite, 2 = de haut en bas, 3 = les deux
+
+int retournerImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *largeur, int *hauteur, int)
+{
+    auto filtre = static_cast<mlt_filter>(mlt_frame_pop_service(trame));
+    const int sens = mlt_properties_get_int(MLT_FILTER_PROPERTIES(filtre), "sens") & 3;
+    *format = mlt_image_rgba;
+    const int erreur = mlt_frame_get_image(trame, image, format, largeur, hauteur, 1);
+    if (erreur || !*image || *format != mlt_image_rgba || !sens)
+        return erreur;
+    const int L = *largeur, H = *hauteur;
+    auto *px = reinterpret_cast<uint32_t *>(*image);
+    if (sens & 1)
+        for (int y = 0; y < H; ++y)
+            std::reverse(px + size_t(y) * L, px + size_t(y) * L + L);
+    if (sens & 2)
+        for (int y = 0; y < H / 2; ++y)
+            std::swap_ranges(px + size_t(y) * L, px + size_t(y) * L + L, px + size_t(H - 1 - y) * L);
+    return 0;
+}
+
+mlt_frame retournerProcess(mlt_filter filtre, mlt_frame trame)
+{
+    mlt_frame_push_service(trame, filtre);
+    mlt_frame_push_get_image(trame, retournerImage);
+    return trame;
+}
+
+mlt_filter retournerInit(mlt_profile, mlt_service_type, const char *, const void *)
+{
+    mlt_filter f = mlt_filter_new();
+    if (f)
+        f->process = retournerProcess;
+    return f;
+}
+
 // ---------- pixane_detourage ---------------------------------------------------------------------------------
 // Rend transparent ce qui n'est pas la personne, d'après les masques calculés par pixane-ia (fichier .masque, voir
 // ia_detourage.cpp). Le filtre est posé sur l'enveloppe du clip : « decalage » = image de la source à la position 0
@@ -1775,6 +1812,8 @@ void enregistrerFiltresPixane(Mlt::Repository *depot)
     depot->register_service(mlt_service_filter_type, "pixane_pile", reinterpret_cast<mlt_register_callback>(pileInit));
     depot->register_service(mlt_service_filter_type, "pixane_recadrage",
                             reinterpret_cast<mlt_register_callback>(recadrageInit));
+    depot->register_service(mlt_service_filter_type, "pixane_retourner",
+                            reinterpret_cast<mlt_register_callback>(retournerInit));
     depot->register_service(mlt_service_filter_type, "pixane_detourage",
                             reinterpret_cast<mlt_register_callback>(detourageInit));
     depot->register_service(mlt_service_filter_type, "pixane_texte", reinterpret_cast<mlt_register_callback>(texteInit));

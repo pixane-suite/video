@@ -443,7 +443,8 @@ Select a video clip or a photo, then PROPERTIES > EFFECTS (a clip with effects s
 - **Crop**: remove the left (L), right (R), top (T), bottom (B) edges, in %; they become transparent (the track
   below shows through, or black).
 - **Zoom** (100 % = normal size), **Position** X / Y (offset in % of the picture), **Rotation** in degrees. What
-  goes outside the frame is transparent.
+  goes outside the frame is transparent. The settings accept **decimal numbers** (for example 12.5 %).
+- **Flip**: **left to right** (mirror) and / or **upside down**.
 - **Motion (Ken Burns)**: the zoom and position above are those at the **start** of the clip; set those at the
   **end**: the picture moves smoothly from one to the other (great for bringing photos to life).
 - **Opacity**: 100 % = normal, 0 % = invisible (the track below shows through).

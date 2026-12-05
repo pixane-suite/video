@@ -511,6 +511,27 @@ int main(int argc, char *argv[])
     QJsonObject projetVolume; // montage avec des points de volume (relu plus bas)
     QMap<int, double> pointsVolume;
     int idSonVolume = 0;
+    { // groupe E : retourner (miroir) l'image
+        QImage moitie(640, 360, QImage::Format_RGB32);
+        moitie.fill(Qt::black);
+        for (int y = 0; y < 360; ++y)
+            for (int x = 320; x < 640; ++x)
+                moitie.setPixel(x, y, qRgb(255, 255, 255)); // moitié droite blanche
+        const QString fm = QDir::temp().filePath(QStringLiteral("pixane-moitie.png"));
+        moitie.save(fm);
+        Moteur m;
+        m.ajouterALaFin(video);
+        const int id = m.poser(fm, m.duree(), m.pisteVideo(0));
+        const int pos = m.clip(id).debut + 5;
+        auto gaucheClaire = [](const QImage &i) { return !i.isNull() && i.pixelColor(i.width() / 8, i.height() / 2).red() > 128; };
+        verifier(!gaucheClaire(rendre(m, pos)), "retourner : avant, la gauche est noire");
+        Effets e = m.clip(id).effets;
+        e.miroir = 1;
+        verifier(m.reglerEffets(id, e) && gaucheClaire(rendre(m, pos)), "retourner de gauche à droite : la gauche devient blanche");
+        const QJsonObject proj = m.versJson(QDir::tempPath());
+        Moteur m2;
+        verifier(m2.depuisJson(proj, QDir::tempPath()) && m2.clip(id).effets.miroir == 1, "retourner : relu depuis le projet");
+    }
     { // réglages du montage : vidéo 16:10 (comme 3456 × 2160) passée en montage 16:9 -> bandes noires sur les côtés
         const QString b1610 = QStringLiteral("D:/dev-pixane/essais/blanc_16x10.mp4");
         if (QFileInfo::exists(b1610)) {
