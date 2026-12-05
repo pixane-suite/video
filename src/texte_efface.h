@@ -102,11 +102,13 @@ signals:
 
 private:
     void suivante();
+    void lancer(const QStringList &arguments);
     void termine(int code);
 
     QVector<texteefface::Travail> m_file;
     texteefface::Travail m_actuel;
     QProcess *m_processus = nullptr;
+    bool m_prepare = false; // moteur IA en préparation (Flux Fill) avant le calcul
     QString m_journal;
     int m_pourcent = 0;
 };

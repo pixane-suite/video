@@ -1,6 +1,8 @@
 #include "cartes_ia.h"
 #include "preferences.h"
 
+#include "moteur_ia.h"
+
 #include "cadrage.h"
 #include "icones.h"
 #include "proxys.h"
@@ -9,6 +11,7 @@
 #include "sous_titres.h"
 
 #include <QApplication>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -273,6 +276,17 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
                   ligneModele({modelesia::reperageTexte()}, QStringLiteral("PP-OCRv4 det (PaddleOCR, Apache-2.0)")));
         f->addRow(tr("Enlever un texte : décor inventé"), ligneModele({modelesia::lama()}, QStringLiteral("LaMa (Apache-2.0)")));
         f->addRow(tr("Suivre un élément qui bouge"), ligneModele(modelesia::suivi(), QStringLiteral("SAM 2.1 (Meta, Apache-2.0)")));
+        m_affinerFlux = new QCheckBox(tr("Redessiner en haute définition ce qui est inventé (Flux Fill)"), this);
+        const bool comfy = !moteuria::dossierComfyUi().isEmpty();
+        m_affinerFlux->setChecked(comfy && moteuria::affinageVoulu());
+        m_affinerFlux->setEnabled(comfy);
+        f->addRow(tr("Enlever un élément qui bouge"), m_affinerFlux);
+        f->addRow(QString(),
+                  note(comfy ? tr("Derrière une personne ou un objet suivi par la caméra, le décor jamais visible est inventé : "
+                                  "LaMa le fait vite mais flou, Flux Fill (moteur IA de Pixane Photo) le redessine net, environ "
+                                  "1 minute de plus par partie inventée.")
+                             : tr("Demande le moteur IA de Pixane Photo (ComfyUI et Flux Fill), introuvable sur cet ordinateur : "
+                                  "LaMa seul.")));
         auto *note4 = new QLabel(tr("Modèles rangés dans %1 et partagés par les logiciels de la Suite Pixane. Le calcul se "
                                     "fait sur cet ordinateur, par la carte graphique si possible : rien n'est envoyé sur "
                                     "Internet.")
@@ -448,5 +462,7 @@ void DialoguePreferences::appliquer()
     r.setValue("apercu/ecran", m_ecran->currentData());
     r.setValue("ia/langue_parlee", m_langueParlee->currentData());
     r.setValue("ia/carte", m_carte->currentData());
+    if (m_affinerFlux->isEnabled())
+        moteuria::setAffinageVoulu(m_affinerFlux->isChecked());
     cartesia::appliquer();
 }

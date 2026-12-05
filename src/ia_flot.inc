@@ -644,6 +644,19 @@ static int remplirParFlot(Lecteur &v, Lama &lama, EcrivainTexte &ecr, const Masq
                     cv::Mat invente = lama.remplir(pleine(g), trouG(g));
                     if (!std::getenv("PIXANE_SANS_DETAIL")) // LaMa réduit : le petit détail repris de la vraie image
                         invente = detailReel(pleine(g), trouG(g), invente, std::max(g.width, g.height) / 512.0);
+                    if (!affinage::adresse.actif())
+                        if (const char *e = std::getenv("PIXANE_AFFINER"))
+                            affinage::adresse = affinage::lire(e);
+                    // redessiné à pleine définition par Flux Fill (petite partie : LaMa n'a rien réduit, déjà net)
+                    if (affinage::adresse.actif() && std::max(g.width, g.height) > 600) {
+                        cv::Mat fond = pleine(g).clone();
+                        invente.copyTo(fond, trouG(g));
+                        const cv::Mat a = affinage::affiner(affinage::adresse, fond, trouG(g), uint64_t(base + w0 + t) * 7919 + r.x);
+                        if (!a.empty())
+                            invente = a;
+                        else
+                            std::fprintf(stderr, "affinage impossible : LaMa gardé\n");
+                    }
                     {   // même teinte que ce qui entoure : moyenne juste dehors (vrai) moins juste dedans (inventé), prolongée
                         const cv::Mat dans = trouG(g) > 0;
                         cv::Mat large, etroit;

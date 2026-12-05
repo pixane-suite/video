@@ -1,5 +1,7 @@
 #include "texte_efface.h"
 
+#include "moteur_ia.h"
+
 #include "dossiers.h"
 #include "modeles_ia.h"
 
@@ -129,6 +131,9 @@ QString chemin(const QString &source, const QVector<Couche> &couches, int rang)
         texte += QStringLiteral("+") + zonesTexte(c.zones) + empreintePinceau(c.pinceau)
                  + QStringLiteral("|t%1-%2").arg(c.debut, 0, 'f', 3).arg(c.fin, 0, 'f', 3)
                  + (c.suivi >= 0 ? QStringLiteral("|s4%1-%2").arg(c.fines ? QStringLiteral("f") : QString()).arg(c.suivi, 0, 'f', 3) : QString());
+    // élément qui bouge redessiné par Flux Fill : un autre résultat
+    if (rang < couches.size() && couches[rang].suivi >= 0 && moteuria::affinagePossible())
+        texte += QStringLiteral("|flux");
     const QByteArray cle = texte.toUtf8();
     const QString h = QString::fromLatin1(QCryptographicHash::hash(cle, QCryptographicHash::Sha1).toHex().left(12));
     return dossiers::travail(QStringLiteral("texte")) + QLatin1Char('/') + dossiers::empreinte(source) + QLatin1Char('-')
@@ -292,7 +297,7 @@ bool FileTextes::attendu(const QString &fichier) const
 
 int FileTextes::restantes() const
 {
-    return int(m_file.size()) + (m_processus ? 1 : 0);
+    return int(m_file.size()) + (m_processus || m_prepare ? 1 : 0);
 }
 
 void FileTextes::demander(const texteefface::Travail &t)
@@ -310,7 +315,7 @@ void FileTextes::demander(const texteefface::Travail &t)
 
 void FileTextes::suivante()
 {
-    if (m_processus || m_file.isEmpty())
+    if (m_processus || m_prepare || m_file.isEmpty())
         return;
     m_actuel = m_file.takeFirst();
     m_pourcent = 0;
@@ -347,6 +352,26 @@ void FileTextes::suivante()
                               .arg(QString::number(c.debut, 'f', 3), QString::number(c.fin, 'f', 3),
                                    texteefface::zonesTexte(c.zones), pgm));
     }
+    if (m_actuel.suivi >= 0 && moteuria::affinagePossible()) {
+        // élément qui bouge : ce que LaMa invente est redessiné par Flux Fill (moteur IA de la Suite, démarré au besoin)
+        m_prepare = true;
+        emit avance();
+        const QString fichier = m_actuel.fichier;
+        moteuria::Moteur::instance().preparer(this, [this, arguments, fichier](const QString &affiner) {
+            m_prepare = false;
+            if (m_actuel.fichier != fichier) { // arrêté entre-temps
+                suivante();
+                return;
+            }
+            lancer(affiner.isEmpty() ? arguments : arguments + QStringList{QStringLiteral("affiner=") + affiner});
+        });
+        return;
+    }
+    lancer(arguments);
+}
+
+void FileTextes::lancer(const QStringList &arguments)
+{
     m_processus = new QProcess(this);
     m_processus->setProcessChannelMode(QProcess::MergedChannels);
     connect(m_processus, &QProcess::readyReadStandardOutput, this, [this] {

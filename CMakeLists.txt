@@ -94,7 +94,7 @@ set(PIXANE_MOTEUR
     src/rythme.cpp src/rythme.h
     src/sous_titres.cpp src/sous_titres.h src/traduction.cpp src/traduction.h
     src/cartes_ia.cpp src/cartes_ia.h src/carte_ia.h
-    src/modeles_ia.cpp src/modeles_ia.h
+    src/modeles_ia.cpp src/modeles_ia.h src/moteur_ia.cpp src/moteur_ia.h
     src/detourage.cpp src/detourage.h src/recadrage_auto.cpp src/recadrage_auto.h src/cache_apercu.cpp src/cache_apercu.h src/multicam.cpp src/multicam.h
     src/texte_efface.cpp src/texte_efface.h
     src/visu_dessin.cpp src/visu_dessin.h
@@ -234,7 +234,7 @@ add_dependencies(essai_proxys PixaneVideo)
 # Programme d'intelligence artificielle (sous-titres automatiques), lancé dans un processus séparé.
 # whisper.cpp et ggml (MIT) ; moteurs de calcul (Vulkan, processeur) chargés à la demande, à côté du programme.
 add_executable(pixane_ia src/pixane_ia.cpp src/ia_cadrage.cpp src/ia_cadrage.h src/ia_detourage.cpp src/ia_detourage.h src/ia_separation.cpp
-    src/ia_separation.h src/ia_texte.cpp src/ia_texte.h
+    src/ia_separation.h src/ia_texte.cpp src/ia_texte.h src/ia_affinage.cpp src/ia_affinage.h
     src/ia_suivi.cpp src/ia_suivi.h src/suivi_constantes.inc src/ia_flot.inc src/ia_traduction.cpp src/ia_traduction.h)
 set_target_properties(pixane_ia PROPERTIES OUTPUT_NAME "pixane-ia")
 target_compile_definitions(pixane_ia PRIVATE NOMINMAX UNICODE _UNICODE)
@@ -255,7 +255,7 @@ endforeach()
 target_link_libraries(pixane_ia PRIVATE "${PIXANE_WHISPER}/lib/whisper.lib" "${PIXANE_WHISPER}/lib/ggml.lib"
     "${PIXANE_WHISPER}/lib/ggml-base.lib" "${PIXANE_ORT}/runtimes/win-x64/native/onnxruntime.lib"
     "${PIXANE_VCPKG}/lib/avformat.lib" "${PIXANE_VCPKG}/lib/avcodec.lib" "${PIXANE_VCPKG}/lib/avutil.lib"
-    "${PIXANE_VCPKG}/lib/swscale.lib" "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" dxgi)
+    "${PIXANE_VCPKG}/lib/swscale.lib" "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" "${PIXANE_VCPKG}/lib/libpng16.lib" dxgi)
 add_custom_command(TARGET pixane_ia POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${PIXANE_WHISPER}/bin" "$<TARGET_FILE_DIR:pixane_ia>"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${PIXANE_ORT}/runtimes/win-x64/native/onnxruntime.dll"

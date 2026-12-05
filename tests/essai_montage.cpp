@@ -34,6 +34,7 @@
 #include "../src/carte_ia.h"
 #include "../src/detourage.h"
 #include "../src/texte_efface.h"
+#include "../src/moteur_ia.h"
 #include "../src/modeles_ia.h"
 #include "../src/ondes.h"
 #include "../src/rassembler.h"
@@ -2758,6 +2759,26 @@ int main(int argc, char *argv[])
         m.pause();
     } else {
         std::printf("        (texte enlevé non essayé : PIXANE_ESSAI_TEXTE ou modèles absents)\n");
+    }
+
+    // --- moteur IA de la Suite (Flux Fill) : PIXANE_ESSAI_MOTEUR=1 (démarre ComfyUI au besoin, jusqu'à 4 min)
+    if (qEnvironmentVariableIsSet("PIXANE_ESSAI_MOTEUR")) {
+        verifier(!moteuria::dossierComfyUi().isEmpty(), "moteur IA : ComfyUI trouvé sur le disque");
+        QString argument = QStringLiteral("?");
+        QEventLoop boucle;
+        QObject contexte;
+        moteuria::Moteur::instance().preparer(&contexte, [&](const QString &a) {
+            argument = a;
+            boucle.quit();
+        });
+        QTimer::singleShot(300000, &boucle, &QEventLoop::quit);
+        boucle.exec();
+        std::printf("        moteur IA : %s\n", qPrintable(argument));
+        verifier(argument.contains(QStringLiteral("fill"), Qt::CaseInsensitive), "moteur IA prêt, avec Flux Fill");
+        moteuria::setAffinageVoulu(false);
+        verifier(!moteuria::affinagePossible(), "affinage arrêté par le réglage");
+        moteuria::setAffinageVoulu(true);
+        moteuria::Moteur::instance().arreter();
     }
 
     // --- suivre un élément (IA) : PIXANE_ESSAI_SUIVI=<vidéo>|x,y,l,h|seconde|fin

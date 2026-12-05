@@ -41,6 +41,7 @@
 // Image n° i = image du fichier au temps i / ips.
 
 #include "carte_ia.h"
+#include "ia_affinage.h"
 #include "ia_suivi.h"
 #include "ia_texte.h"
 
@@ -1176,6 +1177,10 @@ int enleverTexte(int argc, wchar_t **argv)
             fichierSuivi = m[2];
             continue;
         }
+        if (a.rfind(L"affiner=", 0) == 0) { // ce que LaMa invente, redessiné par Flux Fill (ia_affinage.h)
+            affinage::adresse = affinage::lire(utf8(a.substr(8)));
+            continue;
+        }
         if (a.rfind(L"debut=", 0) == 0) {
             debutChoisi = _wtof(a.c_str() + 6);
             continue;
@@ -1204,6 +1209,7 @@ int enleverTexte(int argc, wchar_t **argv)
         return 4;
     }
     auto finir = [&]() -> int {
+        affinage::liberer(); // Flux Fill déchargé : la carte graphique pour la suite
         if (!ecr.finir()) {
             std::filesystem::remove(partiel);
             std::printf("erreur ecriture\n");

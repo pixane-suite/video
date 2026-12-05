@@ -1,4 +1,9 @@
 {
+  "Redessiner en haute définition ce qui est inventé (Flux Fill)": "Redraw invented areas in high definition (Flux Fill)",
+  "Enlever un élément qui bouge": "Remove a moving object",
+  "Derrière une personne ou un objet suivi par la caméra, le décor jamais visible est inventé : LaMa le fait vite mais flou, Flux Fill (moteur IA de Pixane Photo) le redessine net, environ 1 minute de plus par partie inventée.": "Behind a person or an object followed by the camera, the background that is never visible is invented: LaMa does it quickly but blurry, Flux Fill (Pixane Photo's AI engine) redraws it sharply, about 1 more minute per invented part.",
+  "Demande le moteur IA de Pixane Photo (ComfyUI et Flux Fill), introuvable sur cet ordinateur : LaMa seul.": "Needs Pixane Photo's AI engine (ComfyUI and Flux Fill), not found on this computer: LaMa only.",
+  "Démarrage du moteur IA (Flux Fill)…": "Starting the AI engine (Flux Fill)…",
   " %": " %",
   " (10 = 1 lettre/s)": " (10 = 1 letter/s)",
   " (Intel Quick Sync)": " (Intel Quick Sync)",
