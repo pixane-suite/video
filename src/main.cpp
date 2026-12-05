@@ -17,6 +17,7 @@
 #include "voix_off.h"
 #include "dialogue_export.h"
 #include "dialogue_logo.h"
+#include "dialogue_montage.h"
 #include "dialogue_texte.h"
 #include "editeur_titre.h"
 #include "editeur_visualiseur.h"
@@ -795,6 +796,13 @@ int main(int argc, char *argv[])
                     poser("copie");
                     de.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-export-4.png")));
                     de.close();
+                }
+                // réglages du montage : montage vide en 3456 × 2160, puis montage avec des clips : -montage-<n>.png
+                for (int n = 0; n < 2; ++n) {
+                    DialogueMontage dm(QSize(3456, 2160), 30000, 1001, false, n == 0);
+                    dm.show();
+                    QApplication::processEvents();
+                    dm.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-montage-%1.png").arg(n)));
                 }
                 // éditeur du visualiseur audio, et chaque style dessiné (musique d'exemple) : -visu-<n>.png
                 EditeurVisualiseur visu;

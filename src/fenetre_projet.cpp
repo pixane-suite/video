@@ -1,6 +1,8 @@
 // Fenêtre principale : projets (Nouveau, Ouvrir, Enregistrer, récents) et sauvegarde automatique.
 // Un projet est un fichier « .pixvid » en JSON : le montage (moteur), la liste des médias, la tête de lecture.
 #include "fenetre.h"
+
+#include "dialogue_montage.h"
 #include "panneau_projet.h"
 #include "rassembler.h"
 #include "langue.h"
@@ -56,6 +58,10 @@ void Fenetre::creerProjet()
     m_aNouveau = new QAction(tr("&Nouveau projet"), this);
     m_aNouveau->setShortcut(QKeySequence::New);
     connect(m_aNouveau, &QAction::triggered, this, &Fenetre::nouveauProjet);
+    m_aFermer = new QAction(tr("&Fermer le projet"), this);
+    m_aFermer->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_W));
+    m_aFermer->setToolTip(tr("Fermer le projet (Ctrl+Maj+W) : le montage et les médias sont vidés"));
+    connect(m_aFermer, &QAction::triggered, this, &Fenetre::fermerProjet);
     m_aOuvrir = new QAction(tr("&Ouvrir un projet…"), this);
     m_aOuvrir->setShortcut(QKeySequence::Open);
     m_aOuvrir->setToolTip(tr("Ouvrir un projet (Ctrl+O)"));
@@ -168,14 +174,41 @@ bool Fenetre::demanderEnregistrer()
 
 void Fenetre::nouveauProjet()
 {
-    if (!demanderEnregistrer())
+    if (!fermerProjet())
         return;
+    reglagesMontage(true); // format du nouveau montage (« Automatique » : comme le premier clip)
+}
+
+void Fenetre::reglagesMontage(bool nouveau)
+{
+    m_moteur->pause();
+    const bool vide = m_moteur->clips().isEmpty();
+    DialogueMontage d(m_moteur->tailleImage(), m_moteur->ipsNum(), m_moteur->ipsDen(), vide && !m_moteur->profilFixe(),
+                      vide, this);
+    if (d.exec() != QDialog::Accepted)
+        return;
+    if (!m_moteur->reglerMontage(d.taille(), d.ipsNum(), d.ipsDen(), d.automatique()))
+        return;
+    if (d.automatique())
+        statusBar()->showMessage(tr("Montage automatique : le premier clip vidéo posé décidera de la taille et de la "
+                                    "cadence."),
+                                 8000);
+    else
+        statusBar()->showMessage(tr("Montage en %1 × %2.").arg(d.taille().width()).arg(d.taille().height()), 8000);
+    Q_UNUSED(nouveau)
+}
+
+bool Fenetre::fermerProjet()
+{
+    if (!demanderEnregistrer())
+        return false;
     m_moteur->pause();
     m_moteur->vider();
     m_medias->vider();
     m_projet.clear();
     QFile::remove(fichierAuto());
     majTitre();
+    return true;
 }
 
 bool Fenetre::chargerProjet(const QString &chemin, bool recuperation)

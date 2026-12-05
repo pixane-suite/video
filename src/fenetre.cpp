@@ -1203,7 +1203,7 @@ void Fenetre::creerMenus()
     m->addActions({m_aNouveau, m_aOuvrir});
     m->addMenu(m_menuRecents);
     m->addSeparator();
-    m->addActions({m_aEnregistrer, m_aEnregistrerSous});
+    m->addActions({m_aEnregistrer, m_aEnregistrerSous, m_aFermer});
     {
         auto *a = m->addAction(tr("Rassembler le projet…"));
         a->setToolTip(tr("Copier le projet et tous ses fichiers dans un seul dossier (pour le déplacer ou "
@@ -1314,6 +1314,11 @@ void Fenetre::creerMenus()
                     m_moteur->basculerAngle(k, m_moteur->position());
             });
         }
+    }
+    {
+        auto *a = m->addAction(tr("Réglages du montage…"));
+        a->setToolTip(tr("Taille de l'image et cadence (images par seconde) du montage"));
+        connect(a, &QAction::triggered, this, [this] { reglagesMontage(false); });
     }
     {
         auto *a = m->addAction(tr("Format du montage et recadrage automatique…"));

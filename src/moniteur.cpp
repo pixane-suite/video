@@ -44,6 +44,10 @@ PleinEcran::PleinEcran(Moteur *moteur, bool fenetre, QWidget *parent)
     setFocusPolicy(Qt::StrongFocus);
     connect(moteur, &Moteur::imagePrete, this,
             [this, moteur](const QImage &image, int) { montrer(image, moteur->rapportAffichage()); });
+    connect(moteur, &Moteur::montageChange, this, [this, moteur] { // montage vidé : plus d'image
+        if (moteur->duree() <= 0)
+            montrer(QImage(), moteur->rapportAffichage());
+    });
     connect(this, &EcranVideo::doubleClic, this, &PleinEcran::fermer);
 }
 
@@ -299,7 +303,11 @@ Moniteur::Moniteur(Moteur *moteur, QWidget *parent)
         majTemps(position);
     });
     connect(m_moteur, &Moteur::lectureChangee, this, [this] { majIcones(); });
-    connect(m_moteur, &Moteur::montageChange, this, [this] { majTemps(m_moteur->position()); });
+    connect(m_moteur, &Moteur::montageChange, this, [this] {
+        majTemps(m_moteur->position());
+        if (m_moteur->duree() <= 0) // montage vidé (ou projet fermé) : l'écran ne garde pas la dernière image
+            m_ecran->montrer(QImage(), m_moteur->rapportAffichage());
+    });
     majIcones();
 }
 

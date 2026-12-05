@@ -2267,6 +2267,44 @@ void Moteur::changerFormat(QSize taille)
     reconstruire();
 }
 
+int Moteur::ipsNum() const { return m_profil->frame_rate_num(); }
+int Moteur::ipsDen() const { return std::max(1, m_profil->frame_rate_den()); }
+
+bool Moteur::reglerMontage(QSize taille, int ipsNum, int ipsDen, bool automatique)
+{
+    ipsNum = std::max(1, ipsNum);
+    ipsDen = std::max(1, ipsDen);
+    const int l = std::max(16, taille.width()) / 2 * 2, h = std::max(16, taille.height()) / 2 * 2; // tailles paires
+    if (m_clips.isEmpty()) { // montage vide : tout peut changer ; la sortie repart avec le nouveau profil
+        if (m_sortie) {
+            m_ecoute.reset();
+            m_sortie->stop();
+            m_sortie.reset();
+        }
+        m_lecteursImages.clear();
+        m_titresPrets.clear();
+        m_figees.clear();
+        const int d = std::gcd(l, h);
+        m_profil->set_width(l);
+        m_profil->set_height(h);
+        m_profil->set_frame_rate(ipsNum, ipsDen);
+        m_profil->set_sample_aspect(1, 1);
+        m_profil->set_display_aspect(l / d, h / d);
+        m_profil->set_progressive(1);
+        m_profil->set_explicit(1);
+        m_profilFixe = !automatique;
+        reconstruire();
+        emit montageChange();
+        return true;
+    }
+    if (int64_t(ipsNum) * this->ipsDen() != int64_t(this->ipsNum()) * ipsDen) // cadence : seulement sur un montage vide
+        return false;
+    if (QSize(l, h) != tailleImage())
+        changerFormat(QSize(l, h));
+    m_profilFixe = true;
+    return true;
+}
+
 int Moteur::poserMorceau(const QString &chemin, int debut, int piste, int entree, int sortie)
 {
     ++m_lot;

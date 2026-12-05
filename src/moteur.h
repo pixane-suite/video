@@ -422,6 +422,12 @@ public:
     // Nouvelle taille d'image du montage (format vertical, carré…) ; la cadence ne change pas. Pas d'annulation : on
     // revient en redonnant l'ancienne taille.
     void changerFormat(QSize taille);
+    // Réglages du montage : taille et cadence (num/den). La cadence ne change que sur un montage vide (faux sinon) ;
+    // « automatique » (montage vide) : le premier clip vidéo posé décidera, comme avant.
+    bool reglerMontage(QSize taille, int ipsNum, int ipsDen, bool automatique);
+    bool profilFixe() const { return m_profilFixe; }
+    int ipsNum() const;
+    int ipsDen() const;
 
     // Aperçu calculé : le montage est découpé en morceaux (environ 4 s) ; un morceau « chargé » (effets, titres,
     // transitions, plusieurs couches, vitesse…) peut être calculé dans un fichier (cache_apercu.h) ; la lecture prend

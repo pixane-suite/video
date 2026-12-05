@@ -45,12 +45,12 @@ les guides docs/guide.fr.md et docs/guide.en.md).
     Mind.pixvid », dossier « séquence »), aussi avec effets et sous-titres. Pistes : « affine » lent en 4K, conversion et
     mise à l'échelle MLT sur un seul fil, aperçu à taille réduite, carte graphique ; plusieurs fils aussi à l'arrêt.
     Mesure : `PIXANE_ESSAI_SEUL=vitesse` d'essai_montage.
-  - **B. Exportation** : (19) GPU peu utilisé, rapide jusqu'à ~50 %, puis très lent, bloquée vers 66-67 % (ProRes, autre
+  - **B. Exportation** (✅ fait le 05/12/2026) : (19) GPU peu utilisé, rapide jusqu'à ~50 %, puis très lent, bloquée vers 66-67 % (ProRes, autre
     projet à 0 % CPU / GPU ; voir export.mp4) ; (22) exportation dans un programme à part : comparer avec les autres
     logiciels ; (25) reprendre les réglages du fichier d'origine ; (15) proposer le nom du premier fichier posé ;
     (16) voir la vidéo dans la fenêtre d'exportation ; (17) logo : opacité, fondu, position… (image incrustation.png) ;
     (23) « égaliser le son » dans les réglages d'exportation ?
-  - **C. Séquence / projet** : (8) réglages de séquence à la création et à modifier ensuite (images « nouvelle séquence »,
+  - **C. Séquence / projet** (✅ fait le 05/12/2026 : Montage > Réglages du montage…, Fermer le projet) : (8) réglages de séquence à la création et à modifier ensuite (images « nouvelle séquence »,
     « réglage de la séquence ») ; (30) « 4K » en 3456 × 2160 au lieu de 3840 × 2160 ; (24) « Fermer le projet » ;
     (9) le visualiseur garde l'image quand on vide la ligne de temps.
   - **D. Ligne de temps** : (3) un bandeau / titre ajouté coupe la piste V2 à la tête de lecture et ne va pas sur la piste

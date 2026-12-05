@@ -132,7 +132,15 @@ Chaque panneau peut être caché ou remis par le menu **Affichage**.
 - **Fichier > Enregistrer** (**Ctrl+S**, ou le bouton disquette) ; **Enregistrer sous…** (**Ctrl+Maj+S**) pour une
   copie sous un autre nom. Dossier proposé la première fois : `Documents\Pixane Video`.
 - **Fichier > Ouvrir un projet…** (**Ctrl+O**, ou le bouton dossier), **Projets récents**, ou double-clic sur un
-  fichier .pixvid. **Nouveau projet** (**Ctrl+N**) : un montage vide.
+  fichier .pixvid. **Nouveau projet** (**Ctrl+N**) : un montage vide ; la fenêtre **Réglages du montage** s'ouvre
+  pour choisir sa taille et sa cadence (voir plus bas). **Fermer le projet** (**Ctrl+Maj+W**) : le montage, les
+  MÉDIAS et l'image de l'aperçu sont vidés.
+- **Montage > Réglages du montage…** : la **taille de l'image** et la **cadence** (images par seconde) du montage.
+  À gauche, des préréglages : HD 1080p, UHD 4K (3840 × 2160), 4K cinéma (4096 × 2160), 2K, 720p, vertical 9:16,
+  carré, portrait 4:5, vertical 4K, chacun en plusieurs cadences (23,976 à 60 i/s) ; à droite, la description et
+  les réglages à la main. **Automatique** (le choix de départ) : le premier clip vidéo posé décide, comme avant.
+  La cadence ne change que sur un montage **vide** (les positions sont comptées en images) ; la taille peut changer
+  à tout moment (par exemple une vidéo filmée en 3456 × 2160 posée dans un montage UHD 4K 3840 × 2160).
 - Le titre de la fenêtre montre le nom du projet ; une **\*** veut dire « modifié, pas encore enregistré ». En
   fermant, en ouvrant un autre projet ou en commençant un nouveau, Pixane Video propose d'enregistrer.
 - Si les médias ont été déplacés **avec** le projet (dans le même dossier ou un sous-dossier), ils sont retrouvés.
@@ -1125,6 +1133,7 @@ Menu **Aide** (comme dans Pixane Photo) :
 |---|---|
 | Nouveau projet / ouvrir / enregistrer | Ctrl+N / Ctrl+O / Ctrl+S |
 | Enregistrer sous | Ctrl+Maj+S |
+| Fermer le projet | Ctrl+Maj+W |
 | Importer des médias | Ctrl+I |
 | Exporter | Ctrl+M |
 | Préférences | Ctrl+, |

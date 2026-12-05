@@ -510,6 +510,19 @@ int main(int argc, char *argv[])
     QJsonObject projetVolume; // montage avec des points de volume (relu plus bas)
     QMap<int, double> pointsVolume;
     int idSonVolume = 0;
+    { // réglages du montage : choisis avant le premier clip, ils restent ; cadence fixe une fois des clips posés
+        Moteur m;
+        verifier(m.reglerMontage(QSize(3840, 2160), 30000, 1001, false), "réglages du montage : montage vide en 4K 29,97");
+        verifier(m.ajouterALaFin(video) != 0, "réglages du montage : poser un clip");
+        verifier(m.tailleImage() == QSize(3840, 2160) && m.ipsNum() == 30000 && m.ipsDen() == 1001,
+                 "réglages du montage : le clip posé ne change ni la taille ni la cadence");
+        verifier(!m.reglerMontage(QSize(3840, 2160), 25, 1, false), "réglages du montage : cadence refusée avec des clips");
+        verifier(m.reglerMontage(QSize(1920, 1080), 30000, 1001, false) && m.tailleImage() == QSize(1920, 1080),
+                 "réglages du montage : taille changée avec des clips");
+        m.vider();
+        verifier(m.reglerMontage(QSize(1280, 720), 25, 1, true) && !m.profilFixe(),
+                 "réglages du montage : « automatique » laisse le premier clip décider");
+    }
     {
         Moteur m;
         const int a = m.ajouterALaFin(video);

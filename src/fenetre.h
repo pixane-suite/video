@@ -98,6 +98,8 @@ private:
     // projets (fenetre_projet.cpp)
     void creerProjet();
     void nouveauProjet();
+    bool fermerProjet();                // faux si l'utilisateur annule (projet non enregistré)
+    void reglagesMontage(bool nouveau); // taille et cadence du montage (au nouveau projet ou plus tard)
     void ouvrirProjet(const QString &chemin = QString());
     void rassemblerProjet();
     void marqueursRythme(int id);
@@ -159,7 +161,7 @@ private:
     void importerSrt();
     void exporterSrt();
     void importerMontage();
-    QAction *m_aNouveau, *m_aOuvrir, *m_aEnregistrer, *m_aEnregistrerSous, *m_aPreferences;
+    QAction *m_aNouveau, *m_aOuvrir, *m_aEnregistrer, *m_aEnregistrerSous, *m_aPreferences, *m_aFermer;
     class QMenu *m_menuRecents = nullptr;
     class QTimer *m_autoSauvegarde = nullptr;
     SauvegardeAuto m_fichierAuto;

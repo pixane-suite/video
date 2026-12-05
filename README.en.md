@@ -132,7 +132,14 @@ Each panel can be hidden or shown again from the **View** menu.
 - **File > Save** (**Ctrl+S**, or the disk button); **Save as…** (**Ctrl+Shift+S**) for a copy under another name.
   Folder suggested the first time: `Documents\Pixane Video`.
 - **File > Open a project…** (**Ctrl+O**, or the folder button), **Recent projects**, or double-click a .pixvid
-  file. **New project** (**Ctrl+N**): an empty edit.
+  file. **New project** (**Ctrl+N**): an empty edit; the **Edit settings** window opens to choose its size and frame
+  rate (see below). **Close project** (**Ctrl+Shift+W**): the edit, the MEDIA and the preview picture are cleared.
+- **Sequence > Edit settings…**: the **frame size** and the **frame rate** (frames per second) of the edit. On the left,
+  presets: HD 1080p, UHD 4K (3840 × 2160), 4K cinema (4096 × 2160), 2K, 720p, vertical 9:16, square, portrait 4:5,
+  vertical 4K, each in several frame rates (23.976 to 60 fps); on the right, the description and the manual settings.
+  **Automatic** (the default): the first video clip placed decides, as before. The frame rate only changes on an
+  **empty** edit (positions are counted in frames); the size can change at any time (for example a video shot in
+  3456 × 2160 placed in a UHD 4K 3840 × 2160 edit).
 - The window title shows the project name; a **\*** means "modified, not saved yet". When closing, opening another
   project or starting a new one, Pixane Video offers to save.
 - If the media were moved **together with** the project (same folder or a sub-folder), they are found again. A
@@ -1091,6 +1098,7 @@ language is used the next time Pixane Video starts.
 |---|---|
 | New project / open / save | Ctrl+N / Ctrl+O / Ctrl+S |
 | Save as | Ctrl+Shift+S |
+| Close project | Ctrl+Shift+W |
 | Import media | Ctrl+I |
 | Export | Ctrl+M |
 | Preferences | Ctrl+, |
