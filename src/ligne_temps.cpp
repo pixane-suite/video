@@ -1054,29 +1054,40 @@ void LigneTemps::paintEvent(QPaintEvent *)
     QVector<int> pas = {1, 2, 5, 10};
     for (int s : {1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600})
         pas << s * parSeconde;
+    QFont petite = font();
+    petite.setPointSizeF(petite.pointSizeF() * 0.8);
+    // le temps est centré sur son repère : assez de place entre deux repères pour l'écrire en entier
+    const double ecartMin = std::max(90, QFontMetrics(petite).horizontalAdvance(QStringLiteral("00:00:00:00")) + 28);
     int pasImages = pas.last();
     for (int n : std::as_const(pas))
         if (n < parSeconde || n % parSeconde == 0)
-            if (n * m_pixelsParImage >= 90) {
+            if (n * m_pixelsParImage >= ecartMin) {
                 pasImages = n;
                 break;
             }
     const int premier = std::max(0, imageA(ENTETE) - pasImages) / pasImages * pasImages;
-    QFont petite = font();
-    petite.setPointSizeF(petite.pointSizeF() * 0.8);
     p.setFont(petite);
+    // petits repères réguliers : autant que possible, au moins 7 pixels d'écart
+    int sous = 1;
+    for (int n : {20, 15, 10, 8, 5, 4, 2})
+        if (pasImages * m_pixelsParImage / n >= 7) {
+            sous = n;
+            break;
+        }
     for (int image = premier; xDe(image) < width(); image += pasImages) {
-        const double x = xDe(image);
-        // grand repère bien visible, sur toute la hauteur de la règle : le temps écrit à sa droite commence là
+        const double x = std::round(xDe(image)) + 0.5;
+        // grand repère en bas de la règle, le temps centré juste au-dessus
         p.setPen(QPen(QColor(c.discret), 1));
-        p.drawLine(QPointF(std::round(x) + 0.5, 3), QPointF(std::round(x) + 0.5, REGLE));
-        p.setPen(QColor(c.bordure).lighter(c.sombre ? 160 : 100));
-        for (int k = 1; k < 5; ++k) { // petits repères intermédiaires
-            const double xk = x + k * pasImages * m_pixelsParImage / 5;
+        p.drawLine(QPointF(x, REGLE - 8), QPointF(x, REGLE));
+        p.setPen(QColor(c.bordure).lighter(c.sombre ? 170 : 100));
+        for (int k = 1; k < sous; ++k) { // petits repères réguliers
+            const double xk = std::round(xDe(image) + k * pasImages * m_pixelsParImage / sous) + 0.5;
             p.drawLine(QPointF(xk, REGLE - 4), QPointF(xk, REGLE));
         }
         p.setPen(QColor(c.discret));
-        p.drawText(QPointF(x + 4, REGLE - 10), temps::code(image, ips));
+        const QString texte = temps::code(image, ips);
+        const double l = p.fontMetrics().horizontalAdvance(texte);
+        p.drawText(QPointF(x - l / 2, REGLE - 11), texte);
     }
     // aperçu calculé : trait vert sous la règle (prêt), orange (passage chargé pas encore calculé)
     {

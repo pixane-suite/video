@@ -27,7 +27,7 @@ Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 - **Durée dans MÉDIAS** et clip pendant le glisser trop courts pour les vidéos qui ne sont pas à 25 i/s.
 - **Titre ajouté** : il ne coupe plus la vidéo de V2 ; il va sur la piste choisie, ou la première libre au-dessus.
 - **Vignettes des clips** : elles ne débordent plus sur les noms des pistes quand on fait défiler.
-- **Règle de temps** : grands repères plus visibles, le temps écrit commence au repère.
+- **Règle de temps** : le temps est centré au-dessus de son repère, avec des petits repères réguliers tout le long (plus facile de voir où commence un clip).
 
 - **Exportation bloquée vers 66 %** avec les longs titres animés (karaoké, sous-titres…) en 4K : chaque image du titre était ouverte à part et remplissait la mémoire ; elles sont maintenant lues une à une, au moment voulu.
 
