@@ -1022,7 +1022,8 @@ exact**. Les accents, les majuscules et la ponctuation ne comptent pas (« ete �
   diagonale), cercle, losange, portes, horloge, stores, glissements (gauche, droite, haut), zoom. Le son passe d'un
   clip à l'autre en fondu (une transition de son, en vert, se pose aussi sur la piste audio).
 - Cliquer sur la transition (bande hachurée sur la coupe) pour changer son genre ou sa durée dans **PROPRIÉTÉS** ;
-  **Suppr** pour la retirer. Glisser un **bord** de la transition change sa durée.
+  pour la retirer, cliquer sur la **croix rouge ×** qui apparaît à son coin (ou **Suppr**, ou clic droit > Retirer).
+  Tirer une des **poignées** de ses bords l'**agrandit** ou la **rétrécit** (elle reste centrée sur la coupe).
 - La transition est toujours **centrée sur la jonction** (à cheval sur les deux clips). Elle
   utilise des **images en plus** des deux fichiers, de part et d'autre de la coupe. S'il en manque (clip utilisé
   jusqu'au bout du fichier), la dernière image du clip de gauche ou la première du clip de droite est **répétée**

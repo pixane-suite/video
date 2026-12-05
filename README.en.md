@@ -985,7 +985,8 @@ capitals and punctuation do not matter ("ete" finds "été").
   doors, clock, blinds, slides (left, right, up), zoom. The sound fades from one clip to the other
   (a sound transition, in green, also goes on the audio track).
 - Click the transition (hatched band on the cut) to change its kind or length in **PROPERTIES**; **Delete** removes
-  it. Dragging an **edge** of the transition changes its length.
+  it; or click the **red ×** that appears at its corner (or right-click > Remove). Dragging one of the **handles** on
+  its edges makes it **longer** or **shorter** (it stays centred on the cut).
 - The transition is always **centred on the cut** (straddling both clips). It uses **extra
   frames** from both files, on either side of the cut. If some are missing (clip used up to the end of its file),
   the last frame of the left clip or the first frame of the right clip is **repeated** (PROPERTIES says so):

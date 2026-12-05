@@ -513,6 +513,54 @@ int main(int argc, char *argv[])
                     if (fr.open(QIODevice::WriteOnly))
                         fr.write(rapport.toUtf8());
                 }
+                // transition choisie sur la ligne de temps (× et poignées) : PIXANE_TRANSITION=<vidéo> (-transition.png)
+                if (const QString fv = qEnvironmentVariable("PIXANE_TRANSITION"); !fv.isEmpty()) {
+                    Moteur m;
+                    LigneTemps lt(&m);
+                    lt.resize(900, 300);
+                    lt.show();
+                    const int a = m.ajouterALaFin(fv);
+                    const int b = m.ajouterALaFin(fv);
+                    const int t = m.ajouterTransition(a, b, QStringLiteral("fondu"), 50);
+                    QApplication::processEvents();
+                    lt.ajusterAuMontage();
+                    lt.choisirTransition(t);
+                    for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < 600;)
+                        QApplication::processEvents(QEventLoop::AllEvents, 20);
+                    lt.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-transition.png")));
+                    // poignée de droite tirée de 60 pixels : la transition s'allonge
+                    QByteArray rapport;
+                    {
+                        const QRectF r0 = lt.rectDeTransition(t);
+                        const int avant = m.transition(t)->duree;
+                        const QPointF p0(r0.right() - 3, r0.center().y()), p1 = p0 + QPointF(60, 0);
+                        QMouseEvent a0(QEvent::MouseButtonPress, p0, lt.mapToGlobal(p0), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+                        QApplication::sendEvent(&lt, &a0);
+                        for (int k = 1; k <= 6; ++k) {
+                            const QPointF pk = p0 + QPointF(10 * k, 0);
+                            QMouseEvent mv(QEvent::MouseMove, pk, lt.mapToGlobal(pk), Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+                            QApplication::sendEvent(&lt, &mv);
+                        }
+                        QMouseEvent l0(QEvent::MouseButtonRelease, p1, lt.mapToGlobal(p1), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+                        QApplication::sendEvent(&lt, &l0);
+                        rapport += "duree " + QByteArray::number(avant) + " -> " + QByteArray::number(m.transition(t)->duree) + "; ";
+                        lt.choisirTransition(t);
+                        QApplication::processEvents();
+                    }
+                    // clic sur le × : la transition doit disparaître (résultat dans -transition.txt)
+                    const QRectF bande = lt.rectDeTransition(t);
+                    const double d = std::clamp(bande.height() * 0.95, 14.0, 20.0);
+                    const QPointF x(bande.right(), bande.top() - d * 0.25);
+                    QMouseEvent appui(QEvent::MouseButtonPress, x, lt.mapToGlobal(x), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+                    QApplication::sendEvent(&lt, &appui);
+                    QMouseEvent lache(QEvent::MouseButtonRelease, x, lt.mapToGlobal(x), Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+                    QApplication::sendEvent(&lt, &lache);
+                    QFile r(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-transition.txt")));
+                    if (r.open(QIODevice::WriteOnly))
+                        r.write(rapport + (m.transition(t) ? "transition encore la" : "transition retiree par le x"));
+                    QApplication::processEvents();
+                    lt.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-transition-2.png")));
+                }
                 // images clés : PIXANE_CLES=<vidéo> : le panneau PROPRIÉTÉS d'un clip animé (-cles.png)
                 if (const QString fv = qEnvironmentVariable("PIXANE_CLES"); !fv.isEmpty()) {
                     Moteur m;

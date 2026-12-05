@@ -89,7 +89,7 @@ private:
     QVector<bool> m_apercuPrets, m_apercuCharges; // morceaux de l'aperçu calculé
     enum class Geste {
         Aucun, Tete, Deplacer, RognerGauche, RognerDroite, FonduOuverture, FonduFermeture, Transition,
-        TransitionBord, BoutonPiste, VolumeLigne, VolumePoint, Marqueur, VerrouPiste, RognerDecalerG, RognerDecalerD,
+        TransitionBord, TransitionCroix, BoutonPiste, VolumeLigne, VolumePoint, Marqueur, VerrouPiste, RognerDecalerG, RognerDecalerD,
         Coupe, Contenu, Suite
     };
     struct Touche {
@@ -123,6 +123,7 @@ private:
     int pisteMemeGenre(int piste, bool video) const; // piste de même rang de l'autre genre
     QRectF rectClip(const ClipPose &c) const;
     QRectF rectTransition(const TransitionPose &t) const;
+    QRectF croixTransition(const QRectF &bande) const; // bouton × de la transition choisie (coin haut droit)
     QRectF rectBouton(const Rangee &r) const; // bouton œil / son dans l'en-tête
     QRectF rectVerrou(const Rangee &r) const; // cadenas dans l'en-tête
     bool estSurClip(Geste g) const;

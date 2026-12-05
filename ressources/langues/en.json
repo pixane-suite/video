@@ -1717,5 +1717,6 @@
   "Fondu : %1": "Fade: %1",
   "Glisser un effet sur un clip de la ligne de temps, ou double-cliquer dessus pour l'ajouter au clip choisi": "Drag an effect onto a timeline clip, or double-click it to add it to the chosen clip",
   "Ouvertures et fins": "Fade ins and outs",
-  "Tous les effets": "All effects"
+  "Tous les effets": "All effects",
+  "Transition : cliquer pour la choisir (× ou Suppr pour la retirer) ; tirer un bord pour sa durée": "Transition: click to choose it (× or Delete to remove it); drag an edge to change its length"
 }

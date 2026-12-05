@@ -326,6 +326,12 @@ QRectF LigneTemps::rectTransition(const TransitionPose &t) const
     return QRectF(x, haut, l, r->hauteur * 0.40);
 }
 
+QRectF LigneTemps::croixTransition(const QRectF &bande) const
+{
+    const double d = std::clamp(bande.height() * 0.95, 14.0, 20.0);
+    return QRectF(bande.right() - d * 0.5, bande.top() - d * 0.75, d, d);
+}
+
 QRectF LigneTemps::rectBouton(const Rangee &r) const
 {
     const double c = std::min(22.0, r.hauteur - 8);
@@ -409,12 +415,16 @@ LigneTemps::Touche LigneTemps::toucheA(const QPointF &p) const
         const int m = marqueurA(p.x());
         return m >= 0 ? Touche{m, Geste::Marqueur} : Touche{0, Geste::Tete};
     }
-    // transitions d'abord (posées par-dessus les clips) : bords pour la durée, milieu pour choisir
+    // transitions d'abord (posées par-dessus les clips) : × pour la retirer, bords pour la durée, milieu pour choisir
+    if (m_transitionChoisie)
+        for (const auto &t : m_transitions)
+            if (t.id == m_transitionChoisie && croixTransition(rectTransition(t)).adjusted(-2, -2, 2, 2).contains(p))
+                return {t.id, Geste::TransitionCroix};
     for (const auto &t : m_transitions) {
         const QRectF r = rectTransition(t);
-        if (!r.adjusted(-4, -2, 4, 2).contains(p))
+        if (!r.adjusted(-6, -2, 6, 2).contains(p))
             continue;
-        if (t.dureeEffective > 0 && r.width() > 24 && (p.x() < r.left() + 5 || p.x() > r.right() - 5))
+        if (t.dureeEffective > 0 && r.width() > 16 && (p.x() < r.left() + 8 || p.x() > r.right() - 8))
             return {t.id, Geste::TransitionBord};
         return {t.id, Geste::Transition};
     }
@@ -973,6 +983,15 @@ void LigneTemps::paintEvent(QPaintEvent *)
         }
         p.setPen(QPen(impossible ? QColor(c.rouge) : teinte, choisie ? 2.2 : 1.2));
         p.drawPath(forme);
+        // poignées des bords (glisser : durée)
+        if (!impossible && r.width() > 16) {
+            p.setPen(Qt::NoPen);
+            p.setBrush(teinte);
+            const double hp = r.height() * 0.6;
+            for (double x : {r.left() + 2.5, r.right() - 5.5})
+                p.drawRoundedRect(QRectF(x, r.center().y() - hp / 2, 3, hp), 1.5, 1.5);
+            p.setBrush(Qt::NoBrush);
+        }
         // trait de la jonction
         p.setPen(QPen(QColor(c.texte), 1, Qt::DotLine));
         p.drawLine(QPointF(xDe(t.coupe), r.top() - 3), QPointF(xDe(t.coupe), r.bottom() + 3));
@@ -987,6 +1006,24 @@ void LigneTemps::paintEvent(QPaintEvent *)
         }
     }
 
+    // × de la transition choisie : un clic la retire
+    if (m_transitionChoisie)
+        for (const auto &t : std::as_const(m_transitions))
+            if (t.id == m_transitionChoisie) {
+                const QRectF x = croixTransition(rectTransition(t));
+                if (x.right() < ENTETE)
+                    break;
+                p.setRenderHint(QPainter::Antialiasing);
+                p.setPen(QPen(QColor(c.fond), 1.5));
+                p.setBrush(QColor(c.rouge));
+                p.drawEllipse(x);
+                const double m = x.width() * 0.3;
+                p.setPen(QPen(Qt::white, 1.8, Qt::SolidLine, Qt::RoundCap));
+                p.drawLine(QPointF(x.left() + m, x.top() + m), QPointF(x.right() - m, x.bottom() - m));
+                p.drawLine(QPointF(x.right() - m, x.top() + m), QPointF(x.left() + m, x.bottom() - m));
+                p.setBrush(Qt::NoBrush);
+                break;
+            }
     // clips déplacés : par-dessus le reste, à leur nouvelle place
     if (m_geste == Geste::Suite)
         for (int id : deplaces)
@@ -1306,6 +1343,12 @@ void LigneTemps::mousePressEvent(QMouseEvent *e)
         choisirTransition(t.id);
         m_geste = Geste::Aucun;
         return;
+    case Geste::TransitionCroix:
+        m_geste = Geste::Aucun;
+        choisirTransition(0);
+        m_moteur->supprimerTransition(t.id);
+        update();
+        return;
     case Geste::TransitionBord:
         choisirTransition(t.id);
         return;
@@ -1352,7 +1395,8 @@ void LigneTemps::mouseMoveEvent(QMouseEvent *e)
                           || t.geste == Geste::TransitionBord
                       ? Qt::SizeHorCursor
                   : t.geste == Geste::Deplacer                                    ? Qt::OpenHandCursor
-                  : t.geste == Geste::Transition || t.geste == Geste::BoutonPiste ? Qt::PointingHandCursor
+                  : t.geste == Geste::Transition || t.geste == Geste::BoutonPiste
+                          || t.geste == Geste::TransitionCroix                    ? Qt::PointingHandCursor
                   : t.geste == Geste::VolumeLigne                                 ? Qt::SizeVerCursor
                   : t.geste == Geste::VolumePoint                                 ? Qt::SizeAllCursor
                                                                                   : Qt::ArrowCursor);
@@ -1363,6 +1407,10 @@ void LigneTemps::mouseMoveEvent(QMouseEvent *e)
             aide = tr("Fondu de fermeture : glisser pour régler sa durée");
         else if (t.geste == Geste::TransitionBord)
             aide = tr("Glisser pour changer la durée de la transition");
+        else if (t.geste == Geste::TransitionCroix)
+            aide = tr("Retirer la transition");
+        else if (t.geste == Geste::Transition)
+            aide = tr("Transition : cliquer pour la choisir (× ou Suppr pour la retirer) ; tirer un bord pour sa durée");
         else if (t.geste == Geste::VolumeLigne)
             aide = tr("Volume : glisser pour monter ou baisser ; Ctrl + clic pour ajouter un point");
         else if (t.geste == Geste::VolumePoint)
