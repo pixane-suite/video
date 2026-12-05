@@ -40,7 +40,31 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 
 ## Idées notées en passant
 
-- **Performance (demandé le 03/12/2026, plus tard)** : aperçu fluide même avec effets en 4K (« affine » lent, conversion et mise à l'échelle MLT sur un seul fil, aperçu à taille réduite, carte graphique). Mesure : `PIXANE_ESSAI_SEUL=vitesse` d'essai_montage.
+- **Liste de Christophe du 05/12/2026 (à faire plus tard, numéros de sa liste ; ses fichiers d'exemple dans « video test »)** :
+  - **A. Performance** (0.5, 26) : saccades sur ses projets en 1080p et en 4K (« Culture Club - Church of The Poison
+    Mind.pixvid », dossier « séquence »), aussi avec effets et sous-titres. Pistes : « affine » lent en 4K, conversion et
+    mise à l'échelle MLT sur un seul fil, aperçu à taille réduite, carte graphique ; plusieurs fils aussi à l'arrêt.
+    Mesure : `PIXANE_ESSAI_SEUL=vitesse` d'essai_montage.
+  - **B. Exportation** : (19) GPU peu utilisé, rapide jusqu'à ~50 %, puis très lent, bloquée vers 66-67 % (ProRes, autre
+    projet à 0 % CPU / GPU ; voir export.mp4) ; (22) exportation dans un programme à part : comparer avec les autres
+    logiciels ; (25) reprendre les réglages du fichier d'origine ; (15) proposer le nom du premier fichier posé ;
+    (16) voir la vidéo dans la fenêtre d'exportation ; (17) logo : opacité, fondu, position… (image incrustation.png) ;
+    (23) « égaliser le son » dans les réglages d'exportation ?
+  - **C. Séquence / projet** : (8) réglages de séquence à la création et à modifier ensuite (images « nouvelle séquence »,
+    « réglage de la séquence ») ; (30) « 4K » en 3456 × 2160 au lieu de 3840 × 2160 ; (24) « Fermer le projet » ;
+    (9) le visualiseur garde l'image quand on vide la ligne de temps.
+  - **D. Ligne de temps** : (3) un bandeau / titre ajouté coupe la piste V2 à la tête de lecture et ne va pas sur la piste
+    choisie (V3) ; (4) graduation décalée (image « ligne du temps », 00:00:04:00) ; (5) clip plus court pendant le
+    glisser qu'une fois posé, image noire après le trait jaune (« ajout de piste », « ajout de piste 2 ») ; (6) vignettes
+    de la piste vidéo fausses (image « défaut ») ; (7) taper le temps au clavier ; (28) choisir plusieurs clips
+    (Maj + clic, Ctrl + clic) ; (10) « 00:00:03:29 → 00:00:04:00 en une image » (vidéo « problème de temps ») : à vérifier.
+  - **E. Effets** : (1) rotation, miroir, opacité en % ; (13) volet « Effets » sous « Transitions » (vidéo et son) ;
+    (11) fins : fondu au noir, fondu de film… ; (12) fondus du son (gain constant, exponentiel…) et effets audio en
+    volet ; (14) nombres à virgule dans les propriétés (recadrage…).
+  - **F. Médias** : (2) couleur ou icône par sorte de fichier dans PROJET.
+  - **G. IA** : (20) effacement de la personne pas encore assez propre (montage.mkv) ; (29) couleur du texte des
+    sous-titres, et pour le karaoké couleur du texte et du défilement.
+  - **H. Divers** : (21) journal des événements (log) ; (27) expliquer « Calcul de l'aperçu… ».
 
 - **Modèles de titres, état au 01/12/2026** : fait : moteur commun (src/modeles_titres.*, descriptions JSON dans
   ressources/modeles, format des calques en tête de modeles_titres.h), fenêtre « Modèles de titres », « Nom et fonction »,
