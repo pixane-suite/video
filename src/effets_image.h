@@ -3,6 +3,8 @@
 // l'exportation). Les noms affichés (français / anglais) sont dans effets_noms.cpp.
 #pragma once
 
+#include <utility>
+
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -25,6 +27,14 @@ const std::vector<Definition> &catalogue();
 const Definition *definition(const std::string &id);
 std::vector<double> valeursParDefaut(const std::string &id); // aussi pour « ofx:… »
 bool estOfx(const std::string &id);                      // effet d'un plugin OpenFX (voir ofx_hote.h)
+bool estSon(const std::string &id);                      // effet du son (« son_… », catégorie « son »)
+
+// Effet du son -> filtres de FFmpeg (module avformat de MLT : « avfilter.<nom> », réglages « av.<clé> »), dans l'ordre.
+struct FiltreSon {
+    std::string nom;
+    std::vector<std::pair<std::string, std::string>> reglages;
+};
+std::vector<FiltreSon> filtresSon(const std::string &id, const std::vector<double> &valeurs);
 
 // Applique l'effet « id » (valeurs dans l'ordre de ses réglages ; manquantes = par défaut). temps en secondes (effets
 // qui bougent), graine : change à chaque image (bruit, poussière…). Renvoie false si l'effet est inconnu.

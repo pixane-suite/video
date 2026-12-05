@@ -1854,11 +1854,13 @@ void Moteur::appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int d
     if (e.pileActive()) {
         std::vector<effets::Element> pile;
         for (const EffetAjoute &a : e.pile)
-            if (a.actif)
+            if (a.actif && !effets::estSon(a.id.toStdString())) // effets du son : sur la piste audio
                 pile.push_back({a.id.toStdString(), std::vector<double>(a.valeurs.cbegin(), a.valeurs.cend())});
-        Mlt::Filter f(*m_profil, "pixane_pile");
-        f.set("pile", effets::ecrirePile(pile).c_str());
-        p.attach(f);
+        if (!pile.empty()) {
+            Mlt::Filter f(*m_profil, "pixane_pile");
+            f.set("pile", effets::ecrirePile(pile).c_str());
+            p.attach(f);
+        }
     }
     if (e.miroir > 0) { // retourner l'image du fichier (avant le recadrage : les bords retirés restent ceux vus)
         Mlt::Filter f(*m_profil, "pixane_retourner");
@@ -2387,8 +2389,17 @@ bool Moteur::reglerEffets(int id, const Effets &effets)
     if (clipVerrouille(id))
         return false;
     const int i = indexDe(id);
-    if (i < 0 || m_clips[i].estSon || m_clips[i].effets == effets)
+    if (i < 0 || m_clips[i].effets == effets)
         return false;
+    if (m_clips[i].estSon) { // son : seulement la pile (effets du son)
+        Effets e = m_clips[i].effets;
+        e.pile = effets.pile;
+        if (e == m_clips[i].effets)
+            return false;
+        m_clips[i].effets = e;
+        memoriser(tr("Régler les effets"), QStringLiteral("effets:%1").arg(id));
+        return true;
+    }
     m_clips[i].effets = effets;
     memoriser(tr("Régler les effets"), QStringLiteral("effets:%1").arg(id));
     return true;
@@ -3358,6 +3369,27 @@ void Moteur::reconstruire()
                 m_filtres[piste].push_back(std::move(bas));
                 m_filtres[piste].push_back(std::move(bruit));
             }
+        // effets du son ajoutés au clip (écho, salle, téléphone…) : filtres de FFmpeg (LGPL) sur la durée du clip
+        if (!video)
+            for (const Clip &c : std::as_const(m_clips)) {
+                if (c.piste != piste || !c.actif)
+                    continue;
+                for (const EffetAjoute &a : c.effets.pile) {
+                    if (!a.actif || !effets::estSon(a.id.toStdString()))
+                        continue;
+                    for (const effets::FiltreSon &fs : effets::filtresSon(
+                             a.id.toStdString(), std::vector<double>(a.valeurs.cbegin(), a.valeurs.cend()))) {
+                        auto f = std::make_unique<Mlt::Filter>(*m_profil, ("avfilter." + fs.nom).c_str());
+                        if (!f->is_valid())
+                            continue;
+                        for (const auto &[cle, valeur] : fs.reglages)
+                            f->set(("av." + cle).c_str(), valeur.c_str());
+                        f->set_in_and_out(c.debut, c.fin() - 1);
+                        liste.attach(*f);
+                        m_filtres[piste].push_back(std::move(f));
+                    }
+                }
+            }
         for (const Clip &c : std::as_const(m_clips)) {
             if (c.piste != piste)
                 continue;
@@ -3374,8 +3406,26 @@ void Moteur::reconstruire()
                     const QString couleur = f.genre == QLatin1String("blanc") ? QStringLiteral("#ffffff")
                                                                               : QStringLiteral("#000000");
                     ajouterFiltre("pixane_fondu", debut, n, "niveau", cles, couleur, alpha);
-                } else {
+                } else if (f.courbe == 0) {
                     ajouterFiltre("pixane_volume", debut, n, "gain", cles, QString(), false);
+                } else {
+                    // puissance constante (sinus : plus doux à l'oreille) ou exponentiel (régulier en décibels) :
+                    // une clé toutes les 2 images
+                    QByteArray c;
+                    const int fin = ouverture ? n : n - 1; // mêmes bornes que le fondu linéaire
+                    for (int k = 0;; k += 2) {
+                        const int i = std::min(k, fin);
+                        double t = fin > 0 ? double(i) / fin : 1.0; // avancée du fondu, 0 -> 1
+                        if (!ouverture)
+                            t = 1 - t; // niveau : 1 -> 0
+                        const double g = f.courbe == 1 ? std::sin(t * M_PI / 2)
+                                                       : (t <= 0 ? 0.0 : std::pow(10.0, -50 * (1 - t) / 20));
+                        c += QByteArray::number(i) + '=' + QByteArray::number(g, 'f', 5) + ';';
+                        if (i == fin)
+                            break;
+                    }
+                    c.chop(1);
+                    ajouterFiltre("pixane_volume", debut, n, "gain", c, QString(), false);
                 }
             }
         }
@@ -4132,7 +4182,10 @@ namespace {
 
 QJsonObject fonduVersJson(const Fondu &f)
 {
-    return QJsonObject{{"duree", f.duree}, {"genre", f.genre}, {"son", f.son}};
+    QJsonObject o{{"duree", f.duree}, {"genre", f.genre}, {"son", f.son}};
+    if (f.courbe > 0)
+        o.insert("courbe", f.courbe);
+    return o;
 }
 
 Fondu fonduDepuisJson(const QJsonValue &v)
@@ -4142,6 +4195,7 @@ Fondu fonduDepuisJson(const QJsonValue &v)
     f.duree = std::max(0, o.value("duree").toInt());
     f.genre = o.value("genre").toString(f.genre);
     f.son = o.value("son").toBool(true);
+    f.courbe = std::clamp(o.value("courbe").toInt(), 0, 2);
     return f;
 }
 

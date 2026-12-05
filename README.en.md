@@ -383,6 +383,13 @@ Right-click a clip on the timeline:
   Green: fine; yellow: loud; **red: too loud**, the sound may clip (lower the volume).
 - Since a video and its sound are linked, the volume is set on the **sound clip** (track A).
 
+### Sound effects: echo, room, telephone…
+
+Choose a **sound clip**, then PROPERTIES > **ADDED EFFECTS** > **Add an effect…**: echo, room (reverb), telephone,
+old radio, bass, treble, deep bass, clarity, de-esser, compressor, wider stereo, chorus, flanger, phaser, tremolo,
+vibrato, auto-pan (left-right), bitcrusher. Each effect has its settings; you can add several, untick them to listen
+without, change their order or remove them, like picture effects.
+
 **Even out the volume** (same perceived loudness everywhere, EBU R128 standard):
 
 - **Sequence > Even out the volume…**: all sounds of the audio tracks that are not muted; or right-click a clip >
@@ -961,6 +968,8 @@ capitals and punctuation do not matter ("ete" finds "été").
 
 - Each clip has a **fade in** and a **fade out**, set in **PROPERTIES**: length, from / to **black**, **white** or
   **transparency** (the track below shows through), and "sound follows the fade".
+- For a **sound clip**, the fade **shape**: **linear** (constant gain, the volume changes steadily), **constant
+  power** (more natural to the ear, no dip in the middle) or **exponential** (the sound mostly fades at the end).
 - On the timeline, the chosen clip shows two **small round handles** at its top corners: drag them inwards to set the
   fade length (a diagonal ramp shows it on the clip).
 

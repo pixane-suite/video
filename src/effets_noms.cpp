@@ -12,6 +12,7 @@ QString EffetsNoms::categorie(const QString &id)
     if (id == "deformation") return tr("Déformation");
     if (id == "style") return tr("Style");
     if (id == "retro") return tr("Rétro");
+    if (id == "son") return tr("Son");
     return id;
 }
 
@@ -48,6 +49,24 @@ QString EffetsNoms::effet(const QString &id)
     if (id == "decalage_rvb") return tr("Couleurs décalées (RVB)");
     if (id == "duotone") return tr("Duotone");
     if (id == "noir_blanc") return tr("Noir et blanc argentique");
+    if (id == "son_echo") return tr("Écho");
+    if (id == "son_salle") return tr("Salle (réverbération)");
+    if (id == "son_telephone") return tr("Téléphone");
+    if (id == "son_radio") return tr("Vieille radio");
+    if (id == "son_graves") return tr("Graves");
+    if (id == "son_aigus") return tr("Aigus");
+    if (id == "son_infrabasses") return tr("Basses profondes");
+    if (id == "son_clarte") return tr("Clarté (brillance)");
+    if (id == "son_sifflantes") return tr("Moins de sifflantes");
+    if (id == "son_compresseur") return tr("Compresseur");
+    if (id == "son_stereo") return tr("Stéréo élargie");
+    if (id == "son_chorus") return tr("Chorus");
+    if (id == "son_flanger") return tr("Flanger");
+    if (id == "son_phaser") return tr("Phaser");
+    if (id == "son_tremolo") return tr("Trémolo");
+    if (id == "son_vibrato") return tr("Vibrato");
+    if (id == "son_tourne") return tr("Son qui tourne (gauche-droite)");
+    if (id == "son_abime") return tr("Son abîmé (bits)");
     return id;
 }
 
@@ -84,6 +103,24 @@ QString EffetsNoms::description(const QString &id)
     if (id == "decalage_rvb") return tr("Le rouge et le bleu se séparent de l'image.");
     if (id == "duotone") return tr("Deux couleurs seulement : une pour les ombres, une pour les lumières.");
     if (id == "noir_blanc") return tr("Noir et blanc contrasté, avec le filtre de couleur des photographes.");
+    if (id == "son_echo") return tr("Le son se répète, de plus en plus faible, comme en montagne.");
+    if (id == "son_salle") return tr("Le son résonne comme dans une pièce, une salle ou une église.");
+    if (id == "son_telephone") return tr("Voix au téléphone : sans graves ni aigus.");
+    if (id == "son_radio") return tr("Son de vieux poste de radio, étroit et un peu grésillant.");
+    if (id == "son_graves") return tr("Monte ou baisse les sons graves (en décibels).");
+    if (id == "son_aigus") return tr("Monte ou baisse les sons aigus (en décibels).");
+    if (id == "son_infrabasses") return tr("Renforce les basses les plus profondes (musique, explosions).");
+    if (id == "son_clarte") return tr("Ajoute de la brillance : la voix ou la musique paraît plus nette.");
+    if (id == "son_sifflantes") return tr("Adoucit les « s » et « ch » trop sifflants d'une voix.");
+    if (id == "son_compresseur") return tr("Rapproche les passages forts et faibles : le son est plus régulier.");
+    if (id == "son_stereo") return tr("Écarte la gauche et la droite : le son paraît plus large.");
+    if (id == "son_chorus") return tr("Le son semble joué par plusieurs à la fois.");
+    if (id == "son_flanger") return tr("Effet de souffle qui balaie le son, comme un avion qui passe.");
+    if (id == "son_phaser") return tr("Le son ondule doucement, effet des années 70.");
+    if (id == "son_tremolo") return tr("Le volume monte et descend régulièrement.");
+    if (id == "son_vibrato") return tr("La hauteur du son oscille légèrement.");
+    if (id == "son_tourne") return tr("Le son passe d'un côté à l'autre, de gauche à droite.");
+    if (id == "son_abime") return tr("Son de vieux jeu vidéo ou d'enregistrement abîmé.");
     return {};
 }
 
@@ -122,6 +159,11 @@ QString EffetsNoms::reglage(const QString &cle)
     if (cle == "lumieres") return tr("Lumières");
     if (cle == "contraste") return tr("Contraste");
     if (cle == "filtre") return tr("Filtre");
+    if (cle == "delai") return tr("Délai (ms)");
+    if (cle == "gain") return tr("Gain (dB)");
+    if (cle == "profondeur") return tr("Profondeur");
+    if (cle == "rapport") return tr("Rapport");
+    if (cle == "bits") return tr("Bits");
     return cle;
 }
 

@@ -807,9 +807,17 @@ ProprietesClip::ReglageFondu ProprietesClip::creerFondu(QWidget *parent, bool ou
     for (const auto &g : transitions::genresFondu())
         r.genre->addItem(g.nom, g.cle);
     r.son = new QCheckBox(tr("Le son suit le fondu"), bloc);
+    r.courbe = new QComboBox(bloc);
+    r.courbe->addItem(tr("Linéaire (gain constant)"));
+    r.courbe->addItem(tr("Puissance constante (doux)"));
+    r.courbe->addItem(tr("Exponentiel"));
+    r.courbe->setToolTip(tr("Linéaire : le volume baisse régulièrement. Puissance constante : plus naturel à l'oreille, "
+                            "sans creux au milieu. Exponentiel : régulier en décibels, le son disparaît surtout à la fin."));
     f->addRow(tr("Durée"), r.duree);
     f->addRow(ouverture ? tr("Depuis") : tr("Vers"), r.genre);
     f->addRow(QString(), r.son);
+    f->addRow(tr("Forme"), r.courbe);
+    connect(r.courbe, &QComboBox::activated, this, [this, ouverture] { envoyerFondu(ouverture); });
     parent->layout()->addWidget(bloc);
     connect(r.duree, &QDoubleSpinBox::valueChanged, this, [this, ouverture] { envoyerFondu(ouverture); });
     connect(r.genre, &QComboBox::activated, this, [this, ouverture] { envoyerFondu(ouverture); });
@@ -1016,6 +1024,7 @@ void ProprietesClip::envoyerFondu(bool ouverture)
     f.duree = int(std::lround(r.duree->value() * m_moteur->ips()));
     f.genre = r.genre->currentData().toString();
     f.son = r.son->isChecked();
+    f.courbe = r.courbe->currentIndex();
     m_moteur->reglerFondu(m_clip, ouverture, f);
 }
 
@@ -1099,7 +1108,7 @@ void ProprietesClip::majClip()
     m_blocVitesse->setVisible(!c.estTitre && !c.estImage && c.figee < 0);
     m_blocEffets->setVisible(!c.estSon && !c.estTitre);
     m_blocEtalonnage->setVisible(!c.estSon && !c.estTitre);
-    m_blocPile->setVisible(!c.estSon && !c.estTitre);
+    m_blocPile->setVisible(!c.estTitre); // son : effets du son (écho, salle…)
     if (!c.estSon && !c.estTitre)
         m_pile->montrer(c.id);
     m_blocIncruste->setVisible(!c.estSon && !c.estTitre);
@@ -1168,9 +1177,11 @@ void ProprietesClip::majClip()
         r.duree->setValue(f.duree / ips);
         r.genre->setCurrentIndex(std::max(0, r.genre->findData(f.genre)));
         r.son->setChecked(f.son);
-        // son : ni couleur ni « le son suit » (c'est déjà le son)
+        r.courbe->setCurrentIndex(std::clamp(f.courbe, 0, 2));
+        // son : ni couleur ni « le son suit » (c'est déjà le son), mais la forme du fondu
         r.forme->setRowVisible(r.genre, !c.estSon);
         r.forme->setRowVisible(r.son, !c.estSon);
+        r.forme->setRowVisible(r.courbe, c.estSon);
     }
     appliquerReplis();
     m_maj = false;

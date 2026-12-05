@@ -104,7 +104,11 @@ struct Fondu {
     int duree = 0;                         // en images (0 = pas de fondu)
     QString genre = QStringLiteral("noir"); // noir, blanc, transparent (image seulement)
     bool son = true;                       // image : le son lié suit le fondu
-    bool operator==(const Fondu &f) const { return duree == f.duree && genre == f.genre && son == f.son; }
+    int courbe = 0; // son : 0 linéaire (gain constant), 1 puissance constante (doux), 2 exponentiel
+    bool operator==(const Fondu &f) const
+    {
+        return duree == f.duree && genre == f.genre && son == f.son && courbe == f.courbe;
+    }
 };
 
 // Image clé : la valeur d'un réglage à une image du clip, et la façon d'aller vers la clé suivante.

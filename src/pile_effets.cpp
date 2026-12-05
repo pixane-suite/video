@@ -17,12 +17,14 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPainter>
+#include <QPainterPath>
 #include <QPushButton>
 #include <QSlider>
 #include <QSpinBox>
 #include <QToolButton>
 #include <QVBoxLayout>
 
+#include <cmath>
 #include <cstring>
 
 namespace {
@@ -144,10 +146,10 @@ constexpr int PAS_REEL = 1000; // crans du curseur des réglages à virgule
 
 // ------------------------------------------------------------------ galerie
 
-DialogueEffets::DialogueEffets(const QImage &image, QWidget *parent)
+DialogueEffets::DialogueEffets(const QImage &image, QWidget *parent, bool son)
     : QDialog(parent)
 {
-    setWindowTitle(tr("Ajouter un effet"));
+    setWindowTitle(son ? tr("Ajouter un effet au son") : tr("Ajouter un effet"));
     resize(900, 640);
     auto *v = new QVBoxLayout(this);
     auto *haut = new QHBoxLayout;
@@ -158,7 +160,7 @@ DialogueEffets::DialogueEffets(const QImage &image, QWidget *parent)
     m_categorie->addItem(tr("Toutes les catégories"), QString());
     for (const QString &c : EffetsNoms::categories())
         m_categorie->addItem(EffetsNoms::categorie(c), c);
-    const std::vector<ofx::Plugin> &plugins = ofx::plugins();
+    const std::vector<ofx::Plugin> &plugins = son ? std::vector<ofx::Plugin>() : ofx::plugins();
     if (!plugins.empty())
         m_categorie->addItem(tr("Plugins OpenFX"), QStringLiteral("ofx"));
     haut->addWidget(m_recherche, 1);
@@ -188,7 +190,40 @@ DialogueEffets::DialogueEffets(const QImage &image, QWidget *parent)
     base = base.scaled(VIGNETTE, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation)
                .copy(QRect(QPoint(0, 0), VIGNETTE))
                .convertToFormat(QImage::Format_RGBA8888);
-    for (const QString &cat : EffetsNoms::categories())
+    if (son) {
+        m_categorie->hide();
+        // une vignette par effet du son : onde dessinée, avec la couleur de la piste son
+        const QColor accent = palette().color(QPalette::Highlight);
+        int n = 0;
+        for (const effets::Definition &d : effets::catalogue()) {
+            if (!effets::estSon(d.id))
+                continue;
+            QPixmap pm(VIGNETTE);
+            pm.fill(QColor(28, 30, 38));
+            QPainter p(&pm);
+            p.setRenderHint(QPainter::Antialiasing);
+            p.setPen(QPen(accent, 2.2));
+            QPainterPath onde;
+            const double h = VIGNETTE.height() / 2.0;
+            for (int x = 8; x < VIGNETTE.width() - 8; ++x) {
+                const double t = x / double(VIGNETTE.width());
+                const double y = h + std::sin(t * (10 + n % 5 * 4) + n) * h * (0.25 + 0.5 * std::abs(std::sin(t * 3.1 + n)));
+                if (x == 8)
+                    onde.moveTo(x, y);
+                else
+                    onde.lineTo(x, y);
+            }
+            p.drawPath(onde);
+            p.end();
+            ++n;
+            auto *it = new QListWidgetItem(QIcon(pm), EffetsNoms::effet(d.id), m_liste);
+            it->setData(Qt::UserRole, QString::fromLatin1(d.id));
+            it->setData(Qt::UserRole + 1, QStringLiteral("son"));
+            it->setToolTip(EffetsNoms::description(d.id));
+            it->setSizeHint(QSize(VIGNETTE.width() + 12, VIGNETTE.height() + fontMetrics().height() * 2 + 14));
+        }
+    }
+    for (const QString &cat : son ? QStringList() : EffetsNoms::categories())
         for (const effets::Definition &d : effets::catalogue()) {
             if (cat != QLatin1String(d.categorie))
                 continue;
@@ -417,7 +452,7 @@ void PileEffets::ajouter()
         return;
     const ClipPose c = m_moteur->clip(m_clip);
     const int pos = std::clamp(m_moteur->position(), c.debut, c.debut + c.duree() - 1);
-    DialogueEffets d(m_moteur->imageDuClip(m_clip, pos, QSize(448, 252)), window());
+    DialogueEffets d(c.estSon ? QImage() : m_moteur->imageDuClip(m_clip, pos, QSize(448, 252)), window(), c.estSon);
     if (d.exec() != QDialog::Accepted || d.choisi().isEmpty())
         return;
     Effets e = c.effets;

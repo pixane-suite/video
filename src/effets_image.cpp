@@ -889,6 +889,25 @@ const std::vector<Definition> CATALOGUE = {
     {"decalage_rvb", "retro", {{"decalage", 0, 100, 30}, {"angle", 0, 360, 0}}},
     {"duotone", "retro", {{"ombres", 0, 360, 260}, {"lumieres", 0, 360, 40}, {"force", 0, 100, 100}}},
     {"noir_blanc", "retro", {{"contraste", 0, 100, 40}, {"filtre", 0, 4, 2, 5}}},
+    // son (clips de son) : filtres de FFmpeg (LGPL), voir filtresSon()
+    {"son_echo", "son", {{"delai", 50, 1500, 350}, {"force", 0, 100, 40}}},
+    {"son_salle", "son", {{"taille", 0, 100, 50}, {"force", 0, 100, 35}}},
+    {"son_telephone", "son", {}},
+    {"son_radio", "son", {{"force", 0, 100, 50}}},
+    {"son_graves", "son", {{"gain", -20, 20, 6}}},
+    {"son_aigus", "son", {{"gain", -20, 20, 6}}},
+    {"son_infrabasses", "son", {{"force", 0, 100, 50}}},
+    {"son_clarte", "son", {{"force", 0, 100, 50}}},
+    {"son_sifflantes", "son", {{"force", 0, 100, 50}}},
+    {"son_compresseur", "son", {{"seuil", -40, 0, -18}, {"rapport", 1, 20, 4}}},
+    {"son_stereo", "son", {{"largeur", 0, 100, 50}}},
+    {"son_chorus", "son", {{"force", 0, 100, 50}}},
+    {"son_flanger", "son", {{"profondeur", 0, 100, 40}, {"vitesse", 1, 100, 20}}},
+    {"son_phaser", "son", {{"vitesse", 1, 100, 30}}},
+    {"son_tremolo", "son", {{"vitesse", 1, 200, 50}, {"profondeur", 0, 100, 50}}},
+    {"son_vibrato", "son", {{"vitesse", 1, 200, 50}, {"profondeur", 0, 100, 50}}},
+    {"son_tourne", "son", {{"vitesse", 1, 100, 20}}},
+    {"son_abime", "son", {{"bits", 2, 16, 6}, {"force", 0, 100, 60}}},
 };
 
 } // namespace
@@ -915,6 +934,81 @@ std::vector<double> valeursParDefaut(const std::string &id)
 }
 
 bool estOfx(const std::string &id) { return id.rfind(ofx::PREFIXE, 0) == 0; }
+
+bool estSon(const std::string &id) { return id.rfind("son_", 0) == 0; }
+
+std::vector<FiltreSon> filtresSon(const std::string &id, const std::vector<double> &valeurs)
+{
+    const Definition *d = definition(id);
+    if (!d || !estSon(id))
+        return {};
+    std::vector<double> v = valeursParDefaut(id);
+    for (size_t i = 0; i < v.size() && i < valeurs.size(); ++i)
+        v[i] = std::clamp(valeurs[i], d->reglages[i].min, d->reglages[i].max);
+    auto n = [](double x, int dec = 3) {
+        std::ostringstream o;
+        o.imbue(std::locale::classic());
+        o.setf(std::ios::fixed);
+        o.precision(dec);
+        o << x;
+        return o.str();
+    };
+    auto un = [](const char *filtre, std::vector<std::pair<std::string, std::string>> p) {
+        return FiltreSon{filtre, std::move(p)};
+    };
+    const std::string &e = id;
+    if (e == "son_echo") // une répétition, puis d'autres de plus en plus faibles
+        return {un("aecho", {{"in_gain", "0.9"}, {"out_gain", "0.85"},
+                             {"delays", n(v[0], 0) + "|" + n(v[0] * 2, 0)},
+                             {"decays", n(v[1] / 100 * 0.8) + "|" + n(v[1] / 100 * 0.4)}})};
+    if (e == "son_salle") { // réverbération : échos rapprochés qui dépendent de la taille de la salle
+        const double t = 0.4 + v[0] / 100 * 1.6, f = v[1] / 100;
+        return {un("aecho", {{"in_gain", "0.9"}, {"out_gain", "0.8"},
+                             {"delays", n(23 * t, 0) + "|" + n(37 * t, 0) + "|" + n(53 * t, 0) + "|" + n(71 * t, 0) + "|"
+                                            + n(97 * t, 0) + "|" + n(131 * t, 0)},
+                             {"decays", n(0.55 * f) + "|" + n(0.48 * f) + "|" + n(0.41 * f) + "|" + n(0.34 * f) + "|"
+                                            + n(0.26 * f) + "|" + n(0.18 * f)}})};
+    }
+    if (e == "son_telephone")
+        return {un("highpass", {{"f", "350"}}), un("lowpass", {{"f", "3200"}}), un("highpass", {{"f", "350"}}),
+                un("lowpass", {{"f", "3200"}})};
+    if (e == "son_radio")
+        return {un("highpass", {{"f", "500"}}), un("lowpass", {{"f", "4500"}}),
+                un("acrusher", {{"bits", "10"}, {"mix", n(v[0] / 100 * 0.6)}, {"mode", "log"}})};
+    if (e == "son_graves")
+        return {un("bass", {{"g", n(v[0], 1)}, {"f", "120"}})};
+    if (e == "son_aigus")
+        return {un("treble", {{"g", n(v[0], 1)}, {"f", "4000"}})};
+    if (e == "son_infrabasses")
+        return {un("asubboost", {{"boost", n(1 + v[0] / 100 * 5, 2)}, {"cutoff", "90"}})};
+    if (e == "son_clarte")
+        return {un("aexciter", {{"amount", n(v[0] / 100 * 4, 2)}, {"freq", "3000"}})};
+    if (e == "son_sifflantes")
+        return {un("deesser", {{"i", n(v[0] / 100, 2)}})};
+    if (e == "son_compresseur")
+        return {un("acompressor", {{"threshold", n(std::pow(10.0, v[0] / 20), 5)}, {"ratio", n(v[1], 1)},
+                                   {"makeup", n(std::pow(10.0, -v[0] / 20 * (1 - 1 / v[1]) / 2), 3)}})};
+    if (e == "son_stereo")
+        return {un("extrastereo", {{"m", n(1 + v[0] / 100 * 2, 2)}})};
+    if (e == "son_chorus") {
+        const double f = v[0] / 100;
+        return {un("chorus", {{"in_gain", "0.6"}, {"out_gain", "0.9"}, {"delays", "45|60"},
+                              {"decays", n(0.5 * f) + "|" + n(0.4 * f)}, {"speeds", "0.25|0.4"}, {"depths", "2|2.3"}})};
+    }
+    if (e == "son_flanger")
+        return {un("flanger", {{"depth", n(v[0] / 10, 2)}, {"speed", n(v[1] / 10, 2)}})};
+    if (e == "son_phaser")
+        return {un("aphaser", {{"speed", n(v[0] / 50, 2)}})};
+    if (e == "son_tremolo")
+        return {un("tremolo", {{"f", n(v[0] / 10, 2)}, {"d", n(v[1] / 100, 2)}})};
+    if (e == "son_vibrato")
+        return {un("vibrato", {{"f", n(v[0] / 10, 2)}, {"d", n(v[1] / 100, 2)}})};
+    if (e == "son_tourne")
+        return {un("apulsator", {{"hz", n(v[0] / 40, 2)}, {"amount", "1"}})};
+    if (e == "son_abime")
+        return {un("acrusher", {{"bits", n(v[0], 0)}, {"samples", n(1 + v[1] / 100 * 15, 1)}, {"mix", "1"}, {"mode", "lin"}})};
+    return {};
+}
 
 bool appliquer(const std::string &id, uint8_t *px, int l, int h, const std::vector<double> &valeurs, double t, uint32_t graine)
 {

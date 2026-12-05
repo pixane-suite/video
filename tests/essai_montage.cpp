@@ -129,6 +129,26 @@ double volume(Moteur &m, int position)
     return somme / (echantillons * canaux);
 }
 
+// échantillons du son (gauche, droite…) à une image du montage
+std::vector<float> echantillons(Moteur &m, int position)
+{
+    const QString fichier = QDir::temp().filePath(QStringLiteral("pixane-essai-son.mlt"));
+    if (!m.enregistrerMontage(fichier))
+        return {};
+    Mlt::Profile profil;
+    Mlt::Producer p(profil, "xml", fichier.toUtf8().constData());
+    if (!p.is_valid())
+        return {};
+    p.seek(position);
+    std::unique_ptr<Mlt::Frame> f(p.get_frame());
+    mlt_audio_format format = mlt_audio_f32le;
+    int frequence = 48000, canaux = 2, n = 1920;
+    const float *s = static_cast<const float *>(f->get_audio(format, frequence, canaux, n));
+    if (!s || format != mlt_audio_f32le || n <= 0)
+        return {};
+    return std::vector<float>(s, s + n * canaux);
+}
+
 QRect zoneDe(const QImage &i, QRectF zone)
 {
     return QRect(int(zone.x() * i.width()), int(zone.y() * i.height()), std::max(1, int(zone.width() * i.width())),
@@ -511,6 +531,56 @@ int main(int argc, char *argv[])
     QJsonObject projetVolume; // montage avec des points de volume (relu plus bas)
     QMap<int, double> pointsVolume;
     int idSonVolume = 0;
+    { // groupe E : effets du son et forme des fondus du son
+        Moteur m;
+        const int a = m.ajouterALaFin(video);
+        const int son = m.lies(a).last();
+        const double avant = volume(m, 60);
+        const std::vector<float> brut = echantillons(m, 60);
+        for (const char *id : {"son_telephone", "son_abime", "son_graves", "son_echo", "son_salle", "son_compresseur"}) {
+            Effets e = m.clip(son).effets;
+            e.pile.clear();
+            EffetAjoute x;
+            x.id = QString::fromLatin1(id);
+            for (double v : effets::valeursParDefaut(id))
+                x.valeurs << v;
+            e.pile << x;
+            verifier(m.reglerEffets(son, e), qPrintable(QStringLiteral("effet du son %1 posé").arg(id)));
+            const double apres = volume(m, 60);
+            const std::vector<float> ech = echantillons(m, 60);
+            double ecart = 0;
+            for (size_t i = 0; i < ech.size() && i < brut.size(); ++i)
+                ecart += std::abs(ech[i] - brut[i]);
+            ecart /= std::max<size_t>(1, ech.size());
+            std::printf("        %s : niveau %.4f (avant %.4f), écart %.4f%c", id, apres, avant, ecart, 10);
+            verifier(apres > 0.0005 && ech.size() == brut.size() && ecart > avant * 0.02,
+                     qPrintable(QStringLiteral("effet du son %1 : le son change").arg(id)));
+        }
+        const QJsonObject proj = m.versJson(QDir::tempPath());
+        Moteur m2;
+        verifier(m2.depuisJson(proj, QDir::tempPath()) && m2.clip(son).effets.pile.size() == 1,
+                 "effets du son : relus depuis le projet");
+        Effets vide = m.clip(son).effets;
+        vide.pile.clear();
+        m.reglerEffets(son, vide);
+        // fondu d'ouverture de 4 s : au quart, la puissance constante est plus forte que le linéaire
+        const int ips = int(std::lround(m.ips()));
+        Fondu f;
+        f.duree = 4 * ips;
+        m.reglerFondu(son, true, f);
+        const double lin = volume(m, ips);
+        f.courbe = 1;
+        m.reglerFondu(son, true, f);
+        const double doux = volume(m, ips);
+        f.courbe = 2;
+        m.reglerFondu(son, true, f);
+        const double expo = volume(m, ips);
+        std::printf("        fondu au quart : linéaire %.4f, puissance constante %.4f, exponentiel %.4f%c", lin, doux, expo, 10);
+        verifier(doux > lin * 1.2 && expo < lin, "fondu du son : formes différentes (doux > linéaire > exponentiel)");
+        Moteur m3;
+        verifier(m3.depuisJson(m.versJson(QDir::tempPath()), QDir::tempPath()) && m3.clip(son).ouverture.courbe == 2,
+                 "forme du fondu relue depuis le projet");
+    }
     { // groupe E : retourner (miroir) l'image
         QImage moitie(640, 360, QImage::Format_RGB32);
         moitie.fill(Qt::black);
@@ -1892,6 +1962,8 @@ int main(int argc, char *argv[])
             // pile d'effets Pixane : tous les effets changent l'image ; projet enregistré puis relu ; effet coupé = sans effet
             int changes = 0, total = 0;
             for (const effets::Definition &d : effets::catalogue()) {
+                if (effets::estSon(d.id)) // effets du son : essayés à part (groupe E)
+                    continue;
                 Effets p;
                 EffetAjoute ea;
                 ea.id = QString::fromLatin1(d.id);

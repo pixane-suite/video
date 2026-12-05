@@ -19,7 +19,8 @@ class DialogueEffets : public QDialog
 
 public:
     // image : image du clip (aperçu de chaque effet dessus) ; peut être vide
-    DialogueEffets(const QImage &image, QWidget *parent = nullptr);
+    // son : effets du son seulement (clip de son)
+    DialogueEffets(const QImage &image, QWidget *parent = nullptr, bool son = false);
     QString choisi() const { return m_choisi; }
 
 private:

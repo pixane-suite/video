@@ -298,6 +298,14 @@ Clic droit sur un clip de la ligne de temps :
   du son. Vert : bien ; jaune : fort ; **rouge : trop fort**, le son risque de saturer (baisser le volume).
 - Une vidéo et son son étant liés, le volume se règle sur le **clip de son** (piste A).
 
+### Effets du son : écho, salle, téléphone…
+
+Choisir un **clip de son**, puis PROPRIÉTÉS > **EFFETS AJOUTÉS** > **Ajouter un effet…** : écho, salle
+(réverbération), téléphone, vieille radio, graves, aigus, basses profondes, clarté, moins de sifflantes,
+compresseur, stéréo élargie, chorus, flanger, phaser, trémolo, vibrato, son qui tourne (gauche-droite), son abîmé.
+Chaque effet a ses réglages ; on peut en mettre plusieurs, les décocher pour écouter sans, changer leur ordre ou
+les retirer, comme les effets de l'image.
+
 **Égaliser le volume** (même volume perçu partout, norme EBU R128) :
 
 - **Montage > Égaliser le volume…** : tous les sons des pistes audio non coupées ; ou clic droit sur un clip >
@@ -895,6 +903,9 @@ exact**. Les accents, les majuscules et la ponctuation ne comptent pas (« ete �
 
 - Chaque clip a un **fondu d'ouverture** et un **fondu de fermeture**, réglables dans **PROPRIÉTÉS** : durée, depuis
   / vers le **noir**, le **blanc** ou la **transparence** (on voit la piste du dessous), et « le son suit le fondu ».
+- Pour un **clip de son**, la **forme** du fondu : **linéaire** (gain constant, le volume change régulièrement),
+  **puissance constante** (plus naturel à l'oreille, sans creux au milieu) ou **exponentiel** (le son disparaît
+  surtout à la fin).
 - Sur la ligne de temps, le clip choisi montre deux **petites poignées rondes** en haut de ses coins : les glisser
   vers l'intérieur règle la durée du fondu (une rampe en diagonale le montre sur le clip).
 

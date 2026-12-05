@@ -45,6 +45,7 @@ private:
         QDoubleSpinBox *duree;
         QComboBox *genre;
         QCheckBox *son;
+        QComboBox *courbe; // son : forme du fondu
         class QFormLayout *forme;
     };
     ReglageFondu creerFondu(QWidget *parent, bool ouverture);
