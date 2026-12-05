@@ -2851,6 +2851,17 @@ int main(int argc, char *argv[])
                      && pistes.indexOf(m.piste(piste)) == nVideo - 1,
                  "sous-titres sur une nouvelle piste vidéo, au-dessus des autres");
         verifier(m.clipsDe(piste).size() == 2 && m.sousTitres() == st.mid(0, 2), "deux sous-titres, relus à l'identique");
+        {   // couleurs de tous les sous-titres d'un coup, en une étape à annuler
+            const QColor rouge(220, 30, 40), bleu(10, 20, 200), vert(30, 200, 60);
+            const int n = m.reglerCouleursSousTitres(piste, rouge, bleu, vert);
+            bool toutes = true;
+            for (const ClipPose &c : m.clipsDe(piste))
+                toutes = toutes && c.titre.couleur == rouge && c.titre.couleurContour == bleu && c.titre.couleurChantee == vert;
+            verifier(n == 2 && toutes, "couleurs des sous-titres : texte, contour et karaoké changés sur toute la piste");
+            m.annuler();
+            verifier(m.clipsDe(piste).first().titre.couleur != rouge && m.clipsDe(piste).last().titre.couleur != rouge,
+                     "couleurs des sous-titres : une seule étape à annuler");
+        }
         {   // recherche dans ce qui est dit
             QVector<SousTitre> p{{100, 200, QStringLiteral("Bonjour à tous, l'été arrive !"),
                                   {{100, 110}, {110, 120}, {120, 130}, {130, 150}, {150, 200}}},

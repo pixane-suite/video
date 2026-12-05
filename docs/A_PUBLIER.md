@@ -17,6 +17,7 @@ Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 - **Effets du son** (clip de son > EFFETS AJOUTÉS) : écho, salle, téléphone, vieille radio, graves, aigus, basses profondes, clarté, moins de sifflantes, compresseur, stéréo élargie, chorus, flanger, phaser, trémolo, vibrato, son qui tourne, son abîmé. **Forme des fondus du son** : linéaire, puissance constante, exponentiel.
 - **Panneau EFFETS** (sous TRANSITIONS) : effets de l'image, du son et fondus, avec aperçu, recherche et genres ; à glisser sur un clip ou double-cliquer. **Nouveaux fondus** : Flou et Brûlure de film.
 - **Menu IA** (comme dans Pixane Photo) : toutes les fonctions d'intelligence artificielle réunies (sous-titres, traduction, recherche dans la parole, enlever un texte / un élément, détourer, recadrage automatique, voix et musique, réglages de l'IA).
+- **Couleurs des sous-titres** : couleur du texte et des mots dits (karaoké) dans Sous-titres automatiques ; Sous-titres > Couleurs des sous-titres… pour tous les sous-titres d'un coup (texte, contour, karaoké).
 - **PROJET** : une couleur par sorte de fichier (vidéo, son, image), comme sur la ligne de temps.
 - **Transitions du son** (TRANSITIONS et EFFETS) : gain constant, puissance constante, exponentiel ; sur la fin d'un clip (le son baisse jusqu'au silence), son début, ou une coupe entre deux sons (fondu croisé).
 - **Transitions sur la ligne de temps** : croix × sur la transition choisie pour la retirer d'un clic, poignées visibles sur ses bords pour l'agrandir ou la rétrécir.

@@ -947,8 +947,11 @@ and writes it as subtitles.
 
 - In **Automatic subtitles**, tick **Karaoke** before creating the subtitles: Pixane Video records the time of each
   word.
+- In the same window, choose the **text colour** and the **colour of sung words** (karaoke) before creating.
 - For a subtitle already placed: **PROPERTIES > Karaoke**, and the **colour of the words already sung** (yellow at
   first).
+- **Subtitles > Subtitle colours…**: colour of the text, outline and sung words for **all** the subtitles at once
+  (those of the chosen subtitle's track, otherwise all); a single step to undo.
 - Without word times (subtitle written by hand, .srt file, or text corrected with a different number of words), the
   words are spread over the length of the subtitle, according to their length.
 - The times follow the clip: it can be moved, trimmed or split.

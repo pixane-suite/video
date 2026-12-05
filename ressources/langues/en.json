@@ -1734,5 +1734,15 @@
   "Garde la ou les personnes du clip choisi et rend le reste transparent": "Keeps the person or people of the chosen clip and makes the rest transparent",
   "Réglages de l'IA…": "AI settings…",
   "Vertical (9:16), carré… : le cadre de chaque clip suit la personne": "Vertical (9:16), square…: each clip's frame follows the person",
-  "Voix et musique (IA) du son du clip choisi": "Voice and music (AI) of the chosen clip's sound"
+  "Voix et musique (IA) du son du clip choisi": "Voice and music (AI) of the chosen clip's sound",
+  "%n sous-titre(s) changé(s).": "%n subtitle(s) changed.",
+  "Couleur des mots dits (karaoké)": "Colour of sung words (karaoke)",
+  "Couleur du texte": "Text colour",
+  "Couleur du texte, du contour et des mots dits (karaoké) de tous les sous-titres d'un coup": "Colour of the text, outline and sung words (karaoke) of all the subtitles at once",
+  "Couleurs des sous-titres": "Subtitle colours",
+  "Couleurs des sous-titres…": "Subtitle colours…",
+  "Le montage n'a pas encore de sous-titres (Sous-titres > Sous-titres automatiques…).": "The sequence has no subtitles yet (Subtitles > Automatic subtitles…).",
+  "Mots dits (karaoké)": "Sung words (karaoke)",
+  "Tous les sous-titres de la piste %1.": "All the subtitles of track %1.",
+  "Tous les sous-titres du montage.": "All the subtitles of the sequence."
 }

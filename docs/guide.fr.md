@@ -880,7 +880,10 @@ montage et l'écrit en sous-titres.
 
 - Dans **Sous-titres automatiques**, cocher **Karaoké** avant de créer les sous-titres : Pixane Video note le temps de
   chaque mot.
+- Dans la même fenêtre, choisir la **couleur du texte** et la **couleur des mots dits** (karaoké) avant de créer.
 - Pour un sous-titre déjà posé : **PROPRIÉTÉS > Karaoké**, et la **couleur des mots déjà dits** (jaune au départ).
+- **Sous-titres > Couleurs des sous-titres…** : couleur du texte, du contour et des mots dits pour **tous** les
+  sous-titres d'un coup (ceux de la piste du sous-titre choisi, sinon tous) ; une seule étape à annuler.
 - Sans temps des mots (sous-titre écrit à la main, fichier .srt, ou texte corrigé avec un nombre de mots différent),
   les mots sont répartis sur la durée du sous-titre, selon leur longueur.
 - Les temps suivent le clip : on peut le déplacer, le rogner ou le couper.

@@ -117,6 +117,7 @@ private:
     void sauvegardeAuto();
     void reglerSauvegardeAuto();
     void preferences();
+    void couleursSousTitres(); // texte, contour, karaoké : tous les sous-titres de la piste choisie (ou de toutes)
     int m_ongletPreferences = -1; // onglet ouvert par preferences() (menu IA : l'onglet de l'IA)
     QString dossierProjets() const;
     QString fichierAuto();

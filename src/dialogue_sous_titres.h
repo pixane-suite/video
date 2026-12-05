@@ -37,6 +37,7 @@ private:
     QPushButton *m_telecharger, *m_creer, *m_fermer;
     QComboBox *m_langue, *m_longueur;
     QCheckBox *m_karaoke;
+    class BoutonCouleur *m_couleurTexte, *m_couleurChantee;
     QProgressBar *m_barre;
     int m_poses = 0;
     QString m_langueTrouvee;

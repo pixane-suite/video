@@ -1,5 +1,6 @@
 #include "dialogue_sous_titres.h"
 
+#include "bouton_couleur.h"
 #include "moteur.h"
 #include "titres.h"
 
@@ -77,6 +78,13 @@ DialogueSousTitres::DialogueSousTitres(Moteur *moteur, QWidget *parent)
                              "chaque sous-titre dans PROPRIÉTÉS"));
     m_karaoke->setChecked(reglages.value("ia/karaoke", false).toBool());
     f->addRow(QString(), m_karaoke);
+    const Titre base = titres::parDefaut(QStringLiteral("legende"));
+    m_couleurTexte = new BoutonCouleur(reglages.value("ia/couleur_texte", base.couleur).value<QColor>(), this);
+    m_couleurChantee = new BoutonCouleur(reglages.value("ia/couleur_chantee", base.couleurChantee).value<QColor>(), this);
+    m_couleurChantee->setEnabled(m_karaoke->isChecked());
+    connect(m_karaoke, &QCheckBox::toggled, m_couleurChantee, &QWidget::setEnabled);
+    f->addRow(tr("Couleur du texte"), m_couleurTexte);
+    f->addRow(tr("Couleur des mots dits (karaoké)"), m_couleurChantee);
     v->addLayout(f);
 
     // --- avancement
@@ -178,6 +186,8 @@ void DialogueSousTitres::creer()
     reglages.setValue("ia/langue_parlee", m_langue->currentData());
     reglages.setValue("ia/longueur_sous_titres", m_longueur->currentData());
     reglages.setValue("ia/karaoke", m_karaoke->isChecked());
+    reglages.setValue("ia/couleur_texte", m_couleurTexte->couleur());
+    reglages.setValue("ia/couleur_chantee", m_couleurChantee->couleur());
     m_materiel->clear();
     m_barre->setValue(0);
     m_moteur->pause();
@@ -195,6 +205,8 @@ void DialogueSousTitres::finir(const QVector<SousTitre> &st, const QString &lang
     m_langueTrouvee = langue;
     Titre style = titres::parDefaut(QStringLiteral("legende"));
     style.karaoke = m_karaoke->isChecked();
+    style.couleur = m_couleurTexte->couleur();
+    style.couleurChantee = m_couleurChantee->couleur();
     m_moteur->ajouterSousTitres(st, style);
     m_poses = int(st.size());
     accept();

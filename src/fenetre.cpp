@@ -52,6 +52,7 @@
 #include "icones.h"
 #include "panneau_exports.h"
 #include "panneau_projet.h"
+#include "bouton_couleur.h"
 #include "effets_image.h"
 #include "panneau_effets.h"
 #include "panneau_transitions.h"
@@ -1415,6 +1416,8 @@ void Fenetre::creerMenus()
     m->addAction(m_aSousTitresAuto);
     m->addAction(m_aTraduire);
     m->addAction(m_aRecherche);
+    m->addAction(tr("Couleurs des sous-titres…"), this, &Fenetre::couleursSousTitres)
+        ->setToolTip(tr("Couleur du texte, du contour et des mots dits (karaoké) de tous les sous-titres d'un coup"));
     m->addSeparator();
     m->addActions({m_aImporterSrt, m_aExporterSrt});
 
@@ -2385,6 +2388,45 @@ void Fenetre::appliquerEffet(int clip, const QString &effet, bool debut)
         d->show();
         d->raise();
     }
+}
+
+void Fenetre::couleursSousTitres()
+{
+    if (m_moteur->pistesSousTitres().isEmpty()) {
+        QMessageBox::information(this, tr("Couleurs des sous-titres"),
+                                 tr("Le montage n'a pas encore de sous-titres (Sous-titres > Sous-titres automatiques…)."));
+        return;
+    }
+    // piste du sous-titre choisi, sinon toutes
+    const ClipPose choisi = m_moteur->clip(m_ligneTemps->selection());
+    const int piste = choisi.estTitre && choisi.titre.modele == QLatin1String("legende") ? choisi.piste : 0;
+    Titre style = m_moteur->styleSousTitres();
+    if (piste)
+        style = choisi.titre;
+    QDialog d(this);
+    d.setWindowTitle(tr("Couleurs des sous-titres"));
+    auto *v = new QVBoxLayout(&d);
+    auto *note = new QLabel(piste ? tr("Tous les sous-titres de la piste %1.").arg(m_moteur->piste(piste).nom)
+                                  : tr("Tous les sous-titres du montage."),
+                            &d);
+    note->setObjectName("discret");
+    v->addWidget(note);
+    auto *f = new QFormLayout;
+    auto *texte = new BoutonCouleur(style.couleur, &d);
+    auto *contour = new BoutonCouleur(style.couleurContour, &d);
+    auto *chantee = new BoutonCouleur(style.couleurChantee, &d);
+    f->addRow(tr("Texte"), texte);
+    f->addRow(tr("Contour"), contour);
+    f->addRow(tr("Mots dits (karaoké)"), chantee);
+    v->addLayout(f);
+    auto *boutons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
+    connect(boutons, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+    connect(boutons, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    v->addWidget(boutons);
+    if (d.exec() != QDialog::Accepted)
+        return;
+    const int n = m_moteur->reglerCouleursSousTitres(piste, texte->couleur(), contour->couleur(), chantee->couleur());
+    statusBar()->showMessage(tr("%n sous-titre(s) changé(s).", nullptr, n), 5000);
 }
 
 void Fenetre::poserTransition(const QString &genre)

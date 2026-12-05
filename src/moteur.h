@@ -379,6 +379,9 @@ public:
     QVector<SousTitre> sousTitres() const;
     // Style du premier sous-titre visible (texte vidé), sinon celui de base ; pistes qui portent des sous-titres.
     Titre styleSousTitres() const;
+    // couleurs de tous les sous-titres d'une piste (0 : de toutes les pistes), en une étape : texte, contour, mots
+    // déjà dits du karaoké ; nombre de sous-titres changés
+    int reglerCouleursSousTitres(int piste, const QColor &texte, const QColor &contour, const QColor &chantee);
     QVector<int> pistesSousTitres() const;
     // --- marqueurs (triés par position ; un seul par image)
     static constexpr int COULEURS_MARQUEUR = 6;

@@ -1116,6 +1116,23 @@ Titre Moteur::styleSousTitres() const
     return t;
 }
 
+int Moteur::reglerCouleursSousTitres(int piste, const QColor &texte, const QColor &contour, const QColor &chantee)
+{
+    int n = 0;
+    commencerLot();
+    for (const Clip &c : std::as_const(m_clips)) {
+        if (!c.estTitre || c.titre.modele != QLatin1String("legende") || (piste && c.piste != piste))
+            continue;
+        Titre t = c.titre;
+        t.couleur = texte;
+        t.couleurContour = contour;
+        t.couleurChantee = chantee;
+        n += modifierTitre(c.id, t);
+    }
+    finirLot(tr("Couleurs des sous-titres"));
+    return n;
+}
+
 QVector<int> Moteur::pistesSousTitres() const
 {
     QVector<int> r;

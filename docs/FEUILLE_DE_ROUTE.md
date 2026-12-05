@@ -63,7 +63,8 @@ les guides docs/guide.fr.md et docs/guide.en.md).
     volet ; (14) nombres à virgule dans les propriétés (recadrage…).
   - **F. Médias** (✅ fait le 05/12/2026 : couleur par sorte dans PROJET) : (2) couleur ou icône par sorte de fichier dans PROJET.
   - **G. IA** : (20) effacement de la personne pas encore assez propre (montage.mkv) ; (29) couleur du texte des
-    sous-titres, et pour le karaoké couleur du texte et du défilement.
+    sous-titres, et pour le karaoké couleur du texte et du défilement (✅ fait le 05/12/2026 : couleurs dans
+    Sous-titres automatiques et Sous-titres > Couleurs des sous-titres…).
   - **H. Divers** : (21) journal des événements (log) ; (27) expliquer « Calcul de l'aperçu… ».
 
 - **Modèles de titres, état au 01/12/2026** : fait : moteur commun (src/modeles_titres.*, descriptions JSON dans
