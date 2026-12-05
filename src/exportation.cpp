@@ -13,6 +13,11 @@
 #include <QRegularExpression>
 #include <QStandardPaths>
 
+extern "C" {
+#include <libavcodec/avcodec.h>
+#include <libavformat/avformat.h>
+}
+
 #include <algorithm>
 #include <cmath>
 
@@ -87,7 +92,8 @@ QJsonObject Reglages::json() const
     return {{"format", format},       {"video", video},         {"materiel", materiel}, {"qualite", qualite},
             {"debit", debit},         {"variante", variante},   {"son", son},           {"debitSon", debitSon},
             {"frequence", frequence}, {"canaux", canaux},       {"sonie", sonie},       {"cote", cote},         {"largeur", perso.width()},
-            {"hauteur", perso.height()}, {"logo", logo}, {"logoX", logoX}, {"logoY", logoY}, {"logoL", logoL}};
+            {"hauteur", perso.height()}, {"logo", logo}, {"logoX", logoX}, {"logoY", logoY}, {"logoL", logoL},
+            {"logoOpacite", logoOpacite}, {"logoFondu", logoFondu}};
 }
 
 Reglages Reglages::depuis(const QJsonObject &o)
@@ -111,6 +117,8 @@ Reglages Reglages::depuis(const QJsonObject &o)
     r.logoL = std::clamp(o.value("logoL").toDouble(r.logoL), 0.01, 1.0);
     r.logoX = std::clamp(o.value("logoX").toDouble(r.logoX), -0.5, 1.0);
     r.logoY = std::clamp(o.value("logoY").toDouble(r.logoY), -0.5, 1.0);
+    r.logoOpacite = std::clamp(o.value("logoOpacite").toInt(r.logoOpacite), 0, 100);
+    r.logoFondu = std::clamp(o.value("logoFondu").toDouble(r.logoFondu), 0.0, 10.0);
     r.perso = QSize(pair(std::clamp(o.value("largeur").toInt(1920), 16, 8192)),
                     pair(std::clamp(o.value("hauteur").toInt(1080), 16, 8192)));
     // format inconnu ou codec impossible dans ce format : les choix conseillés
@@ -161,6 +169,94 @@ QVector<Format> formats()
         {"eac3", tr("Son seul : E-AC3"), "eac3", {}, {"eac3"}},
         {"dts", tr("Son seul : DTS"), "dts", {}, {"dts"}},
     };
+}
+
+Reglages depuisFichier(const QString &chemin, const Reglages &base, QSize tailleMontage, bool *ok)
+{
+    Reglages r = base;
+    if (ok)
+        *ok = false;
+    AVFormatContext *fc = nullptr;
+    if (avformat_open_input(&fc, QDir::toNativeSeparators(chemin).toUtf8().constData(), nullptr, nullptr) < 0)
+        return r;
+    if (avformat_find_stream_info(fc, nullptr) < 0) {
+        avformat_close_input(&fc);
+        return r;
+    }
+    const AVStream *v = nullptr, *a = nullptr;
+    for (unsigned i = 0; i < fc->nb_streams; ++i) {
+        const AVStream *s = fc->streams[i];
+        if (s->disposition & AV_DISPOSITION_ATTACHED_PIC)
+            continue;
+        if (!v && s->codecpar->codec_type == AVMEDIA_TYPE_VIDEO)
+            v = s;
+        else if (!a && s->codecpar->codec_type == AVMEDIA_TYPE_AUDIO)
+            a = s;
+    }
+    // format du fichier : d'après l'extension (sinon le format de base reste)
+    const QString ext = QFileInfo(chemin).suffix().toLower();
+    if (ext == QLatin1String("mp4") || ext == QLatin1String("m4v"))
+        r.format = QStringLiteral("mp4");
+    else if (ext == QLatin1String("mov"))
+        r.format = QStringLiteral("mov");
+    else if (ext == QLatin1String("mkv"))
+        r.format = QStringLiteral("mkv");
+    else if (ext == QLatin1String("webm"))
+        r.format = QStringLiteral("webm");
+    const Format f = format(r.format);
+    if (v) {
+        static const QHash<int, QString> videos = {{AV_CODEC_ID_H264, "h264"}, {AV_CODEC_ID_HEVC, "h265"},
+                                                   {AV_CODEC_ID_AV1, "av1"},   {AV_CODEC_ID_VP9, "vp9"},
+                                                   {AV_CODEC_ID_PRORES, "prores"}, {AV_CODEC_ID_FFV1, "ffv1"}};
+        const QString codec = videos.value(v->codecpar->codec_id);
+        if (!codec.isEmpty() && f.videos.contains(codec))
+            r.video = codec;
+        else if (!f.videos.contains(r.video) && !f.videos.isEmpty())
+            r.video = f.videos.first();
+        // débit vidéo : celui de la piste, sinon celui du fichier moins le son
+        int64_t debit = v->codecpar->bit_rate;
+        if (debit <= 0 && fc->bit_rate > 0)
+            debit = fc->bit_rate - (a && a->codecpar->bit_rate > 0 ? a->codecpar->bit_rate : 0);
+        r.debit = debit > 0 && r.video != QLatin1String("prores") ? std::max(0.1, std::round(debit / 100000.0) / 10.0) : 0;
+        const QSize t(v->codecpar->width, v->codecpar->height);
+        if (t.isValid() && !t.isEmpty()) {
+            if (t == tailleMontage) {
+                r.cote = 0;
+            } else {
+                r.cote = -3;
+                r.perso = t;
+            }
+        }
+    }
+    if (a) {
+        static const QHash<int, QString> sons = {{AV_CODEC_ID_AAC, "aac"},   {AV_CODEC_ID_MP3, "mp3"},
+                                                 {AV_CODEC_ID_OPUS, "opus"}, {AV_CODEC_ID_AC3, "ac3"},
+                                                 {AV_CODEC_ID_EAC3, "eac3"}, {AV_CODEC_ID_DTS, "dts"},
+                                                 {AV_CODEC_ID_FLAC, "flac"}, {AV_CODEC_ID_PCM_S16LE, "pcm16"},
+                                                 {AV_CODEC_ID_PCM_S24LE, "pcm24"}};
+        const QString son = sons.value(a->codecpar->codec_id);
+        if (!son.isEmpty() && f.sons.contains(son))
+            r.son = son;
+        else if (!f.sons.contains(r.son) && !f.sons.isEmpty())
+            r.son = f.sons.first();
+        if (a->codecpar->sample_rate > 0)
+            r.frequence = a->codecpar->sample_rate;
+        const int canaux = a->codecpar->ch_layout.nb_channels;
+        r.canaux = canaux >= 6 && accepte51(r.son) ? 6 : canaux == 1 ? 1 : 2;
+        if (sonCompresse(r.son) && a->codecpar->bit_rate > 0) { // le débit proposé le plus proche
+            const int kb = int(a->codecpar->bit_rate / 1000);
+            const QVector<int> d = debitsSon(r.son, r.canaux);
+            int meilleur = r.debitSon;
+            for (int x : d)
+                if (std::abs(x - kb) < std::abs(meilleur - kb) || !d.contains(meilleur))
+                    meilleur = x;
+            r.debitSon = meilleur;
+        }
+    }
+    avformat_close_input(&fc);
+    if (ok)
+        *ok = v || a;
+    return Reglages::depuis(r.json()); // valeurs rendues sûres
 }
 
 Format format(const QString &cle)
@@ -439,6 +535,10 @@ QStringList proprietes(const Reglages &r, QSize taille, double ips)
         const double h = l.width() > 0 ? r.logoL * l.height() / l.width() * taille.width() / taille.height() : r.logoL;
         p << QStringLiteral("logo=%1|%2%/%3%:%4%x%5%").arg(r.logo).arg(r.logoX * 100, 0, 'f', 3).arg(r.logoY * 100, 0, 'f', 3)
                  .arg(r.logoL * 100, 0, 'f', 3).arg(h * 100, 0, 'f', 3);
+        if (r.logoOpacite < 100)
+            p << QStringLiteral("logo_opacite=%1").arg(r.logoOpacite);
+        if (r.logoFondu > 0)
+            p << QStringLiteral("logo_fondu=%1").arg(r.logoFondu, 0, 'f', 2);
     }
     return p;
 }

@@ -16,6 +16,7 @@
 #include "etalonnage.h"
 #include "voix_off.h"
 #include "dialogue_export.h"
+#include "dialogue_logo.h"
 #include "dialogue_texte.h"
 #include "editeur_titre.h"
 #include "editeur_visualiseur.h"
@@ -757,6 +758,18 @@ int main(int argc, char *argv[])
                 // fenêtre d'exportation : YouTube, ProRes, son seul (MP3) : -export-<n>.png
                 {
                     DialogueExport de(QSize(1920, 1080), 16.0 / 9.0, 2250, 25, QStringLiteral("ac3"), f);
+                    if (const QString a = qEnvironmentVariable("PIXANE_APERCU_EXPORT"); !a.isEmpty()) // montage .mlt
+                        de.setApercu(a, 1500);
+                    if (const QString l = qEnvironmentVariable("PIXANE_LOGO"); !l.isEmpty()) { // fenêtre du logo : -logo.png
+                        ReglagesLogo rl;
+                        rl.fichier = l;
+                        rl.opacite = 70;
+                        rl.fondu = 1;
+                        DialogueLogo dl(QImage(), QSize(1920, 1080), rl, f);
+                        dl.show();
+                        QApplication::processEvents();
+                        dl.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-logo.png")));
+                    }
                     de.show();
                     auto *liste = de.findChild<QListWidget *>();
                     const QStringList cles{QStringLiteral("youtube"), QStringLiteral("prores"), QStringLiteral("mp3")};

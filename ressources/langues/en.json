@@ -1606,5 +1606,22 @@
   "Glissez le logo pour le placer ; le coin en bas à droite ou la roulette l'agrandit ou le rétrécit. Il est posé sur toute la vidéo exportée. Prenez une image à fond transparent (PNG).": "Drag the logo to place it; the bottom-right corner or the wheel makes it bigger or smaller. It is placed over the whole exported video. Use a picture with a transparent background (PNG).",
   "Images (*.png *.webp *.jpg *.jpeg *.bmp *.tif *.tiff)": "Pictures (*.png *.webp *.jpg *.jpeg *.bmp *.tif *.tiff)",
   "Logo sur la vidéo": "Logo on the video",
-  "Retirer le logo": "Remove the logo"
+  "Retirer le logo": "Remove the logo",
+  "APERÇU": "PREVIEW",
+  "Au milieu": "Centre",
+  "Au milieu, à droite": "Middle, right",
+  "Au milieu, à gauche": "Middle, left",
+  "Comme le fichier d'origine": "Like the original file",
+  "En bas, au milieu": "Bottom, centre",
+  "En bas, à droite": "Bottom, right",
+  "En bas, à gauche": "Bottom, left",
+  "En haut, au milieu": "Top, centre",
+  "En haut, à droite": "Top, right",
+  "En haut, à gauche": "Top, left",
+  "Impossible de lire le fichier d'origine :\n%1": "Cannot read the original file:\n%1",
+  "Largeur du logo, en % de la largeur de l'image": "Width of the logo, in % of the picture width",
+  "Le logo apparaît doucement au début de la vidéo et disparaît doucement à la fin": "The logo fades in at the start of the video and fades out at the end",
+  "Libre (à la souris)": "Free (with the mouse)",
+  "Place (pixels)": "Place (pixels)",
+  "Reprendre le format, les codecs, le débit, le son et la taille de :\n%1": "Take the format, codecs, bit rate, sound and size of:\n%1"
 }

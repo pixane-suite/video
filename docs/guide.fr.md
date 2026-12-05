@@ -923,10 +923,6 @@ exact**. Les accents, les majuscules et la ponctuation ne comptent pas (« ete �
 - **Fichier → Exporter…** (**Ctrl+M**) ou le bouton **Exporter…** de la barre d'outils.
 - À gauche, les **préréglages** : un clic remplit tous les réglages de droite. **Enregistrer…** garde vos réglages
   (logo compris) sous un nom, dans la liste ; **Supprimer** retire un préréglage à vous.
-- **Logo** (réglages vidéo) : **Ajouter un logo…** ouvre une fenêtre avec l'image du montage. Choisissez l'image (PNG à
-  fond transparent conseillé), **glissez** le logo pour le placer (un clic ailleurs l'y amène), agrandissez-le ou
-  rétrécissez-le par le **coin en bas à droite**, la **roulette** ou le curseur **Taille**. Il est posé sur toute la vidéo
-  exportée, à la même place quelle que soit la taille d'exportation.
   - **YouTube** : MP4, H.264 haute qualité, son AAC 320 kb/s (aussi pour Vimeo, Facebook) ;
   - **Instagram / TikTok (vertical)** : MP4 en hauteur 1080 × 1920 (Reels, TikTok, Shorts) ; **Instagram (carré)** :
     1080 × 1080 ; un montage en largeur reçoit des bandes noires ;
@@ -937,6 +933,21 @@ exact**. Les accents, les majuscules et la ponctuation ne comptent pas (« ete �
   - **Web ouvert (WebM)** : VP9 et Opus ; **AV1 (MKV)** : très bonne compression, calcul plus lent ;
   - **GIF animé** (480 pixels, sans son) ; **Suite d'images PNG** (une image par fichier, dans un dossier) ;
   - **Son seul (MP3)** et **Son seul (WAV)** : le son du montage sans l'image.
+- **Comme le fichier d'origine** (sous les préréglages) : reprend le format, les codecs vidéo et son, le débit, la
+  fréquence, les canaux et la taille du premier fichier vidéo posé dans le montage.
+- **Nom du fichier** : le nom du premier fichier vidéo posé est proposé (sinon celui du projet).
+- **APERÇU** (à droite) : l'image du montage telle qu'elle sera exportée (bandes noires si les proportions changent,
+  logo compris) ; le curseur parcourt toute la vidéo.
+- **Logo** (réglages vidéo) : **Ajouter un logo…** ouvre une fenêtre avec l'image du montage. Choisissez l'image (PNG à
+  fond transparent conseillé), puis :
+  - **glissez** le logo pour le placer (un clic ailleurs l'y amène), agrandissez-le ou rétrécissez-le par le **coin en
+    bas à droite** ou la **roulette** ;
+  - ou choisissez une **Position** toute faite (coins, bords, milieu, à 3 % du bord) et réglez la **Place** au pixel
+    près (X, Y dans l'image exportée) ;
+  - **Taille** (en % de la largeur de l'image, décimales possibles), **Opacité** (en %), **Fondu** (le logo apparaît
+    doucement au début et disparaît doucement à la fin, en secondes).
+  - Il est posé sur toute la vidéo exportée, à la même place quelle que soit la taille d'exportation, et gardé dans
+    vos préréglages.
 - À droite, **tous les réglages**, modifiables (le préréglage devient alors **Personnalisé**) :
   - **Fichier** : nom, dossier (retenu pour la fois suivante) et **format** : MP4, MOV, MKV, WebM, GIF, suite PNG, ou
     son seul (WAV, MP3, FLAC, M4A, Opus, AC3, E-AC3, DTS) ;

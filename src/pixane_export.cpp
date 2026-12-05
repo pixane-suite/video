@@ -112,6 +112,8 @@ int wmain(int argc, wchar_t **argv)
     int partieDebut = -1, partieFin = -1;
     double sonieVoulue = 0;
     std::string logo; // « fichier|x%/y%:l%xh% » : image posée sur toute la vidéo
+    int logoOpacite = 100;  // %
+    double logoFondu = 0;   // secondes, au début et à la fin
     for (int i = 3; i < argc; ++i) {
         const std::string arg = utf8(argv[i]);
         if (arg.rfind("copier_son=", 0) == 0)
@@ -130,6 +132,10 @@ int wmain(int argc, wchar_t **argv)
             sonieVoulue = std::atof(arg.c_str() + 6);
         else if (arg.rfind("logo=", 0) == 0)
             logo = arg.substr(5);
+        else if (arg.rfind("logo_opacite=", 0) == 0)
+            logoOpacite = std::clamp(std::atoi(arg.c_str() + 13), 0, 100);
+        else if (arg.rfind("logo_fondu=", 0) == 0)
+            logoFondu = std::clamp(std::atof(arg.c_str() + 11), 0.0, 10.0);
     }
     const std::wstring cible = std::wstring(argv[2]) + (copier.empty() ? L"" : L".image.part");
     const std::string cibleUtf8 = utf8(cible.c_str());
@@ -220,7 +226,21 @@ int wmain(int argc, wchar_t **argv)
         if (const size_t barre = logo.rfind('|'); barre != std::string::npos) {
             filigrane = std::make_unique<Mlt::Filter>(profil, "watermark", logo.substr(0, barre).c_str());
             if (filigrane->is_valid()) {
-                filigrane->set("composite.rect", logo.substr(barre + 1).c_str());
+                // place « x%/y%:l%xh% » + opacité ; fondu : images clés au début et à la fin
+                std::string place = logo.substr(barre + 1);
+                for (char &c : place)
+                    if (c == '/' || c == ':' || c == 'x')
+                        c = ' ';
+                char o[32];
+                std::snprintf(o, sizeof o, " %.4f", logoOpacite / 100.0);
+                std::string rect = place + o;
+                const int f = int(std::lround(logoFondu * profil.fps()));
+                if (f > 0 && total > 2 * f + 2) {
+                    const std::string zero = place + " 0";
+                    rect = "0=" + zero + ";" + std::to_string(f) + "=" + place + o + ";" + std::to_string(total - 1 - f) + "="
+                           + place + o + ";" + std::to_string(total - 1) + "=" + zero;
+                }
+                filigrane->set("composite.rect", rect.c_str());
                 filigrane->set("composite.distort", 0);
                 filigrane->set("composite.fill", 1);
                 filigrane->set("composite.halign", "left");

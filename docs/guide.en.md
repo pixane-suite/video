@@ -889,10 +889,6 @@ capitals and punctuation do not matter ("ete" finds "été").
 - **File → Export…** (**Ctrl+M**) or the **Export…** button in the toolbar.
 - On the left, the **presets**: one click fills in all the settings on the right. **Save…** keeps your settings
   (logo included) under a name, in the list; **Delete** removes one of your presets.
-- **Logo** (video settings): **Add a logo…** opens a window with the picture of the edit. Choose the picture (PNG with
-  a transparent background advised), **drag** the logo to place it (a click elsewhere brings it there), make it bigger
-  or smaller with the **bottom-right corner**, the **wheel** or the **Size** slider. It is placed over the whole
-  exported video, at the same place whatever the export size.
   - **YouTube**: MP4, high quality H.264, AAC sound 320 kb/s (also for Vimeo, Facebook);
   - **Instagram / TikTok (vertical)**: upright MP4 1080 × 1920 (Reels, TikTok, Shorts); **Instagram (square)**:
     1080 × 1080; a landscape edit gets black bars;
@@ -903,6 +899,21 @@ capitals and punctuation do not matter ("ete" finds "été").
   - **Open web (WebM)**: VP9 and Opus; **AV1 (MKV)**: very good compression, slower to encode;
   - **Animated GIF** (480 pixels, no sound); **PNG image sequence** (one picture per file, in a folder);
   - **Sound only (MP3)** and **Sound only (WAV)**: the sound of the edit without the picture.
+- **Like the original file** (under the presets): takes the format, video and sound codecs, bit rate, sample rate,
+  channels and size of the first video file placed in the edit.
+- **File name**: the name of the first video file placed is suggested (otherwise the project's name).
+- **PREVIEW** (on the right): the picture of the edit as it will be exported (black bars if the proportions change,
+  logo included); the slider goes through the whole video.
+- **Logo** (video settings): **Add a logo…** opens a window with the picture of the edit. Choose the picture (PNG with
+  a transparent background advised), then:
+  - **drag** the logo to place it (a click elsewhere brings it there), make it bigger or smaller with the
+    **bottom-right corner** or the **wheel**;
+  - or choose a ready-made **Position** (corners, edges, centre, 3 % from the edge) and set the **Place** to the pixel
+    (X, Y in the exported picture);
+  - **Size** (in % of the picture width, decimals allowed), **Opacity** (in %), **Fade** (the logo fades in at the
+    start and fades out at the end, in seconds).
+  - It is placed over the whole exported video, at the same place whatever the export size, and kept in your
+    presets.
 - On the right, **all the settings**, which can be changed (the preset then becomes **Custom**):
   - **File**: name, folder (remembered for next time) and **format**: MP4, MOV, MKV, WebM, GIF, PNG sequence, or sound
     only (WAV, MP3, FLAC, M4A, Opus, AC3, E-AC3, DTS);

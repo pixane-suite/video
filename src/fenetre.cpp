@@ -2352,7 +2352,31 @@ void Fenetre::exporter()
     DialogueExport d(m_moteur->tailleImage(), m_moteur->rapportAffichage(), m_moteur->duree(), m_moteur->ips(),
                      copiable.possible ? copiable.codec : QString(), this);
     d.setImageFond(m_moniteur->ecran()->image());
-    if (d.exec() != QDialog::Accepted)
+    { // nom proposé : le premier fichier vidéo posé (souvent le nom du clip), sinon le premier son, sinon le projet
+        const QVector<ClipPose> liste = m_moteur->clips(); // copie gardée : les adresses restent valables
+        const ClipPose *video = nullptr, *son = nullptr;
+        for (const ClipPose &c : liste) {
+            if (c.estTitre || c.chemin.isEmpty())
+                continue;
+            const ClipPose *&premier = c.estSon ? son : video;
+            if (!premier || c.id < premier->id)
+                premier = &c;
+        }
+        if (video || son)
+            d.setNom(QFileInfo((video ? video : son)->chemin).completeBaseName());
+        else if (!m_projet.isEmpty())
+            d.setNom(QFileInfo(m_projet).completeBaseName());
+        if (video && !video->estImage)
+            d.setFichierOrigine(video->chemin);
+    }
+    // aperçu dans la fenêtre : le montage tel qu'il est maintenant
+    const QString apercu = dossiers::travail(QStringLiteral("exports"))
+                           + QStringLiteral("/apercu-%1.mlt").arg(QCoreApplication::applicationPid());
+    if (m_moteur->enregistrerMontage(apercu))
+        d.setApercu(apercu, m_moteur->position());
+    const bool accepte = d.exec() == QDialog::Accepted;
+    QFile::remove(apercu);
+    if (!accepte)
         return;
 
     // le montage est enregistré tel qu'il est maintenant : on peut continuer à monter pendant l'export

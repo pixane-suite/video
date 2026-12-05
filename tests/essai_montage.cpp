@@ -1508,6 +1508,18 @@ int main(int argc, char *argv[])
             verifier(parties.size() >= 3 && t.contains(QStringLiteral("1280 × 720")) && t.contains(QStringLiteral("h264"))
                          && t.contains(QStringLiteral("aac")) && t.contains(QStringLiteral("25 images/s")),
                      "informations sur le fichier : général, vidéo (1280 × 720, H.264, 25 i/s), son (AAC)");
+            // « Comme le fichier d'origine » : format, codecs, débit, taille repris du fichier
+            exportation::Reglages base;
+            base.format = QStringLiteral("webm");
+            base.video = QStringLiteral("vp9");
+            base.son = QStringLiteral("opus");
+            bool lu = false;
+            const exportation::Reglages o = exportation::depuisFichier(video, base, QSize(1920, 1080), &lu);
+            verifier(lu && o.format == QLatin1String("mp4") && o.video == QLatin1String("h264") && o.son == QLatin1String("aac")
+                         && o.debit > 0 && o.cote == -3 && o.perso == QSize(1280, 720),
+                     qPrintable(QStringLiteral("comme le fichier d'origine : MP4, H.264, AAC, %1 Mb/s, 1280 × 720").arg(o.debit)));
+            verifier(exportation::depuisFichier(video, base, QSize(1280, 720)).cote == 0,
+                     "comme le fichier d'origine : même taille que le montage = « comme le montage »");
         }
         // coller par-dessus un clip : la place est libérée (pas de chevauchement)
         m.coller(100);

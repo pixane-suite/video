@@ -6,6 +6,7 @@
 
 #include <QDialog>
 #include <QImage>
+#include <memory>
 #include <QSize>
 
 class QComboBox;
@@ -18,6 +19,10 @@ class QPushButton;
 class QSlider;
 class QSpinBox;
 class QWidget;
+namespace Mlt {
+class Profile;
+class Producer;
+}
 
 class DialogueExport : public QDialog
 {
@@ -35,12 +40,27 @@ public:
     QStringList proprietes() const;
 
     void accept() override;
+    bool eventFilter(QObject *o, QEvent *e) override; // l'aperçu suit la taille de sa place
     void setImageFond(const QImage &i) { m_fond = i; } // image du montage, pour placer le logo
+    void setNom(const QString &nom);                   // nom proposé pour le fichier
+    void setFichierOrigine(const QString &chemin);     // pour « Comme le fichier d'origine »
+    void setApercu(const QString &montage, int position); // montage enregistré (.mlt) : aperçu dans la fenêtre
 
 private:
     QImage m_fond;
+    // aperçu : image du montage à l'instant du curseur, à la taille d'exportation, logo par-dessus
+    std::shared_ptr<Mlt::Profile> m_profilApercu;
+    std::shared_ptr<Mlt::Producer> m_apercu;
+    QLabel *m_image = nullptr, *m_temps = nullptr;
+    QSlider *m_curseur = nullptr;
+    QImage m_trame, m_logoImage;
+    void rendreApercu();
+    void dessinerApercu();
+    QString m_origine;
+    class QPushButton *m_boutonOrigine = nullptr;
     QString m_logo;
-    double m_logoX = 0.82, m_logoY = 0.05, m_logoL = 0.14;
+    double m_logoX = 0.82, m_logoY = 0.05, m_logoL = 0.14, m_logoFondu = 0;
+    int m_logoOpacite = 100;
     class QPushButton *m_boutonLogo = nullptr;
     void majLogo();
     void remplirListe(const QString &selection);

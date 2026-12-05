@@ -6,6 +6,7 @@
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QDoubleSpinBox>
+#include <QEvent>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
@@ -23,7 +24,11 @@
 #include <QSlider>
 #include <QSpinBox>
 #include <QStandardItemModel>
+#include <QPainter>
+#include <QTimer>
 #include <QVBoxLayout>
+
+#include <Mlt.h>
 
 #include <cmath>
 
@@ -77,7 +82,7 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
 {
     setWindowTitle(tr("Exporter le montage"));
     const QFontMetrics fm(font());
-    resize(fm.horizontalAdvance(QLatin1Char('m')) * 95, fm.height() * 44);
+    resize(fm.horizontalAdvance(QLatin1Char('m')) * 135, fm.height() * 44);
 
     // --- à gauche : les préréglages
     m_liste = new QListWidget(this);
@@ -94,6 +99,19 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
     boutonsListe->addWidget(enregistrer);
     boutonsListe->addWidget(m_supprimer);
     gauche->addLayout(boutonsListe);
+    m_boutonOrigine = new QPushButton(tr("Comme le fichier d'origine"), this);
+    m_boutonOrigine->setEnabled(false);
+    gauche->addWidget(m_boutonOrigine);
+    connect(m_boutonOrigine, &QPushButton::clicked, this, [this] {
+        bool ok = false;
+        const Reglages r = exportation::depuisFichier(m_origine, reglages(), m_tailleMontage, &ok);
+        if (!ok) {
+            QMessageBox::warning(this, windowTitle(), tr("Impossible de lire le fichier d'origine :\n%1").arg(m_origine));
+            return;
+        }
+        m_liste->clearSelection();
+        charger(r);
+    });
 
     // --- à droite : les réglages, dans une zone qui défile
     auto *contenu = new QWidget;
@@ -222,13 +240,23 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
     m_formVideo->addRow(tr("Logo"), m_boutonLogo);
     connect(m_boutonLogo, &QPushButton::clicked, this, [this] {
         const QSize t = taille();
-        DialogueLogo d(m_fond, t.height() > 0 ? double(t.width()) / t.height() : 16.0 / 9, m_logo, m_logoX, m_logoY, m_logoL, this);
+        ReglagesLogo rl;
+        rl.fichier = m_logo;
+        rl.x = m_logoX;
+        rl.y = m_logoY;
+        rl.largeur = m_logoL;
+        rl.opacite = m_logoOpacite;
+        rl.fondu = m_logoFondu;
+        DialogueLogo d(m_trame.isNull() ? m_fond : m_trame, t, rl, this);
         if (d.exec() != QDialog::Accepted)
             return;
-        m_logo = d.logo();
-        m_logoX = d.x();
-        m_logoY = d.y();
-        m_logoL = d.largeur();
+        const ReglagesLogo n = d.reglages();
+        m_logo = n.fichier;
+        m_logoX = n.x;
+        m_logoY = n.y;
+        m_logoL = n.largeur;
+        m_logoOpacite = n.opacite;
+        m_logoFondu = n.fondu;
         majLogo();
         change();
     });
@@ -304,10 +332,34 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
     colonne->addWidget(defile, 1);
     colonne->addWidget(section(tr("RÉSUMÉ"), this));
     colonne->addWidget(m_resume);
+    // --- tout à droite : l'aperçu (rempli par setApercu)
+    m_image = new QLabel(this);
+    m_image->setAlignment(Qt::AlignCenter);
+    m_image->setMinimumSize(fm.horizontalAdvance(QLatin1Char('m')) * 34, fm.height() * 12);
+    m_image->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+    m_image->installEventFilter(this);
+    m_curseur = new QSlider(Qt::Horizontal, this);
+    m_curseur->setEnabled(false);
+    m_temps = new QLabel(this);
+    m_temps->setObjectName("discret");
+    m_temps->setAlignment(Qt::AlignCenter);
+    auto *colonneApercu = new QVBoxLayout;
+    colonneApercu->setSpacing(6);
+    colonneApercu->addWidget(section(tr("APERÇU"), this));
+    colonneApercu->addWidget(m_image, 1);
+    colonneApercu->addWidget(m_curseur);
+    colonneApercu->addWidget(m_temps);
+    auto *minuterie = new QTimer(this); // l'image suit le curseur sans le freiner
+    minuterie->setSingleShot(true);
+    minuterie->setInterval(120);
+    connect(minuterie, &QTimer::timeout, this, &DialogueExport::rendreApercu);
+    connect(m_curseur, &QSlider::valueChanged, minuterie, qOverload<>(&QTimer::start));
+
     auto *haut = new QHBoxLayout;
     haut->setSpacing(16);
     haut->addLayout(gauche);
     haut->addLayout(colonne, 1);
+    haut->addLayout(colonneApercu, 1);
 
     auto *boutons = new QDialogButtonBox(this);
     auto *ok = boutons->addButton(tr("Ajouter à la file d'exportation"), QDialogButtonBox::AcceptRole);
@@ -410,6 +462,8 @@ void DialogueExport::choisirPrereglage()
 
 void DialogueExport::majLogo()
 {
+    m_logoImage = m_logo.isEmpty() ? QImage() : QImage(m_logo);
+    dessinerApercu();
     m_boutonLogo->setText(m_logo.isEmpty() ? tr("Ajouter un logo…") : tr("%1 (changer, placer…)").arg(QFileInfo(m_logo).fileName()));
 }
 
@@ -419,6 +473,8 @@ void DialogueExport::charger(const Reglages &r)
     m_logoX = r.logoX;
     m_logoY = r.logoY;
     m_logoL = r.logoL;
+    m_logoOpacite = r.logoOpacite;
+    m_logoFondu = r.logoFondu;
     majLogo();
     m_chargement = true;
     choisir(m_format, r.format);
@@ -549,6 +605,8 @@ Reglages DialogueExport::reglages() const
     r.logoX = m_logoX;
     r.logoY = m_logoY;
     r.logoL = m_logoL;
+    r.logoOpacite = m_logoOpacite;
+    r.logoFondu = m_logoFondu;
     return Reglages::depuis(r.json()); // valeurs rendues sûres
 }
 
@@ -570,6 +628,7 @@ void DialogueExport::change()
 
 void DialogueExport::majResume()
 {
+    dessinerApercu(); // la taille d'exportation a pu changer
     m_valeurQualite->setText(QStringLiteral("%1 %").arg(m_qualite->value()));
     auto *item = m_liste->currentItem();
     const QString cle = item ? item->data(Qt::UserRole).toString() : QString();
@@ -613,6 +672,97 @@ QSize DialogueExport::taille() const
 QStringList DialogueExport::proprietes() const
 {
     return exportation::proprietes(reglages(), taille(), m_ips);
+}
+
+void DialogueExport::setApercu(const QString &montage, int position)
+{
+    m_profilApercu = std::make_shared<Mlt::Profile>();
+    m_apercu = std::make_shared<Mlt::Producer>(*m_profilApercu, "xml", montage.toUtf8().constData());
+    if (!m_apercu->is_valid()) {
+        m_apercu.reset();
+        return;
+    }
+    const int duree = std::max(1, m_apercu->get_playtime());
+    const QSignalBlocker b(m_curseur);
+    m_curseur->setRange(0, duree - 1);
+    m_curseur->setValue(std::clamp(position, 0, duree - 1));
+    m_curseur->setEnabled(true);
+    rendreApercu();
+}
+
+void DialogueExport::rendreApercu()
+{
+    if (!m_apercu)
+        return;
+    const int pos = m_curseur->value();
+    m_apercu->seek(pos);
+    std::unique_ptr<Mlt::Frame> f(m_apercu->get_frame());
+    if (f) {
+        mlt_image_format format = mlt_image_rgba;
+        const int L = m_profilApercu->width(), H = m_profilApercu->height();
+        int l = std::min(L, 960); // image réduite : rapide, assez fine pour l'aperçu
+        int h = std::max(2, int(std::lround(double(H) * l / std::max(1, L))) & ~1);
+        f->set("consumer.rescale", "bilinear");
+        if (const uint8_t *o = f->get_image(format, l, h); o && format == mlt_image_rgba)
+            m_trame = QImage(o, l, h, l * 4, QImage::Format_RGBA8888).copy();
+    }
+    const double ips = m_ips > 0 ? m_ips : 25;
+    const int s = int(pos / ips);
+    m_temps->setText(QStringLiteral("%1:%2:%3:%4")
+                         .arg(s / 3600, 2, 10, QLatin1Char('0'))
+                         .arg(s / 60 % 60, 2, 10, QLatin1Char('0'))
+                         .arg(s % 60, 2, 10, QLatin1Char('0'))
+                         .arg(int(std::fmod(pos, ips)), 2, 10, QLatin1Char('0')));
+    dessinerApercu();
+}
+
+bool DialogueExport::eventFilter(QObject *o, QEvent *e)
+{
+    if (o == m_image && e->type() == QEvent::Resize)
+        dessinerApercu();
+    return QDialog::eventFilter(o, e);
+}
+
+void DialogueExport::dessinerApercu()
+{
+    if (!m_image || m_trame.isNull())
+        return;
+    const QSize zone = m_image->size();
+    if (zone.width() < 8 || zone.height() < 8)
+        return;
+    QSize t = taille();
+    if (t.isEmpty() || !t.isValid())
+        t = m_trame.size();
+    const QSize cadre = t.scaled(zone, Qt::KeepAspectRatio); // l'image exportée
+    QPixmap p(cadre);
+    p.fill(Qt::black);
+    QPainter pe(&p);
+    pe.setRenderHint(QPainter::SmoothPixmapTransform);
+    const QSize montage = m_trame.size().scaled(cadre, Qt::KeepAspectRatio); // montage ajusté (bandes noires)
+    pe.drawImage(QRect(QPoint((cadre.width() - montage.width()) / 2, (cadre.height() - montage.height()) / 2), montage), m_trame);
+    if (!m_logoImage.isNull()) {
+        const double l = m_logoL * cadre.width();
+        pe.setOpacity(m_logoOpacite / 100.0);
+        pe.drawImage(QRectF(m_logoX * cadre.width(), m_logoY * cadre.height(), l, l * m_logoImage.height() / m_logoImage.width()),
+                     m_logoImage);
+    }
+    pe.end();
+    m_image->setPixmap(p);
+}
+
+void DialogueExport::setFichierOrigine(const QString &chemin)
+{
+    m_origine = chemin;
+    m_boutonOrigine->setEnabled(!chemin.isEmpty());
+    m_boutonOrigine->setToolTip(chemin.isEmpty() ? QString()
+                                                 : tr("Reprendre le format, les codecs, le débit, le son et la taille de :\n%1")
+                                                       .arg(QFileInfo(chemin).fileName()));
+}
+
+void DialogueExport::setNom(const QString &nom)
+{
+    if (!nom.trimmed().isEmpty())
+        m_nom->setText(nom.trimmed());
 }
 
 QString DialogueExport::fichier() const

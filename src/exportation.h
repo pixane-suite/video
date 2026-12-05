@@ -33,6 +33,8 @@ struct Reglages {
     // logo posé sur toute la vidéo : fichier image, place et largeur en fraction de l'image (0..1)
     QString logo;
     double logoX = 0.82, logoY = 0.05, logoL = 0.14;
+    int logoOpacite = 100;  // %
+    double logoFondu = 0;   // secondes : apparition au début, disparition à la fin
 
     QJsonObject json() const;
     static Reglages depuis(const QJsonObject &o);
@@ -51,6 +53,9 @@ struct Format {
     QStringList sons;   // vide = pas de son possible
 };
 QVector<Format> formats();
+// Réglages pris sur un fichier (format, codecs, débit, son, taille), à partir de « base » pour le reste ; « ok » faux si
+// le fichier n'a pas pu être lu. tailleMontage : la taille d'origine égale à celle du montage garde « comme le montage ».
+Reglages depuisFichier(const QString &chemin, const Reglages &base, QSize tailleMontage, bool *ok = nullptr);
 Format format(const QString &cle);
 QVector<Choix> codecsVideo();
 QVector<Choix> codecsSon();
