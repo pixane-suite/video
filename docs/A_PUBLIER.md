@@ -27,6 +27,7 @@ Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 - **Polices ajoutées à chaud** : une police installée pendant que Pixane Video est ouvert apparaît tout de suite dans les listes.
 
 ## Corrections
+- **Enlever un élément (IA)** : la partie inventée (jamais visible, par exemple le chemin devant une personne suivie par la caméra) est plus nette : le petit détail est repris de la vraie image autour.
 - **Fondu croisé du son** : quand un clip était utilisé jusqu'au bout de son fichier, le son était coupé net au milieu de la transition ; il fond maintenant vraiment.
 - **Aperçu plus fluide avec zoom / position / rotation** (par exemple un fond flou agrandi) : notre propre filtre, sur tous les cœurs, sans agrandir l'image d'abord ; un montage « fond flou » 1080p passe de 19 à 53 images par seconde.
 

@@ -1070,6 +1070,7 @@ static std::vector<cv::Rect> petitesParties(const cv::Mat &masque, double f)
     return res;
 }
 
+#include "ia_detail.inc"
 #include "ia_flot.inc"
 
 int suivreElement(int argc, wchar_t **argv)

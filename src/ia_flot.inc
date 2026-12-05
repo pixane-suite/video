@@ -642,6 +642,8 @@ static int remplirParFlot(Lecteur &v, Lama &lama, EcrivainTexte &ecr, const Masq
                     const int gy = std::clamp(r.y + r.height / 2 - ct / 2, 0, std::max(0, H - ct));
                     const cv::Rect g = cv::Rect(gx, gy, ct, ct) & toutG;
                     cv::Mat invente = lama.remplir(pleine(g), trouG(g));
+                    if (!std::getenv("PIXANE_SANS_DETAIL")) // LaMa réduit : le petit détail repris de la vraie image
+                        invente = detailReel(pleine(g), trouG(g), invente, std::max(g.width, g.height) / 512.0);
                     {   // même teinte que ce qui entoure : moyenne juste dehors (vrai) moins juste dedans (inventé), prolongée
                         const cv::Mat dans = trouG(g) > 0;
                         cv::Mat large, etroit;
