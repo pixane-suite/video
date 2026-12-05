@@ -2640,7 +2640,8 @@ int Moteur::ajouterTransition(int gauche, int droite, const QString &genre, int 
     if (a < 0 || b < 0 || m_clips[a].piste != m_clips[b].piste || m_clips[a].fin() != m_clips[b].debut)
         return 0;
     const bool video = pisteVideoId(m_clips[a].piste);
-    const QString g = video ? genre : QStringLiteral("fondu"); // son : fondu croisé
+    // son : fondu croisé, gain constant ou puissance constante
+    const QString g = video ? genre : genre == QLatin1String("puissance") ? genre : QStringLiteral("fondu");
     duree = std::max(2, duree);
 
     // le son lié des deux clips se croise aussi (s'ils se touchent sur une piste audio)
@@ -2668,10 +2669,10 @@ int Moteur::ajouterTransition(int gauche, int droite, const QString &genre, int 
             n.id = m_prochainId++;
             n.gauche = sa;
             n.droite = sb;
+            n.genre = QStringLiteral("fondu");
             m_transitions << n;
             t = &m_transitions.last();
         }
-        t->genre = QStringLiteral("fondu");
         t->duree = duree;
         t->lien = idVideo;
         for (Trans &x : m_transitions)
@@ -2700,13 +2701,42 @@ int Moteur::ajouterTransition(int gauche, int droite, const QString &genre, int 
     return t.id;
 }
 
+int Moteur::poserTransitionSon(int clip, int courbe, bool debut)
+{
+    const int i = indexDe(clip);
+    if (i < 0)
+        return 0;
+    courbe = std::clamp(courbe, 0, 2);
+    int son = m_clips[i].estSon ? clip : 0;
+    for (int l : membres(clip))
+        if (!son && m_clips[indexDe(l)].estSon)
+            son = l;
+    if (!son)
+        return 0;
+    const Clip s = m_clips[indexDe(son)];
+    const int ips = std::max(2, int(std::lround(this->ips())));
+    for (const Clip &x : std::as_const(m_clips))
+        if (x.id != son && x.piste == s.piste && (debut ? x.fin() == s.debut : x.debut == s.fin())) {
+            const QString genre = courbe == 1 ? QStringLiteral("puissance") : QStringLiteral("fondu");
+            if (const int id = debut ? ajouterTransition(x.id, son, genre, ips) : ajouterTransition(son, x.id, genre, ips))
+                return id;
+        }
+    Fondu f = debut ? s.ouverture : s.fermeture;
+    f.courbe = courbe;
+    if (f.duree <= 0)
+        f.duree = std::max(1, int(std::lround(this->ips())));
+    f.duree = std::min(f.duree, std::max(1, s.duree() / 2));
+    reglerFondu(son, debut, f);
+    return -son;
+}
+
 bool Moteur::modifierTransition(int id, const QString &genre, int duree)
 {
     duree = std::max(2, duree);
     for (Trans &t : m_transitions)
         if (t.id == id) {
             const bool video = pisteVideoId(m_clips[indexDe(t.gauche)].piste);
-            const QString g = video ? genre : QStringLiteral("fondu");
+            const QString g = video ? genre : genre == QLatin1String("puissance") ? genre : QStringLiteral("fondu");
             if (t.genre == g && t.duree == duree)
                 return false;
             t.genre = g;
@@ -3216,9 +3246,25 @@ void Moteur::reconstruire()
                     auto garde = std::make_shared<Mlt::Playlist>(*m_profil);
                     m_vivants.push_back(garde); // gardé en vie (voir m_vivants)
                     Mlt::Playlist &morceaux = *garde;
+                    // son : un vrai silence (un morceau du fichier, volume à zéro) ; avec un vide, le mélange de MLT
+                    // ne se fait pas et le son serait coupé net au milieu de la transition
+                    auto silence = [&](int n) {
+                        if (n <= 0)
+                            return;
+                        const int in = c.entree, out = std::min(c.sortie, c.entree + n - 1);
+                        for (int reste = n; reste > 0;) {
+                            const int k = std::min(reste, out - in + 1);
+                            std::unique_ptr<Mlt::Producer> morceau(apercu(c).cut(in, in + k - 1));
+                            Mlt::Filter muet(*m_profil, "pixane_volume");
+                            muet.set("gain", 0.0);
+                            morceau->attach(muet);
+                            morceaux.append(*morceau);
+                            reste -= k;
+                        }
+                    };
                     if (avant > dispoAvant) {
                         if (c.estSon)
-                            morceaux.blank(avant - dispoAvant - 1);
+                            silence(avant - dispoAvant);
                         else
                             morceaux.append(*imageFigee(c, int(versPose(c).imageFichier(0))), 0,
                                             avant - dispoAvant - 1);
@@ -3226,7 +3272,7 @@ void Moteur::reconstruire()
                     morceaux.append(apercu(c), c.entree - dispoAvant, c.sortie + dispoApres);
                     if (apres > dispoApres) {
                         if (c.estSon)
-                            morceaux.blank(apres - dispoApres - 1);
+                            silence(apres - dispoApres);
                         else
                             morceaux.append(*imageFigee(c, int(versPose(c).imageFichier(c.dureeSource - 1))), 0,
                                             apres - dispoApres - 1);
@@ -3288,8 +3334,12 @@ void Moteur::reconstruire()
             } else { // son : fondu croisé
                 liste.mix(i, x.dureeEffective);
                 Mlt::Transition son(*m_profil, "mix");
-                son.set("start", 0.0);
-                son.set("end", 1.0);
+                if (x.genre == QLatin1String("puissance")) {
+                    son.set("start", -2.0); // MLT : sinus / cosinus (puissance constante), sur toute la durée
+                } else {
+                    son.set("start", 0.0);
+                    son.set("end", 1.0);
+                }
                 liste.mix_add(i + 1, &son);
             }
         }

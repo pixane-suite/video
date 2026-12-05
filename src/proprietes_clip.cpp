@@ -1210,12 +1210,24 @@ void ProprietesClip::majTransition()
     }
     m_maj = true;
     const double ips = m_moteur->ips() > 0 ? m_moteur->ips() : 25;
+    // image : les transitions ; son : gain constant ou puissance constante
+    if (m_genreTransition->property("son").toBool() != t->son) {
+        m_genreTransition->clear();
+        if (t->son)
+            for (const auto &g : transitions::genresSon())
+                m_genreTransition->addItem(g.nom, g.cle);
+        else
+            for (const auto &g : transitions::genres())
+                m_genreTransition->addItem(QIcon(QPixmap::fromImage(transitions::apercu(g.cle, QSize(32, 18)))), g.nom,
+                                           g.cle);
+        m_genreTransition->setProperty("son", t->son);
+    }
     m_genreTransition->setCurrentIndex(std::max(0, m_genreTransition->findData(t->genre)));
-    m_genreTransition->setEnabled(!t->son); // son : toujours un fondu croisé
+    m_genreTransition->setEnabled(true);
     m_dureeTransition->setValue(t->duree / ips);
     QStringList notes;
     if (t->son)
-        notes << tr("Fondu croisé du son (il suit la transition de l'image).");
+        notes << (t->lien ? tr("Fondu croisé du son (il suit la transition de l'image).") : tr("Fondu croisé du son."));
     if (t->dureeEffective == 0)
         notes << tr("Impossible ici : les clips sont trop courts.");
     else if (t->dureeEffective < t->duree)

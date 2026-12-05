@@ -129,6 +129,33 @@ double volume(Moteur &m, int position)
     return somme / (echantillons * canaux);
 }
 
+// niveau du son de chaque image de debut à fin, lues à la suite (comme une lecture : les mélanges du son de MLT
+// gardent des échantillons d'une image à l'autre)
+std::vector<double> volumesSuite(Moteur &m, int debut, int fin)
+{
+    std::vector<double> v;
+    const QString fichier = QDir::temp().filePath(QStringLiteral("pixane-essai-son.mlt"));
+    if (!m.enregistrerMontage(fichier))
+        return v;
+    Mlt::Profile profil;
+    Mlt::Producer p(profil, "xml", fichier.toUtf8().constData());
+    if (!p.is_valid())
+        return v;
+    p.seek(debut);
+    for (int i = debut; i <= fin; ++i) {
+        std::unique_ptr<Mlt::Frame> f(p.get_frame());
+        mlt_audio_format format = mlt_audio_f32le;
+        int frequence = 48000, canaux = 2, n = mlt_audio_calculate_frame_samples(float(profil.fps()), 48000, i);
+        const float *s = static_cast<const float *>(f->get_audio(format, frequence, canaux, n));
+        double somme = 0;
+        for (int k = 0; s && k < n * canaux; ++k)
+            somme += std::abs(s[k]);
+        v.push_back(s && n > 0 ? somme / (n * canaux) : -1);
+        p.seek(i + 1);
+    }
+    return v;
+}
+
 // échantillons du son (gauche, droite…) à une image du montage
 std::vector<float> echantillons(Moteur &m, int position)
 {
@@ -242,6 +269,31 @@ int main(int argc, char *argv[])
     std::setlocale(LC_NUMERIC, "C");
     if (QDir(QStringLiteral("D:/dev-pixane/ofx-plugins")).exists()) // plugins OpenFX d'exemple
         qputenv("OFX_PLUGIN_PATH", "D:\\dev-pixane\\ofx-plugins");
+    if (qEnvironmentVariable("PIXANE_ESSAI_SEUL") == QLatin1String("son_croise")) { // recherche : fondu croisé du son
+        Moteur::demarrer();
+        Moteur m;
+        const QString video = QString::fromLocal8Bit(argv[1]);
+        const int a = m.ajouterALaFin(video);
+        const int b = m.ajouterALaFin(video);
+        const int sa = m.lies(a).last(), sb = m.lies(b).last();
+        const int coupe = m.clip(sa).fin();
+        auto ligne = [&](const char *nom) {
+            std::printf("%-10s", nom);
+            const std::vector<double> v = volumesSuite(m, coupe - 40, coupe + 30);
+            for (int d = -30; d <= 30; d += 10)
+                std::printf(" %+d:%.4f", d, v[size_t(d + 40)]);
+            std::printf("%c", 10);
+        };
+        ligne("aucune");
+        const int t = m.ajouterTransition(sa, sb, QStringLiteral("fondu"), 50);
+        ligne("gain");
+        m.modifierTransition(t, QStringLiteral("puissance"), 50);
+        std::printf("genre %s, debut %d, duree %d%c", qPrintable(m.transition(t)->genre), m.transition(t)->debut,
+                    m.transition(t)->dureeEffective, 10);
+        ligne("puissance");
+        m.enregistrerMontage(QDir::temp().filePath(QStringLiteral("pixane-son-croise.mlt")));
+        return 0;
+    }
     if (qEnvironmentVariable("PIXANE_ESSAI_SEUL") == QLatin1String("vitesse")) { // vitesse de l'aperçu d'un projet (mesure)
     QFile f(qEnvironmentVariable("PIXANE_ESSAI_PROJET"));
     f.open(QIODevice::ReadOnly);
@@ -632,6 +684,36 @@ int main(int argc, char *argv[])
         verifier(clarte(fi) > clarte(ref) + 30, "brûlure de film : l'image s'éclaire");
         const QImage derniere = rendre(m, c.fin() - 1);
         verifier(qGray(derniere.pixel(derniere.width() / 2, derniere.height() / 2)) > 200, "brûlure de film : finit en blanc chaud");
+    }
+    { // transitions du son : fondu croisé gain constant / puissance constante
+        Moteur m;
+        const int a = m.ajouterALaFin(video);
+        const int b = m.ajouterALaFin(video);
+        const int sa = m.lies(a).last(), sb = m.lies(b).last();
+        const int t = m.ajouterTransition(sa, sb, QStringLiteral("fondu"), 50);
+        verifier(t != 0, "fondu croisé du son posé sur la coupe des deux sons");
+        const int milieu = m.clip(sa).fin();
+        const double avant = volumesSuite(m, milieu - 40, milieu - 30).back();
+        const double lin = volumesSuite(m, milieu - 30, milieu).back();
+        verifier(lin < avant * 0.7, "fondu croisé du son : le son baisse vers la coupe (plus de coupure nette)");
+        verifier(m.modifierTransition(t, QStringLiteral("puissance"), 50), "fondu croisé du son : puissance constante");
+        const double doux = volumesSuite(m, milieu - 30, milieu).back();
+        std::printf("        milieu du fondu croisé : gain constant %.4f, puissance constante %.4f%c", lin, doux, 10);
+        verifier(doux > lin * 1.15, "puissance constante : plus fort au milieu (pas de creux)");
+        Moteur m2;
+        verifier(m2.depuisJson(m.versJson(QDir::tempPath()), QDir::tempPath()) && m2.transition(t)
+                     && m2.transition(t)->genre == QLatin1String("puissance"),
+                 "fondu croisé du son relu depuis le projet");
+        // transition du son déposée (panneaux) : fin de la 2e vidéo -> fondu de fin du son ; coupe -> fondu croisé
+        m.supprimerTransition(t);
+        const int r = m.poserTransitionSon(b, 2, false);
+        verifier(r == -sb && m.clip(sb).fermeture.duree > 0 && m.clip(sb).fermeture.courbe == 2,
+                 "transition du son sur la fin d'une vidéo : fondu de fin exponentiel de son son lié");
+        const double fin = volume(m, m.clip(sb).fin() - 3), avantFin = volume(m, m.clip(sb).fin() - 40);
+        verifier(fin < avantFin * 0.3, "fin de la vidéo : le son baisse jusqu'au silence");
+        const int r2 = m.poserTransitionSon(sb, 1, true);
+        verifier(r2 > 0 && m.transition(r2) && m.transition(r2)->genre == QLatin1String("puissance"),
+                 "transition du son sur le début du 2e son (touche le 1er) : fondu croisé puissance constante");
     }
     { // groupe E : retourner (miroir) l'image
         QImage moitie(640, 360, QImage::Format_RGB32);

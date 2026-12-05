@@ -283,7 +283,10 @@ void PanneauProjet::actualiser()
         auto *it = new Element(racine);
         const QString genre = f.infos.genre;
         it->setText(NOM, fi.fileName());
-        it->setIcon(NOM, icones::icone(genre == QLatin1String("son") ? "son" : genre == QLatin1String("image") ? "image" : "film"));
+        // une couleur par sorte de fichier, comme sur la ligne de temps : vidéo (accent), son (vert), image (turquoise)
+        const bool estSon = genre == QLatin1String("son"), estImage = genre == QLatin1String("image");
+        const QColor teinte = estSon ? QColor(0x3F, 0xAE, 0x6A) : estImage ? QColor(0x2D, 0xC6, 0xC6) : QColor(c.accent);
+        it->setIcon(NOM, icones::icone(estSon ? "son" : estImage ? "image" : "film", teinte.name(), teinte.name()));
         it->setData(0, ROLE_CHEMIN, f.chemin);
         it->setToolTip(NOM, QDir::toNativeSeparators(f.chemin));
         it->setText(UTILISE, f.utilise == 0 ? tr("non") : tr("%1 fois").arg(f.utilise));
@@ -298,6 +301,7 @@ void PanneauProjet::actualiser()
             continue;
         }
         it->setText(TYPE, genre == QLatin1String("son") ? tr("Son") : genre == QLatin1String("image") ? tr("Image") : tr("Vidéo"));
+        it->setForeground(TYPE, teinte);
         const bool dure = f.infos.valide && genre != QLatin1String("image") && f.infos.ips > 0;
         it->setText(DUREE, dure ? temps::code(f.infos.duree, f.infos.ips) : QString());
         it->setData(DUREE, ROLE_TRI, dure ? f.infos.duree / f.infos.ips : 0.0);

@@ -1718,5 +1718,14 @@
   "Glisser un effet sur un clip de la ligne de temps, ou double-cliquer dessus pour l'ajouter au clip choisi": "Drag an effect onto a timeline clip, or double-click it to add it to the chosen clip",
   "Ouvertures et fins": "Fade ins and outs",
   "Tous les effets": "All effects",
-  "Transition : cliquer pour la choisir (× ou Suppr pour la retirer) ; tirer un bord pour sa durée": "Transition: click to choose it (× or Delete to remove it); drag an edge to change its length"
+  "Transition : cliquer pour la choisir (× ou Suppr pour la retirer) ; tirer un bord pour sa durée": "Transition: click to choose it (× or Delete to remove it); drag an edge to change its length",
+  "Cette transition du son se pose sur un clip qui a du son.": "This sound transition goes on a clip that has sound.",
+  "Fondu croisé du son.": "Sound crossfade.",
+  "Gain constant": "Constant gain",
+  "Puissance constante": "Constant power",
+  "Son : exponentiel": "Sound: exponential",
+  "Son : gain constant": "Sound: constant gain",
+  "Son : puissance constante": "Sound: constant power",
+  "Transition du son : à glisser sur la fin d'un clip de son (le son baisse jusqu'au silence, pour terminer), sur son début (le son monte), ou sur une coupe entre deux sons (fondu croisé).": "Sound transition: drag it onto the end of a sound clip (the sound fades to silence, to finish), onto its start (the sound fades in), or onto a cut between two sounds (crossfade).",
+  "Transitions du son": "Sound transitions"
 }

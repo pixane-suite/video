@@ -1,6 +1,9 @@
 #include "panneau_transitions.h"
 
+#include "panneau_effets.h"
 #include "transitions.h"
+
+#include <cmath>
 
 #include <QMimeData>
 #include <QPainter>
@@ -39,6 +42,37 @@ PanneauTransitions::PanneauTransitions(QWidget *parent)
         item->setData(Qt::UserRole, g.cle);
         item->setToolTip(g.nom);
     }
+    // transitions du son (fin, début ou coupe d'un clip de son) : onde verte
+    int k = 0;
+    for (const auto &g : transitions::transitionsSon()) {
+        QPixmap pm(QSize(96, 54) * 2);
+        pm.fill(Qt::transparent);
+        QPainter p(&pm);
+        p.setRenderHint(QPainter::Antialiasing);
+        QPainterPath forme;
+        forme.addRoundedRect(QRectF(pm.rect()).adjusted(1, 1, -1, -1), 12, 12);
+        p.fillPath(forme, QColor(28, 30, 38));
+        p.setClipPath(forme);
+        p.setPen(QPen(QColor(0x3F, 0xAE, 0x6A), 4));
+        // forme de la courbe : le volume qui baisse, selon le genre
+        QPainterPath courbe;
+        for (int x = 0; x <= pm.width(); x += 2) {
+            const double t = double(x) / pm.width();
+            const double g2 = k == 0 ? 1 - t : k == 1 ? std::cos(t * 1.5707963) : std::pow(10.0, -50 * t / 20);
+            const double y = pm.height() - 12 - g2 * (pm.height() - 24);
+            if (x == 0)
+                courbe.moveTo(x, y);
+            else
+                courbe.lineTo(x, y);
+        }
+        p.drawPath(courbe);
+        p.end();
+        pm.setDevicePixelRatio(2);
+        ++k;
+        auto *item = new QListWidgetItem(QIcon(pm), g.nom, this);
+        item->setData(Qt::UserRole, g.cle);
+        item->setToolTip(transitions::aideTransitionSon());
+    }
     connect(this, &QListWidget::itemDoubleClicked, this,
             [this](QListWidgetItem *item) { emit appliquer(item->data(Qt::UserRole).toString()); });
 }
@@ -46,7 +80,11 @@ PanneauTransitions::PanneauTransitions(QWidget *parent)
 QMimeData *PanneauTransitions::mimeData(const QList<QListWidgetItem *> &items) const
 {
     auto *m = new QMimeData;
-    if (!items.isEmpty())
-        m->setData(TYPE_MIME, items.first()->data(Qt::UserRole).toString().toUtf8());
+    if (!items.isEmpty()) {
+        const QString cle = items.first()->data(Qt::UserRole).toString();
+        // transition du son : se dépose sur un clip (comme un effet), sinon sur une coupe
+        m->setData(cle.startsWith(QLatin1String(transitions::PREFIXE_SON)) ? PanneauEffets::TYPE_MIME : TYPE_MIME,
+                   cle.toUtf8());
+    }
     return m;
 }

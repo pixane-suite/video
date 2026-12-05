@@ -98,7 +98,28 @@ QString nom(const QString &cle)
     for (const auto &g : genres())
         if (g.cle == cle)
             return g.nom;
+    for (const auto &g : genresSon())
+        if (g.cle == cle)
+            return g.nom;
     return cle;
+}
+
+QVector<Genre> genresSon()
+{
+    return {{"fondu", tr("Gain constant")}, {"puissance", tr("Puissance constante")}};
+}
+
+QVector<Genre> transitionsSon()
+{
+    return {{QStringLiteral("sonfondu:0"), tr("Son : gain constant")},
+            {QStringLiteral("sonfondu:1"), tr("Son : puissance constante")},
+            {QStringLiteral("sonfondu:2"), tr("Son : exponentiel")}};
+}
+
+QString aideTransitionSon()
+{
+    return tr("Transition du son : à glisser sur la fin d'un clip de son (le son baisse jusqu'au silence, pour "
+              "terminer), sur son début (le son monte), ou sur une coupe entre deux sons (fondu croisé).");
 }
 
 QVector<Genre> genresFondu()

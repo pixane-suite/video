@@ -2243,6 +2243,26 @@ void Fenetre::appliquerEffet(int clip, const QString &effet, bool debut)
         return;
     }
     const ClipPose c = m_moteur->clip(clip);
+    if (effet.startsWith(QLatin1String(transitions::PREFIXE_SON))) {
+        // transition du son : sur le clip de son (le clip visé ou son son lié) ; une coupe avec un autre son au
+        // même bord : fondu croisé ; sinon fondu de fin (ou de début) avec la forme choisie
+        const int courbe = effet.mid(int(std::strlen(transitions::PREFIXE_SON))).toInt();
+        const int r = m_moteur->poserTransitionSon(clip, courbe, debut);
+        if (!r) {
+            statusBar()->showMessage(tr("Cette transition du son se pose sur un clip qui a du son."), 6000);
+            return;
+        }
+        if (r > 0) {
+            m_ligneTemps->choisirTransition(r);
+            return;
+        }
+        m_ligneTemps->choisir(-r);
+        if (auto *d = findChild<QDockWidget *>("dock_proprietes")) {
+            d->show();
+            d->raise();
+        }
+        return;
+    }
     const bool fondu = effet.startsWith(QLatin1String(PanneauEffets::PREFIXE_FONDU));
     const bool son = !fondu && effets::estSon(effet.toStdString());
     // clip qui reçoit l'effet : le clip visé, ou son clip lié du bon genre (image <-> son)
@@ -2289,6 +2309,10 @@ void Fenetre::appliquerEffet(int clip, const QString &effet, bool debut)
 
 void Fenetre::poserTransition(const QString &genre)
 {
+    if (genre.startsWith(QLatin1String(transitions::PREFIXE_SON))) { // transition du son : fin du clip choisi
+        appliquerEffet(m_ligneTemps->selection(), genre, false);
+        return;
+    }
     int gauche = 0, droite = 0;
     if (!m_moteur->coupePres(m_moteur->position(), -1, gauche, droite)) {
         QMessageBox::information(this, tr("Transition"),

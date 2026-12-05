@@ -61,7 +61,7 @@ les guides docs/guide.fr.md et docs/guide.en.md).
   - **E. Effets** (✅ fait le 05/12/2026 : retourner, nombres à virgule, panneau EFFETS, 18 effets du son, fondus Flou et Brûlure de film, formes des fondus du son ; rotation et opacité en % existaient déjà) : (1) rotation, miroir, opacité en % ; (13) volet « Effets » sous « Transitions » (vidéo et son) ;
     (11) fins : fondu au noir, fondu de film… ; (12) fondus du son (gain constant, exponentiel…) et effets audio en
     volet ; (14) nombres à virgule dans les propriétés (recadrage…).
-  - **F. Médias** : (2) couleur ou icône par sorte de fichier dans PROJET.
+  - **F. Médias** (✅ fait le 05/12/2026 : couleur par sorte dans PROJET) : (2) couleur ou icône par sorte de fichier dans PROJET.
   - **G. IA** : (20) effacement de la personne pas encore assez propre (montage.mkv) ; (29) couleur du texte des
     sous-titres, et pour le karaoké couleur du texte et du défilement.
   - **H. Divers** : (21) journal des événements (log) ; (27) expliquer « Calcul de l'aperçu… ».

@@ -163,6 +163,7 @@ PanneauEffets::PanneauEffets(QWidget *parent)
     m_genre->addItem(tr("Image"), QStringLiteral("image"));
     m_genre->addItem(tr("Son"), QStringLiteral("son"));
     m_genre->addItem(tr("Ouvertures et fins"), QStringLiteral("fondu"));
+    m_genre->addItem(tr("Transitions du son"), QStringLiteral("transition_son"));
     v->addWidget(m_recherche);
     v->addWidget(m_genre);
 
@@ -189,6 +190,13 @@ PanneauEffets::PanneauEffets(QWidget *parent)
         it->setData(Qt::UserRole + 1, genre);
         it->setToolTip(QStringLiteral("<b>%1</b><br>%2").arg(nom.toHtmlEscaped(), aide.toHtmlEscaped()));
     };
+    // transitions du son : fin, début ou fondu croisé
+    {
+        int k = 0;
+        for (const auto &g : transitions::transitionsSon())
+            ajouter(arrondi(onde(20 + k++, QColor(0x3F, 0xAE, 0x6A))), g.nom, g.cle, QStringLiteral("transition_son"),
+                    transitions::aideTransitionSon());
+    }
     // ouvertures et fins (fondus du clip)
     for (const auto &g : transitions::genresFondu())
         ajouter(arrondi(fin(g.cle)), tr("Fondu : %1").arg(g.nom), QLatin1String(PREFIXE_FONDU) + g.cle,

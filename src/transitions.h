@@ -26,6 +26,13 @@ QString nom(const QString &cle);
 
 // Genres de fondus d'ouverture et de fermeture : noir, blanc, transparence.
 QVector<Genre> genresFondu();
+// fondu croisé du son (transition sur une piste audio) : « fondu » gain constant, « puissance » puissance constante
+QVector<Genre> genresSon();
+// transitions du son des panneaux (glissées sur un clip de son ou une coupe) : « sonfondu:0 » gain constant,
+// « sonfondu:1 » puissance constante, « sonfondu:2 » exponentiel
+constexpr const char *PREFIXE_SON = "sonfondu:";
+QVector<Genre> transitionsSon();
+QString aideTransitionSon();
 
 // Fabrique la transition MLT (image) pour « duree » images ; taille = taille de l'image du montage.
 // Pour « noir » et « blanc », il faut en plus un fondu sur la piste (voir couleurPassage).

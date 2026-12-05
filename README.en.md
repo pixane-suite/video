@@ -221,6 +221,8 @@ not ship any: everyone adds the ones they received or creates their own.
 The **PROJECT** panel shows the project file (`.pixvid`, with a star if changes are still to be saved) and, under it,
 **all the files** it uses: those in MEDIA and those on the timeline.
 
+- Each kind of file has its own **colour** (icon and Type column), as on the timeline: **video** in the accent
+  colour, **sound** in green, **picture** in turquoise.
 - Columns: type, number of uses on the timeline, length, picture, size, date, folder. Click a column title to **sort**
   the list; columns can be moved and widened (your choice is kept). The total is at the top.
 - **Double-click** or **drag**: put the file on the timeline.
@@ -992,6 +994,19 @@ capitals and punctuation do not matter ("ete" finds "été").
   the last frame of the left clip or the first frame of the right clip is **repeated** (PROPERTIES says so):
   trimming the clips a little avoids it. A transition takes at most half of each clip. The length of the edit
   does not change.
+
+### Sound transitions (ending a video smoothly)
+
+In **TRANSITIONS** (and in EFFECTS > Sound transitions), three green thumbnails: **Sound: constant gain** (the
+volume changes steadily), **Sound: constant power** (the most natural to the ear) and **Sound: exponential** (the
+sound mostly fades at the end).
+- Dropped on the **end** of a clip (right half): the sound **fades to silence**, ideal to finish a video or a song.
+  On its **start** (left half): the sound **fades in** from silence. One second at first, adjustable in PROPERTIES
+  (Length, Shape) or with the clip's round handle.
+- Dropped on a video: it goes to its **linked sound**.
+- If another sound clip touches that edge, it is a **crossfade** between both sounds (constant gain or constant
+  power; exponential only exists for ends and starts). Click it to change its shape in PROPERTIES.
+- Double-click the thumbnail: end of the chosen clip.
 
 ## EFFECTS panel
 

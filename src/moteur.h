@@ -459,6 +459,10 @@ public:
 
     // transitions
     int ajouterTransition(int gauche, int droite, const QString &genre, int duree); // id, 0 si impossible
+    // transition du son (panneaux) sur un clip ou son son lié : fondu croisé si un autre son touche ce bord (id de la
+    // transition), sinon fondu de fin / de début avec la forme courbe (0 gain constant, 1 puissance, 2 exponentiel) :
+    // -id du clip de son ; 0 si le clip n'a pas de son
+    int poserTransitionSon(int clip, int courbe, bool debut);
     // coupe entre deux clips voisins la plus proche de « position » (à moins de distanceMax images) ; piste = -1 :
     // toutes les pistes vidéo, puis audio. true si trouvée
     bool coupePres(int position, int piste, int &gauche, int &droite, int distanceMax = 1 << 30) const;

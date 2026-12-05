@@ -16,6 +16,8 @@ Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 - **Effets** : retourner l'image (miroir de gauche à droite, tête en bas) ; nombres à virgule dans les réglages des effets (recadrage, zoom, position, rotation, opacité…).
 - **Effets du son** (clip de son > EFFETS AJOUTÉS) : écho, salle, téléphone, vieille radio, graves, aigus, basses profondes, clarté, moins de sifflantes, compresseur, stéréo élargie, chorus, flanger, phaser, trémolo, vibrato, son qui tourne, son abîmé. **Forme des fondus du son** : linéaire, puissance constante, exponentiel.
 - **Panneau EFFETS** (sous TRANSITIONS) : effets de l'image, du son et fondus, avec aperçu, recherche et genres ; à glisser sur un clip ou double-cliquer. **Nouveaux fondus** : Flou et Brûlure de film.
+- **PROJET** : une couleur par sorte de fichier (vidéo, son, image), comme sur la ligne de temps.
+- **Transitions du son** (TRANSITIONS et EFFETS) : gain constant, puissance constante, exponentiel ; sur la fin d'un clip (le son baisse jusqu'au silence), son début, ou une coupe entre deux sons (fondu croisé).
 - **Transitions sur la ligne de temps** : croix × sur la transition choisie pour la retirer d'un clic, poignées visibles sur ses bords pour l'agrandir ou la rétrécir.
 
 - **Informations sur le fichier** (clic droit sur un clip, dans MÉDIAS ou PROJET) : format, codecs, taille, images par seconde, couleurs et HDR, pistes de son, sous-titres, chapitres, appareil ; à copier ou enregistrer en .txt.
@@ -23,6 +25,7 @@ Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 - **Polices ajoutées à chaud** : une police installée pendant que Pixane Video est ouvert apparaît tout de suite dans les listes.
 
 ## Corrections
+- **Fondu croisé du son** : quand un clip était utilisé jusqu'au bout de son fichier, le son était coupé net au milieu de la transition ; il fond maintenant vraiment.
 - **Aperçu plus fluide avec zoom / position / rotation** (par exemple un fond flou agrandi) : notre propre filtre, sur tous les cœurs, sans agrandir l'image d'abord ; un montage « fond flou » 1080p passe de 19 à 53 images par seconde.
 
 - **Exportation bien plus rapide** : plusieurs images calculées en même temps, titres et sous-titres posés directement sur la zone du texte (montage 4K avec karaoké : 17 min 33 s → 2 min 46 s) ; flou fort calculé sur l'image réduite, clips avec effets posés sans second calcul. L'aperçu en profite aussi.

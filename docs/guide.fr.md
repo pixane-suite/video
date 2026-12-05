@@ -129,6 +129,8 @@ fuites de lumière… avec ou sans transparence), des images et des **modèles d
 Le panneau **PROJET** montre le fichier du projet (`.pixvid`, avec une étoile s'il reste des changements à enregistrer)
 et, dessous, **tous les fichiers** qu'il utilise : ceux de MÉDIAS et ceux de la ligne de temps.
 
+- Chaque sorte de fichier a sa **couleur** (icône et colonne Type), comme sur la ligne de temps : **vidéo** dans la
+  couleur d'accent, **son** en vert, **image** en turquoise.
 - Colonnes : type, nombre d'utilisations sur la ligne de temps, durée, image, taille, date, dossier. Un clic sur un titre de
   colonne **trie** la liste ; les colonnes se déplacent et s'élargissent (le choix est gardé). Le total est en haut.
 - **Double-clic** ou **glisser** : poser le fichier sur la ligne de temps.
@@ -928,6 +930,20 @@ exact**. Les accents, les majuscules et la ponctuation ne comptent pas (« ete �
   jusqu'au bout du fichier), la dernière image du clip de gauche ou la première du clip de droite est **répétée**
   (PROPRIÉTÉS l'indique) : rogner un peu les clips l'évite. Une transition prend au plus la moitié de chaque clip.
   La durée du montage ne change pas.
+
+### Transitions du son (terminer une vidéo en douceur)
+
+Dans **TRANSITIONS** (et dans EFFETS > Transitions du son), trois vignettes vertes : **Son : gain constant**
+(le volume change régulièrement), **Son : puissance constante** (le plus naturel à l'oreille) et **Son :
+exponentiel** (le son disparaît surtout à la fin).
+- Glissée sur la **fin** d'un clip (moitié droite) : le son **baisse jusqu'au silence**, idéal pour terminer une
+  vidéo ou une musique. Sur son **début** (moitié gauche) : le son **monte** depuis le silence. Durée d'une
+  seconde au départ, réglable dans PROPRIÉTÉS (Durée, Forme) ou avec la poignée ronde du clip.
+- Glissée sur une vidéo : elle va à son **son lié**.
+- Si un autre clip de son touche ce bord, c'est un **fondu croisé** entre les deux sons (gain constant ou puissance
+  constante ; l'exponentiel n'existe que pour les fins et les débuts). Cliquer dessus pour changer sa forme dans
+  PROPRIÉTÉS.
+- Double-clic sur la vignette : fin du clip choisi.
 
 ## Panneau EFFETS
 
