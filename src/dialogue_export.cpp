@@ -1,12 +1,15 @@
 #include "dialogue_export.h"
 #include "dialogue_logo.h"
 #include "dossiers.h"
+#include "icones.h"
+#include "temps.h"
 
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QEvent>
+#include <QKeyEvent>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
@@ -19,12 +22,15 @@
 #include <QLocale>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QScreen>
 #include <QScrollArea>
 #include <QSettings>
 #include <QSlider>
 #include <QSpinBox>
 #include <QStandardItemModel>
+#include <QElapsedTimer>
 #include <QPainter>
+#include <QToolButton>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -82,7 +88,9 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
 {
     setWindowTitle(tr("Exporter le montage"));
     const QFontMetrics fm(font());
-    resize(fm.horizontalAdvance(QLatin1Char('m')) * 135, fm.height() * 44);
+    resize(fm.horizontalAdvance(QLatin1Char('m')) * 150, fm.height() * 46);
+    if (const QScreen *e = screen()) // pas plus grand que l'écran
+        resize(size().boundedTo(e->availableGeometry().size() * 0.92));
 
     // --- à gauche : les préréglages
     m_liste = new QListWidget(this);
@@ -340,15 +348,63 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
     m_image->installEventFilter(this);
     m_curseur = new QSlider(Qt::Horizontal, this);
     m_curseur->setEnabled(false);
+    m_curseur->installEventFilter(this); // Espace : lecture / pause (et pas « Ajouter à la file »)
     m_temps = new QLabel(this);
     m_temps->setObjectName("discret");
     m_temps->setAlignment(Qt::AlignCenter);
+    // boutons : début, image précédente, lecture / pause, image suivante, fin (flèches du clavier sur le curseur aussi)
+    auto bouton = [this](const char *icone, const QString &aide) {
+        auto *b = new QToolButton(this);
+        b->setIcon(icones::icone(icone));
+        b->setToolTip(aide);
+        b->setAutoRaise(true);
+        b->setEnabled(false);
+        return b;
+    };
+    auto *debut = bouton("debut", tr("Début"));
+    auto *prec = bouton("image_prec", tr("Image précédente (←)"));
+    m_lecture = bouton("lecture", tr("Lecture / pause (Espace)"));
+    m_lecture->setIcon(icones::icone("lecture", 28));
+    auto *suiv = bouton("image_suiv", tr("Image suivante (→)"));
+    auto *fin = bouton("fin", tr("Fin"));
+    auto *barreLecture = new QHBoxLayout;
+    barreLecture->addWidget(m_temps, 1);
+    for (QToolButton *b : {debut, prec, m_lecture, suiv, fin})
+        barreLecture->addWidget(b);
+    barreLecture->addStretch(1);
+    m_temps->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    connect(debut, &QToolButton::clicked, this, [this] { m_curseur->setValue(0); });
+    connect(fin, &QToolButton::clicked, this, [this] { m_curseur->setValue(m_curseur->maximum()); });
+    connect(prec, &QToolButton::clicked, this, [this] { m_curseur->setValue(m_curseur->value() - 1); });
+    connect(suiv, &QToolButton::clicked, this, [this] { m_curseur->setValue(m_curseur->value() + 1); });
+    connect(m_lecture, &QToolButton::clicked, this, &DialogueExport::lireOuPause);
+    connect(m_curseur, &QSlider::rangeChanged, this, [debut, prec, suiv, fin, this] {
+        for (QToolButton *b : {debut, prec, m_lecture, suiv, fin})
+            b->setEnabled(true);
+    });
+    // lecture : avance au rythme réel, en sautant des images si le calcul ne suit pas (pas de son)
+    m_minuterieLecture = new QTimer(this);
+    m_minuterieLecture->setInterval(15);
+    connect(m_minuterieLecture, &QTimer::timeout, this, [this] {
+        const double ips = m_ips > 0 ? m_ips : 25;
+        const int pos = m_departLecture + int(m_horlogeLecture.elapsed() * ips / 1000);
+        if (pos >= m_curseur->maximum()) {
+            lireOuPause();
+            m_curseur->setValue(m_curseur->maximum());
+            return;
+        }
+        if (pos != m_curseur->value()) {
+            const QSignalBlocker b(m_curseur);
+            m_curseur->setValue(pos);
+            rendreApercu();
+        }
+    });
     auto *colonneApercu = new QVBoxLayout;
     colonneApercu->setSpacing(6);
     colonneApercu->addWidget(section(tr("APERÇU"), this));
     colonneApercu->addWidget(m_image, 1);
     colonneApercu->addWidget(m_curseur);
-    colonneApercu->addWidget(m_temps);
+    colonneApercu->addLayout(barreLecture);
     auto *minuterie = new QTimer(this); // l'image suit le curseur sans le freiner
     minuterie->setSingleShot(true);
     minuterie->setInterval(120);
@@ -358,8 +414,8 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
     auto *haut = new QHBoxLayout;
     haut->setSpacing(16);
     haut->addLayout(gauche);
-    haut->addLayout(colonne, 1);
-    haut->addLayout(colonneApercu, 1);
+    haut->addLayout(colonne, 2);
+    haut->addLayout(colonneApercu, 3);
 
     auto *boutons = new QDialogButtonBox(this);
     auto *ok = boutons->addButton(tr("Ajouter à la file d'exportation"), QDialogButtonBox::AcceptRole);
@@ -707,19 +763,47 @@ void DialogueExport::rendreApercu()
             m_trame = QImage(o, l, h, l * 4, QImage::Format_RGBA8888).copy();
     }
     const double ips = m_ips > 0 ? m_ips : 25;
-    const int s = int(pos / ips);
-    m_temps->setText(QStringLiteral("%1:%2:%3:%4")
-                         .arg(s / 3600, 2, 10, QLatin1Char('0'))
-                         .arg(s / 60 % 60, 2, 10, QLatin1Char('0'))
-                         .arg(s % 60, 2, 10, QLatin1Char('0'))
-                         .arg(int(std::fmod(pos, ips)), 2, 10, QLatin1Char('0')));
+    m_temps->setText(temps::code(pos, ips) + QStringLiteral(" / ") + temps::code(m_curseur->maximum() + 1, ips));
     dessinerApercu();
+}
+
+DialogueExport::~DialogueExport()
+{
+    // les éléments détruits après ce destructeur envoient encore des événements : plus de surveillance
+    if (m_image)
+        m_image->removeEventFilter(this);
+    if (m_curseur)
+        m_curseur->removeEventFilter(this);
+    if (m_minuterieLecture)
+        m_minuterieLecture->stop();
+}
+
+void DialogueExport::lireOuPause()
+{
+    if (!m_apercu)
+        return;
+    if (m_minuterieLecture->isActive()) {
+        m_minuterieLecture->stop();
+    } else {
+        if (m_curseur->value() >= m_curseur->maximum())
+            m_curseur->setValue(0);
+        m_departLecture = m_curseur->value();
+        m_horlogeLecture.start();
+        m_minuterieLecture->start();
+    }
+    m_lecture->setIcon(icones::icone(m_minuterieLecture->isActive() ? "pause" : "lecture", 28));
 }
 
 bool DialogueExport::eventFilter(QObject *o, QEvent *e)
 {
     if (o == m_image && e->type() == QEvent::Resize)
         dessinerApercu();
+    if (o == m_curseur && e->type() == QEvent::KeyPress && static_cast<QKeyEvent *>(e)->key() == Qt::Key_Space) {
+        lireOuPause();
+        return true;
+    }
+    if (o == m_curseur && e->type() == QEvent::MouseButtonPress && m_minuterieLecture->isActive())
+        lireOuPause(); // on reprend la main : la lecture s'arrête
     return QDialog::eventFilter(o, e);
 }
 

@@ -937,7 +937,8 @@ exact**. Les accents, les majuscules et la ponctuation ne comptent pas (« ete �
   fréquence, les canaux et la taille du premier fichier vidéo posé dans le montage.
 - **Nom du fichier** : le nom du premier fichier vidéo posé est proposé (sinon celui du projet).
 - **APERÇU** (à droite) : l'image du montage telle qu'elle sera exportée (bandes noires si les proportions changent,
-  logo compris) ; le curseur parcourt toute la vidéo.
+  logo compris) ; le curseur parcourt toute la vidéo, les boutons lisent la vidéo (sans le son), vont au début ou à la
+  fin, ou avancent image par image (flèches du clavier ; **Espace** : lecture / pause).
 - **Logo** (réglages vidéo) : **Ajouter un logo…** ouvre une fenêtre avec l'image du montage. Choisissez l'image (PNG à
   fond transparent conseillé), puis :
   - **glissez** le logo pour le placer (un clic ailleurs l'y amène), agrandissez-le ou rétrécissez-le par le **coin en
@@ -971,7 +972,7 @@ exact**. Les accents, les majuscules et la ponctuation ne comptent pas (« ete �
 - **Enregistrer…** garde les réglages comme préréglage à vous (rubrique **MES PRÉRÉGLAGES**) ; **Supprimer** l'efface.
   Les derniers réglages utilisés sont repris à l'ouverture suivante.
 - **Ajouter à la file d'exportation** : l'export se fait en arrière-plan, dans le panneau **EXPORTATIONS**
-  (progression, temps restant). On peut continuer à monter pendant ce temps : c'est le montage tel qu'il était au
+  (progression, temps écoulé, temps restant). On peut continuer à monter pendant ce temps : c'est le montage tel qu'il était au
   moment du clic qui est exporté. Plusieurs exports passent l'un après l'autre.
 - Dans le panneau : le bouton **dossier** montre le fichier fini dans l'Explorateur ; la **croix** annule un export
   (le fichier commencé est effacé) ou retire une ligne terminée.

@@ -12,6 +12,7 @@
 #include <QProcess>
 #include <QProgressBar>
 #include <QScrollArea>
+#include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -44,6 +45,13 @@ PanneauExports::PanneauExports(FileExport *file, QWidget *parent)
     : QWidget(parent)
     , m_file(file)
 {
+    auto *horloge = new QTimer(this); // le temps écoulé avance même quand le pourcentage ne bouge pas
+    horloge->start(1000);
+    connect(horloge, &QTimer::timeout, this, [this] {
+        for (auto it = m_lignes.cbegin(); it != m_lignes.cend(); ++it)
+            if (const auto *t = m_file->tache(it.key()); t && t->etat == FileExport::Etat::EnCours)
+                maj(it.key());
+    });
     auto *zone = new QScrollArea(this);
     zone->setWidgetResizable(true);
     zone->setFrameShape(QFrame::NoFrame);
@@ -133,6 +141,7 @@ void PanneauExports::maj(int id)
         break;
     case FileExport::Etat::EnCours: {
         etat = tr("%1 · %2 %").arg(t->prereglage, QLocale().toString(pour1000 / 10.0, 'f', 1));
+        etat += QStringLiteral(" · ") + tr("écoulé %1").arg(duree(m_file->ecouleMs(*t)));
         const QString reste = m_file->tempsRestant(*t);
         if (!reste.isEmpty())
             etat += QStringLiteral(" · ") + tr("reste %1").arg(reste);

@@ -10,7 +10,7 @@ Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 ## Nouveautés
 
 - **Logo à l'exportation** : choisi, placé à la souris, agrandi ou rétréci sur l'image du montage, posé sur toute la vidéo  ; position toute faite (coins, bords, milieu), place au pixel près, taille en %, opacité, fondu au début et à la fin ; gardé dans les préréglages personnels.
-- **Fenêtre d'exportation** : aperçu de la vidéo telle qu'elle sera exportée (curseur sur toute la durée), bouton « Comme le fichier d'origine » (format, codecs, débit, son, taille), nom du premier fichier posé proposé.
+- **Fenêtre d'exportation** : aperçu de la vidéo telle qu'elle sera exportée (grande image, lecture, image par image, curseur sur toute la durée), temps écoulé dans le panneau EXPORTATIONS, bouton « Comme le fichier d'origine » (format, codecs, débit, son, taille), nom du premier fichier posé proposé.
 
 - **Informations sur le fichier** (clic droit sur un clip, dans MÉDIAS ou PROJET) : format, codecs, taille, images par seconde, couleurs et HDR, pistes de son, sous-titres, chapitres, appareil ; à copier ou enregistrer en .txt.
 - **Dupliquer un clip par Alt + glisser** : une copie posée où l'on lâche, l'original reste.

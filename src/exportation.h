@@ -143,6 +143,7 @@ public:
     const Tache *tache(int id) const;
     bool occupe() const;    // un export est en cours ou en attente
     QString tempsRestant(const Tache &t) const;
+    qint64 ecouleMs(const Tache &t) const { return t.etat == Etat::EnCours ? m_horloge.elapsed() - t.debutMs : t.dureeMs; }
 
 signals:
     void tacheAjoutee(int id);

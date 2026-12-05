@@ -5,6 +5,7 @@
 #include "exportation.h"
 
 #include <QDialog>
+#include <QElapsedTimer>
 #include <QImage>
 #include <memory>
 #include <QSize>
@@ -39,6 +40,7 @@ public:
     bool tailleDuMontage() const; // taille inchangée
     QStringList proprietes() const;
 
+    ~DialogueExport() override;
     void accept() override;
     bool eventFilter(QObject *o, QEvent *e) override; // l'aperçu suit la taille de sa place
     void setImageFond(const QImage &i) { m_fond = i; } // image du montage, pour placer le logo
@@ -53,6 +55,11 @@ private:
     std::shared_ptr<Mlt::Producer> m_apercu;
     QLabel *m_image = nullptr, *m_temps = nullptr;
     QSlider *m_curseur = nullptr;
+    class QToolButton *m_lecture = nullptr;
+    class QTimer *m_minuterieLecture = nullptr;
+    QElapsedTimer m_horlogeLecture;
+    int m_departLecture = 0;
+    void lireOuPause();
     QImage m_trame, m_logoImage;
     void rendreApercu();
     void dessinerApercu();

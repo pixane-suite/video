@@ -1004,7 +1004,8 @@ capitals and punctuation do not matter ("ete" finds "été").
   channels and size of the first video file placed in the edit.
 - **File name**: the name of the first video file placed is suggested (otherwise the project's name).
 - **PREVIEW** (on the right): the picture of the edit as it will be exported (black bars if the proportions change,
-  logo included); the slider goes through the whole video.
+  logo included); the slider goes through the whole video, the buttons play the video (without sound), go to the
+  start or the end, or step one frame at a time (arrow keys; **Space**: play / pause).
 - **Logo** (video settings): **Add a logo…** opens a window with the picture of the edit. Choose the picture (PNG with
   a transparent background advised), then:
   - **drag** the logo to place it (a click elsewhere brings it there), make it bigger or smaller with the
@@ -1037,7 +1038,7 @@ capitals and punctuation do not matter ("ete" finds "été").
   size**.
 - **Save…** keeps the settings as a preset of your own (**MY PRESETS** section); **Delete** removes it. The last
   settings used come back the next time.
-- **Add to export queue**: the export runs in the background, in the **EXPORTS** panel (progress, time left). You
+- **Add to export queue**: the export runs in the background, in the **EXPORTS** panel (progress, elapsed time, time left). You
   can keep editing meanwhile: the edit is exported as it was when you clicked. Several exports run one after the
   other.
 - In the panel: the **folder** button shows the finished file in Explorer; the **cross** cancels an export (the

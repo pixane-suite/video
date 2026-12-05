@@ -1623,5 +1623,7 @@
   "Le logo apparaît doucement au début de la vidéo et disparaît doucement à la fin": "The logo fades in at the start of the video and fades out at the end",
   "Libre (à la souris)": "Free (with the mouse)",
   "Place (pixels)": "Place (pixels)",
-  "Reprendre le format, les codecs, le débit, le son et la taille de :\n%1": "Take the format, codecs, bit rate, sound and size of:\n%1"
+  "Reprendre le format, les codecs, le débit, le son et la taille de :\n%1": "Take the format, codecs, bit rate, sound and size of:\n%1",
+  "Fin": "End",
+  "écoulé %1": "elapsed %1"
 }
