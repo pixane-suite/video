@@ -119,7 +119,7 @@ Ce qui suit est le guide complet. C'est le même texte que le fichier `docs\guid
 - **PROPRIÉTÉS** (à droite) : les informations du média choisi, ou les réglages du clip, du titre ou de la
   transition choisis sur la ligne de temps. Un clic sur le titre d'une partie (▾ VOLUME, ▾ EFFETS…) la **replie** ou
   la déplie ; Pixane Video s'en souvient.
-- **LIGNE DE TEMPS** (en bas) : les pistes vidéo (**V1**, **V2**… ; les titres vont sur V2) et les pistes audio
+- **LIGNE DE TEMPS** (en bas) : les pistes vidéo (**V1**, **V2**… ; les titres vont sur la piste choisie, V2 sinon) et les pistes audio
   (**A1**, **A2**…).
 
 Chaque panneau peut être caché ou remis par le menu **Affichage**.
@@ -267,10 +267,18 @@ et, dessous, **tous les fichiers** qu'il utilise : ceux de MÉDIAS et ceux de la
 | Zoom dans l'aperçu ; déplacer l'image agrandie | Roulette ; glisser |
 
 Cliquer ou glisser sur la ligne de temps déplace la tête de lecture.
+**Taper un temps** : cliquer sur le temps sous l'aperçu, écrire puis **Entrée** (**Échap** pour annuler). Les parties
+se lisent depuis la droite (image, secondes, minutes, heures) : « 1:20:05 » = 1 min 20 s, image 5 ; des chiffres
+seuls se lisent par deux (« 1000 » = 10 s) ; « +2:00 » ou « -10 » : par rapport à la position actuelle.
 
 ## Monter : couper, déplacer, rogner
 
-- **Choisir un clip** : clic dessus (il devient plus foncé, avec un bord épais).
+- **Choisir un clip** : clic dessus (il devient plus foncé, avec un bord épais). Le clic choisit aussi sa **piste** :
+  son nom passe en couleur d'accent (les titres ajoutés y vont, voir « Titres »). Un clic dans le vide d'une piste
+  ou sur son nom la choisit aussi.
+- **Plusieurs clips** : **Ctrl + clic** ou **Maj + clic** ajoute un clip à la sélection (ou l'en retire). **Suppr**
+  les supprime tous (une seule annulation) ; glisser l'un d'eux les **déplace ensemble** (même décalage de temps et
+  de pistes). Un clic simple sur un autre clip, ou dans le vide, arrête la sélection multiple.
 - **Couper** à la tête de lecture : **Ctrl+K** ou **S**, ou le bouton ciseaux. Le clip sous la tête de lecture est
   coupé en deux morceaux indépendants.
 - **Déplacer** : glisser le clip. À sa nouvelle place, il **écrase** ce qui s'y trouvait (le clip touché est
@@ -801,7 +809,9 @@ voix.
 ## Titres
 
 - **Montage > Ajouter un titre** et choisir un modèle, ou **Ctrl+T** (titre centré), ou le bouton **Ajouter un titre**.
-  Le titre se pose sur la piste **V2**, à la tête de lecture, au-dessus de la vidéo.
+  Le titre se pose à la tête de lecture, sur la **piste choisie** (dernière piste cliquée ; **V2** si aucune). Si
+  cette piste est déjà occupée à cet endroit, il va sur la première piste libre au-dessus, ou sur une nouvelle piste
+  en haut : un titre ne coupe jamais un clip déjà posé.
 - Huit modèles : **titre centré**, **titre et sous-titre**, **bandeau** (nom et lieu, en bas à gauche), **bandeau
   artiste et titre** (avec logo, voir plus bas), **texte
   encadré**, **générique qui défile** (de bas en haut, pour la fin du film), **machine à écrire** (les lettres
@@ -1143,6 +1153,8 @@ Menu **Aide** (comme dans Pixane Photo) :
 | Dupliquer le clip | Alt + glisser |
 | Coller les effets | Ctrl+Alt+V |
 | Supprimer le clip / supprimer et refermer l'espace | Suppr / Maj+Suppr |
+| Ajouter un clip à la sélection (ou l'en retirer) | Ctrl + clic ou Maj + clic |
+| Taper un temps | clic sur le temps sous l'aperçu, puis Entrée |
 | Couper à la tête de lecture | Ctrl+K ou S |
 | Ajouter un titre | Ctrl+T |
 | Ajouter une transition | Ctrl+D |

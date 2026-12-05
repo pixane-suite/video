@@ -64,6 +64,7 @@ private:
     void choisirTheme(theme::Mode mode);
     void majIcones();
     void ajouterTitre(const QString &modele);
+    bool supprimerClips(const QVector<int> &ids, bool refermer, int *reste = nullptr); // une seule annulation
     void choisirModeleTitre();
     void poserTransition(const QString &genre); // sur la coupe la plus proche de la tête de lecture
     void supprimerChoix();

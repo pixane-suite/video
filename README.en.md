@@ -119,7 +119,7 @@ What follows is the full guide. It is the same text as the `docs\guide.en.md` fi
 - **PROPERTIES** (right): information about the chosen media, or the settings of the clip, title or transition
   chosen on the timeline. A click on the title of a part (▾ VOLUME, ▾ EFFECTS…) **folds** or unfolds it; Pixane
   Video remembers it.
-- **TIMELINE** (bottom): the video tracks (**V1**, **V2**…; titles go on V2) and the audio tracks (**A1**,
+- **TIMELINE** (bottom): the video tracks (**V1**, **V2**…; titles go on the chosen track, otherwise V2) and the audio tracks (**A1**,
   **A2**…).
 
 Each panel can be hidden or shown again from the **View** menu.
@@ -259,10 +259,18 @@ The **PROJECT** panel shows the project file (`.pixvid`, with a star if changes 
 | Zoom in the preview; move the enlarged image | Mouse wheel; drag |
 
 Clicking or dragging on the timeline moves the playhead.
+**Type a time**: click the time under the preview, type, then **Enter** (**Esc** to cancel). The parts are read from
+the right (frame, seconds, minutes, hours): "1:20:05" = 1 min 20 s, frame 5; digits alone are read in pairs
+("1000" = 10 s); "+2:00" or "-10": relative to the current position.
 
 ## Editing: split, move, trim
 
-- **Choose a clip**: click it (it gets darker, with a thick border).
+- **Choose a clip**: click it (it gets darker, with a thick border). The click also chooses its **track**: its name
+  turns to the accent colour (titles you add go there, see "Titles"). A click in an empty part of a track or on its
+  name chooses it too.
+- **Several clips**: **Ctrl + click** or **Shift + click** adds a clip to the selection (or removes it). **Del**
+  deletes them all (a single undo); dragging one of them **moves them together** (same time and track offset). A
+  plain click on another clip, or in an empty place, ends the multiple selection.
 - **Split** at the playhead: **Ctrl+K** or **S**, or the scissors button. The clip under the playhead is split into
   two independent pieces.
 - **Move**: drag the clip. At its new place it **overwrites** what was there (the clip it covers is shortened or
@@ -775,7 +783,9 @@ For a song: remove the voice (keep the music, for karaoke or background music) o
 ## Titles
 
 - **Sequence > Add a title** and choose a template, or **Ctrl+T** (centred title), or the **Add a title** button.
-  The title goes on track **V2**, at the playhead, above the video.
+  The title goes at the playhead, on the **chosen track** (the last track clicked; **V2** if none). If that track is
+  already used at that place, it goes on the first free track above, or on a new track at the top: a title never
+  cuts a clip already placed.
 - Eight templates: **centred title**, **title and subtitle**, **lower third** (name and place, bottom left),
   **artist and title lower third** (with a logo, see below),
   **boxed text**, **rolling credits** (bottom to top, for the end of the film), **typewriter** (letters appear one by
@@ -1108,6 +1118,8 @@ language is used the next time Pixane Video starts.
 | Duplicate the clip | Alt + drag |
 | Paste effects | Ctrl+Alt+V |
 | Delete the clip / delete and close the gap | Del / Shift+Del |
+| Add a clip to the selection (or remove it) | Ctrl + click or Shift + click |
+| Type a time | click the time under the preview, then Enter |
 | Split at the playhead | Ctrl+K or S |
 | Add a title | Ctrl+T |
 | Add a transition | Ctrl+D |

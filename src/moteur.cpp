@@ -16,6 +16,7 @@
 
 #include <Mlt.h>
 
+#include <QScopeGuard>
 #include <QThread>
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -207,6 +208,11 @@ InfosMedia Moteur::analyser(const QString &chemin, QSize tailleVignette)
         infos.genre = QStringLiteral("image");
     else
         infos.genre = QStringLiteral("video");
+    // longueur comptée par MLT à la cadence du profil d'analyse (25 i/s) : la remettre en images du fichier, sinon
+    // une vidéo à 29,97 i/s paraît plus courte dans MÉDIAS et pendant le glisser vers la ligne de temps
+    const int longueur25 = infos.duree;
+    if (infos.genre == QLatin1String("video") && infos.ips > 0 && std::abs(infos.ips - 25) > 1e-6)
+        infos.duree = std::max(1, int(std::lround(longueur25 * infos.ips / 25.0)));
 
     if (infos.genre != QLatin1String("son") && infos.largeur > 0 && infos.hauteur > 0) {
         // vignette : une image prise à 10 % du clip (au plus 2 s), aux proportions du fichier
@@ -218,7 +224,7 @@ InfosMedia Moteur::analyser(const QString &chemin, QSize tailleVignette)
         profil.set_display_aspect(l - l % 2, h - h % 2);
         const int ips = std::max(1, int(std::lround(infos.ips > 0 ? infos.ips : 25)));
         if (infos.genre == QLatin1String("video"))
-            p.seek(std::min(infos.duree / 10, 2 * ips));
+            p.seek(std::min(longueur25 / 10, 2 * 25));
         std::unique_ptr<Mlt::Frame> trame(p.get_frame());
         if (trame && trame->is_valid()) {
             trame->set("rescale.interp", "bilinear");
@@ -402,6 +408,7 @@ int Moteur::poser(const QString &chemin, int position, int pisteVisee, const QSt
             // longueur comptée à l'ouverture avec l'ancienne cadence (25 i/s) : relire le fichier à la bonne cadence,
             // sinon une vidéo à 30 i/s perd ses dernières secondes
             if (std::abs(m_profil->fps() - avant) > 1e-6) {
+                cadenceChangee();
                 p = std::make_shared<Mlt::Producer>(*m_profil, chemin.toUtf8().constData());
                 if (!p->is_valid())
                     return 0;
@@ -500,13 +507,31 @@ int Moteur::ajouterALaFin(const QString &chemin, const QString &cadrage)
     return poser(chemin, fin, pisteId, cadrage);
 }
 
-int Moteur::ajouterTitre(const Titre &titre, int position)
+int Moteur::ajouterTitre(const Titre &titre, int position, int pisteVoulue)
 {
     m_profilFixe = true;
-    int pisteId = pisteVideo(1);
-    if (pisteVerrouillee(pisteId))
-        return 0;
-    if (!pisteId) { // pas de V2 : la créer (dans la même étape d'annulation)
+    const int debut = std::max(0, position);
+    const int fin = debut + titres::dureeConseillee(titre, tailleImage(), m_profil->fps());
+    auto libre = [&](int piste) {
+        if (!piste || pisteVerrouillee(piste))
+            return false;
+        for (const Clip &x : std::as_const(m_clips))
+            if (x.piste == piste && x.debut < fin && x.fin() > debut)
+                return false;
+        return true;
+    };
+    // pistes vidéo de bas en haut (V1, V2…) ; on part de la piste voulue (V2 par défaut), on monte
+    QVector<int> video;
+    for (int r = 0; pisteVideo(r); ++r)
+        video << pisteVideo(r);
+    int depart = video.indexOf(pisteVoulue);
+    if (depart < 0 || !piste(pisteVoulue).video)
+        depart = 1;
+    int pisteId = 0;
+    for (int k = depart; k < video.size() && !pisteId; ++k)
+        if (libre(video[k]))
+            pisteId = video[k];
+    if (!pisteId) { // aucune piste libre : une nouvelle en haut (dans la même étape d'annulation)
         PisteInfo p;
         p.id = pisteId = m_prochainId++;
         int i = 0;
@@ -1223,14 +1248,22 @@ void Moteur::nettoyerTransitions()
     m_transitions = gardees;
 }
 
-bool Moteur::deplacer(int id, int debut, int pisteCible)
+bool Moteur::deplacer(int id, int debut, int pisteCible, const QVector<int> &avec)
 {
     if (clipVerrouille(id))
         return false;
     const int i = indexDe(id);
     if (i < 0)
         return false;
-    const QVector<int> ms = membres(id);
+    QVector<int> ms = membres(id);
+    for (int a : avec)
+        if (indexDe(a) >= 0)
+            for (int m : membres(a))
+                if (!ms.contains(m)) {
+                    if (clipVerrouille(m))
+                        return false;
+                    ms << m;
+                }
     int delta = std::max(0, debut) - m_clips[i].debut;
     for (int m : ms) // aucun clip lié ne passe avant le début du montage
         delta = std::max(delta, -m_clips[indexDe(m)].debut);
@@ -1919,9 +1952,12 @@ void Moteur::fixerProfil(const QString &chemin)
     Mlt::Producer p(*m_profil, chemin.toUtf8().constData());
     if (!p.is_valid() || !aUnFlux(p, "video"))
         return;
+    const double avant = m_profil->fps();
     m_profil->from_producer(p);
     m_profil->set_explicit(1);
     m_profilFixe = true;
+    if (std::abs(m_profil->fps() - avant) > 1e-6)
+        cadenceChangee();
 }
 
 int Moteur::poserMulticam(const QStringList &fichiers, const QVector<int> &departs, int son, int position)
@@ -2287,12 +2323,15 @@ bool Moteur::reglerMontage(QSize taille, int ipsNum, int ipsDen, bool automatiqu
         const int d = std::gcd(l, h);
         m_profil->set_width(l);
         m_profil->set_height(h);
+        const double avant = m_profil->fps();
         m_profil->set_frame_rate(ipsNum, ipsDen);
         m_profil->set_sample_aspect(1, 1);
         m_profil->set_display_aspect(l / d, h / d);
         m_profil->set_progressive(1);
         m_profil->set_explicit(1);
         m_profilFixe = !automatique;
+        if (std::abs(m_profil->fps() - avant) > 1e-6)
+            cadenceChangee();
         reconstruire();
         emit montageChange();
         return true;
@@ -4026,6 +4065,26 @@ void Moteur::ajouterProxy(const QString &source, const QString &copie)
         reconstruire();
 }
 
+void Moteur::cadenceChangee()
+{
+    m_lecteursImages.clear();
+    for (auto it = m_proxys.begin(); it != m_proxys.end(); ++it) {
+        auto p = std::make_shared<Mlt::Producer>(*m_profil, "avformat",
+                                                 m_cheminsProxys.value(it.key()).toUtf8().constData());
+        if (!p->is_valid())
+            continue;
+        p->set("audio_index", -1);
+        m_vivants.push_back(it.value()); // gardé en vie une reconstruction de plus
+        it.value() = p;
+    }
+    for (const auto &p : std::as_const(m_proxysVitesse))
+        m_vivants.push_back(p);
+    m_proxysVitesse.clear();
+    for (const auto &p : std::as_const(m_separes))
+        m_vivants.push_back(p);
+    m_separes.clear();
+}
+
 void Moteur::oublierProxys()
 {
     for (const auto &p : std::as_const(m_proxys))
@@ -4221,6 +4280,11 @@ bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringLis
     // profil du montage (taille, cadence) : avant de créer les lecteurs
     const QJsonObject pr = o.value("profil").toObject();
     if (pr.value("largeur").toInt() > 0 && pr.value("hauteur").toInt() > 0 && pr.value("ips_num").toInt() > 0) {
+        const double avant = m_profil->fps();
+        auto apres = qScopeGuard([this, avant] {
+            if (std::abs(m_profil->fps() - avant) > 1e-6)
+                cadenceChangee();
+        });
         m_profil->set_width(pr.value("largeur").toInt());
         m_profil->set_height(pr.value("hauteur").toInt());
         m_profil->set_frame_rate(pr.value("ips_num").toInt(), std::max(1, pr.value("ips_den").toInt(1)));

@@ -34,6 +34,9 @@ public:
     void zoomer(double facteur, double ancreX = -1); // ancreX : position (pixels) qui reste en place
     void ajusterAuMontage();
     int selection() const { return m_selection; }
+    // tous les clips choisis : le principal (selection(), ses réglages dans PROPRIÉTÉS) et ceux ajoutés par
+    // Ctrl + clic ou Maj + clic
+    QVector<int> selectionMultiple() const;
     int transitionChoisie() const { return m_transitionChoisie; }
     void choisir(int id);
     void choisirTransition(int id);
@@ -146,6 +149,8 @@ private:
     int m_tete = 0;
     double m_pixelsParImage = 2.0;
     int m_selection = 0;
+    QVector<int> m_autres;                    // clips choisis en plus (Ctrl / Maj + clic)
+    QVector<int> groupeDeplace(int id) const; // le clip, ses liés, et toute la sélection s'il en fait partie
     int m_transitionChoisie = 0;
     bool m_magnetisme = true;
     int m_hauteur = 100;             // hauteur des pistes (%)
@@ -168,6 +173,12 @@ private:
     bool m_bouge = false;
     int m_coupeVisee = -1;  // glisser-déposer d'une transition : position de la coupe visée
     int m_pisteVisee = 0;
+    int m_pisteChoisie = 0; // dernière piste cliquée (en-tête, zone vide ou clip) : les titres y vont
+
+public:
+    int pisteChoisie() const { return m_pisteChoisie; }
+
+private:
     Depot m_depot;
     // volume en train d'être réglé (aperçu pendant le geste)
     double m_volDb = 0;

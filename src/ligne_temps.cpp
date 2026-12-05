@@ -131,10 +131,38 @@ QVector<int> LigneTemps::lies(int id) const
     return l;
 }
 
+QVector<int> LigneTemps::selectionMultiple() const
+{
+    QVector<int> l;
+    if (m_selection && clip(m_selection))
+        l << m_selection;
+    for (int id : m_autres)
+        if (id != m_selection && clip(id) && !l.contains(id))
+            l << id;
+    return l;
+}
+
+QVector<int> LigneTemps::groupeDeplace(int id) const
+{
+    QVector<int> g = lies(id);
+    const QVector<int> choisis = selectionMultiple();
+    if (choisis.size() > 1 && choisis.contains(id))
+        for (int s : choisis)
+            for (int x : lies(s))
+                if (!g.contains(x))
+                    g << x;
+    return g;
+}
+
 void LigneTemps::choisir(int id)
 {
     if (id && m_transitionChoisie)
         choisirTransition(0);
+    if (!id || !selectionMultiple().contains(id)) { // un autre clip (ou rien) : la sélection multiple s'arrête
+        if (!m_autres.isEmpty())
+            update();
+        m_autres.clear();
+    }
     if (id == m_selection)
         return;
     m_selection = id;
@@ -631,8 +659,13 @@ void LigneTemps::paintEvent(QPaintEvent *)
         // en-tête : nom de la piste et bouton œil / son
         QPainterPath etiquette;
         etiquette.addRoundedRect(QRectF(6, r.haut, ENTETE - 12, r.hauteur), 6, 6);
+        const bool pisteChoisie = r.piste.id == m_pisteChoisie;
         p.fillPath(etiquette, QColor(c.pastille));
-        p.setPen(r.piste.video ? QColor(c.texte) : VERT);
+        if (pisteChoisie) { // piste choisie : bord et nom en couleur d'accent
+            p.setPen(QPen(QColor(c.accent), 1.5));
+            p.drawPath(etiquette);
+        }
+        p.setPen(pisteChoisie ? QColor(c.accent) : r.piste.video ? QColor(c.texte) : VERT);
         QFont f = font();
         f.setBold(true);
         p.setFont(f);
@@ -665,7 +698,7 @@ void LigneTemps::paintEvent(QPaintEvent *)
         const QRectF r = rectClip(clip);
         if (r.isNull() || r.right() < ENTETE || r.left() > width())
             return;
-        const bool choisi = clip.id && clip.id == m_selection;
+        const bool choisi = clip.id && (clip.id == m_selection || m_autres.contains(clip.id));
         const bool lie = !choisi && clip.id && groupe.contains(clip.id);
         QColor teinte = clip.estTitre ? VIOLET : clip.estSon ? VERT : QColor(c.accent);
         if (clip.couleur > 0 && clip.couleur < couleursClips().size())
@@ -691,7 +724,7 @@ void LigneTemps::paintEvent(QPaintEvent *)
                 const Vignettes::Bande b = Vignettes::instance().bande(clip.chemin, clip.estImage);
                 if (b.valide()) {
                     p.save();
-                    p.setClipPath(forme);
+                    p.setClipPath(forme, Qt::IntersectClip);
                     p.setOpacity(0.9);
                     const double h = bas - haut;
                     const double l = h * b.largeur / std::max(1, b.image.height());
@@ -710,7 +743,7 @@ void LigneTemps::paintEvent(QPaintEvent *)
         }
         // fondus : rampe en diagonale dans le coin
         p.save();
-        p.setClipPath(forme);
+        p.setClipPath(forme, Qt::IntersectClip);
         for (bool ouverture : {true, false}) {
             const int n = ouverture ? clip.ouverture.duree : clip.fermeture.duree;
             if (n <= 0)
@@ -745,7 +778,7 @@ void LigneTemps::paintEvent(QPaintEvent *)
                 vol.pointsVolume = m_volPoints;
             }
             p.save();
-            p.setClipPath(forme);
+            p.setClipPath(forme, Qt::IntersectClip);
             const double x0 = std::max<double>(r.left(), ENTETE), x1 = std::min<double>(r.right(), width() - BARRE);
             // voix / musique séparées : la forme d'onde du son vraiment joué
             const QString separe = clip.separation.isEmpty() ? QString() : Separations::fichier(clip.chemin, clip.separation);
@@ -826,7 +859,7 @@ void LigneTemps::paintEvent(QPaintEvent *)
                     if (it.key() >= clip.entree && it.key() <= clip.sortie)
                         vues.insert(it.key());
             p.save();
-            p.setClipPath(forme);
+            p.setClipPath(forme, Qt::IntersectClip);
             p.setPen(QPen(QColor(c.fond), 1));
             p.setBrush(QColor(255, 210, 74));
             for (int k : std::as_const(vues)) {
@@ -846,7 +879,7 @@ void LigneTemps::paintEvent(QPaintEvent *)
             }
     };
 
-    const QVector<int> deplaces = m_geste == Geste::Deplacer && m_bouge && m_apercu >= 0 ? lies(m_idGeste)
+    const QVector<int> deplaces = m_geste == Geste::Deplacer && m_bouge && m_apercu >= 0 ? groupeDeplace(m_idGeste)
                                   : m_geste == Geste::Suite && m_bouge && m_glisse != 0 ? m_suite
                                                                                           : QVector<int>();
     const QVector<int> glisses = m_geste == Geste::Contenu && m_bouge ? lies(m_idGeste) : QVector<int>();
@@ -928,7 +961,7 @@ void LigneTemps::paintEvent(QPaintEvent *)
         const QColor teinte = t.son ? VERT : QColor(c.accent);
         if (!impossible && r.width() > 14) { // hachures
             p.save();
-            p.setClipPath(forme);
+            p.setClipPath(forme, Qt::IntersectClip);
             QColor h(teinte);
             h.setAlphaF(0.35f);
             p.setPen(QPen(h, 1.2));
@@ -1034,8 +1067,10 @@ void LigneTemps::paintEvent(QPaintEvent *)
     p.setFont(petite);
     for (int image = premier; xDe(image) < width(); image += pasImages) {
         const double x = xDe(image);
-        p.setPen(QColor(c.bordure));
-        p.drawLine(QPointF(x, REGLE - 8), QPointF(x, REGLE));
+        // grand repère bien visible, sur toute la hauteur de la règle : le temps écrit à sa droite commence là
+        p.setPen(QPen(QColor(c.discret), 1));
+        p.drawLine(QPointF(std::round(x) + 0.5, 3), QPointF(std::round(x) + 0.5, REGLE));
+        p.setPen(QColor(c.bordure).lighter(c.sombre ? 160 : 100));
         for (int k = 1; k < 5; ++k) { // petits repères intermédiaires
             const double xk = x + k * pasImages * m_pixelsParImage / 5;
             p.drawLine(QPointF(xk, REGLE - 4), QPointF(xk, REGLE));
@@ -1121,6 +1156,10 @@ void LigneTemps::mousePressEvent(QMouseEvent *e)
     m_geste = t.geste;
     m_idGeste = t.id;
     m_glisse = 0;
+    if (const int pc = pisteA(e->position().y()); pc && e->position().y() >= REGLE && pc != m_pisteChoisie) {
+        m_pisteChoisie = pc; // la piste cliquée devient la piste choisie (étiquette en couleur d'accent)
+        update();
+    }
     if (t.geste == Geste::VerrouPiste) {
         m_moteur->verrouillerPiste(t.id, !m_moteur->pisteVerrouillee(t.id));
         m_geste = Geste::Aucun;
@@ -1195,6 +1234,33 @@ void LigneTemps::mousePressEvent(QMouseEvent *e)
         default:
             break;
         }
+    }
+    // Ctrl + clic ou Maj + clic sur un clip (outil Sélection) : l'ajouter à la sélection, ou l'en retirer
+    if (m_outil == Outil::Selection && sous && t.geste == Geste::Deplacer
+        && (e->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier))) {
+        m_geste = Geste::Aucun;
+        QVector<int> choisis = selectionMultiple();
+        if (choisis.contains(t.id)) {
+            choisis.removeAll(t.id);
+            for (int x : lies(t.id))
+                choisis.removeAll(x);
+        } else {
+            choisis << t.id;
+        }
+        const int principal = choisis.isEmpty() ? 0 : choisis.contains(m_selection) ? m_selection : choisis.first();
+        choisis.removeAll(principal);
+        m_autres.clear();
+        if (principal != m_selection) {
+            m_selection = principal;
+            emit selectionChangee(principal);
+        }
+        m_autres = choisis;
+        emit message(m_autres.isEmpty() ? QString()
+                                        : tr("%n clip(s) choisi(s) : Suppr pour les supprimer, glisser l'un d'eux pour "
+                                             "les déplacer ensemble.",
+                                             nullptr, int(selectionMultiple().size())));
+        update();
+        return;
     }
     switch (t.geste) {
     case Geste::Aucun:
@@ -1347,7 +1413,7 @@ void LigneTemps::mouseMoveEvent(QMouseEvent *e)
         if (m_bouge && c) {
             m_copie = e->modifiers() & Qt::AltModifier; // Alt : copie (l'original reste à sa place)
             setCursor(m_copie ? Qt::DragCopyCursor : Qt::ClosedHandCursor);
-            const QVector<int> groupe = lies(c->id);
+            const QVector<int> groupe = groupeDeplace(c->id);
             int debut = std::max(0, image - m_decalage);
             // l'un ou l'autre bord du clip s'aimante
             int repDebut = -1, repFin = -1;
@@ -1565,7 +1631,7 @@ void LigneTemps::mouseReleaseEvent(QMouseEvent *e)
             if (!l.isEmpty())
                 choisir(l.first());
         } else if (geste == Geste::Deplacer)
-            m_moteur->deplacer(id, apercu, piste);
+            m_moteur->deplacer(id, apercu, piste, groupeDeplace(id));
         else if (geste == Geste::RognerGauche)
             m_moteur->rogner(id, true, apercu);
         else if (geste == Geste::RognerDroite)

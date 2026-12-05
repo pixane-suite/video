@@ -10,6 +10,7 @@
 #include <QTemporaryDir>
 #include "../src/exportation.h"
 #include "../src/moteur.h"
+#include "../src/temps.h"
 #include "../src/signature_maj.h"
 #include "../src/effets_image.h"
 #include "../src/ofx_hote.h"
@@ -510,6 +511,34 @@ int main(int argc, char *argv[])
     QJsonObject projetVolume; // montage avec des points de volume (relu plus bas)
     QMap<int, double> pointsVolume;
     int idSonVolume = 0;
+    { // groupe D : temps tapé, durée dans MÉDIAS, place des titres, plusieurs clips déplacés ensemble
+        verifier(temps::lire(QStringLiteral("1:20:05"), 30, 0) == (80 * 30 + 5), "temps tapé : 1:20:05");
+        verifier(temps::lire(QStringLiteral("1000"), 25, 0) == 250, "temps tapé : 1000 = 10 s");
+        verifier(temps::lire(QStringLiteral("+2:00"), 25, 100) == 150, "temps tapé : +2:00 depuis la position");
+        verifier(temps::lire(QStringLiteral("abc"), 25, 0) < 0, "temps tapé : texte illisible refusé");
+        const QString v30 = QStringLiteral("D:/dev-pixane/essais/essai_30ips.mp4");
+        if (QFileInfo::exists(v30)) {
+            Moteur m;
+            const InfosMedia i = m.analyser(v30);
+            verifier(std::abs(i.ips - 30) < 0.01 && std::abs(i.duree - 180) <= 1,
+                     "MÉDIAS : durée d'une vidéo à 30 i/s comptée en images du fichier (180)");
+        }
+        Moteur m;
+        const int v1 = m.ajouterALaFin(video);
+        const int v2 = m.poser(video, 0, m.pisteVideo(1) ? m.pisteVideo(1) : m.ajouterPiste(true));
+        verifier(v1 && v2, "titres : vidéo sur V1 et sur V2");
+        const int nV2 = int(m.clips().size());
+        const int t1 = m.ajouterTitre(titres::parDefaut(QStringLiteral("centre")), 50);
+        verifier(t1 && m.clip(t1).piste == m.pisteVideo(2), "titres : V2 occupée, le titre va sur V3 (nouvelle)");
+        verifier(int(m.clips().size()) == nV2 + 1, "titres : la vidéo de V2 n'est pas coupée");
+        const int t2 = m.ajouterTitre(titres::parDefaut(QStringLiteral("centre")), 50, m.pisteVideo(2));
+        verifier(t2 && m.clip(t2).piste == m.pisteVideo(3), "titres : piste choisie occupée, la suivante au-dessus");
+        const int t3 = m.ajouterTitre(titres::parDefaut(QStringLiteral("centre")), 2000, m.pisteVideo(3));
+        verifier(t3 && m.clip(t3).piste == m.pisteVideo(3), "titres : piste choisie libre, le titre y va");
+        const int d1 = m.clip(t1).debut, d3 = m.clip(t3).debut;
+        verifier(m.deplacer(t1, d1 + 100, -1, {t1, t3}) && m.clip(t1).debut == d1 + 100 && m.clip(t3).debut == d3 + 100,
+                 "plusieurs clips choisis : déplacés ensemble");
+    }
     { // réglages du montage : choisis avant le premier clip, ils restent ; cadence fixe une fois des clips posés
         Moteur m;
         verifier(m.reglerMontage(QSize(3840, 2160), 30000, 1001, false), "réglages du montage : montage vide en 4K 29,97");

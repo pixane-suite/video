@@ -197,6 +197,7 @@ QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
 /* propre à Pixane Video : temps du moniteur */
 QLabel#code_temps { font-family: "Cascadia Mono", "Consolas", monospace; font-size: 11pt; color: @texte; }
 QLabel#code_temps_total { font-family: "Cascadia Mono", "Consolas", monospace; font-size: 11pt; color: @discret; }
+QLineEdit#code_temps { font-family: "Cascadia Mono", "Consolas", monospace; font-size: 11pt; padding: 0 2px; }
 )");
     // les noms les plus longs d'abord (accent_doux avant accent)
     const QList<QPair<QString, QString>> remplacements = {

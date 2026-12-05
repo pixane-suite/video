@@ -294,9 +294,13 @@ public:
     // sur la piste audio de même rang (clips liés). Renvoie l'id du clip posé sur « piste », 0 si illisible.
     int poser(const QString &chemin, int position, int piste, const QString &cadrage = QString());
     int ajouterALaFin(const QString &chemin, const QString &cadrage = QString());           // à la fin de V1 / A1
-    int ajouterTitre(const Titre &titre, int position); // sur V2 (créée au besoin), à la position donnée
+    // sur la piste vidéo voulue (0 : V2) si elle est libre à cet endroit, sinon la première libre au-dessus, sinon
+    // une nouvelle piste en haut : un titre ne coupe jamais un clip déjà posé
+    int ajouterTitre(const Titre &titre, int position, int pisteVoulue = 0);
     bool modifierTitre(int id, const Titre &titre);     // les retouches rapprochées comptent pour une seule étape
-    bool deplacer(int id, int debut, int piste = -1);   // avec ses clips liés ; écrase ce qui se trouve à la place
+    // avec ses clips liés (et les clips « avec » : sélection multiple, déplacés du même temps et du même nombre de
+    // pistes) ; écrase ce qui se trouve à la place
+    bool deplacer(int id, int debut, int piste = -1, const QVector<int> &avec = {});
     // Copie du clip (et de ses clips liés) posée à « debut » sur « piste », l'original reste ; renvoie les ids des
     // copies (la première : celle du clip choisi). Alt + glisser sur la ligne de temps.
     QVector<int> dupliquer(int id, int debut, int piste = -1);
@@ -633,6 +637,9 @@ private:
     QHash<QString, std::shared_ptr<Mlt::Producer>> m_titresPrets; // producteurs de titres déjà fabriqués
     QHash<QString, std::shared_ptr<Mlt::Producer>> m_figees;      // images figées (transitions)
     QHash<QString, std::shared_ptr<Mlt::Producer>> m_proxys;      // copies allégées, par fichier source
+    // cadence du montage changée : les lecteurs gardés ouverts (proxys, sons séparés, images) ont compté leur
+    // longueur en images à l'ancienne cadence ; les rouvrir (sinon l'image devient noire avant la fin du clip)
+    void cadenceChangee();
     QHash<QString, QString> m_cheminsProxys;                       // fichier source -> fichier de la copie
     QHash<QString, std::shared_ptr<Mlt::Producer>> m_proxysVitesse;
     QHash<QString, std::shared_ptr<Mlt::Producer>> m_separes; // sons séparés (voix / musique), par fichier et vitesse

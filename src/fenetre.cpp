@@ -1080,14 +1080,14 @@ void Fenetre::creerActions()
     connect(m_aSupprimerRefermer, &QAction::triggered, this,
             [this] {
                 int reste = 0;
-                if (m_moteur->supprimer(m_ligneTemps->selection(), true, &reste) && reste > 0)
+                if (supprimerClips(m_ligneTemps->selectionMultiple(), true, &reste) && reste > 0)
                     statusBar()->showMessage(tr("L'espace n'est pas entièrement refermé : un autre clip est dans le "
                                                 "chemin (l'image et le son restent ensemble)."),
                                              8000);
             });
     m_aTitre = new QAction(tr("Ajouter un titre"), this);
     m_aTitre->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_T));
-    m_aTitre->setToolTip(tr("Ajouter un titre sur la piste V2, à la tête de lecture (Ctrl+T)"));
+    m_aTitre->setToolTip(tr("Ajouter un titre à la tête de lecture, sur la piste choisie (V2 sinon) ou la première libre au-dessus (Ctrl+T)"));
     connect(m_aTitre, &QAction::triggered, this, [this] { ajouterTitre(QStringLiteral("centre")); });
     m_aProxys = new QAction(tr("Aperçu avec les copies allégées"), this);
     m_aProxys->setCheckable(true);
@@ -1864,14 +1864,14 @@ void Fenetre::ajouterTitre(const QString &modele)
             return;
         titre = d.titre();
     }
-    const int id = m_moteur->ajouterTitre(titre, m_moteur->position());
+    const int id = m_moteur->ajouterTitre(titre, m_moteur->position(), m_ligneTemps->pisteChoisie());
     if (!id)
         return;
     m_ligneTemps->choisir(id);
     if (titre.estClip())
-        statusBar()->showMessage(tr("Bandeau ajouté sur la piste V2 ; ses réglages sont dans le panneau PROPRIÉTÉS."), 6000);
+        statusBar()->showMessage(tr("Bandeau ajouté sur la piste %1 ; ses réglages sont dans le panneau PROPRIÉTÉS.").arg(m_moteur->piste(m_moteur->clip(id).piste).nom), 6000);
     else
-        statusBar()->showMessage(tr("Titre ajouté sur la piste V2 : écrivez le texte dans le panneau PROPRIÉTÉS."), 6000);
+        statusBar()->showMessage(tr("Titre ajouté sur la piste %1 : écrivez le texte dans le panneau PROPRIÉTÉS.").arg(m_moteur->piste(m_moteur->clip(id).piste).nom), 6000);
 }
 
 void Fenetre::capturer()
@@ -2213,11 +2213,11 @@ void Fenetre::choisirModeleTitre()
     DialogueModeles d(nom, m_moteur->tailleImage(), m_moteur->ips(), this);
     if (d.exec() != QDialog::Accepted)
         return;
-    const int id = m_moteur->ajouterTitre(d.titre(), m_moteur->position());
+    const int id = m_moteur->ajouterTitre(d.titre(), m_moteur->position(), m_ligneTemps->pisteChoisie());
     if (!id)
         return;
     m_ligneTemps->choisir(id);
-    statusBar()->showMessage(tr("Titre ajouté sur la piste V2 ; ses réglages sont dans le panneau PROPRIÉTÉS."), 6000);
+    statusBar()->showMessage(tr("Titre ajouté sur la piste %1 ; ses réglages sont dans le panneau PROPRIÉTÉS.").arg(m_moteur->piste(m_moteur->clip(id).piste).nom), 6000);
 }
 
 void Fenetre::poserTransition(const QString &genre)
@@ -2239,7 +2239,32 @@ void Fenetre::supprimerChoix()
     if (m_ligneTemps->transitionChoisie())
         m_moteur->supprimerTransition(m_ligneTemps->transitionChoisie());
     else if (m_ligneTemps->selection())
-        m_moteur->supprimer(m_ligneTemps->selection(), false);
+        supprimerClips(m_ligneTemps->selectionMultiple(), false);
+}
+
+bool Fenetre::supprimerClips(const QVector<int> &ids, bool refermer, int *reste)
+{
+    if (ids.size() <= 1)
+        return !ids.isEmpty() && m_moteur->supprimer(ids.first(), refermer, reste);
+    // plusieurs clips choisis : une seule étape d'annulation ; les plus à droite d'abord (refermer l'espace d'un
+    // clip ne déplace pas les suivants à supprimer)
+    QVector<ClipPose> clips;
+    for (int id : ids)
+        clips << m_moteur->clip(id);
+    std::sort(clips.begin(), clips.end(), [](const ClipPose &a, const ClipPose &b) { return a.debut > b.debut; });
+    m_moteur->commencerLot();
+    bool fait = false;
+    int total = 0;
+    for (const ClipPose &c : std::as_const(clips)) {
+        int r = 0;
+        if (m_moteur->supprimer(c.id, refermer, &r)) // un clip lié déjà supprimé avec son partenaire : refusé
+            fait = true;
+        total += r;
+    }
+    m_moteur->finirLot(fait ? tr("Supprimer des clips") : QString());
+    if (reste)
+        *reste = total;
+    return fait;
 }
 
 void Fenetre::ajouterALaLigneDeTemps(const QStringList &chemins)

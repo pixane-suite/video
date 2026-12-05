@@ -53,7 +53,7 @@ les guides docs/guide.fr.md et docs/guide.en.md).
   - **C. Séquence / projet** (✅ fait le 05/12/2026 : Montage > Réglages du montage…, Fermer le projet) : (8) réglages de séquence à la création et à modifier ensuite (images « nouvelle séquence »,
     « réglage de la séquence ») ; (30) « 4K » en 3456 × 2160 au lieu de 3840 × 2160 ; (24) « Fermer le projet » ;
     (9) le visualiseur garde l'image quand on vide la ligne de temps.
-  - **D. Ligne de temps** : (3) un bandeau / titre ajouté coupe la piste V2 à la tête de lecture et ne va pas sur la piste
+  - **D. Ligne de temps** (✅ fait le 05/12/2026 ; (10) n'était pas un défaut : à 30 i/s, :29 puis la seconde suivante) : (3) un bandeau / titre ajouté coupe la piste V2 à la tête de lecture et ne va pas sur la piste
     choisie (V3) ; (4) graduation décalée (image « ligne du temps », 00:00:04:00) ; (5) clip plus court pendant le
     glisser qu'une fois posé, image noire après le trait jaune (« ajout de piste », « ajout de piste 2 ») ; (6) vignettes
     de la piste vidéo fausses (image « défaut ») ; (7) taper le temps au clavier ; (28) choisir plusieurs clips

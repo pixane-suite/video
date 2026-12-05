@@ -92,6 +92,13 @@ private:
     Cadreur *m_cadreur;
     QToolButton *m_recadrer;
     QLabel *m_temps;
+    class QLineEdit *m_saisie = nullptr; // temps tapé au clavier (clic sur le temps)
+    void saisirTemps();
+
+protected:
+    bool eventFilter(QObject *o, QEvent *e) override;
+
+private:
     QLabel *m_total;
     QToolButton *m_debut, *m_prec, *m_lecture, *m_suiv, *m_fin;
 };

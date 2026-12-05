@@ -12,6 +12,7 @@
 #include <QSettings>
 #include <QMouseEvent>
 #include <QLabel>
+#include <QLineEdit>
 #include <QPainter>
 #include <QPainterPath>
 #include <QToolButton>
@@ -264,7 +265,21 @@ Moniteur::Moniteur(Moteur *moteur, QWidget *parent)
 
     m_temps = new QLabel(temps::code(0, 25), this);
     m_temps->setObjectName("code_temps");
-    m_temps->setToolTip(tr("Position (heures:minutes:secondes:image)"));
+    m_temps->setToolTip(tr("Position (heures:minutes:secondes:image). Cliquez pour taper un temps : « 1:20:05 », "
+                           "« 1000 » (10 s), « +2:00 » (2 s plus loin), puis Entrée"));
+    m_temps->setCursor(Qt::IBeamCursor);
+    m_temps->installEventFilter(this);
+    m_saisie = new QLineEdit(this);
+    m_saisie->setObjectName("code_temps");
+    m_saisie->hide();
+    m_saisie->installEventFilter(this);
+    connect(m_saisie, &QLineEdit::returnPressed, this, [this] {
+        const int image = temps::lire(m_saisie->text(), m_moteur->ips(), m_moteur->position());
+        m_saisie->hide();
+        m_temps->show();
+        if (image >= 0)
+            m_moteur->allerA(image);
+    });
     m_total = new QLabel(QStringLiteral("/ ") + temps::code(0, 25), this);
     m_total->setObjectName("code_temps_total");
     m_total->setToolTip(tr("Durée du montage"));
@@ -272,6 +287,7 @@ Moniteur::Moniteur(Moteur *moteur, QWidget *parent)
     auto *barre = new QHBoxLayout;
     barre->setContentsMargins(8, 4, 8, 4);
     barre->addWidget(m_temps);
+    barre->addWidget(m_saisie);
     barre->addWidget(m_total);
     barre->addStretch();
     for (auto *b : {m_debut, m_prec, m_lecture, m_suiv, m_fin})
@@ -320,6 +336,32 @@ void Moniteur::majIcones()
     m_fin->setIcon(icones::icone("fin"));
     m_recadrer->setIcon(icones::icone("recadrer"));
     m_ecran->update();
+}
+
+void Moniteur::saisirTemps()
+{
+    m_moteur->pause();
+    m_saisie->setText(m_temps->text());
+    m_saisie->setFixedWidth(m_temps->width() + m_saisie->fontMetrics().horizontalAdvance(QLatin1Char('0')) * 2);
+    m_temps->hide();
+    m_saisie->show();
+    m_saisie->setFocus();
+    m_saisie->selectAll();
+}
+
+bool Moniteur::eventFilter(QObject *o, QEvent *e)
+{
+    if (o == m_temps && e->type() == QEvent::MouseButtonPress) {
+        saisirTemps();
+        return true;
+    }
+    if (o == m_saisie && (e->type() == QEvent::FocusOut
+                          || (e->type() == QEvent::KeyPress && static_cast<QKeyEvent *>(e)->key() == Qt::Key_Escape))) {
+        m_saisie->hide(); // abandon : rien ne bouge
+        m_temps->show();
+        return e->type() == QEvent::KeyPress;
+    }
+    return QWidget::eventFilter(o, e);
 }
 
 void Moniteur::majTemps(int position)
