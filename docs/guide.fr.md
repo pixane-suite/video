@@ -488,7 +488,8 @@ l'autre, ralenti…), la lecture peut sauter des images. **Montage > Calculer l'
 calcule en tâche de fond (sans gêner le travail) : un **trait orange** sous la règle montre un passage chargé à
 calculer, un **trait vert** un passage prêt, lu tout seul et parfaitement fluide.
 
-Une fois coché, le calcul reprend tout seul après chaque modification (quelques secondes après la dernière retouche,
+Il est **coché d'origine** : le calcul se fait tout seul, après les copies allégées, et une pastille dans la barre
+d'état montre ce qui reste. Décoché, Pixane Video s'en souvient. Une fois coché, le calcul reprend tout seul après chaque modification (quelques secondes après la dernière retouche,
 quand la lecture est arrêtée). Seuls les passages modifiés sont refaits ; **Annuler** retrouve aussitôt ce qui avait
 déjà été calculé. L'aperçu calculé est plus petit que l'image finale (il ne sert qu'à l'écran) : il part des
 **copies allégées** quand elles sont prêtes, ce qui le rend plusieurs fois plus rapide avec des vidéos 4K. L'exportation,

@@ -465,7 +465,8 @@ other, slow motion…), playback may skip frames. **Sequence > Render the previe
 the background (without disturbing your work): an **orange line** under the ruler shows a heavy passage still to
 render, a **green line** a passage that is ready, played on its own and perfectly smooth.
 
-Once ticked, rendering resumes by itself after each change (a few seconds after the last edit, when playback is
+It is **ticked by default**: rendering happens by itself, after the light copies, and a badge in the status bar
+shows what is left. If you untick it, Pixane Video remembers. Once ticked, rendering resumes by itself after each change (a few seconds after the last edit, when playback is
 stopped). Only changed passages are redone; **Undo** immediately finds what was already rendered. The rendered
 preview is smaller than the final picture (it is only for the screen): it starts from the **light copies** when they
 are ready, which makes it several times faster with 4K videos. Exporting always computes everything at full quality,

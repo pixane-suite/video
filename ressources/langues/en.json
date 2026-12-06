@@ -1184,6 +1184,7 @@
   "Calcul de l'aperçu : %n passage(s) chargé(s) restant(s)…": "Rendering the preview: %n heavy passage(s) left…",
   "Calcul de l'aperçu lancé : %n passage(s) chargé(s) à calculer.": "Preview rendering started: %n heavy passage(s) to render.",
   "Calculer l'aperçu des passages chargés": "Render the preview of heavy passages",
+  "Pixane Video calcule en tâche de fond les passages lourds du montage, pour une lecture fluide (Montage > Calculer l'aperçu des passages chargés).": "Pixane Video renders the heavy passages of the sequence in the background, for smooth playback (Sequence > Render the preview of heavy passages).",
   "Effacer l'aperçu calculé": "Delete the rendered preview",
   "Le calcul de l'aperçu s'est arrêté (erreur %1).": "Preview rendering stopped (error %1).",
   "Les passages lourds (effets, titres, transitions, plusieurs couches) sont calculés en tâche de fond pour une lecture fluide ; trait vert sous la règle = prêt, orange = à calculer": "Heavy passages (effects, titles, transitions, several layers) are rendered in the background for smooth playback; green line under the ruler = ready, orange = to render",

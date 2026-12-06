@@ -8,6 +8,7 @@ puis le carnet est vidé (en gardant la « Dernière publication » à jour).
 Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
+- Calcul de l'aperçu des passages chargés actif d'origine (après les copies allégées), pastille dans la barre d'état ; le choix est retenu.
 
 - **Logo à l'exportation** : choisi, placé à la souris, agrandi ou rétréci sur l'image du montage, posé sur toute la vidéo  ; position toute faite (coins, bords, milieu), place au pixel près, taille en %, opacité, fondu au début et à la fin ; gardé dans les préréglages personnels.
 - **Fenêtre d'exportation** : aperçu de la vidéo telle qu'elle sera exportée (grande image, lecture, image par image, curseur sur toute la durée), temps écoulé dans le panneau EXPORTATIONS, bouton « Comme le fichier d'origine » (format, codecs, débit, son, taille), nom du premier fichier posé proposé.

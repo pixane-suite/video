@@ -168,10 +168,28 @@ Fenetre::Fenetre(QWidget *parent)
     // détourage des personnes : masques calculés en arrière-plan
     m_detourage = new FileDetourage(this);
     m_cacheApercu = new CacheApercu(m_moteur, this);
+    // pastille dans la barre d'état (le calcul tourne souvent : pas de messages qui recouvrent les autres)
+    m_etatApercu = new QLabel(this);
+    m_etatApercu->setObjectName("pastille_etat");
+    m_etatApercu->setToolTip(tr("Pixane Video calcule en tâche de fond les passages lourds du montage, pour une lecture "
+                                "fluide (Montage > Calculer l'aperçu des passages chargés)."));
+    m_etatApercu->hide();
+    statusBar()->insertPermanentWidget(0, m_etatApercu);
     connect(m_cacheApercu, &CacheApercu::avance, this, [this](const QString &t) {
-        if (!t.isEmpty())
-            statusBar()->showMessage(t, 6000);
+        m_etatApercu->setText(t);
+        m_etatApercu->setVisible(!t.isEmpty());
+        if (!t.isEmpty() && m_cacheApercu->restants() == 0) // « tous prêts » : effacé un peu plus tard
+            QTimer::singleShot(6000, m_etatApercu, [this, t] {
+                if (m_etatApercu->text() == t)
+                    m_etatApercu->hide();
+            });
     });
+    // les copies allégées d'abord : le calcul part d'elles (bien plus rapide qu'avec les originaux 4K)
+    connect(m_proxys, &FileProxys::avance, m_cacheApercu, [this] { m_cacheApercu->setEnAttente(m_proxys->restantes() > 0); });
+    m_cacheApercu->setEnAttente(m_proxys->restantes() > 0);
+    // calcul automatique (Christophe, 06/12/2026) : coché d'origine, gardé dans les réglages
+    if (QSettings().value("apercu_calcule/auto", true).toBool())
+        m_cacheApercu->demarrer();
     m_etatDetourage = new QLabel(this);
     m_etatDetourage->setObjectName("pastille_etat");
     m_etatDetourage->setToolTip(tr("Pixane Video calcule la découpe des personnes (effet « Détourer la personne »)."));
@@ -1271,9 +1289,11 @@ void Fenetre::creerMenus()
     {
         auto *a = m->addAction(tr("Calculer l'aperçu des passages chargés"));
         a->setCheckable(true);
+        a->setChecked(QSettings().value("apercu_calcule/auto", true).toBool());
         a->setToolTip(tr("Les passages lourds (effets, titres, transitions, plusieurs couches) sont calculés en tâche "
                          "de fond pour une lecture fluide ; trait vert sous la règle = prêt, orange = à calculer"));
         connect(a, &QAction::toggled, this, [this](bool oui) {
+            QSettings().setValue("apercu_calcule/auto", oui);
             if (oui) {
                 m_cacheApercu->demarrer();
                 statusBar()->showMessage(tr("Calcul de l'aperçu lancé : %n passage(s) chargé(s) à calculer.", nullptr,

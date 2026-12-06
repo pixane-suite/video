@@ -68,6 +68,15 @@ void CacheApercu::demarrer()
         suivant();
 }
 
+void CacheApercu::setEnAttente(bool oui)
+{
+    if (oui == m_enAttente)
+        return;
+    m_enAttente = oui;
+    if (!oui && m_actif && !m_processus)
+        m_attente->start();
+}
+
 void CacheApercu::arreter()
 {
     m_actif = false;
@@ -93,6 +102,10 @@ void CacheApercu::suivant()
 {
     if (!m_actif || m_processus)
         return;
+    if (m_enAttente) { // copies allégées pas encore prêtes : on reprendra après (setEnAttente)
+        emit avance(QString());
+        return;
+    }
     if (m_moteur->enLecture()) { // la lecture d'abord : on reprendra à l'arrêt
         emit avance(QString());
         return;

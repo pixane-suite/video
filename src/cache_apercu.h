@@ -22,6 +22,7 @@ public:
     void arreter();          // ne plus calculer (ce qui est calculé reste)
     void effacer();          // effacer tous les morceaux calculés
     bool actif() const { return m_actif; }
+    void setEnAttente(bool oui); // copies allégées en cours : attendre qu'elles soient prêtes
     int restants() const;    // morceaux chargés pas encore calculés
     static qint64 tailleDossier();
 
@@ -36,5 +37,6 @@ private:
     QTimer *m_attente;
     QString m_fichier, m_montage;
     bool m_actif = false;
+    bool m_enAttente = false;
     int m_faits = 0;
 };

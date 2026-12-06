@@ -136,6 +136,7 @@ private:
     FileExport *m_exports;
     FileProxys *m_proxys = nullptr;
     class QLabel *m_etatProxys = nullptr;
+    class QLabel *m_etatApercu = nullptr; // calcul de l'aperçu en cours
     FileDetourage *m_detourage = nullptr;
     class CacheApercu *m_cacheApercu = nullptr;
     class PanneauAngles *m_angles = nullptr;
