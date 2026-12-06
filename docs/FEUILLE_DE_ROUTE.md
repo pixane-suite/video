@@ -44,6 +44,8 @@ les guides docs/guide.fr.md et docs/guide.en.md).
   1. notification Windows quand une exportation est finie (option à cocher dans les Préférences) ;
   2. pouvoir éteindre l'ordinateur quand toutes les exportations de la file sont finies : seulement par une case à cocher
      juste au-dessus ou en dessous de la liste des exportations (pas dans les Préférences) ; compte à rebours avec « Annuler ».
+  3. (faits le 06/12/2026 : 1, 2, taille/cadence dans la file, mélodie de fin de liste, logos enregistrés)
+  4. **à faire quand il y a le temps : pouvoir éditer une exportation** de la file (rouvrir ses réglages pour les changer).
 - **Liste de Christophe du 05/12/2026 (à faire plus tard, numéros de sa liste ; ses fichiers d'exemple dans « video test »)** :
   - **A. Performance — ajouts du 06/12/2026** (enregistrement « problème/sacade export.mp4 » : V1 4K + V2 même clip recadré) :
     (1) ✅ clip recadré posé d'un bloc (24 → 27 i/s) ; (2) qualité de lecture 1/2, 1/4… : essayée, inutile ici (le temps
