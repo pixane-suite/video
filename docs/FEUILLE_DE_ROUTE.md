@@ -46,9 +46,9 @@ les guides docs/guide.fr.md et docs/guide.en.md).
      juste au-dessus ou en dessous de la liste des exportations (pas dans les Préférences) ; compte à rebours avec « Annuler ».
 - **Liste de Christophe du 05/12/2026 (à faire plus tard, numéros de sa liste ; ses fichiers d'exemple dans « video test »)** :
   - **A. Performance — ajouts du 06/12/2026** (enregistrement « problème/sacade export.mp4 » : V1 4K + V2 même clip recadré) :
-    (1) clip seulement recadré / zoomé / déplacé pris aussi vite qu'un clip sans effet ; (2) qualité de lecture sous
-    l'aperçu : Intégrale, 1/2, 1/4, 1/8, 1/16 ; (3) « Calculer l'aperçu » d'un passage (fichiers ProRes, barre de couleur
-    sur la ligne de temps), lié au point 27.
+    (1) ✅ clip recadré posé d'un bloc (24 → 27 i/s) ; (2) qualité de lecture 1/2, 1/4… : essayée, inutile ici (le temps
+    est dans le décodage 4K), abandonnée ; (3) « Calculer l'aperçu » : existait déjà (Montage > Calculer l'aperçu des
+    passages chargés, traits orange / vert sous la règle) ; le point 27 reste : mieux le faire connaître.
   - **A. Performance** (0.5, 26) : saccades sur ses projets en 1080p et en 4K (« Culture Club - Church of The Poison
     Mind.pixvid », dossier « séquence »), aussi avec effets et sous-titres. Pistes : « affine » lent en 4K, conversion et
     mise à l'échelle MLT sur un seul fil, aperçu à taille réduite, carte graphique ; plusieurs fils aussi à l'arrêt.
