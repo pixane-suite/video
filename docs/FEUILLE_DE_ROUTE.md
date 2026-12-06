@@ -40,6 +40,9 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 
 ## Idées notées en passant
 
+- **Demandes de Christophe du 06/12/2026 (exportation)** :
+  1. notification Windows quand une exportation est finie (option à cocher dans les Préférences) ;
+  2. pouvoir éteindre l'ordinateur quand toutes les exportations de la file sont finies.
 - **Liste de Christophe du 05/12/2026 (à faire plus tard, numéros de sa liste ; ses fichiers d'exemple dans « video test »)** :
   - **A. Performance** (0.5, 26) : saccades sur ses projets en 1080p et en 4K (« Culture Club - Church of The Poison
     Mind.pixvid », dossier « séquence »), aussi avec effets et sous-titres. Pistes : « affine » lent en 4K, conversion et
