@@ -633,6 +633,7 @@ int cadreImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *
         }
     });
     mlt_frame_set_image(trame, dst, int(taille), mlt_pool_release);
+    mlt_properties_set_int(pt, "pixane.compose", 1); // déjà à la taille du montage, à sa place (lu par pixane_melange)
     *image = dst;
     *format = mlt_image_rgba;
     *largeur = L;
@@ -1862,7 +1863,58 @@ int directImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *wid
     // sans taille d'origine (titre, couleur) : l'image est faite à la taille demandée
     const bool proportions = (ml <= 0 && mh <= 0)
                              || (ml > 0 && mh > 0 && attendu > 0 && std::abs(ml * sar / mh - attendu) < 0.01 * attendu);
-    if (proportions && (mlt_properties_get_int(pb, "pixane.fusion") == -1 || mlt_properties_get_int(pb, "pixane.fusion") == -3) && !mlt_properties_get_int(pb, "test_image")) {
+    const bool sansFusion = mlt_properties_get_int(pb, "pixane.fusion") == -1 || mlt_properties_get_int(pb, "pixane.fusion") == -3;
+    if (!proportions && sansFusion && ml > 0 && mh > 0 && std::abs(sar - 1) < 1e-9 && !mlt_properties_get_int(pb, "test_image")
+        && !std::getenv("PIXANE_SANS_POSE") && (ml == *width) != (mh == *height) && ml <= *width && mh <= *height) {
+        // autres proportions, même hauteur (ou même largeur) que le montage : l'image se pose au centre telle quelle,
+        // sans être redessinée (« affine » la recalculait pixel par pixel : 5 fois plus lent en 4K)
+        bool simple = true;
+        for (int i = 0; i < mlt_properties_count(pb) && simple; ++i) {
+            const char *nom = mlt_properties_get_name(pb, i);
+            simple = !(nom && std::strncmp(nom, "transition.", 11) == 0);
+        }
+        mlt_image_format fb = mlt_image_rgba;
+        int lb = ml, hb = mh;
+        uint8_t *dessus = nullptr;
+        if (simple && mlt_frame_get_image(b, &dessus, &fb, &lb, &hb, 0) == 0 && dessus && fb == mlt_image_rgba
+            && ((lb == ml && hb == mh)
+                || (lb == *width && hb == *height && mlt_properties_get_int(pb, "pixane.compose")))) {
+            mlt_image_format fa = mlt_image_rgba;
+            int la = *width, ha = *height;
+            uint8_t *fond = nullptr;
+            if (mlt_frame_get_image(a, &fond, &fa, &la, &ha, 1) == 0 && fond && fa == mlt_image_rgba && la == *width
+                && ha == *height) {
+                const int dx = (la - lb) / 2, dy = (ha - hb) / 2;
+                image::parLignes(hb, size_t(lb) * hb, [&](int ya, int yb) {
+                    for (int y = ya; y < yb; ++y) {
+                        const uint8_t *d = dessus + size_t(y) * lb * 4;
+                        uint8_t *o = fond + (size_t(y + dy) * la + dx) * 4;
+                        for (int x = 0; x < lb; ++x, d += 4, o += 4) {
+                            const int al = d[3];
+                            if (al == 0)
+                                continue;
+                            if (al == 255) {
+                                std::memcpy(o, d, 4);
+                                continue;
+                            }
+                            const int ao = o[3] * (255 - al) / 255, as = al + ao;
+                            for (int k = 0; k < 3; ++k)
+                                o[k] = uint8_t((d[k] * al + o[k] * ao + as / 2) / std::max(as, 1));
+                            o[3] = uint8_t(as);
+                        }
+                    }
+                });
+                *image = fond;
+                *format = mlt_image_rgba;
+                *width = la;
+                *height = ha;
+                return 0;
+            }
+            if (fond)
+                return mlt_frame_get_image(a, image, format, width, height, writable);
+        }
+    }
+    if (proportions && sansFusion && !mlt_properties_get_int(pb, "test_image")) {
         mlt_image_format fb = mlt_image_rgba;
         int lb = *width, hb = *height;
         uint8_t *dessus = nullptr;

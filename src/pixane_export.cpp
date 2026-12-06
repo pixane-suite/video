@@ -143,6 +143,8 @@ int wmain(int argc, wchar_t **argv)
     // MLT cherche ses modules dans « lib\mlt » et ses données dans « share\mlt » à côté du programme
     _putenv_s("MLT_AVFORMAT_PRODUCER_CACHE", "200"); // comme dans le logiciel (voir moteur.cpp)
     Mlt::Repository *depot = Mlt::Factory::init(nullptr);
+    if (std::getenv("PIXANE_EXPORT_DEBUG")) // essais : ce que fait MLT (tailles, conversions)
+        mlt_log_set_level(MLT_LOG_DEBUG);
     if (!depot) {
         std::printf("erreur moteur\n");
         return 2;

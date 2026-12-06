@@ -636,8 +636,11 @@ private:
     // À l'arrêt, pleine qualité (Christophe, 06/12/2026) : originaux, pas d'aperçu calculé ; en lecture, copies
     // allégées et passages calculés (plus fluide).
     void qualiteArret(bool arret);
-    bool proxysUtilises() const { return m_proxysActifs && !m_arret; }
+    bool proxysUtilises() const { return m_proxysActifs && (!m_arret || m_glisse); }
     bool m_arret = true;
+    bool m_glisse = false;            // tête de lecture déplacée à l'arrêt : copies allégées le temps du geste
+    class QTimer *m_finGlisse = nullptr; // une demi-seconde sans déplacement : retour à la pleine qualité
+    void basculerProxys(bool avant);
     bool m_silencieux = false; // reconstruire sans émettre montageChange (rien n'a changé dans le montage)
     std::unique_ptr<Mlt::Event> m_ecoute;
     mutable QHash<QString, QSizeF> m_tailles; // voir tailleAffichee

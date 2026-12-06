@@ -187,8 +187,13 @@ Fenetre::Fenetre(QWidget *parent)
             });
     });
     // les copies allégées d'abord : le calcul part d'elles (bien plus rapide qu'avec les originaux 4K)
-    connect(m_proxys, &FileProxys::avance, m_cacheApercu, [this] { m_cacheApercu->setEnAttente(m_proxys->restantes() > 0); });
-    m_cacheApercu->setEnAttente(m_proxys->restantes() > 0);
+    // et jamais pendant une exportation : elle passe avant (Christophe, 06/12/2026 : export de Coolio ralenti)
+    auto attente = [this] { m_cacheApercu->setEnAttente(m_proxys->restantes() > 0 || m_exports->occupe()); };
+    connect(m_proxys, &FileProxys::avance, m_cacheApercu, attente);
+    connect(m_exports, &FileExport::tacheAjoutee, m_cacheApercu, attente);
+    connect(m_exports, &FileExport::tacheChangee, m_cacheApercu, attente);
+    connect(m_exports, &FileExport::tacheRetiree, m_cacheApercu, attente);
+    attente();
     // calcul automatique (Christophe, 06/12/2026) : coché d'origine, gardé dans les réglages
     if (QSettings().value("apercu_calcule/auto", true).toBool())
         m_cacheApercu->demarrer();

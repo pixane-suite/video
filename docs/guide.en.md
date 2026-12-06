@@ -953,7 +953,8 @@ right one.
 - A 4K video is heavy to play: the preview may stutter. So Pixane Video makes, in the background, a **lighter copy**
   (540 lines, without sound) of each big imported video. As soon as it is ready, the preview plays it instead of the
   original **during playback**. **When stopped (paused), the picture is always at full quality**: the preview goes back
-  to the originals and the full sequence, to judge sharpness. Progress is shown at the bottom of the window ("Lighter copies: 1 to do (45 %)").
+  to the originals and the full sequence, to judge sharpness. While you move the playhead, the lighter copies are still
+  used (fast); half a second later, the picture switches to full quality. Progress is shown at the bottom of the window ("Lighter copies: 1 to do (45 %)").
 - **Export always uses the originals**: the quality of the film is never reduced.
 - **View > Preview with the lighter copies**: untick to see the originals in the preview (to judge sharpness, for
   example).

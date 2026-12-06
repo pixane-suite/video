@@ -18,6 +18,7 @@
 
 #include <QScopeGuard>
 #include <QThread>
+#include <QTimer>
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -3539,6 +3540,14 @@ void Moteur::qualiteArret(bool arret)
         return;
     const bool avant = proxysUtilises();
     m_arret = arret;
+    m_glisse = false;
+    if (m_finGlisse)
+        m_finGlisse->stop();
+    basculerProxys(avant);
+}
+
+void Moteur::basculerProxys(bool avant)
+{
     if (proxysUtilises() != avant && !m_proxys.isEmpty() && m_tracteur) {
         m_silencieux = true;
         reconstruire(); // refait aussi la lecture (majLecture)
@@ -4770,6 +4779,27 @@ void Moteur::allerA(int image)
     if (!m_sortie)
         return;
     m_position = std::clamp(image, 0, std::max(0, duree() - 1));
+    // à l'arrêt, tête de lecture déplacée : copies allégées pendant le geste (rapide), pleine qualité ensuite
+    if (m_arret && m_proxysActifs && !m_proxys.isEmpty()) {
+        if (!m_finGlisse) {
+            m_finGlisse = new QTimer(this);
+            m_finGlisse->setSingleShot(true);
+            m_finGlisse->setInterval(500);
+            connect(m_finGlisse, &QTimer::timeout, this, [this] {
+                if (!m_glisse || !m_arret)
+                    return;
+                const bool avant = proxysUtilises();
+                m_glisse = false;
+                basculerProxys(avant);
+            });
+        }
+        if (!m_glisse) {
+            const bool avant = proxysUtilises();
+            m_glisse = true;
+            basculerProxys(avant);
+        }
+        m_finGlisse->start();
+    }
     lecteur().seek(m_position);
     rafraichir();
 }

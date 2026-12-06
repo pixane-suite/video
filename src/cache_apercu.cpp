@@ -73,6 +73,8 @@ void CacheApercu::setEnAttente(bool oui)
     if (oui == m_enAttente)
         return;
     m_enAttente = oui;
+    if (oui && m_processus) // un morceau en cours : arrêté (il sera refait plus tard)
+        m_processus->kill();
     if (!oui && m_actif && !m_processus)
         m_attente->start();
 }
@@ -172,7 +174,7 @@ void CacheApercu::termine(int code)
         m_moteur->rafraichirApercu();
     } else {
         QFile::remove(part);
-        if (m_actif && code != 0) { // un morceau qui ne se calcule pas : ne pas boucler dessus
+        if (m_actif && code != 0 && !m_enAttente) { // un morceau qui ne se calcule pas : ne pas boucler dessus
             m_actif = false;
             emit avance(tr("Le calcul de l'aperçu s'est arrêté (erreur %1).").arg(code));
             return;
