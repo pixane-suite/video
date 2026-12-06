@@ -1035,7 +1035,8 @@ aident à trouver le bon.
 - **APERÇU** (à droite) : l'image du montage telle qu'elle sera exportée (bandes noires si les proportions changent,
   logo compris) ; le curseur parcourt toute la vidéo, les boutons lisent la vidéo (sans le son), vont au début ou à la
   fin, ou avancent image par image (flèches du clavier ; **Espace** : lecture / pause).
-- **Logo** (réglages vidéo) : **Ajouter un logo…** ouvre une fenêtre avec l'image du montage. Choisissez l'image (PNG à
+- **Logo** (réglages vidéo) : la liste propose **Aucun logo**, vos **logos enregistrés** (par leur nom) et **Nouveau
+  logo…** ; **Placer, régler…** reprend le logo choisi. La fenêtre du logo s'ouvre avec l'image du montage. Choisissez l'image (PNG à
   fond transparent conseillé), puis :
   - **glissez** le logo pour le placer (un clic ailleurs l'y amène), agrandissez-le ou rétrécissez-le par le **coin en
     bas à droite** ou la **roulette** ;
@@ -1045,6 +1046,9 @@ aident à trouver le bon.
     doucement au début et disparaît doucement à la fin, en secondes).
   - Il est posé sur toute la vidéo exportée, à la même place quelle que soit la taille d'exportation, et gardé dans
     vos préréglages.
+  - **Nom** : tapez un nom puis **Enregistrer** (ou **OK**) : le logo, avec sa place, sa taille, son opacité et son
+    fondu, se retrouve ensuite dans la liste. Le même nom remplace l'ancien ; **Supprimer** le retire de la liste
+    (l'image n'est pas effacée).
 - À droite, **tous les réglages**, modifiables (le préréglage devient alors **Personnalisé**) :
   - **Fichier** : nom, dossier (retenu pour la fois suivante) et **format** : MP4, MOV, MKV, WebM, GIF, suite PNG, ou
     son seul (WAV, MP3, FLAC, M4A, Opus, AC3, E-AC3, DTS) ;

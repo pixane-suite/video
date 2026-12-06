@@ -8,6 +8,7 @@ puis le carnet est vidé (en gardant la « Dernière publication » à jour).
 Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
+- Exportation : logos enregistrés sous un nom (place, taille, opacité, fondu), choisis dans une liste ; « Nouveau logo… ».
 - Fin de la liste d'exportation : une notification pour toute la liste et une petite mélodie (réglable dans les Préférences).
 - Exportations : notification de Windows à la fin (Préférences > Montage) ; case « Éteindre l'ordinateur quand toutes les exportations sont finies » sous la liste (une minute pour annuler).
 - Aperçu en pleine qualité à l'arrêt (originaux, montage complet) ; copies allégées et passages calculés seulement pendant la lecture.

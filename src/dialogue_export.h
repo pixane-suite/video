@@ -10,6 +10,8 @@
 #include <memory>
 #include <QSize>
 
+struct ReglagesLogo;
+
 class QComboBox;
 class QDoubleSpinBox;
 class QFormLayout;
@@ -72,7 +74,11 @@ private:
     double m_logoX = 0.82, m_logoY = 0.05, m_logoL = 0.14, m_logoFondu = 0;
     int m_logoOpacite = 100;
     class QPushButton *m_boutonLogo = nullptr;
+    class QComboBox *m_choixLogo = nullptr; // logos enregistrés
     void majLogo();
+    ReglagesLogo logoActuel() const;
+    void appliquerLogo(const ReglagesLogo &n);
+    void reglerLogo(bool nouveau); // ouvre la fenêtre du logo
     void remplirListe(const QString &selection);
     void choisirPrereglage();
     void charger(const exportation::Reglages &r);

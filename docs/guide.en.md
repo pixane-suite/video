@@ -996,7 +996,8 @@ right one.
 - **PREVIEW** (on the right): the picture of the edit as it will be exported (black bars if the proportions change,
   logo included); the slider goes through the whole video, the buttons play the video (without sound), go to the
   start or the end, or step one frame at a time (arrow keys; **Space**: play / pause).
-- **Logo** (video settings): **Add a logo…** opens a window with the picture of the edit. Choose the picture (PNG with
+- **Logo** (video settings): the list offers **No logo**, your **saved logos** (by name) and **New logo…**;
+  **Place, adjust…** reopens the chosen logo. The logo window opens with the picture of the edit. Choose the picture (PNG with
   a transparent background advised), then:
   - **drag** the logo to place it (a click elsewhere brings it there), make it bigger or smaller with the
     **bottom-right corner** or the **wheel**;
@@ -1006,6 +1007,8 @@ right one.
     start and fades out at the end, in seconds).
   - It is placed over the whole exported video, at the same place whatever the export size, and kept in your
     presets.
+  - **Name**: type a name then **Save** (or **OK**): the logo, with its place, size, opacity and fade, is then found in
+    the list. The same name replaces the old one; **Delete** removes it from the list (the picture is not deleted).
 - On the right, **all the settings**, which can be changed (the preset then becomes **Custom**):
   - **File**: name, folder (remembered for next time) and **format**: MP4, MOV, MKV, WebM, GIF, PNG sequence, or sound
     only (WAV, MP3, FLAC, M4A, Opus, AC3, E-AC3, DTS);

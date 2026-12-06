@@ -244,27 +244,29 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
     m_formVideo->addRow(tr("Codec"), m_codec);
     m_formVideo->addRow(tr("Calcul"), m_materiel);
     m_formVideo->addRow(tr("Taille de l'image"), m_taille);
-    m_boutonLogo = new QPushButton(formeVideo);
-    m_formVideo->addRow(tr("Logo"), m_boutonLogo);
-    connect(m_boutonLogo, &QPushButton::clicked, this, [this] {
-        const QSize t = taille();
-        ReglagesLogo rl;
-        rl.fichier = m_logo;
-        rl.x = m_logoX;
-        rl.y = m_logoY;
-        rl.largeur = m_logoL;
-        rl.opacite = m_logoOpacite;
-        rl.fondu = m_logoFondu;
-        DialogueLogo d(m_trame.isNull() ? m_fond : m_trame, t, rl, this);
-        if (d.exec() != QDialog::Accepted)
+    // logo : liste des logos enregistrés (aucun, ceux enregistrés, nouveau…) + bouton pour le placer et le régler
+    auto *ligneLogo = new QWidget(formeVideo);
+    auto *hLogo = new QHBoxLayout(ligneLogo);
+    hLogo->setContentsMargins(0, 0, 0, 0);
+    m_choixLogo = new QComboBox(ligneLogo);
+    m_boutonLogo = new QPushButton(ligneLogo);
+    hLogo->addWidget(m_choixLogo, 1);
+    hLogo->addWidget(m_boutonLogo);
+    m_formVideo->addRow(tr("Logo"), ligneLogo);
+    connect(m_boutonLogo, &QPushButton::clicked, this, [this] { reglerLogo(false); });
+    connect(m_choixLogo, &QComboBox::activated, this, [this](int i) {
+        const QString cle = m_choixLogo->itemData(i).toString();
+        if (cle == QLatin1String("__nouveau")) {
+            reglerLogo(true);
             return;
-        const ReglagesLogo n = d.reglages();
-        m_logo = n.fichier;
-        m_logoX = n.x;
-        m_logoY = n.y;
-        m_logoL = n.largeur;
-        m_logoOpacite = n.opacite;
-        m_logoFondu = n.fondu;
+        }
+        if (cle == QLatin1String("__aucun")) {
+            appliquerLogo(ReglagesLogo{});
+        } else if (cle != QLatin1String("__ce")) {
+            for (const LogoEnregistre &e : logosEnregistres())
+                if (e.nom == cle)
+                    appliquerLogo(e.r);
+        }
         majLogo();
         change();
     });
@@ -517,11 +519,57 @@ void DialogueExport::choisirPrereglage()
     majResume();
 }
 
+ReglagesLogo DialogueExport::logoActuel() const
+{
+    ReglagesLogo rl;
+    rl.fichier = m_logo;
+    rl.x = m_logoX;
+    rl.y = m_logoY;
+    rl.largeur = m_logoL;
+    rl.opacite = m_logoOpacite;
+    rl.fondu = m_logoFondu;
+    return rl;
+}
+
+void DialogueExport::appliquerLogo(const ReglagesLogo &n)
+{
+    m_logo = n.fichier;
+    m_logoX = n.x;
+    m_logoY = n.y;
+    m_logoL = n.largeur;
+    m_logoOpacite = n.opacite;
+    m_logoFondu = n.fondu;
+}
+
+void DialogueExport::reglerLogo(bool nouveau)
+{
+    DialogueLogo d(m_trame.isNull() ? m_fond : m_trame, taille(), nouveau ? ReglagesLogo{} : logoActuel(),
+                   nouveau ? QString() : nomLogo(logoActuel()), this);
+    if (d.exec() == QDialog::Accepted) {
+        appliquerLogo(d.reglages());
+        change();
+    }
+    majLogo(); // liste remise à jour (logo enregistré, supprimé) et choix affiché
+}
+
 void DialogueExport::majLogo()
 {
     m_logoImage = m_logo.isEmpty() ? QImage() : QImage(m_logo);
     dessinerApercu();
-    m_boutonLogo->setText(m_logo.isEmpty() ? tr("Ajouter un logo…") : tr("%1 (changer, placer…)").arg(QFileInfo(m_logo).fileName()));
+    m_boutonLogo->setText(m_logo.isEmpty() ? tr("Nouveau logo…") : tr("Placer, régler…"));
+    const ReglagesLogo actuel = logoActuel();
+    const QString nom = nomLogo(actuel);
+    m_choixLogo->blockSignals(true);
+    m_choixLogo->clear();
+    m_choixLogo->addItem(tr("Aucun logo"), QStringLiteral("__aucun"));
+    for (const LogoEnregistre &e : logosEnregistres())
+        m_choixLogo->addItem(e.nom, e.nom);
+    if (!m_logo.isEmpty() && nom.isEmpty()) // logo pas enregistré (préréglage, ou réglé sans nom)
+        m_choixLogo->addItem(QFileInfo(m_logo).fileName(), QStringLiteral("__ce"));
+    m_choixLogo->insertSeparator(m_choixLogo->count());
+    m_choixLogo->addItem(tr("Nouveau logo…"), QStringLiteral("__nouveau"));
+    m_choixLogo->setCurrentIndex(m_logo.isEmpty() ? 0 : m_choixLogo->findData(nom.isEmpty() ? QStringLiteral("__ce") : nom));
+    m_choixLogo->blockSignals(false);
 }
 
 void DialogueExport::charger(const Reglages &r)

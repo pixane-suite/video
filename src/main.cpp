@@ -835,10 +835,11 @@ int main(int argc, char *argv[])
                         rl.fichier = l;
                         rl.opacite = 70;
                         rl.fondu = 1;
-                        DialogueLogo dl(QImage(), QSize(1920, 1080), rl, f);
+                        DialogueLogo dl(QImage(), QSize(1920, 1080), rl, QStringLiteral("Mon logo"), f);
                         dl.show();
                         QApplication::processEvents();
                         dl.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-logo.png")));
+                        dl.accept(); // enregistré sous « Mon logo » (réglages d'essai) : choisi plus bas dans -export-logo.png
                     }
                     de.show();
                     auto *liste = de.findChild<QListWidget *>();
@@ -864,6 +865,13 @@ int main(int argc, char *argv[])
                     de.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-export-3.png")));
                     poser("copie");
                     de.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-export-4.png")));
+                    for (auto *c : de.findChildren<QComboBox *>()) // logo enregistré choisi dans la liste
+                        if (const int i = c->findData(QStringLiteral("Mon logo")); i >= 0) {
+                            c->setCurrentIndex(i);
+                            emit c->activated(i);
+                            QApplication::processEvents();
+                            de.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-export-logo.png")));
+                        }
                     de.close();
                 }
                 // réglages du montage : montage vide en 3456 × 2160, puis montage avec des clips : -montage-<n>.png

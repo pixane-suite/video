@@ -1665,8 +1665,6 @@
   "stéréo": "stereo",
   "Échantillonnage des couleurs": "Chroma subsampling",
   "— pixels non carrés %1:%2": "— non-square pixels %1:%2",
-  "%1 (changer, placer…)": "%1 (change, place…)",
-  "Ajouter un logo…": "Add a logo…",
   "Choisir l'image…": "Choose the picture…",
   "Glissez le logo pour le placer ; le coin en bas à droite ou la roulette l'agrandit ou le rétrécit. Il est posé sur toute la vidéo exportée. Prenez une image à fond transparent (PNG).": "Drag the logo to place it; the bottom-right corner or the wheel makes it bigger or smaller. It is placed over the whole exported video. Use a picture with a transparent background (PNG).",
   "Images (*.png *.webp *.jpg *.jpeg *.bmp *.tif *.tiff)": "Pictures (*.png *.webp *.jpg *.jpeg *.bmp *.tif *.tiff)",
@@ -1828,5 +1826,14 @@
   "%n fichier(s) exporté(s).": "%n file(s) exported.",
   "Exportations finies, avec des erreurs": "Exports finished, with errors",
   "Jouer une petite mélodie quand toute la liste d'exportation est finie": "Play a short tune when the whole export queue is finished",
-  "Toutes les exportations sont finies": "All exports are finished"
+  "Toutes les exportations sont finies": "All exports are finished",
+  "Aucun logo": "No logo",
+  "Choisissez d'abord l'image du logo.": "Choose the logo picture first.",
+  "Enregistré sous « %1 ».": "Saved as “%1”.",
+  "Nouveau logo…": "New logo…",
+  "Placer, régler…": "Place, adjust…",
+  "Pour l'enregistrer et le retrouver dans l'exportation (facultatif)": "To save it and find it again when exporting (optional)",
+  "Retire ce logo de la liste des logos enregistrés (l'image n'est pas effacée)": "Removes this logo from the list of saved logos (the picture is not deleted)",
+  "Tapez d'abord un nom.": "Type a name first.",
+  "« %1 » est retiré de la liste.": "“%1” is removed from the list."
 }

@@ -10,6 +10,8 @@
 #include <QHBoxLayout>
 #include <QImageReader>
 #include <QLabel>
+#include <QLineEdit>
+#include <QMessageBox>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPushButton>
@@ -131,7 +133,74 @@ private:
     bool m_coin = false;
 };
 
-DialogueLogo::DialogueLogo(const QImage &fond, QSize taille, const ReglagesLogo &r, QWidget *parent)
+bool ReglagesLogo::memeQue(const ReglagesLogo &o) const
+{
+    auto proche = [](double a, double b) { return std::abs(a - b) < 1e-4; };
+    return fichier == o.fichier && proche(x, o.x) && proche(y, o.y) && proche(largeur, o.largeur) && opacite == o.opacite
+           && proche(fondu, o.fondu);
+}
+
+QVector<LogoEnregistre> logosEnregistres()
+{
+    QVector<LogoEnregistre> l;
+    const QVariantList liste = QSettings().value("logos/liste").toList();
+    for (const QVariant &v : liste) {
+        const QVariantMap m = v.toMap();
+        LogoEnregistre e;
+        e.nom = m.value("nom").toString();
+        e.r.fichier = m.value("fichier").toString();
+        e.r.x = m.value("x", e.r.x).toDouble();
+        e.r.y = m.value("y", e.r.y).toDouble();
+        e.r.largeur = m.value("largeur", e.r.largeur).toDouble();
+        e.r.opacite = m.value("opacite", 100).toInt();
+        e.r.fondu = m.value("fondu", 0).toDouble();
+        if (!e.nom.isEmpty())
+            l << e;
+    }
+    return l;
+}
+
+static void ecrireLogos(const QVector<LogoEnregistre> &l)
+{
+    QVariantList liste;
+    for (const LogoEnregistre &e : l)
+        liste << QVariantMap{{"nom", e.nom}, {"fichier", e.r.fichier}, {"x", e.r.x}, {"y", e.r.y}, {"largeur", e.r.largeur},
+                             {"opacite", e.r.opacite}, {"fondu", e.r.fondu}};
+    QSettings().setValue("logos/liste", liste);
+}
+
+void enregistrerLogo(const QString &nom, const ReglagesLogo &r)
+{
+    QVector<LogoEnregistre> l = logosEnregistres();
+    auto it = std::find_if(l.begin(), l.end(), [&](const LogoEnregistre &e) { return e.nom.compare(nom, Qt::CaseInsensitive) == 0; });
+    if (it != l.end())
+        *it = {nom, r};
+    else
+        l << LogoEnregistre{nom, r};
+    std::sort(l.begin(), l.end(), [](const LogoEnregistre &a, const LogoEnregistre &b) {
+        return QString::localeAwareCompare(a.nom, b.nom) < 0;
+    });
+    ecrireLogos(l);
+}
+
+void supprimerLogo(const QString &nom)
+{
+    QVector<LogoEnregistre> l = logosEnregistres();
+    l.erase(std::remove_if(l.begin(), l.end(), [&](const LogoEnregistre &e) { return e.nom == nom; }), l.end());
+    ecrireLogos(l);
+}
+
+QString nomLogo(const ReglagesLogo &r)
+{
+    if (r.fichier.isEmpty())
+        return {};
+    for (const LogoEnregistre &e : logosEnregistres())
+        if (e.r.memeQue(r))
+            return e.nom;
+    return {};
+}
+
+DialogueLogo::DialogueLogo(const QImage &fond, QSize taille, const ReglagesLogo &r, const QString &nom, QWidget *parent)
     : QDialog(parent), m_tailleExport(taille.isValid() && !taille.isEmpty() ? taille : QSize(1920, 1080))
 {
     setWindowTitle(tr("Logo sur la vidéo"));
@@ -195,6 +264,51 @@ DialogueLogo::DialogueLogo(const QImage &fond, QSize taille, const ReglagesLogo 
     formes->addSpacing(16);
     formes->addLayout(f2, 1);
     v->addLayout(formes);
+
+    // nom : pour le retrouver dans la liste des logos de la fenêtre d'exportation
+    auto *ligneNom = new QHBoxLayout;
+    ligneNom->addWidget(new QLabel(tr("Nom"), this));
+    m_nom = new QLineEdit(nom, this);
+    m_nom->setPlaceholderText(tr("Pour l'enregistrer et le retrouver dans l'exportation (facultatif)"));
+    m_nom->setClearButtonEnabled(true);
+    ligneNom->addWidget(m_nom, 1);
+    auto *boutonEnr = new QPushButton(tr("Enregistrer"), this);
+    auto *boutonSuppr = new QPushButton(tr("Supprimer"), this);
+    boutonSuppr->setToolTip(tr("Retire ce logo de la liste des logos enregistrés (l'image n'est pas effacée)"));
+    ligneNom->addWidget(boutonEnr);
+    ligneNom->addWidget(boutonSuppr);
+    v->addLayout(ligneNom);
+    m_noteNom = new QLabel(this);
+    m_noteNom->setObjectName("discret");
+    v->addWidget(m_noteNom);
+    auto majSuppr = [this, boutonSuppr] {
+        const QString n = m_nom->text().trimmed();
+        bool existe = false;
+        for (const LogoEnregistre &e : logosEnregistres())
+            existe |= e.nom.compare(n, Qt::CaseInsensitive) == 0;
+        boutonSuppr->setEnabled(existe);
+    };
+    majSuppr();
+    connect(m_nom, &QLineEdit::textChanged, this, [this, majSuppr] {
+        m_noteNom->clear();
+        majSuppr();
+    });
+    connect(boutonEnr, &QPushButton::clicked, this, [this, majSuppr] {
+        if (enregistrer())
+            m_noteNom->setText(tr("Enregistré sous « %1 ».").arg(m_nom->text().trimmed()));
+        majSuppr();
+    });
+    connect(boutonSuppr, &QPushButton::clicked, this, [this, majSuppr] {
+        const QString n = m_nom->text().trimmed();
+        for (const LogoEnregistre &e : logosEnregistres())
+            if (e.nom.compare(n, Qt::CaseInsensitive) == 0)
+                supprimerLogo(e.nom);
+        m_noteNom->setText(tr("« %1 » est retiré de la liste.").arg(n));
+        m_nom->blockSignals(true);
+        m_nom->clear();
+        m_nom->blockSignals(false);
+        majSuppr();
+    });
 
     auto *h = new QHBoxLayout;
     auto *choisir = new QPushButton(tr("Choisir l'image…"), this);
@@ -271,6 +385,34 @@ void DialogueLogo::choisir()
         return;
     r.setValue("export/dossier_logo", QFileInfo(f).absolutePath());
     m_zone->charger(f);
+}
+
+bool DialogueLogo::enregistrer()
+{
+    const QString n = m_nom->text().trimmed();
+    if (n.isEmpty()) {
+        m_noteNom->setText(tr("Tapez d'abord un nom."));
+        m_nom->setFocus();
+        return false;
+    }
+    if (m_zone->image.isNull()) {
+        m_noteNom->setText(tr("Choisissez d'abord l'image du logo."));
+        return false;
+    }
+    enregistrerLogo(n, reglages());
+    return true;
+}
+
+QString DialogueLogo::nom() const
+{
+    return m_zone->image.isNull() ? QString() : m_nom->text().trimmed();
+}
+
+void DialogueLogo::accept()
+{
+    if (!m_nom->text().trimmed().isEmpty() && !m_zone->image.isNull())
+        enregistrer();
+    QDialog::accept();
 }
 
 ReglagesLogo DialogueLogo::reglages() const
