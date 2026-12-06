@@ -85,6 +85,7 @@
   "%1 : pas installé": "%1: not installed",
   "%1 dB": "%1 dB",
   "%1 images/s": "%1 frames/s",
+  "%1 i/s": "%1 fps",
   "%1 kb/s": "%1 kb/s",
   "%1 versions depuis la vôtre.": "%1 versions since yours.",
   "%1 · %2 %": "%1 · %2%",

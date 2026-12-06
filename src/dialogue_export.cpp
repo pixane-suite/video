@@ -712,9 +712,15 @@ QString DialogueExport::nomExport() const
 {
     auto *item = m_liste->currentItem();
     const QString cle = item ? item->data(Qt::UserRole).toString() : QString();
-    if (cle.isEmpty() || cle == PERSONNALISE)
-        return exportation::resume(reglages()).section(QStringLiteral(" · "), 0, 1);
-    return exportation::prereglage(cle).nom;
+    QString nom = cle.isEmpty() || cle == PERSONNALISE
+                      ? exportation::resume(reglages()).section(QStringLiteral(" · "), 0, 1)
+                      : exportation::prereglage(cle).nom;
+    if (!reglages().video.isEmpty()) { // taille et cadence montrées dans la file (Christophe, 06/12/2026)
+        const QSize t = taille();
+        nom += QStringLiteral(" · %1 × %2 · ").arg(t.width()).arg(t.height())
+               + tr("%1 i/s").arg(QLocale().toString(m_ips, 'g', 4));
+    }
+    return nom;
 }
 
 bool DialogueExport::tailleDuMontage() const
