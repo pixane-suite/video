@@ -27,6 +27,7 @@ Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 - **Polices ajoutées à chaud** : une police installée pendant que Pixane Video est ouvert apparaît tout de suite dans les listes.
 
 ## Corrections
+- Aperçu calculé (Montage > Calculer l'aperçu des passages chargés) bien plus rapide avec des vidéos 4K : il part des copies allégées (4 s de montage 4K : 6,4 s → 0,85 s).
 - **Taille du montage changée** (Montage > Réglages du montage) : la taille affichée en bas à droite suit (elle gardait l'ancienne).
 - **Exportation « Comme le fichier d'origine »** : garde la taille du montage (codecs, débit et son repris du fichier).
 - **Aperçu plus fluide avec un clip recadré** (par exemple le même clip recadré au-dessus de lui-même) : posé d'un bloc, sans examiner chaque pixel (montage 4K : 24 → 27 images/s, clip seul 35 → 39).

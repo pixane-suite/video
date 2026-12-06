@@ -500,7 +500,8 @@ public:
     QSize tailleImage() const;  // taille de l'image du montage (largeur × hauteur)
 
     // Enregistre le montage dans un fichier MLT XML (lu par pixane-export.exe pour l'exportation).
-    bool enregistrerMontage(const QString &chemin);
+    // originaux = false : garder les copies allégées (aperçu calculé, bien plus rapide ; jamais pour exporter)
+    bool enregistrerMontage(const QString &chemin, bool originaux = true);
 
     // --- projet (fichier .pixvid)
     // Le montage en JSON ; « dossier » : dossier du projet (chemins des fichiers aussi gardés par rapport à lui).

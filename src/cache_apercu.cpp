@@ -119,7 +119,9 @@ void CacheApercu::suivant()
     }
     // le montage tel qu'il est maintenant (l'empreinte vient d'être calculée sur ce même état)
     m_montage = QDir(dossiers::travail(QStringLiteral("apercu"))).filePath(QStringLiteral("montage-en-cours.mlt"));
-    if (!m_moteur->enregistrerMontage(m_montage)) {
+    // avec les copies allégées quand elles existent : l'aperçu calculé est petit (décoder la 4K prenait
+    // presque tout le temps : 6,4 s → 0,85 s pour 4 s de montage, même image à l'écran)
+    if (!m_moteur->enregistrerMontage(m_montage, false)) {
         emit avance(QString());
         return;
     }

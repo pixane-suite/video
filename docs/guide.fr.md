@@ -490,8 +490,9 @@ calculer, un **trait vert** un passage prêt, lu tout seul et parfaitement fluid
 
 Une fois coché, le calcul reprend tout seul après chaque modification (quelques secondes après la dernière retouche,
 quand la lecture est arrêtée). Seuls les passages modifiés sont refaits ; **Annuler** retrouve aussitôt ce qui avait
-déjà été calculé. L'aperçu calculé est plus petit que l'image finale (il ne sert qu'à l'écran) : l'exportation, elle,
-calcule toujours tout en pleine qualité. **Montage > Effacer l'aperçu calculé** libère la place (les fichiers sont
+déjà été calculé. L'aperçu calculé est plus petit que l'image finale (il ne sert qu'à l'écran) : il part des
+**copies allégées** quand elles sont prêtes, ce qui le rend plusieurs fois plus rapide avec des vidéos 4K. L'exportation,
+elle, calcule toujours tout en pleine qualité, avec les originaux. **Montage > Effacer l'aperçu calculé** libère la place (les fichiers sont
 dans le dossier de travail).
 
 ## Format vertical ou carré (recadrage automatique)

@@ -467,8 +467,9 @@ render, a **green line** a passage that is ready, played on its own and perfectl
 
 Once ticked, rendering resumes by itself after each change (a few seconds after the last edit, when playback is
 stopped). Only changed passages are redone; **Undo** immediately finds what was already rendered. The rendered
-preview is smaller than the final picture (it is only for the screen): exporting always computes everything at full
-quality. **Sequence > Delete the rendered preview** frees the space (the files are in the work folder).
+preview is smaller than the final picture (it is only for the screen): it starts from the **light copies** when they
+are ready, which makes it several times faster with 4K videos. Exporting always computes everything at full quality,
+from the originals. **Sequence > Delete the rendered preview** frees the space (the files are in the work folder).
 
 ## Vertical or square format (auto reframe)
 

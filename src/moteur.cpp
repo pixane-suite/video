@@ -4111,7 +4111,7 @@ QSize Moteur::tailleImage() const
     return QSize(m_profil->width(), m_profil->height());
 }
 
-bool Moteur::enregistrerMontage(const QString &chemin)
+bool Moteur::enregistrerMontage(const QString &chemin, bool originaux)
 {
     if (m_clips.isEmpty())
         return false;
@@ -4130,7 +4130,7 @@ bool Moteur::enregistrerMontage(const QString &chemin)
     if (QFileInfo(chemin).size() <= 0)
         return false;
     // l'exportation se fait TOUJOURS avec les originaux : les copies allégées sont remplacées par leurs sources
-    if (!m_cheminsProxys.isEmpty()) {
+    if (originaux && !m_cheminsProxys.isEmpty()) {
         QFile f(chemin);
         if (!f.open(QIODevice::ReadOnly))
             return false;
