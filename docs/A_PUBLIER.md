@@ -30,6 +30,7 @@ Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 - **Polices ajoutées à chaud** : une police installée pendant que Pixane Video est ouvert apparaît tout de suite dans les listes.
 
 ## Corrections
+- Fenêtre d'exportation : s'agrandit d'elle-même (dans la limite de l'écran) pour que tous les réglages se voient sans faire défiler, aussi quand un format ou un codec ajoute des lignes.
 - Exportation et aperçu jusqu'à 4 fois plus rapides quand une vidéo n'a pas les proportions du montage (ex. 3490 × 2160 dans un montage 3840 × 2160) : image posée au centre au lieu d'être redessinée (résultat identique).
 - Le calcul de l'aperçu s'arrête pendant les exportations (il les ralentissait).
 - Aperçu calculé (Montage > Calculer l'aperçu des passages chargés) bien plus rapide avec des vidéos 4K : il part des copies allégées (4 s de montage 4K : 6,4 s → 0,85 s).

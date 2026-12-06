@@ -331,6 +331,7 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
     m_resume->setTextInteractionFlags(Qt::TextSelectableByMouse);
 
     auto *defile = new QScrollArea(this);
+    m_defile = defile;
     defile->setWidget(contenu);
     defile->setWidgetResizable(true);
     defile->setFrameShape(QFrame::NoFrame);
@@ -638,6 +639,7 @@ void DialogueExport::majCodec()
         noteSon = tr("Utile si le montage contient des sons 5.1 : un son stéréo reste à l'avant, à gauche et à droite.");
     m_noteSon->setText(noteSon);
     m_formSon->setRowVisible(m_noteSon, !noteSon.isEmpty());
+    ajusterTaille();
 }
 
 Reglages DialogueExport::reglages() const
@@ -792,6 +794,38 @@ void DialogueExport::lireOuPause()
         m_minuterieLecture->start();
     }
     m_lecture->setIcon(icones::icone(m_minuterieLecture->isActive() ? "pause" : "lecture", 28));
+}
+
+void DialogueExport::showEvent(QShowEvent *e)
+{
+    QDialog::showEvent(e);
+    ajusterTaille();
+}
+
+void DialogueExport::ajusterTaille()
+{
+    // agrandie juste ce qu'il faut pour voir tous les réglages sans faire défiler (Christophe, 06/12/2026) ; aussi
+    // quand un format ou un codec fait apparaître des lignes
+    QTimer::singleShot(0, this, [this] {
+        if (!isVisible())
+            return;
+        if (!m_defile || !m_defile->widget())
+            return;
+        const QSize voulu = m_defile->widget()->sizeHint(), place = m_defile->viewport()->size();
+        const int dl = std::max(0, voulu.width() - place.width()), dh = std::max(0, voulu.height() - place.height());
+        if (!dl && !dh)
+            return;
+        QSize t = size() + QSize(dl, dh + (dh ? 4 : 0));
+        QRect ecran = screen() ? screen()->availableGeometry() : QRect();
+        if (ecran.isValid())
+            t = t.boundedTo(ecran.size() - (frameGeometry().size() - size()));
+        resize(t);
+        if (ecran.isValid()) { // reste dans l'écran
+            QRect g = frameGeometry();
+            g.moveCenter(ecran.center());
+            move(g.topLeft());
+        }
+    });
 }
 
 bool DialogueExport::eventFilter(QObject *o, QEvent *e)

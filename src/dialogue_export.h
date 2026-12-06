@@ -43,12 +43,15 @@ public:
     ~DialogueExport() override;
     void accept() override;
     bool eventFilter(QObject *o, QEvent *e) override; // l'aperçu suit la taille de sa place
+    void showEvent(QShowEvent *e) override;           // assez grand pour tout voir sans agrandir
     void setImageFond(const QImage &i) { m_fond = i; } // image du montage, pour placer le logo
     void setNom(const QString &nom);                   // nom proposé pour le fichier
     void setFichierOrigine(const QString &chemin);     // pour « Comme le fichier d'origine »
     void setApercu(const QString &montage, int position); // montage enregistré (.mlt) : aperçu dans la fenêtre
 
 private:
+    class QScrollArea *m_defile = nullptr;
+    void ajusterTaille(); // grandit (jamais ne rétrécit) pour que tous les réglages se voient
     QImage m_fond;
     // aperçu : image du montage à l'instant du curseur, à la taille d'exportation, logo par-dessus
     std::shared_ptr<Mlt::Profile> m_profilApercu;
