@@ -29,6 +29,7 @@ struct Element {
 double versionPilote();
 // ce que Pixane Video installe (pilote récent : ComfyUI pour CUDA 13, sinon CUDA 12.6)
 QVector<Element> catalogue(bool piloteRecent);
+bool elementVideo(const Element &e); // modèles de l'IA vidéo (finition de l'effacement) : facultatifs
 QString dossierDefaut();       // %LOCALAPPDATA%\Pixane\moteur
 QString dossierChoisi();       // celui déjà choisi (par Photo ou Video), sinon le dossier par défaut
 QString racine(const QString &dossier); // <dossier>\ComfyUI_windows_portable

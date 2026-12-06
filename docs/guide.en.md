@@ -677,10 +677,17 @@ then choose the **start** and the **end**.
   on its own, hidden, if it is not already open (be patient the first time), and takes about one more minute per
   made-up part. Setting: **Preferences > Artificial intelligence > Remove a moving object**.
 - The AI engine is **the same for the whole Suite**: **AI > Install the AI engine…** (or the button of the same name in
-  Preferences, or the installer's checkbox) installs it if it is not on the computer (about 19 GB from GitHub and
+  Preferences, or the installer's checkbox) installs it if it is not on the computer (about 30 GB with the video AI, from GitHub and
   Hugging Face, NVIDIA card needed; non-commercial FLUX.1 [dev] licence to accept). If it is already there (installed by
   Pixane Photo or ComfyUI), Pixane Video only adds what it is missing. You can stop: the installation resumes later where
   it stopped. Without this engine, LaMa works alone.
+- **Finishing with the video AI** (text or object): with the video models of the AI engine (Wan 2.1 VACE, about 11 GB,
+  ticked by default in **Install the AI engine…**), the erased area is then **redone over a whole run of frames at
+  once**: no more blurrier rectangle, smudge or background jumping from one frame to the next. The original **grain**
+  (TV snow, film, video noise) is taken around the area and put back inside. Count about 2 more minutes per 2 seconds.
+  Setting: **Preferences > Artificial intelligence > Remove a text or an object**; the **fast mode** (about 4 times
+  faster) sometimes makes up objects (letters, smudges): Pixane Video then redoes the piece in normal mode when it sees
+  it, but not always.
 - At the bottom left, the **AI engine** badge shows its state: ready (green), on standby (installed, it starts on its
   own when needed), starting…, not installed or without Flux Fill (red: a click opens the installation).
 - A very large object, or one in front of a moving background (crowd, water), shows more after the computing.

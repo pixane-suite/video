@@ -30,4 +30,12 @@ void liberer();
 
 extern Adresse adresse; // celle de la ligne de commande
 
+// Outils d'échange avec le moteur (servent aussi à la finition vidéo, ia_video.inc)
+std::string requete(const Adresse &a, const wchar_t *methode, const std::wstring &chemin, const std::string &corps = {},
+                    const std::wstring &entetes = {}, int *statut = nullptr);
+std::string valeur(const std::string &json, const std::string &cle, size_t depuis = 0);
+std::wstring large(const std::string &s);
+cv::Mat dePng(const std::string &data);
+extern Adresse servi; // moteur qui a reçu un travail (libéré par liberer())
+
 } // namespace affinage

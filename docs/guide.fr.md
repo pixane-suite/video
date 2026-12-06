@@ -701,10 +701,17 @@ choisissez le **début** et la **fin**.
   seul, caché, s'il n'est pas déjà ouvert (un peu de patience la première fois), et compte environ une minute de plus
   par partie inventée. Réglage : **Préférences > Intelligence artificielle > Enlever un élément qui bouge**.
 - Le moteur IA est **le même pour toute la Suite** : **IA > Installer le moteur IA…** (ou le bouton du même nom dans les
-  Préférences, ou la case de l'installateur) l'installe s'il n'est pas sur l'ordinateur (environ 19 Go depuis GitHub et
+  Préférences, ou la case de l'installateur) l'installe s'il n'est pas sur l'ordinateur (environ 30 Go avec l'IA vidéo, depuis GitHub et
   Hugging Face, carte NVIDIA demandée ; licence FLUX.1 [dev] non commerciale à accepter). S'il est déjà là (installé par
   Pixane Photo ou ComfyUI), Pixane Video n'y ajoute que ce qui lui manque. On peut arrêter : l'installation reprend plus
   tard où elle s'est arrêtée. Sans ce moteur, LaMa travaille seul.
+- **Finition par l'IA vidéo** (texte ou élément) : avec les modèles vidéo du moteur IA (Wan 2.1 VACE, environ 11 Go,
+  case cochée d'origine dans **Installer le moteur IA…**), la zone effacée est ensuite **refaite sur toute une suite
+  d'images d'un coup** : plus de rectangle plus flou, de tache ni de décor qui saute d'une image à l'autre. Le **grain**
+  d'origine (neige d'une télé, pellicule, bruit vidéo) est repris autour de la zone et reposé dedans. Compter environ
+  2 minutes de plus par tranche de 2 secondes. Réglage : **Préférences > Intelligence artificielle > Enlever un texte ou
+  un élément** ; le **mode rapide** (environ 4 fois plus vite) invente parfois des objets (lettres, taches) : Pixane
+  Video refait alors le morceau en mode normal quand il le voit, mais pas toujours.
 - En bas à gauche, la pastille **Moteur IA** montre son état : prêt (vert), en veille (installé, il démarre tout seul
   quand il faut), démarrage…, pas installé ou sans Flux Fill (rouge : un clic ouvre l'installation).
 - Un élément très grand, ou devant un décor qui bouge (foule, eau), se voit davantage après le calcul.

@@ -8,6 +8,7 @@ puis le carnet est vidé (en gardant la « Dernière publication » à jour).
 Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
+- Enlever un texte ou un élément : finition par l'IA vidéo (Wan 2.1 VACE, moteur IA de la Suite) : zone refaite sur toute une suite d'images, sans rectangle flou ni tache, grain d'origine reposé ; mode rapide au choix ; modèles (environ 11 Go) dans « Installer le moteur IA ».
 - Liste d'exportation gardée : après une coupure du PC ou un plantage, les exportations pas finies sont proposées au démarrage suivant ; « Quitter et reprendre au prochain démarrage ».
 - File d'exportation en couleurs : en cours (couleur d'accent), finie (vert), en échec (rouge).
 - Exportation : logos enregistrés sous un nom (place, taille, opacité, fondu), choisis dans une liste ; « Nouveau logo… ».

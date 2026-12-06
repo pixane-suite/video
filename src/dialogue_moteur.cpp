@@ -3,6 +3,8 @@
 #include "moteur_ia.h"
 
 #include <QCheckBox>
+
+#include <algorithm>
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QFileDialog>
@@ -77,6 +79,13 @@ DialogueMoteur::DialogueMoteur(QWidget *parent)
     connect(m_accepte, &QCheckBox::toggled, this, &DialogueMoteur::actualiser);
     v->addWidget(m_lien);
     v->addWidget(m_accepte);
+    m_video = new QCheckBox(tr("Avec l'IA vidéo pour finir l'effacement (Wan 2.1 VACE, environ 11 Go) : zone refaite sur "
+                               "une suite d'images, sans rectangle ni tache"),
+                            this);
+    m_video->setChecked(true);
+    m_video->hide();
+    connect(m_video, &QCheckBox::toggled, this, [this] { montrer(m_tous, m_complet); });
+    v->addWidget(m_video);
 
     m_barre = new QProgressBar(this);
     m_barre->setRange(0, 1000);
@@ -132,12 +141,13 @@ void DialogueMoteur::analyser()
         const QVector<Element> l = manquants(infos, dossiers, moteuria::dossierComfyUi(), &notes);
         m_python = moteuria::pythonComfyUi();
         if (l.isEmpty()) {
-            m_intro->setText((notes.isEmpty() ? tr("Le moteur IA a déjà tout ce qu'il faut à Pixane Video : Flux Fill est prêt.")
+            m_intro->setText((notes.isEmpty() ? tr("Le moteur IA a déjà tout ce qu'il faut à Pixane Video : Flux Fill et l'IA vidéo sont prêts.")
                                               : notes.join(QLatin1Char('\n'))));
             return;
         }
         m_intro->setText(tr("Le moteur IA de la Suite Pixane est déjà sur cet ordinateur. Il ne manque que ceci pour que "
-                            "Pixane Video redessine net le décor inventé (Flux Fill). Rien n'est remplacé ni effacé.")
+                            "Pixane Video redessine net le décor inventé (Flux Fill) et finisse l'effacement (IA vidéo). "
+                            "Rien n'est remplacé ni effacé.")
                          + (notes.isEmpty() ? QString() : QStringLiteral("\n") + notes.join(QLatin1Char('\n'))));
         montrer(l, false);
     });
@@ -145,11 +155,18 @@ void DialogueMoteur::analyser()
 
 void DialogueMoteur::montrer(const QVector<Element> &elements, bool complet)
 {
-    m_elements = elements;
+    m_tous = elements;
     m_complet = complet;
+    // IA vidéo : facultative (case cochée d'origine)
+    const bool video = std::any_of(elements.cbegin(), elements.cend(), [](const Element &e) { return elementVideo(e); });
+    m_video->setVisible(video);
+    m_elements.clear();
+    for (const Element &e : elements)
+        if (!elementVideo(e) || m_video->isChecked())
+            m_elements << e;
     m_liste->clear();
     bool flux = false;
-    for (const Element &e : elements) {
+    for (const Element &e : std::as_const(m_elements)) {
         auto *it = new QTreeWidgetItem(m_liste, {e.nom, taille(e.taille),
                                                  e.licence, QString()});
         it->setData(0, Qt::UserRole, e.cle);

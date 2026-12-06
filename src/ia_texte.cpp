@@ -135,25 +135,32 @@ struct CoucheLue {
                 return false;
         return true;
     }
-    void appliquer(int numero, cv::Mat &bgr)
+    // pièce d'une image : rectangle et pixels RGBA ; false s'il n'y en a pas
+    bool piece(int numero, cv::Rect &r, cv::Mat &rgba)
     {
         const int i = numero - premiere;
-        if (i < 0 || i >= int(table.size()) || table[size_t(i)].second <= 16 || bgr.cols != L || bgr.rows != H)
-            return;
+        if (i < 0 || i >= int(table.size()) || table[size_t(i)].second <= 16)
+            return false;
         std::vector<char> b(table[size_t(i)].second);
         f.clear();
         f.seekg(std::streamoff(table[size_t(i)].first));
         if (!f.read(b.data(), std::streamsize(b.size())))
-            return;
+            return false;
         int32_t rc[4];
         std::memcpy(rc, b.data(), 16);
-        const cv::Rect r(rc[0], rc[1], rc[2], rc[3]);
+        r = cv::Rect(rc[0], rc[1], rc[2], rc[3]);
         if (r.width <= 0 || r.height <= 0 || (r & cv::Rect(0, 0, L, H)) != r)
-            return;
-        cv::Mat rgba(r.height, r.width, CV_8UC4);
+            return false;
+        rgba.create(r.height, r.width, CV_8UC4);
         uLongf n = uLongf(rgba.total() * 4);
-        if (uncompress(rgba.data, &n, reinterpret_cast<const Bytef *>(b.data() + 16), uLong(b.size() - 16)) != Z_OK
-            || n != rgba.total() * 4)
+        return uncompress(rgba.data, &n, reinterpret_cast<const Bytef *>(b.data() + 16), uLong(b.size() - 16)) == Z_OK
+               && n == rgba.total() * 4;
+    }
+    void appliquer(int numero, cv::Mat &bgr)
+    {
+        cv::Rect r;
+        cv::Mat rgba;
+        if (bgr.cols != L || bgr.rows != H || !piece(numero, r, rgba))
             return;
         cv::Mat zone = bgr(r);
         for (int y = 0; y < r.height; ++y) {
@@ -1073,6 +1080,7 @@ static std::vector<cv::Rect> petitesParties(const cv::Mat &masque, double f)
 
 #include "ia_detail.inc"
 #include "ia_flot.inc"
+#include "ia_video.inc"
 
 int suivreElement(int argc, wchar_t **argv)
 {
@@ -1119,7 +1127,46 @@ int suivreElement(int argc, wchar_t **argv)
     return 0;
 }
 
+// Finition par l'IA vidéo après le premier passage (« video=… », ia_video.inc) : le premier passage compte pour 40 %.
+static double g_partPremier = 1.0;
+static int premierPassage(int argc, wchar_t **argv);
+
 int enleverTexte(int argc, wchar_t **argv)
+{
+    finition::Reglage reglage;
+    for (int i = 10; i < argc; ++i)
+        if (std::wstring(argv[i]).rfind(L"video=", 0) == 0)
+            reglage = finition::lire(utf8(std::wstring(argv[i]).substr(6)));
+    if (!reglage.actif() && argc >= 10)
+        reglage = finition::lire({}); // PIXANE_VIDEO (essais)
+    g_partPremier = reglage.actif() ? 0.4 : 1.0;
+    const int r = premierPassage(argc, argv);
+    if (r != 0 || !reglage.actif())
+        return r;
+    // premier passage fini : modèles ONNX libérés, la carte graphique est au moteur IA
+    Lecteur v;
+    if (!v.ouvrir(argv[2]))
+        return 0;
+    for (int i = 10; i < argc; ++i) {
+        const std::wstring a = argv[i];
+        if (a.find(L'=') == std::wstring::npos || a.find(L'=') > 12) // couches d'avant (chemins), pas les options
+            if (!v.ajouterCouche(argv[i]))
+                return 0;
+    }
+    int dernier = -1;
+    finition::finir(v, argv[5], reglage, [&](double x) {
+        const int p = std::clamp(int(40 + 60 * x), 40, 99);
+        if (p != dernier) {
+            dernier = p;
+            std::printf("progression %d\n", p);
+            std::fflush(stdout);
+        }
+    });
+    std::printf("progression 100\nfini\n");
+    return 0;
+}
+
+static int premierPassage(int argc, wchar_t **argv)
 {
     if (argc < 10) {
         std::fprintf(stderr, "Usage : pixane-ia texte <video> <det.onnx> <lama.onnx> <sortie.texte> <t0> <t1> "
@@ -1181,6 +1228,8 @@ int enleverTexte(int argc, wchar_t **argv)
             affinage::adresse = affinage::lire(utf8(a.substr(8)));
             continue;
         }
+        if (a.rfind(L"video=", 0) == 0) // finition par l'IA vidéo, après ce passage (enleverTexte)
+            continue;
         if (a.rfind(L"debut=", 0) == 0) {
             debutChoisi = _wtof(a.c_str() + 6);
             continue;
@@ -1222,7 +1271,8 @@ int enleverTexte(int argc, wchar_t **argv)
             std::printf("erreur ecriture\n");
             return 4;
         }
-        std::printf("progression 100\nfini\n");
+        if (g_partPremier >= 1.0) // sinon la finition vidéo suit (enleverTexte)
+            std::printf("progression 100\nfini\n");
         return 0;
     };
     // zone peinte (lue par la mémoire : chemins avec des accents)
@@ -1270,7 +1320,7 @@ int enleverTexte(int argc, wchar_t **argv)
             masquesDuFichier(suivis, fichierSuivi, a, b, [&] {
                 return calculerSuivi(env, modelesSuivi, v, a, b, int(std::lround(secondeSuivi * ips)), zonesFrac, peintBrut, c,
                                      [](double x) {
-                                         std::printf("progression %d\n", std::clamp(int(30 * x), 0, 30));
+                                         std::printf("progression %d\n", std::clamp(int(30 * x * g_partPremier), 0, 30));
                                      });
             });
         }
@@ -1314,7 +1364,7 @@ int enleverTexte(int argc, wchar_t **argv)
     int numero = -1, attendu = -1, base = -1; // base : numéro de l'image d'indice 0
     int dernierPourcent = -1;
     auto progression = [&](double x) {
-        const int p = std::clamp(int(x), 0, 99);
+        const int p = std::clamp(int(x * g_partPremier), 0, 99);
         if (p != dernierPourcent) {
             dernierPourcent = p;
             std::printf("progression %d\n", p);

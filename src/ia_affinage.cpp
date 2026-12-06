@@ -27,11 +27,11 @@
 
 namespace affinage {
 
-static Adresse servi; // moteur qui a reçu un travail (à libérer à la fin)
+Adresse servi; // moteur qui a reçu un travail (à libérer à la fin)
 
 // réponse d'une requête (corps), vide en cas d'erreur
-static std::string requete(const Adresse &a, const wchar_t *methode, const std::wstring &chemin, const std::string &corps = {},
-                           const std::wstring &entetes = {}, int *statut = nullptr)
+std::string requete(const Adresse &a, const wchar_t *methode, const std::wstring &chemin, const std::string &corps,
+                    const std::wstring &entetes, int *statut)
 {
     std::string reponse;
     HINTERNET s = WinHttpOpen(L"Pixane Video", WINHTTP_ACCESS_TYPE_NO_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
@@ -67,7 +67,7 @@ static std::string requete(const Adresse &a, const wchar_t *methode, const std::
 }
 
 // valeur texte qui suit "cle": dans un JSON (recherche simple, suffisante pour les réponses de ComfyUI)
-static std::string valeur(const std::string &json, const std::string &cle, size_t depuis = 0)
+std::string valeur(const std::string &json, const std::string &cle, size_t depuis)
 {
     const size_t p = json.find("\"" + cle + "\"", depuis);
     if (p == std::string::npos)
@@ -79,7 +79,7 @@ static std::string valeur(const std::string &json, const std::string &cle, size_
     return f == std::string::npos ? std::string() : json.substr(d + 1, f - d - 1);
 }
 
-static std::wstring large(const std::string &s)
+std::wstring large(const std::string &s)
 {
     return std::wstring(s.begin(), s.end()); // noms ASCII seulement (fichiers et identifiants de ComfyUI)
 }
@@ -102,7 +102,7 @@ static std::vector<uint8_t> versPng(const cv::Mat &bgra)
     return o;
 }
 
-static cv::Mat dePng(const std::string &data)
+cv::Mat dePng(const std::string &data)
 {
     png_image im{};
     im.version = PNG_IMAGE_VERSION;

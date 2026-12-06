@@ -37,6 +37,8 @@ private:
     QProgressBar *m_barre;
     QPushButton *m_installer, *m_fermer;
     QVector<installmoteur::Element> m_elements;
+    QVector<installmoteur::Element> m_tous; // avec l'IA vidéo (m_video décide)
+    QCheckBox *m_video = nullptr;
     bool m_complet = false;
     QString m_python;
     installmoteur::Installation *m_travail = nullptr;

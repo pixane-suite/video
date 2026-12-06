@@ -126,6 +126,14 @@ QVector<Element> manquants(const QByteArray &objectInfo, const QByteArray &dossi
             return clips.contains(QStringLiteral("clip_l.safetensors"));
         if (cle == QLatin1String("vae"))
             return options(QStringLiteral("VAELoader"), QStringLiteral("vae_name")).contains(QStringLiteral("ae.safetensors"));
+        if (cle == QLatin1String("vace"))
+            return options(QStringLiteral("UNETLoader"), QStringLiteral("unet_name")).contains(QStringLiteral("wan2.1_vace_1.3B_fp16.safetensors"), Qt::CaseInsensitive);
+        if (cle == QLatin1String("umt5"))
+            return options(QStringLiteral("CLIPLoader"), QStringLiteral("clip_name")).contains(QStringLiteral("umt5_xxl_fp8_e4m3fn_scaled.safetensors"), Qt::CaseInsensitive);
+        if (cle == QLatin1String("vaewan"))
+            return options(QStringLiteral("VAELoader"), QStringLiteral("vae_name")).contains(QStringLiteral("wan_2.1_vae.safetensors"), Qt::CaseInsensitive);
+        if (cle == QLatin1String("causvid"))
+            return options(QStringLiteral("LoraLoaderModelOnly"), QStringLiteral("lora_name")).contains(QStringLiteral("Wan21_CausVid_bidirect2_T2V_1_3B_lora_rank32.safetensors"), Qt::CaseInsensitive);
         return false;
     };
     QVector<Element> liste;
@@ -215,7 +223,31 @@ QVector<Element> catalogue(bool piloteRecent)
          hf.arg(QStringLiteral("Comfy-Org/Lumina_Image_2.0_Repackaged"), QStringLiteral("split_files/vae/ae.safetensors")),
          335304388, QStringLiteral("afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38"),
          QStringLiteral("Apache-2.0"), QStringLiteral("modele"), modeles + QStringLiteral("vae/ae.safetensors")},
+        // IA vidéo pour finir l'effacement (Wan 2.1 VACE 1.3B et son accélérateur, voir ia_video.inc) : facultatif
+        {QStringLiteral("vace"), tr("Wan 2.1 VACE 1.3B (finir l'effacement sur une suite d'images)"),
+         hf.arg(QStringLiteral("Comfy-Org/Wan_2.1_ComfyUI_repackaged"), QStringLiteral("split_files/diffusion_models/wan2.1_vace_1.3B_fp16.safetensors")),
+         4309519800, QStringLiteral("640ccc0577e6a5d4bb15cd91b11b699ef914fc55f126c5a1c544e152130784f2"), QStringLiteral("Apache-2.0"),
+         QStringLiteral("modele"), modeles + QStringLiteral("diffusion_models/wan2.1_vace_1.3B_fp16.safetensors")},
+        {QStringLiteral("umt5"), tr("Encodeur de texte UMT5 (IA vidéo)"),
+         hf.arg(QStringLiteral("Comfy-Org/Wan_2.1_ComfyUI_repackaged"), QStringLiteral("split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors")),
+         6735906897, QStringLiteral("c3355d30191f1f066b26d93fba017ae9809dce6c627dda5f6a66eaa651204f68"), QStringLiteral("Apache-2.0"),
+         QStringLiteral("modele"), modeles + QStringLiteral("text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors")},
+        {QStringLiteral("vaewan"), tr("Décodeur vidéo Wan (VAE)"),
+         hf.arg(QStringLiteral("Comfy-Org/Wan_2.1_ComfyUI_repackaged"), QStringLiteral("split_files/vae/wan_2.1_vae.safetensors")),
+         253815318, QStringLiteral("2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b"), QStringLiteral("Apache-2.0"),
+         QStringLiteral("modele"), modeles + QStringLiteral("vae/wan_2.1_vae.safetensors")},
+        {QStringLiteral("causvid"), tr("Accélérateur CausVid (IA vidéo environ 4 fois plus rapide)"),
+         hf.arg(QStringLiteral("Kijai/WanVideo_comfy"), QStringLiteral("Wan21_CausVid_bidirect2_T2V_1_3B_lora_rank32.safetensors")),
+         91233416, QStringLiteral("8e5331e780ffb16520bf1ff7ba90188ebd271a4698e5be8e618800e809cca704"),
+         tr("CC BY-NC-SA 4.0 (non commerciale)"), QStringLiteral("modele"),
+         modeles + QStringLiteral("loras/Wan21_CausVid_bidirect2_T2V_1_3B_lora_rank32.safetensors")},
     };
+}
+
+bool elementVideo(const Element &e)
+{
+    return e.cle == QLatin1String("vace") || e.cle == QLatin1String("umt5") || e.cle == QLatin1String("vaewan")
+           || e.cle == QLatin1String("causvid");
 }
 
 QString dossierDefaut()

@@ -26,6 +26,11 @@ namespace {
 
 constexpr int PORT_DESKTOP = 8188, PORT_PHOTO = 8189, PORT_VIDEO = 8190;
 constexpr double FORCE = 0.6; // comme « Effacer » de Pixane Photo : à 1, Flux invente parfois un nouveau personnage
+// finition vidéo de l'effacement (voir ia_video.inc)
+constexpr const char *VACE = "wan2.1_vace_1.3B_fp16.safetensors";
+constexpr const char *UMT5 = "umt5_xxl_fp8_e4m3fn_scaled.safetensors";
+constexpr const char *VAE_WAN = "wan_2.1_vae.safetensors";
+constexpr const char *CAUSVID = "Wan21_CausVid_bidirect2_T2V_1_3B_lora_rank32.safetensors";
 
 QString localAppData()
 {
@@ -158,6 +163,61 @@ bool fluxFillSurDisque()
     return fill && t5 && clip && vae && gguf;
 }
 
+// Finition vidéo (Wan VACE) : les quatre fichiers, vus sur le disque
+bool finitionSurDisque()
+{
+    const QString main = dossierComfyUi();
+    if (main.isEmpty())
+        return false;
+    QStringList bases{main + QStringLiteral("/models")};
+    if (QFile f(cheminsModeles()); f.open(QIODevice::ReadOnly | QIODevice::Text))
+        for (const QByteArray &ligne : f.readAll().split('\n'))
+            if (const QByteArray l = ligne.trimmed(); l.startsWith("base_path:")) {
+                QString b = QString::fromUtf8(l.mid(10)).trimmed();
+                if (b.size() >= 2 && (b.front() == QLatin1Char('\'') || b.front() == QLatin1Char('"')))
+                    b = b.mid(1, b.size() - 2);
+                bases << QDir::fromNativeSeparators(b);
+            }
+    auto trouve = [&](const QStringList &dossiers, const QString &nom) {
+        for (const QString &b : std::as_const(bases))
+            for (const QString &d : dossiers) {
+                QDirIterator it(b + QLatin1Char('/') + d, QDir::Files, QDirIterator::Subdirectories);
+                while (it.hasNext())
+                    if (QFileInfo(it.next()).fileName().compare(nom, Qt::CaseInsensitive) == 0)
+                        return true;
+            }
+        return false;
+    };
+    return trouve({QStringLiteral("diffusion_models"), QStringLiteral("unet")}, QString::fromLatin1(VACE))
+           && trouve({QStringLiteral("text_encoders"), QStringLiteral("clip")}, QString::fromLatin1(UMT5))
+           && trouve({QStringLiteral("vae")}, QString::fromLatin1(VAE_WAN));
+}
+
+bool finitionVoulue()
+{
+    return QSettings().value(QStringLiteral("ia/finition_video"), true).toBool();
+}
+
+void setFinitionVoulue(bool oui)
+{
+    QSettings().setValue(QStringLiteral("ia/finition_video"), oui);
+}
+
+bool finitionRapide()
+{
+    return QSettings().value(QStringLiteral("ia/finition_rapide"), false).toBool();
+}
+
+void setFinitionRapide(bool oui)
+{
+    QSettings().setValue(QStringLiteral("ia/finition_rapide"), oui);
+}
+
+bool finitionPossible()
+{
+    return finitionVoulue() && finitionSurDisque();
+}
+
 bool affinagePossible()
 {
     return affinageVoulu() && !dossierComfyUi().isEmpty();
@@ -219,6 +279,58 @@ QString Moteur::chercher(int port)
         if (f.contains(QStringLiteral("fill"), Qt::CaseInsensitive))
             return QStringLiteral("%1|%2|gguf|%3").arg(port).arg(f).arg(FORCE);
     return {};
+}
+
+QString Moteur::chercherVideo(int port)
+{
+    // fichier proposé par un chargeur (réponse de /object_info/<chargeur>), chemin tel que le moteur le connaît
+    auto fichier = [&](const QString &chargeur, const QString &entree, const char *nom) {
+        const QJsonValue v = QJsonDocument::fromJson(lire(port, QStringLiteral("/object_info/") + chargeur, 5000))
+                                 .object().value(chargeur).toObject().value(QStringLiteral("input")).toObject()
+                                 .value(QStringLiteral("required")).toObject().value(entree);
+        for (const QJsonValue &x : v.toArray().at(0).toArray())
+            if (QFileInfo(x.toString()).fileName().compare(QLatin1String(nom), Qt::CaseInsensitive) == 0)
+                return x.toString();
+        return QString();
+    };
+    if (!repond(port))
+        return {};
+    const QString vace = fichier(QStringLiteral("UNETLoader"), QStringLiteral("unet_name"), VACE);
+    const QString texte = fichier(QStringLiteral("CLIPLoader"), QStringLiteral("clip_name"), UMT5);
+    const QString vae = fichier(QStringLiteral("VAELoader"), QStringLiteral("vae_name"), VAE_WAN);
+    if (vace.isEmpty() || texte.isEmpty() || vae.isEmpty())
+        return {};
+    // accélérateur (mode rapide) : facultatif
+    const QString lora = fichier(QStringLiteral("LoraLoaderModelOnly"), QStringLiteral("lora_name"), CAUSVID);
+    return QStringList{QString::number(port), vace, texte, vae, lora,
+                       finitionRapide() ? QStringLiteral("rapide") : QStringLiteral("normal")}
+        .join(QLatin1Char('|'));
+}
+
+void Moteur::preparerVideo(QObject *contexte, const std::function<void(const QString &)> &suite)
+{
+    QPointer<QObject> ctx(contexte);
+    auto rendre = [ctx, suite](const QString &a) {
+        QTimer::singleShot(0, ctx ? ctx.data() : qApp, [ctx, suite, a] {
+            if (ctx)
+                suite(a);
+        });
+    };
+    if (!finitionPossible()) {
+        rendre({});
+        return;
+    }
+    for (int port : {PORT_DESKTOP, PORT_PHOTO, PORT_VIDEO})
+        if (const QString a = chercherVideo(port); !a.isEmpty()) {
+            rendre(a);
+            return;
+        }
+    // pas de moteur ouvert avec les modèles vidéo : le nôtre
+    if (m_processus && m_processus->state() != QProcess::NotRunning) {
+        rendre({});
+        return;
+    }
+    joindre(this, [this, rendre](int port) { rendre(port == PORT_VIDEO ? chercherVideo(port) : QString()); });
 }
 
 void Moteur::joindre(QObject *contexte, const std::function<void(int port)> &suite)

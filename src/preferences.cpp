@@ -294,6 +294,22 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
                                   "environ 1 minute de plus par partie inventée.")
                              : tr("Demande le moteur IA de la Suite Pixane (ComfyUI et Flux Fill), pas encore installé : "
                                   "LaMa seul.")));
+        m_finitionVideo = new QCheckBox(tr("Finir l'effacement avec l'IA vidéo (Wan VACE)"), this);
+        const bool video = moteuria::finitionSurDisque();
+        m_finitionVideo->setChecked(video && moteuria::finitionVoulue());
+        m_finitionVideo->setEnabled(video);
+        f->addRow(tr("Enlever un texte ou un élément"), m_finitionVideo);
+        m_finitionRapide = new QCheckBox(tr("Mode rapide (environ 4 fois plus vite, mais invente parfois des objets)"), this);
+        m_finitionRapide->setChecked(moteuria::finitionRapide());
+        m_finitionRapide->setEnabled(video && m_finitionVideo->isChecked());
+        connect(m_finitionVideo, &QCheckBox::toggled, m_finitionRapide, &QCheckBox::setEnabled);
+        f->addRow(QString(), m_finitionRapide);
+        f->addRow(QString(),
+                  note(video ? tr("Refait la zone effacée sur toute une suite d'images : plus de rectangle flou ni de tache, "
+                                  "décor stable d'une image à l'autre, grain d'origine reposé. Plus long : environ 2 minutes "
+                                  "par tranche de 2 secondes.")
+                             : tr("Demande les modèles vidéo du moteur IA (Wan 2.1 VACE, environ 11 Go), pas encore "
+                                  "installés : « Installer le moteur IA… ».")));
         auto *installerMoteur = new QPushButton(tr("Installer le moteur IA…"), this);
         installerMoteur->setToolTip(tr("Installe le moteur IA, ou ajoute à celui qui est déjà là ce qui manque à Pixane Video"));
         connect(installerMoteur, &QPushButton::clicked, this, [this] {
@@ -303,6 +319,11 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
             if (ok && !m_affinerFlux->isEnabled()) {
                 m_affinerFlux->setEnabled(true);
                 m_affinerFlux->setChecked(moteuria::affinageVoulu());
+            }
+            if (moteuria::finitionSurDisque() && !m_finitionVideo->isEnabled()) {
+                m_finitionVideo->setEnabled(true);
+                m_finitionVideo->setChecked(moteuria::finitionVoulue());
+                m_finitionRapide->setEnabled(m_finitionVideo->isChecked());
             }
         });
         auto *ligneMoteur = new QHBoxLayout;
@@ -488,5 +509,8 @@ void DialoguePreferences::appliquer()
     r.setValue("export/melodie", m_melodie->isChecked());
     if (m_affinerFlux->isEnabled())
         moteuria::setAffinageVoulu(m_affinerFlux->isChecked());
+    if (m_finitionVideo->isEnabled())
+        moteuria::setFinitionVoulue(m_finitionVideo->isChecked());
+    moteuria::setFinitionRapide(m_finitionRapide->isChecked());
     cartesia::appliquer();
 }

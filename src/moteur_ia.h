@@ -31,6 +31,16 @@ bool fluxFillSurDisque();
 // affinage voulu et ComfyUI installé : sert aussi à la clé des résultats (un autre calcul)
 bool affinagePossible();
 
+// Finition de l'effacement par l'IA vidéo (Wan VACE, voir ia_video.inc) : réglage « ia/finition_video » (vrai par
+// défaut), modèles vus sur le disque ; possible = voulue et modèles là (sert aussi à la clé des résultats).
+bool finitionVoulue();
+void setFinitionVoulue(bool oui);
+bool finitionSurDisque();
+// mode rapide (accélérateur CausVid) : « ia/finition_rapide », faux par défaut (il invente parfois des objets)
+bool finitionRapide();
+void setFinitionRapide(bool oui);
+bool finitionPossible();
+
 class Moteur : public QObject
 {
     Q_OBJECT
@@ -41,6 +51,9 @@ public:
     // Prépare le moteur (le démarre au besoin, jusqu'à 4 min) puis appelle suite avec le texte à passer à pixane-ia
     // (« affiner=… »), vide si l'affinage n'est pas possible. Toujours appelé, plus tard, dans le fil principal.
     void preparer(QObject *contexte, const std::function<void(const QString &argument)> &suite);
+    // Pareil pour la finition vidéo : suite(« port|vace|texte|vae|accélérateur » à passer en « video=… »), vide si
+    // elle n'est pas possible (moteur absent, modèles pas vus par le moteur).
+    void preparerVideo(QObject *contexte, const std::function<void(const QString &argument)> &suite);
     // Un moteur qui répond (déjà ouvert, sinon le nôtre démarré caché, avec ou sans Flux Fill) : suite(port), -1 si aucun.
     void joindre(QObject *contexte, const std::function<void(int port)> &suite);
     // arrête le moteur démarré par Pixane Video (pas celui d'un autre logiciel)
@@ -67,6 +80,7 @@ private:
     void verifier();
     void poser(const QString &e);
     QString chercher(int port); // « port|modèle|complet ou gguf » si ce port répond et a Flux Fill, sinon vide
+    QString chercherVideo(int port); // « port|vace|texte|vae|accélérateur » si ce port a les modèles vidéo
 
     QPointer<QProcess> m_processus;
     QString m_argument;
