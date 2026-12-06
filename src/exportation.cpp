@@ -218,15 +218,9 @@ Reglages depuisFichier(const QString &chemin, const Reglages &base, QSize taille
         if (debit <= 0 && fc->bit_rate > 0)
             debit = fc->bit_rate - (a && a->codecpar->bit_rate > 0 ? a->codecpar->bit_rate : 0);
         r.debit = debit > 0 && r.video != QLatin1String("prores") ? std::max(0.1, std::round(debit / 100000.0) / 10.0) : 0;
-        const QSize t(v->codecpar->width, v->codecpar->height);
-        if (t.isValid() && !t.isEmpty()) {
-            if (t == tailleMontage) {
-                r.cote = 0;
-            } else {
-                r.cote = -3;
-                r.perso = t;
-            }
-        }
+        // taille : celle du montage (Christophe, 06/12/2026 : le montage a pu être agrandi, par exemple en 3840 × 2160)
+        r.cote = 0;
+        (void)tailleMontage;
     }
     if (a) {
         static const QHash<int, QString> sons = {{AV_CODEC_ID_AAC, "aac"},   {AV_CODEC_ID_MP3, "mp3"},

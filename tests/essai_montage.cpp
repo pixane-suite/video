@@ -792,6 +792,17 @@ int main(int argc, char *argv[])
         std::printf("        montage vidé : image de MLT %s, clarté moyenne %.0f (le Moniteur l'ignore)\n",
                     vue.isNull() ? "aucune" : "reçue", clair);
     }
+    { // taille du montage changée avec des clips posés : la taille affichée en bas à droite suit
+        Moteur m;
+        const int id = m.poserMorceau(video, 0, m.pisteVideo(0), 0, 50);
+        int signaux = 0;
+        auto lien = QObject::connect(&m, &Moteur::montageChange, [&] { ++signaux; });
+        const bool ok = m.reglerMontage(QSize(3840, 2160), m.ipsNum(), m.ipsDen(), false);
+        QObject::disconnect(lien);
+        verifier(id != 0 && ok && signaux > 0 && m.tailleImage() == QSize(3840, 2160)
+                     && m.descriptionProfil().startsWith(QStringLiteral("3840 × 2160")),
+                 qPrintable(QStringLiteral("taille du montage changée : affichée (%1)").arg(m.descriptionProfil())));
+    }
     { // groupe D : temps tapé, durée dans MÉDIAS, place des titres, plusieurs clips déplacés ensemble
         verifier(temps::lire(QStringLiteral("1:20:05"), 30, 0) == (80 * 30 + 5), "temps tapé : 1:20:05");
         verifier(temps::lire(QStringLiteral("1000"), 25, 0) == 250, "temps tapé : 1000 = 10 s");
@@ -1831,7 +1842,7 @@ int main(int argc, char *argv[])
             verifier(parties.size() >= 3 && t.contains(QStringLiteral("1280 × 720")) && t.contains(QStringLiteral("h264"))
                          && t.contains(QStringLiteral("aac")) && t.contains(QStringLiteral("25 images/s")),
                      "informations sur le fichier : général, vidéo (1280 × 720, H.264, 25 i/s), son (AAC)");
-            // « Comme le fichier d'origine » : format, codecs, débit, taille repris du fichier
+            // « Comme le fichier d'origine » : format, codecs, débit repris du fichier ; taille : celle du montage
             exportation::Reglages base;
             base.format = QStringLiteral("webm");
             base.video = QStringLiteral("vp9");
@@ -1839,10 +1850,8 @@ int main(int argc, char *argv[])
             bool lu = false;
             const exportation::Reglages o = exportation::depuisFichier(video, base, QSize(1920, 1080), &lu);
             verifier(lu && o.format == QLatin1String("mp4") && o.video == QLatin1String("h264") && o.son == QLatin1String("aac")
-                         && o.debit > 0 && o.cote == -3 && o.perso == QSize(1280, 720),
-                     qPrintable(QStringLiteral("comme le fichier d'origine : MP4, H.264, AAC, %1 Mb/s, 1280 × 720").arg(o.debit)));
-            verifier(exportation::depuisFichier(video, base, QSize(1280, 720)).cote == 0,
-                     "comme le fichier d'origine : même taille que le montage = « comme le montage »");
+                         && o.debit > 0 && o.cote == 0,
+                     qPrintable(QStringLiteral("comme le fichier d'origine : MP4, H.264, AAC, %1 Mb/s, taille du montage").arg(o.debit)));
         }
         // coller par-dessus un clip : la place est libérée (pas de chevauchement)
         m.coller(100);

@@ -805,6 +805,11 @@ int recadrageImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, i
     const int y0 = std::clamp(int(std::lround(H * h / 100)), 0, H);
     const int y1 = std::clamp(H - int(std::lround(H * b / 100)), y0, H);
     uint8_t *px = *image;
+    // image opaque avant le recadrage (vidéo ordinaire) : il reste un rectangle plein, posé tel quel par pixane_melange
+    bool opaque = x1 > x0 && y1 > y0;
+    for (int y = y0; y < y1 && opaque; y += 7)
+        for (int x = x0; x < x1 && opaque; x += 61)
+            opaque = px[(size_t(y) * L + x) * 4 + 3] == 255;
     for (int y = 0; y < H; ++y) {
         uint8_t *ligne = px + size_t(y) * L * 4;
         if (y < y0 || y >= y1) {
@@ -815,6 +820,16 @@ int recadrageImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, i
             std::memset(ligne, 0, size_t(x0) * 4);
         if (x1 < L)
             std::memset(ligne + size_t(x1) * 4, 0, size_t(L - x1) * 4);
+    }
+    mlt_properties pt = MLT_FRAME_PROPERTIES(trame);
+    mlt_properties_set_int(pt, "pixane.plein", opaque ? 1 : 0);
+    if (opaque) {
+        mlt_properties_set_int(pt, "pixane.plein_x0", x0);
+        mlt_properties_set_int(pt, "pixane.plein_y0", y0);
+        mlt_properties_set_int(pt, "pixane.plein_x1", x1);
+        mlt_properties_set_int(pt, "pixane.plein_y1", y1);
+        mlt_properties_set_int(pt, "pixane.plein_l", L);
+        mlt_properties_set_int(pt, "pixane.plein_h", H);
     }
     return 0;
 }
@@ -1871,6 +1886,34 @@ int directImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *wid
                 *image = copie;
                 *format = mlt_image_rgba;
                 return 0;
+            }
+            if (simple && mlt_properties_get_int(pb, "pixane.plein") == 1 && mlt_properties_get_int(pb, "pixane.plein_l") == lb
+                && mlt_properties_get_int(pb, "pixane.plein_h") == hb) {
+                // clip recadré : un rectangle plein, recopié ligne par ligne sur le dessous (sans regarder chaque pixel)
+                const int x0 = std::clamp(mlt_properties_get_int(pb, "pixane.plein_x0"), 0, lb);
+                const int x1 = std::clamp(mlt_properties_get_int(pb, "pixane.plein_x1"), x0, lb);
+                const int y0 = std::clamp(mlt_properties_get_int(pb, "pixane.plein_y0"), 0, hb);
+                const int y1 = std::clamp(mlt_properties_get_int(pb, "pixane.plein_y1"), y0, hb);
+                // un effet posé après le recadrage (opacité…) a pu changer la transparence : vérifié par échantillons
+                bool plein = true;
+                for (int y = y0; y < y1 && plein; y += 13)
+                    for (int x = x0 + (y % 61); x < x1 && plein; x += 61)
+                        plein = dessus[(size_t(y) * lb + x) * 4 + 3] == 255;
+                mlt_image_format fa = mlt_image_rgba;
+                int la = *width, ha = *height;
+                uint8_t *fond = nullptr;
+                if (plein && mlt_frame_get_image(a, &fond, &fa, &la, &ha, 1) == 0 && fond && fa == mlt_image_rgba && la == lb
+                    && ha == hb) {
+                    for (int y = y0; y < y1; ++y)
+                        std::memcpy(fond + (size_t(y) * la + x0) * 4, dessus + (size_t(y) * lb + x0) * 4, size_t(x1 - x0) * 4);
+                    *image = fond;
+                    *format = mlt_image_rgba;
+                    *width = la;
+                    *height = ha;
+                    return 0;
+                }
+                if (fond)
+                    return mlt_frame_get_image(a, image, format, width, height, writable);
             }
             if (simple) { // transparent (titre, sous-titre) : posé tel quel, seulement là où il y a quelque chose
                 int x0 = lb, y0 = hb, x1 = -1, y1 = -1;

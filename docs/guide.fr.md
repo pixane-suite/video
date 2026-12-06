@@ -1025,7 +1025,8 @@ aident à trouver le bon.
   - **GIF animé** (480 pixels, sans son) ; **Suite d'images PNG** (une image par fichier, dans un dossier) ;
   - **Son seul (MP3)** et **Son seul (WAV)** : le son du montage sans l'image.
 - **Comme le fichier d'origine** (sous les préréglages) : reprend le format, les codecs vidéo et son, le débit, la
-  fréquence, les canaux et la taille du premier fichier vidéo posé dans le montage.
+  fréquence et les canaux du premier fichier vidéo posé dans le montage ; la taille de l'image reste celle du montage
+  (Montage > Réglages du montage).
 - **Nom du fichier** : le nom du premier fichier vidéo posé est proposé (sinon celui du projet).
 - **APERÇU** (à droite) : l'image du montage telle qu'elle sera exportée (bandes noires si les proportions changent,
   logo compris) ; le curseur parcourt toute la vidéo, les boutons lisent la vidéo (sans le son), vont au début ou à la

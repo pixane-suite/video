@@ -986,7 +986,7 @@ right one.
   - **Animated GIF** (480 pixels, no sound); **PNG image sequence** (one picture per file, in a folder);
   - **Sound only (MP3)** and **Sound only (WAV)**: the sound of the edit without the picture.
 - **Like the original file** (under the presets): takes the format, video and sound codecs, bit rate, sample rate,
-  channels and size of the first video file placed in the edit.
+  channels of the first video file placed in the edit; the picture size stays the edit's size (Sequence > Edit settings).
 - **File name**: the name of the first video file placed is suggested (otherwise the project's name).
 - **PREVIEW** (on the right): the picture of the edit as it will be exported (black bars if the proportions change,
   logo included); the slider goes through the whole video, the buttons play the video (without sound), go to the

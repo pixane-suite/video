@@ -2337,6 +2337,7 @@ void Moteur::changerFormat(QSize taille)
     }
     reconstruire();
     rafraichir();
+    emit montageChange(); // la taille affichée en bas à droite suit (sinon : encore l'ancienne)
 }
 
 int Moteur::ipsNum() const { return m_profil->frame_rate_num(); }
