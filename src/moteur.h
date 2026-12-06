@@ -633,6 +633,12 @@ private:
     QVector<bool> m_prets;
     Mlt::Producer &lecteur() const;              // ce que la sortie lit
     void majLecture(bool sans = false);
+    // À l'arrêt, pleine qualité (Christophe, 06/12/2026) : originaux, pas d'aperçu calculé ; en lecture, copies
+    // allégées et passages calculés (plus fluide).
+    void qualiteArret(bool arret);
+    bool proxysUtilises() const { return m_proxysActifs && !m_arret; }
+    bool m_arret = true;
+    bool m_silencieux = false; // reconstruire sans émettre montageChange (rien n'a changé dans le montage)
     std::unique_ptr<Mlt::Event> m_ecoute;
     mutable QHash<QString, QSizeF> m_tailles; // voir tailleAffichee
     bool m_profilFixe = false;

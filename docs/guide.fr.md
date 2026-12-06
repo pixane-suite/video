@@ -989,7 +989,8 @@ aident à trouver le bon.
 
 - Une vidéo 4K est lourde à lire : l'aperçu peut saccader. Pixane Video fabrique donc en arrière-plan une **copie
   allégée** (540 lignes, sans le son) de chaque grosse vidéo importée. Dès qu'elle est prête, l'aperçu la lit à la
-  place de l'original. L'avancement est montré en bas de la fenêtre (« Copies allégées : 1 à faire (45 %) »).
+  place de l'original **pendant la lecture**. **À l'arrêt (pause), l'image est toujours en pleine qualité** : l'aperçu
+  reprend les originaux et le montage complet, pour juger la netteté. L'avancement est montré en bas de la fenêtre (« Copies allégées : 1 à faire (45 %) »).
 - **L'exportation utilise toujours les originaux** : la qualité du film n'est jamais réduite.
 - **Affichage > Aperçu avec les copies allégées** : décocher pour voir les originaux dans l'aperçu (pour juger la
   netteté, par exemple).

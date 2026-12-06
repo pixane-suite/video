@@ -27,6 +27,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLocale>
+#include <QRegularExpression>
 #include <QSet>
 
 #include <algorithm>
@@ -2256,11 +2257,12 @@ void Moteur::majLecture(bool sans)
                 aucun = false;
             }
         }
-    const bool change = prets != m_prets || (!aucun && !m_lecture) || (aucun && m_lecture);
+    const bool voulu = !aucun && !m_arret; // à l'arrêt : le montage lui-même, en pleine qualité
+    const bool change = prets != m_prets || voulu != bool(m_lecture);
     m_prets = prets;
     std::unique_ptr<Mlt::Playlist> lecture;
     std::vector<std::unique_ptr<Mlt::Producer>> morceaux;
-    if (!aucun) {
+    if (voulu) {
         lecture = std::make_unique<Mlt::Playlist>(*m_profil);
         const int d = duree();
         for (int k = 0; k < n;) {
@@ -3527,7 +3529,23 @@ void Moteur::reconstruire()
         lecteur().seek(m_position);
         rafraichir();
     }
-    emit montageChange();
+    if (!m_silencieux)
+        emit montageChange();
+}
+
+void Moteur::qualiteArret(bool arret)
+{
+    if (arret == m_arret)
+        return;
+    const bool avant = proxysUtilises();
+    m_arret = arret;
+    if (proxysUtilises() != avant && !m_proxys.isEmpty() && m_tracteur) {
+        m_silencieux = true;
+        reconstruire(); // refait aussi la lecture (majLecture)
+        m_silencieux = false;
+    } else {
+        majLecture();
+    }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -4141,6 +4159,31 @@ bool Moteur::enregistrerMontage(const QString &chemin, bool originaux)
         if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate))
             return false;
         f.write(xmlTexte.toUtf8());
+    } else if (!originaux && m_proxysActifs && !proxysUtilises() && !m_cheminsProxys.isEmpty()) {
+        // à l'arrêt, le montage lit les originaux : l'aperçu calculé prend quand même les copies allégées, pour les
+        // images seulement (un lecteur de son a video_index = -1 et garde l'original)
+        QFile f(chemin);
+        if (!f.open(QIODevice::ReadOnly))
+            return false;
+        QString xmlTexte = QString::fromUtf8(f.readAll());
+        f.close();
+        static const QRegularExpression bloc(QStringLiteral("<(producer|chain)\\b.*?</\\1>"),
+                                             QRegularExpression::DotMatchesEverythingOption);
+        QString sortie;
+        qsizetype depuis = 0;
+        for (auto it = bloc.globalMatch(xmlTexte); it.hasNext();) {
+            const auto m = it.next();
+            QString b = m.captured(0);
+            if (!b.contains(QLatin1String("<property name=\"video_index\">-1</property>")))
+                for (auto p = m_cheminsProxys.cbegin(); p != m_cheminsProxys.cend(); ++p)
+                    b.replace(p.key().toHtmlEscaped(), p.value().toHtmlEscaped());
+            sortie += xmlTexte.mid(depuis, m.capturedStart() - depuis) + b;
+            depuis = m.capturedEnd();
+        }
+        sortie += xmlTexte.mid(depuis);
+        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+            return false;
+        f.write(sortie.toUtf8());
     }
     return true;
 }
@@ -4162,7 +4205,7 @@ Mlt::Producer &Moteur::apercu(const Clip &c)
             }
         }
     }
-    if (m_proxysActifs && !c.estSon && !c.estImage && !c.estTitre && c.figee < 0) {
+    if (proxysUtilises() && !c.estSon && !c.estImage && !c.estTitre && c.figee < 0) {
         auto it = m_proxys.constFind(c.chemin);
         if (it != m_proxys.cend()) {
             if (std::abs(c.vitesse - 1) < 1e-6 && !c.inverse)
@@ -4201,7 +4244,7 @@ void Moteur::ajouterProxy(const QString &source, const QString &copie)
         }
     m_proxys.insert(source, p);
     m_cheminsProxys.insert(source, copie);
-    if (m_proxysActifs)
+    if (proxysUtilises())
         reconstruire();
 }
 
@@ -4241,8 +4284,9 @@ void Moteur::setProxysActifs(bool actifs)
 {
     if (actifs == m_proxysActifs)
         return;
+    const bool avant = proxysUtilises();
     m_proxysActifs = actifs;
-    if (!m_proxys.isEmpty())
+    if (proxysUtilises() != avant && !m_proxys.isEmpty())
         reconstruire();
 }
 
@@ -4671,6 +4715,7 @@ void Moteur::lire()
         return;
     if (m_position >= duree() - 1)
         allerA(0); // relire depuis le début
+    qualiteArret(false);
     fils(true);
     lecteur().set_speed(1);
     m_sortie->purge();
@@ -4694,6 +4739,7 @@ void Moteur::lireVitesse(double vitesse)
     }
     if (vitesse > 0 && m_position >= duree() - 1)
         allerA(0);
+    qualiteArret(false);
     fils(true);
     lecteur().set_speed(vitesse);
     m_sortie->purge();
@@ -4706,6 +4752,7 @@ void Moteur::pause()
     if (!m_sortie)
         return;
     lecteur().set_speed(0);
+    qualiteArret(true);
     fils(false);
     m_sortie->purge();
     lecteur().seek(m_position);
