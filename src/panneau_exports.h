@@ -32,6 +32,7 @@ private:
         QLabel *nom, *etat;
         QProgressBar *barre;
         QToolButton *ouvrir, *fermer;
+        QString couleur; // couleur de l'état déjà posée
     };
     void ajouter(int id);
     void maj(int id);

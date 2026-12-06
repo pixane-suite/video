@@ -1,5 +1,7 @@
 #include "panneau_exports.h"
 
+#include "theme.h"
+
 #include "exportation.h"
 #include "icones.h"
 
@@ -171,6 +173,30 @@ void PanneauExports::maj(int id)
         break;
     }
     l.etat->setText(etat);
+    // couleur selon l'état (Christophe, 06/12/2026) : en cours = accent, finie = vert, échec = rouge, sinon discret
+    const theme::Couleurs &c = theme::courantes();
+    QString couleur;
+    switch (t->etat) {
+    case FileExport::Etat::EnCours:
+        couleur = c.accent;
+        break;
+    case FileExport::Etat::Fini:
+        couleur = c.vert;
+        break;
+    case FileExport::Etat::Erreur:
+        couleur = c.rouge;
+        break;
+    default:
+        couleur = c.discret;
+        break;
+    }
+    if (l.couleur != couleur) {
+        l.couleur = couleur;
+        l.cadre->setStyleSheet(QStringLiteral("QFrame#panneau { border-left: 4px solid %1; }").arg(couleur));
+        l.etat->setStyleSheet(t->etat == FileExport::Etat::Attente || t->etat == FileExport::Etat::Annule
+                                  ? QString()
+                                  : QStringLiteral("color: %1;").arg(couleur));
+    }
     l.barre->setValue(t->etat == FileExport::Etat::Fini ? 1000 : pour1000);
     l.barre->setVisible(t->etat == FileExport::Etat::EnCours || t->etat == FileExport::Etat::Attente);
     l.ouvrir->setVisible(t->etat == FileExport::Etat::Fini);

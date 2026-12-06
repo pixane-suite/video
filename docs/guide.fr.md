@@ -1072,7 +1072,8 @@ aident à trouver le bon.
 - **Enregistrer…** garde les réglages comme préréglage à vous (rubrique **MES PRÉRÉGLAGES**) ; **Supprimer** l'efface.
   Les derniers réglages utilisés sont repris à l'ouverture suivante.
 - **Ajouter à la file d'exportation** : l'export se fait en arrière-plan, dans le panneau **EXPORTATIONS**
-  (préréglage, taille de l'image et cadence, progression, temps écoulé, temps restant). On peut continuer à monter pendant ce temps : c'est le montage tel qu'il était au
+  (préréglage, taille de l'image et cadence, progression, temps écoulé, temps restant ; un trait de couleur à gauche :
+  couleur d'accent pendant le calcul, vert une fois finie, rouge en cas d'échec). On peut continuer à monter pendant ce temps : c'est le montage tel qu'il était au
   moment du clic qui est exporté. Plusieurs exports passent l'un après l'autre.
 - Dans le panneau : le bouton **dossier** montre le fichier fini dans l'Explorateur ; la **croix** annule un export
   (le fichier commencé est effacé) ou retire une ligne terminée.

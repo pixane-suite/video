@@ -1031,7 +1031,8 @@ right one.
   size**.
 - **Save…** keeps the settings as a preset of your own (**MY PRESETS** section); **Delete** removes it. The last
   settings used come back the next time.
-- **Add to export queue**: the export runs in the background, in the **EXPORTS** panel (preset, frame size and rate, progress, elapsed time, time left). You
+- **Add to export queue**: the export runs in the background, in the **EXPORTS** panel (preset, frame size and rate, progress, elapsed time, time left; a coloured line on the left: accent colour while
+  encoding, green once finished, red on failure). You
   can keep editing meanwhile: the edit is exported as it was when you clicked. Several exports run one after the
   other.
 - In the panel: the **folder** button shows the finished file in Explorer; the **cross** cancels an export (the
