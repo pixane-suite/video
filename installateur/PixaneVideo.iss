@@ -176,6 +176,9 @@ Root: HKCU; Subkey: "{#CleReglages}"; ValueType: string; ValueName: "echelle_int
 Root: HKCU; Subkey: "{#CleReglages}"; ValueType: string; ValueName: "echelle_interface"; ValueData: "150"; Flags: createvalueifdoesntexist; Tasks: taille150
 ; Fichiers .pixvid ouverts par Pixane Video (seulement si la case est cochée ; jamais par un essai). Identifiant à
 ; part, « Pixane.Video.Projet » : Pixane Photo utilise « Pixane.Projet » pour ses .piximg (les deux ne se gênent pas).
+; Moteur IA de la Suite : demandé au premier démarrage (Pixane Video ouvre alors « Installer le moteur IA », licence
+; Flux à accepter) ; pas de lancement pendant l'installation
+Root: HKCU; Subkey: "{#CleReglages}"; ValueType: dword; ValueName: "moteur_a_installer"; ValueData: "1"; Tasks: moteuria; Check: not MiseAJour
 #ifndef Essai
 Root: HKA; Subkey: "Software\Classes\.pixvid"; ValueType: string; ValueName: ""; ValueData: "Pixane.Video.Projet"; Flags: uninsdeletevalue; Tasks: associer
 Root: HKA; Subkey: "Software\Classes\Pixane.Video.Projet"; ValueType: string; ValueName: ""; ValueData: "{cm:TypeProjet}"; Flags: uninsdeletekey; Tasks: associer
@@ -192,8 +195,6 @@ Name: "{autoprograms}\{#NomRaccourci}"; Filename: "{app}\Pixane Video.exe"; Work
 Name: "{autodesktop}\{#NomRaccourci}"; Filename: "{app}\Pixane Video.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
-; moteur IA de la Suite : Pixane Video ouvre sa fenêtre « Installer le moteur IA » (licence Flux à accepter, reprise possible)
-Filename: "{app}\Pixane Video.exe"; Parameters: "/moteur"; WorkingDir: "{app}"; Tasks: moteuria; Check: not MiseAJour; Flags: nowait runasoriginaluser
 Filename: "{app}\Pixane Video.exe"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,Pixane Video}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 ; Mise à jour lancée par Pixane Video (« Télécharger et installer », /MISEAJOUR, sans questions) : il se rouvre.
 Filename: "{app}\Pixane Video.exe"; WorkingDir: "{app}"; Check: MiseAJour; Flags: nowait runasoriginaluser

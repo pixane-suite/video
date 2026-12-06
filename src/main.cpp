@@ -189,7 +189,8 @@ int main(int argc, char *argv[])
     QStringList demandes = QApplication::arguments().mid(1);
     demandes.removeAll(QStringLiteral("/relance"));
     // /moteur : l'installateur demande d'installer le moteur IA de la Suite (case « Moteur IA ») au premier démarrage
-    const bool installerMoteur = demandes.removeAll(QStringLiteral("/moteur")) > 0;
+    // (ou la valeur « moteur_a_installer » posée par l'installateur : la fenêtre s'ouvre au premier démarrage)
+    bool installerMoteur = demandes.removeAll(QStringLiteral("/moteur")) > 0;
     if (qEnvironmentVariableIsEmpty("PIXANE_REGLAGES") || !qEnvironmentVariableIsEmpty("PIXANE_ESSAI_UNIQUE")) {
         if (!unique.prendre(relance ? 20000 : 0)) {
             if (!unique.transmettre(demandes))
@@ -218,6 +219,10 @@ int main(int argc, char *argv[])
             tutoscaptures::jouer(fenetre.get());
         QObject::connect(&unique, &InstanceUnique::demande, fenetre.get(), &Fenetre::ouvrirDemande, Qt::QueuedConnection);
         fenetre->demarrerAvec(demandes);
+        if (QSettings r; r.value("moteur_a_installer").toInt() == 1) {
+            r.remove("moteur_a_installer");
+            installerMoteur = true;
+        }
         if (installerMoteur)
             QTimer::singleShot(1500, fenetre.get(), [f = fenetre.get()] {
                 auto *d = new DialogueMoteur(f);
