@@ -32,6 +32,7 @@ Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 - **Polices ajoutées à chaud** : une police installée pendant que Pixane Video est ouvert apparaît tout de suite dans les listes.
 
 ## Corrections
+- Exportation d'une vidéo 4K en 1080 (ou plus petit) : environ 3 fois plus rapide ; elle n'est plus plus lente qu'en 4K (réduction des images faite sur tous les cœurs).
 - File d'exportation : chaque ligne montre aussi la taille de l'image et la cadence (ex. 1920 × 1080 · 25 i/s).
 - Fenêtre d'exportation : s'agrandit d'elle-même (dans la limite de l'écran) pour que tous les réglages se voient sans faire défiler, aussi quand un format ou un codec ajoute des lignes.
 - Exportation et aperçu jusqu'à 4 fois plus rapides quand une vidéo n'a pas les proportions du montage (ex. 3490 × 2160 dans un montage 3840 × 2160) : image posée au centre au lieu d'être redessinée (résultat identique).

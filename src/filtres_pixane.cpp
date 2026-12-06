@@ -34,6 +34,72 @@
 
 namespace {
 
+// Image RGBA réduite sur tous les cœurs : moitiés par moyennes de 2 × 2 (couleurs pondérées par l'opacité : pas de
+// halo), puis bilinéaire jusqu'à la taille voulue. Remplace la réduction de MLT (swscale, un seul cœur), qui rendait
+// l'export d'une vidéo 4K en 1080 deux fois plus lent qu'en 4K (Christophe, 06/12/2026).
+std::vector<uint8_t> reduireRgba(const uint8_t *src, int sw, int sh, int dw, int dh)
+{
+    std::vector<uint8_t> moitie;
+    while (sw >= 2 * dw && sh >= 2 * dh && sw >= 4 && sh >= 4) {
+        const int nw = sw / 2, nh = sh / 2;
+        std::vector<uint8_t> n(size_t(nw) * nh * 4);
+        image::parLignes(nh, size_t(nw) * nh, [&](int ya, int yb) {
+            for (int y = ya; y < yb; ++y) {
+                const uint8_t *a = src + size_t(2 * y) * sw * 4, *b = a + size_t(sw) * 4;
+                uint8_t *o = n.data() + size_t(y) * nw * 4;
+                for (int x = 0; x < nw; ++x, a += 8, b += 8, o += 4) {
+                    const int al = a[3] + a[7] + b[3] + b[7];
+                    if (al == 4 * 255) {
+                        for (int c = 0; c < 3; ++c)
+                            o[c] = uint8_t((a[c] + a[c + 4] + b[c] + b[c + 4] + 2) >> 2);
+                    } else if (al > 0) {
+                        for (int c = 0; c < 3; ++c)
+                            o[c] = uint8_t((a[c] * a[3] + a[c + 4] * a[7] + b[c] * b[3] + b[c + 4] * b[7] + al / 2) / al);
+                    } else {
+                        o[0] = o[1] = o[2] = 0;
+                    }
+                    o[3] = uint8_t((al + 2) >> 2);
+                }
+            }
+        });
+        moitie.swap(n);
+        src = moitie.data();
+        sw = nw;
+        sh = nh;
+    }
+    if (sw == dw && sh == dh)
+        return moitie.empty() ? std::vector<uint8_t>(src, src + size_t(sw) * sh * 4) : std::move(moitie);
+    std::vector<uint8_t> r(size_t(dw) * dh * 4);
+    const double kx = double(sw) / dw, ky = double(sh) / dh;
+    image::parLignes(dh, size_t(dw) * dh, [&](int ya, int yb) {
+        for (int y = ya; y < yb; ++y) {
+            const double v = std::clamp((y + 0.5) * ky - 0.5, 0.0, sh - 1.0);
+            const int y0 = int(v), y1 = std::min(y0 + 1, sh - 1);
+            const int fy = int((v - y0) * 256);
+            uint8_t *o = r.data() + size_t(y) * dw * 4;
+            for (int x = 0; x < dw; ++x, o += 4) {
+                const double u = std::clamp((x + 0.5) * kx - 0.5, 0.0, sw - 1.0);
+                const int x0 = int(u), x1 = std::min(x0 + 1, sw - 1);
+                const int fx = int((u - x0) * 256);
+                const uint8_t *p00 = src + (size_t(y0) * sw + x0) * 4, *p01 = src + (size_t(y0) * sw + x1) * 4,
+                              *p10 = src + (size_t(y1) * sw + x0) * 4, *p11 = src + (size_t(y1) * sw + x1) * 4;
+                const int w00 = (256 - fx) * (256 - fy), w01 = fx * (256 - fy), w10 = (256 - fx) * fy, w11 = fx * fy;
+                const int a00 = p00[3] * w00, a01 = p01[3] * w01, a10 = p10[3] * w10, a11 = p11[3] * w11;
+                const int as = a00 + a01 + a10 + a11;
+                if (as == 0) {
+                    std::memset(o, 0, 4);
+                    continue;
+                }
+                for (int c = 0; c < 3; ++c)
+                    o[c] = uint8_t((int64_t(p00[c]) * a00 + int64_t(p01[c]) * a01 + int64_t(p10[c]) * a10
+                                    + int64_t(p11[c]) * a11 + as / 2) / as);
+                o[3] = uint8_t((as + 32768) >> 16);
+            }
+        }
+    });
+    return r;
+}
+
 // ---------- pixane_fondu --------------------------------------------------------------------------------------
 
 // flou de boîte horizontal puis vertical (somme glissante), rayon r, sur une image RGBA
@@ -569,7 +635,11 @@ int cadreImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *
         sl = L;
         sh = H;
     }
-    if (sh > affH * 1.5 && affH >= 8) { // image bien plus grande que l'affichage : la réduire d'abord
+    // image bien plus grande que l'affichage (4K exportée en 1080) : demandée à sa taille, puis réduite ici par moyennes
+    // de 2 × 2 sur tous les cœurs ; la réduction de MLT (un seul cœur) rendait l'export en 1080 deux fois plus lent
+    // qu'en 4K (Christophe, 06/12/2026). PIXANE_REDUCTION_MLT=1 : l'ancienne façon.
+    static const bool reductionMlt = std::getenv("PIXANE_REDUCTION_MLT") != nullptr;
+    if (reductionMlt && sh > affH * 1.5 && affH >= 8) {
         const double k = affH * 1.25 / sh;
         sl = std::max(2, int(std::lround(sl * k)) & ~1);
         sh = std::max(2, int(std::lround(sh * k)) & ~1);
@@ -581,6 +651,36 @@ int cadreImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *
     const int erreur = mlt_frame_get_image(trame, &src, &f, &lw, &lh, 0);
     if (erreur || !src || f != mlt_image_rgba || lw < 1 || lh < 1)
         return erreur ? erreur : 1;
+    std::vector<uint8_t> reduite; // moitié de taille tant que l'image dépasse 1,5 fois l'affichage
+    while (!reductionMlt && affH >= 8 && lh > affH * 1.5 && lw >= 4 && lh >= 4) {
+        const int nw = lw / 2, nh = lh / 2;
+        std::vector<uint8_t> n(size_t(nw) * nh * 4);
+        const uint8_t *s0 = src;
+        const int sw = lw;
+        image::parLignes(nh, size_t(nw) * nh, [&](int ya, int yb) {
+            for (int y = ya; y < yb; ++y) {
+                const uint8_t *a = s0 + size_t(2 * y) * sw * 4, *b = a + size_t(sw) * 4;
+                uint8_t *o = n.data() + size_t(y) * nw * 4;
+                for (int x = 0; x < nw; ++x, a += 8, b += 8, o += 4) {
+                    const int al = a[3] + a[7] + b[3] + b[7];
+                    if (al == 4 * 255) { // opaque (le cas courant) : moyenne simple
+                        for (int c = 0; c < 3; ++c)
+                            o[c] = uint8_t((a[c] + a[c + 4] + b[c] + b[c + 4] + 2) >> 2);
+                    } else if (al > 0) { // couleurs pondérées par l'opacité : pas de halo sur les bords
+                        for (int c = 0; c < 3; ++c)
+                            o[c] = uint8_t((a[c] * a[3] + a[c + 4] * a[7] + b[c] * b[3] + b[c + 4] * b[7] + al / 2) / al);
+                    } else {
+                        o[0] = o[1] = o[2] = 0;
+                    }
+                    o[3] = uint8_t((al + 2) >> 2);
+                }
+            }
+        });
+        reduite.swap(n);
+        src = reduite.data();
+        lw = nw;
+        lh = nh;
+    }
 
     const size_t taille = size_t(L) * H * 4;
     auto *dst = static_cast<uint8_t *>(mlt_pool_alloc(int(taille)));
@@ -1864,8 +1964,15 @@ int directImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *wid
     const bool proportions = (ml <= 0 && mh <= 0)
                              || (ml > 0 && mh > 0 && attendu > 0 && std::abs(ml * sar / mh - attendu) < 0.01 * attendu);
     const bool sansFusion = mlt_properties_get_int(pb, "pixane.fusion") == -1 || mlt_properties_get_int(pb, "pixane.fusion") == -3;
+    // plus grande que l'image (4K exportée en 1080) : réduite ici sur tous les cœurs, puis posée de la même façon
+    const double kr = ml > 0 && mh > 0 && *width > 0 && *height > 0
+                          ? std::min(1.0, std::min(double(*width) / ml, double(*height) / mh)) : 1.0;
+    const int tw = kr < 1 ? std::min(*width, int(std::lround(ml * kr))) : ml;
+    const int th = kr < 1 ? std::min(*height, int(std::lround(mh * kr))) : mh;
+    static const bool sansReduction = std::getenv("PIXANE_REDUCTION_MLT") != nullptr;
     if (!proportions && sansFusion && ml > 0 && mh > 0 && std::abs(sar - 1) < 1e-9 && !mlt_properties_get_int(pb, "test_image")
-        && !std::getenv("PIXANE_SANS_POSE") && (ml == *width) != (mh == *height) && ml <= *width && mh <= *height) {
+        && !std::getenv("PIXANE_SANS_POSE") && (kr >= 1 || !sansReduction) && (tw == *width) != (th == *height)
+        && tw <= *width && th <= *height) {
         // autres proportions, même hauteur (ou même largeur) que le montage : l'image se pose au centre telle quelle,
         // sans être redessinée (« affine » la recalculait pixel par pixel : 5 fois plus lent en 4K)
         bool simple = true;
@@ -1876,8 +1983,16 @@ int directImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *wid
         mlt_image_format fb = mlt_image_rgba;
         int lb = ml, hb = mh;
         uint8_t *dessus = nullptr;
+        std::vector<uint8_t> reduite;
         if (simple && mlt_frame_get_image(b, &dessus, &fb, &lb, &hb, 0) == 0 && dessus && fb == mlt_image_rgba
-            && ((lb == ml && hb == mh)
+            && lb == ml && hb == mh && (tw != ml || th != mh) && !mlt_properties_get_int(pb, "pixane.compose")) {
+            reduite = reduireRgba(dessus, lb, hb, tw, th);
+            dessus = reduite.data();
+            lb = tw;
+            hb = th;
+        }
+        if (simple && dessus && fb == mlt_image_rgba
+            && ((lb == tw && hb == th)
                 || (lb == *width && hb == *height && mlt_properties_get_int(pb, "pixane.compose")))) {
             mlt_image_format fa = mlt_image_rgba;
             int la = *width, ha = *height;
@@ -1918,8 +2033,26 @@ int directImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *wid
         mlt_image_format fb = mlt_image_rgba;
         int lb = *width, hb = *height;
         uint8_t *dessus = nullptr;
-        if (mlt_frame_get_image(b, &dessus, &fb, &lb, &hb, 0) == 0 && dessus && fb == mlt_image_rgba && lb == *width
-            && hb == *height) {
+        // plus grande que l'image (4K exportée en 1080) : demandée à sa taille et réduite ici sur tous les cœurs
+        std::vector<uint8_t> reduite;
+        double kp = 1; // échelle des repères « pixane.plein_* » (posés par le recadrage à la taille d'origine)
+        bool lue;
+        if (!sansReduction && ml > *width && mh > *height && std::abs(sar - 1) < 1e-9) {
+            int nl = ml, nh = mh;
+            lue = mlt_frame_get_image(b, &dessus, &fb, &nl, &nh, 0) == 0 && dessus && fb == mlt_image_rgba;
+            if (lue && nl == ml && nh == mh && !mlt_properties_get_int(pb, "pixane.compose")) {
+                reduite = reduireRgba(dessus, nl, nh, *width, *height);
+                dessus = reduite.data();
+                kp = double(*width) / nl;
+            } else if (lue) {
+                lb = nl;
+                hb = nh;
+            }
+        } else {
+            lue = mlt_frame_get_image(b, &dessus, &fb, &lb, &hb, 0) == 0 && dessus && fb == mlt_image_rgba;
+        }
+        auto repere = [pb, kp](const char *nom) { return int(std::lround(mlt_properties_get_int(pb, nom) * kp)); };
+        if (lue && lb == *width && hb == *height) {
             // effets du clip (place, taille, recadrage, rotation : « transition.* ») ou transparence à part : affine
             bool simple = true; // image RGBA : sa transparence est dans l'image (le masque à part ne sert pas)
             for (int i = 0; i < mlt_properties_count(pb) && simple; ++i) {
@@ -1939,13 +2072,13 @@ int directImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *wid
                 *format = mlt_image_rgba;
                 return 0;
             }
-            if (simple && mlt_properties_get_int(pb, "pixane.plein") == 1 && mlt_properties_get_int(pb, "pixane.plein_l") == lb
-                && mlt_properties_get_int(pb, "pixane.plein_h") == hb) {
+            if (simple && mlt_properties_get_int(pb, "pixane.plein") == 1 && repere("pixane.plein_l") == lb
+                && repere("pixane.plein_h") == hb) {
                 // clip recadré : un rectangle plein, recopié ligne par ligne sur le dessous (sans regarder chaque pixel)
-                const int x0 = std::clamp(mlt_properties_get_int(pb, "pixane.plein_x0"), 0, lb);
-                const int x1 = std::clamp(mlt_properties_get_int(pb, "pixane.plein_x1"), x0, lb);
-                const int y0 = std::clamp(mlt_properties_get_int(pb, "pixane.plein_y0"), 0, hb);
-                const int y1 = std::clamp(mlt_properties_get_int(pb, "pixane.plein_y1"), y0, hb);
+                const int x0 = std::clamp(repere("pixane.plein_x0"), 0, lb);
+                const int x1 = std::clamp(repere("pixane.plein_x1"), x0, lb);
+                const int y0 = std::clamp(repere("pixane.plein_y0"), 0, hb);
+                const int y1 = std::clamp(repere("pixane.plein_y1"), y0, hb);
                 // un effet posé après le recadrage (opacité…) a pu changer la transparence : vérifié par échantillons
                 bool plein = true;
                 for (int y = y0; y < y1 && plein; y += 13)
