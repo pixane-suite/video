@@ -45,6 +45,7 @@ private:
     QComboBox *m_theme, *m_langue, *m_echelle, *m_icones, *m_hauteur;
     QComboBox *m_agrandi, *m_ecran, *m_langueParlee, *m_carte;
     QCheckBox *m_affinerFlux = nullptr;
+    QCheckBox *m_notification = nullptr;
     QComboBox *m_proxys;
     QComboBox *m_cadrage;
     QLabel *m_place;

@@ -8,6 +8,7 @@ puis le carnet est vidé (en gardant la « Dernière publication » à jour).
 Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
+- Exportations : notification de Windows à la fin (Préférences > Montage) ; case « Éteindre l'ordinateur quand toutes les exportations sont finies » sous la liste (une minute pour annuler).
 - Aperçu en pleine qualité à l'arrêt (originaux, montage complet) ; copies allégées et passages calculés seulement pendant la lecture.
 - Calcul de l'aperçu des passages chargés actif d'origine (après les copies allégées), pastille dans la barre d'état ; le choix est retenu.
 

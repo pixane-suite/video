@@ -1813,5 +1813,14 @@
   "Le montage n'a pas encore de sous-titres (Sous-titres > Sous-titres automatiques…).": "The sequence has no subtitles yet (Subtitles > Automatic subtitles…).",
   "Mots dits (karaoké)": "Sung words (karaoke)",
   "Tous les sous-titres de la piste %1.": "All the subtitles of track %1.",
-  "Tous les sous-titres du montage.": "All the subtitles of the sequence."
+  "Tous les sous-titres du montage.": "All the subtitles of the sequence.",
+  "Prévenir par une notification de Windows quand une exportation est finie": "Show a Windows notification when an export is finished",
+  "Exportation": "Export",
+  "Éteindre l'ordinateur quand toutes les exportations sont finies": "Shut down the computer when all exports are finished",
+  "Une minute avant, une fenêtre permet encore d'annuler. Le montage non enregistré est gardé par la sauvegarde automatique.": "One minute before, a window still lets you cancel. An unsaved sequence is kept by the automatic backup.",
+  "Exportation finie": "Export finished",
+  "Échec de l'exportation": "Export failed",
+  "Ne pas éteindre": "Do not shut down",
+  "Éteindre maintenant": "Shut down now",
+  "Toutes les exportations sont finies.\nL'ordinateur s'éteint dans %n seconde(s).": "All exports are finished.\nThe computer will shut down in %n second(s)."
 }

@@ -168,6 +168,9 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
         f->addRow(QString(), note(tr("Quand on la pose sur la ligne de temps. Ajuster : toute l'image, bandes si besoin ; "
                                      "remplir : pas de bandes, bords coupés ; taille d'origine : un pixel = un pixel. Les "
                                      "clips déjà posés ne changent pas (clic droit > Taille dans le montage).")));
+        m_notification = new QCheckBox(tr("Prévenir par une notification de Windows quand une exportation est finie"), this);
+        m_notification->setChecked(QSettings().value("export/notification", true).toBool());
+        f->addRow(tr("Exportation"), m_notification);
     }
 
     // --- dossiers
@@ -478,6 +481,7 @@ void DialoguePreferences::appliquer()
     r.setValue("apercu/ecran", m_ecran->currentData());
     r.setValue("ia/langue_parlee", m_langueParlee->currentData());
     r.setValue("ia/carte", m_carte->currentData());
+    r.setValue("export/notification", m_notification->isChecked());
     if (m_affinerFlux->isEnabled())
         moteuria::setAffinageVoulu(m_affinerFlux->isChecked());
     cartesia::appliquer();

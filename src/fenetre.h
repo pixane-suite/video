@@ -115,6 +115,9 @@ private:
     void majRecents();
     void majTitre();
     void sauvegardeAuto();
+    void notifierExport(const QString &fichier, bool reussi); // Préférences > Montage > Exportation
+    void eteindreOrdinateur();                                // case sous la liste des exportations
+    bool m_extinction = false;
     void reglerSauvegardeAuto();
     void preferences();
     void couleursSousTitres(); // texte, contour, karaoké : tous les sous-titres de la piste choisie (ou de toutes)

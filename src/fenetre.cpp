@@ -87,6 +87,8 @@
 #include <QHBoxLayout>
 #include <QFileInfo>
 #include <QProcess>
+#include <QPushButton>
+#include <QSystemTrayIcon>
 #include <QStandardPaths>
 #include <QLabel>
 #include <QLocale>
@@ -1774,6 +1776,8 @@ void Fenetre::creerPanneaux()
 
     m_exports = new FileExport(this);
     m_panneauExports = new PanneauExports(m_exports, this);
+    connect(m_panneauExports, &PanneauExports::exportTermine, this, &Fenetre::notifierExport);
+    connect(m_panneauExports, &PanneauExports::eteindreDemande, this, &Fenetre::eteindreOrdinateur);
     auto *dockProprietes = dock;
     dock = new QDockWidget(tr("EXPORTATIONS"), this);
     dock->setObjectName("dock_exports");
@@ -2684,6 +2688,74 @@ void Fenetre::exporter()
     statusBar()->showMessage(tr("Exportation ajoutée à la file : %1").arg(QFileInfo(d.fichier()).fileName()), 5000);
 }
 
+void Fenetre::notifierExport(const QString &fichier, bool reussi)
+{
+    if (!QSettings().value("export/notification", true).toBool() || !QSystemTrayIcon::isSystemTrayAvailable())
+        return;
+    // petite icône le temps de la notification (Windows l'exige pour en montrer une)
+    auto *icone = new QSystemTrayIcon(windowIcon(), this);
+    icone->setToolTip(QStringLiteral("Pixane Video"));
+    icone->show();
+    connect(icone, &QSystemTrayIcon::messageClicked, this, [fichier, reussi] {
+        if (reussi)
+            PanneauExports::montrerDansExplorateur(fichier);
+    });
+    connect(icone, &QSystemTrayIcon::activated, this, [this] {
+        showNormal();
+        raise();
+        activateWindow();
+    });
+    const QString nom = QFileInfo(fichier).fileName();
+    if (reussi)
+        icone->showMessage(tr("Exportation finie"), nom, QSystemTrayIcon::Information, 10000);
+    else
+        icone->showMessage(tr("Échec de l'exportation"), nom, QSystemTrayIcon::Warning, 10000);
+    QTimer::singleShot(60000, icone, &QObject::deleteLater);
+}
+
+void Fenetre::eteindreOrdinateur()
+{
+    // une minute pour changer d'avis
+    QMessageBox boite(QMessageBox::Information, QStringLiteral("Pixane Video"), QString(), QMessageBox::NoButton, this);
+    auto *annuler = boite.addButton(tr("Ne pas éteindre"), QMessageBox::RejectRole);
+    auto *maintenant = boite.addButton(tr("Éteindre maintenant"), QMessageBox::AcceptRole);
+    int reste = qEnvironmentVariableIsSet("PIXANE_ESSAI_EXTINCTION") ? 5 : 60; // essais : plus court
+    auto texte = [&] {
+        boite.setText(tr("Toutes les exportations sont finies.\nL'ordinateur s'éteint dans %n seconde(s).", nullptr, reste));
+    };
+    texte();
+    QTimer horloge;
+    connect(&horloge, &QTimer::timeout, &boite, [&] {
+        if (--reste <= 0) {
+            boite.done(QMessageBox::Accepted);
+            return;
+        }
+        texte();
+    });
+    horloge.start(1000);
+    if (windowState() & Qt::WindowMinimized)
+        showNormal();
+    raise();
+    activateWindow();
+    boite.exec();
+    if (boite.clickedButton() == annuler)
+        return;
+    Q_UNUSED(maintenant);
+    // le montage non enregistré reste dans la sauvegarde automatique (proposé au prochain démarrage)
+    m_extinction = true;
+    if (!close()) {
+        m_extinction = false;
+        return;
+    }
+    if (const QString essai = qEnvironmentVariable("PIXANE_ESSAI_EXTINCTION"); !essai.isEmpty()) { // essais : pas d'extinction
+        QFile f(essai);
+        if (f.open(QIODevice::WriteOnly))
+            f.write("extinction demandee\n");
+        return;
+    }
+    QProcess::startDetached(QStringLiteral("shutdown.exe"), {QStringLiteral("/s"), QStringLiteral("/t"), QStringLiteral("5")});
+}
+
 void Fenetre::closeEvent(QCloseEvent *e)
 {
     if (m_exports->occupe()) {
@@ -2696,7 +2768,11 @@ void Fenetre::closeEvent(QCloseEvent *e)
         }
         m_exports->toutArreter();
     }
-    if (!demanderEnregistrer()) {
+    bool garderAuto = false;
+    if (m_extinction && m_moteur->modifie()) { // extinction demandée : pas de question, la sauvegarde auto garde tout
+        sauvegardeAuto();
+        garderAuto = true;
+    } else if (!demanderEnregistrer()) {
         e->ignore();
         return;
     }
@@ -2704,7 +2780,8 @@ void Fenetre::closeEvent(QCloseEvent *e)
     Spectres::instance().arreter();
     Separations::instance().arreter();
     Vignettes::instance().arreter();
-    QFile::remove(fichierAuto()); // fermeture normale : rien à récupérer au prochain lancement
+    if (!garderAuto)
+        QFile::remove(fichierAuto()); // fermeture normale : rien à récupérer au prochain lancement
     QSettings reglages;
     reglages.setValue("fenetre/geometrie", saveGeometry());
     reglages.setValue("fenetre/etat", saveState());

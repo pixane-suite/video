@@ -5,6 +5,7 @@
 #include <QWidget>
 
 class FileExport;
+class QCheckBox;
 class QLabel;
 class QProgressBar;
 class QToolButton;
@@ -19,6 +20,10 @@ public:
 
     // Ouvre l'Explorateur avec le fichier sélectionné.
     static void montrerDansExplorateur(const QString &fichier);
+
+signals:
+    void exportTermine(const QString &fichier, bool reussi); // pour la notification de Windows
+    void eteindreDemande(); // case « Éteindre l'ordinateur… » cochée et plus rien dans la file
 
 private:
     struct Ligne {
@@ -36,4 +41,6 @@ private:
     QVBoxLayout *m_liste;
     QLabel *m_vide;
     QHash<int, Ligne> m_lignes;
+    QHash<int, int> m_etats; // état précédent de chaque tâche (pour voir celles qui viennent de finir)
+    QCheckBox *m_eteindre;
 };

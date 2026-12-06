@@ -3,6 +3,7 @@
 #include "exportation.h"
 #include "icones.h"
 
+#include <QCheckBox>
 #include <QDir>
 #include <QFileInfo>
 #include <QFrame>
@@ -14,6 +15,7 @@
 #include <QScrollArea>
 #include <QTimer>
 #include <QToolButton>
+#include <QHBoxLayout>
 #include <QVBoxLayout>
 
 namespace {
@@ -69,6 +71,15 @@ PanneauExports::PanneauExports(FileExport *file, QWidget *parent)
     auto *v = new QVBoxLayout(this);
     v->setContentsMargins(0, 0, 0, 0);
     v->addWidget(zone);
+    // pas retenu d'une fois à l'autre : à cocher exprès (Christophe, 05/12/2026 : sous la liste, pas dans les Préférences)
+    m_eteindre = new QCheckBox(tr("Éteindre l'ordinateur quand toutes les exportations sont finies"), this);
+    m_eteindre->setToolTip(tr("Une minute avant, une fenêtre permet encore d'annuler. Le montage non enregistré est "
+                              "gardé par la sauvegarde automatique."));
+    m_eteindre->setChecked(qEnvironmentVariableIsSet("PIXANE_ESSAI_EXTINCTION")); // essais (rien n'est éteint)
+    auto *bas = new QHBoxLayout;
+    bas->setContentsMargins(8, 2, 8, 6);
+    bas->addWidget(m_eteindre);
+    v->addLayout(bas);
 
     connect(m_file, &FileExport::tacheAjoutee, this, &PanneauExports::ajouter);
     connect(m_file, &FileExport::tacheChangee, this, &PanneauExports::maj);
@@ -165,6 +176,17 @@ void PanneauExports::maj(int id)
     l.ouvrir->setVisible(t->etat == FileExport::Etat::Fini);
     const bool actif = t->etat == FileExport::Etat::EnCours || t->etat == FileExport::Etat::Attente;
     l.fermer->setToolTip(actif ? tr("Annuler cette exportation") : tr("Retirer de la liste"));
+
+    // vient de finir (ou d'échouer) : notification ; dernière de la file : extinction si demandée
+    const int avant = m_etats.value(id, -1);
+    m_etats.insert(id, int(t->etat));
+    if (avant == int(FileExport::Etat::EnCours) && (t->etat == FileExport::Etat::Fini || t->etat == FileExport::Etat::Erreur)) {
+        emit exportTermine(t->fichier, t->etat == FileExport::Etat::Fini);
+        if (m_eteindre->isChecked() && !m_file->occupe()) {
+            m_eteindre->setChecked(false); // une seule fois
+            emit eteindreDemande();
+        }
+    }
 }
 
 void PanneauExports::retirer(int id)
@@ -172,6 +194,7 @@ void PanneauExports::retirer(int id)
     if (!m_lignes.contains(id))
         return;
     m_lignes.take(id).cadre->deleteLater();
+    m_etats.remove(id);
     majVide();
 }
 
