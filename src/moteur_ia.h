@@ -13,6 +13,8 @@
 
 #include <functional>
 
+class QNetworkAccessManager;
+
 namespace moteuria {
 
 // réglage « ia/affiner_flux » (Préférences > Intelligence artificielle), vrai par défaut
@@ -46,16 +48,30 @@ public:
     static QByteArray lire(int port, const QString &chemin, int delai); // réponse d'une adresse du moteur (vide : erreur)
     static bool repond(int port);
 
+    // État pour la pastille de la barre d'état (comme dans Pixane Photo), surveillé toutes les quelques secondes sans
+    // rien bloquer : « absent » (pas installé), « veille » (installé, démarre au besoin), « demarrage », « pret » (avec
+    // Flux Fill), « incomplet » (ouvert, mais sans Flux Fill).
+    void surveiller();
+    QString etatCourant() const { return m_etat; }
+    int portOuvert() const { return m_portOuvert; }
+
 signals:
     void etat(const QString &texte); // « démarrage du moteur IA… », vide quand c'est fini
+    void changement();               // etatCourant() a changé
 
 private:
     Moteur() = default;
+    void verifier();
+    void poser(const QString &e);
     QString chercher(int port); // « port|modèle|complet ou gguf » si ce port répond et a Flux Fill, sinon vide
 
     QPointer<QProcess> m_processus;
     QString m_argument;
     bool m_sansModele = false;
+    QString m_etat = QStringLiteral("veille");
+    bool m_demarrage = false, m_enVerification = false;
+    int m_portOuvert = -1;
+    QNetworkAccessManager *m_reseau = nullptr;
 };
 
 } // namespace moteuria

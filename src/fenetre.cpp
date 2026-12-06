@@ -1,4 +1,5 @@
 #include "dialogue_moteur.h"
+#include "pastille_moteur.h"
 #include "fenetre.h"
 #include <QFrame>
 
@@ -213,6 +214,21 @@ Fenetre::Fenetre(QWidget *parent)
         QMessageBox::warning(this, tr("Enlever un texte (IA)"), tr("Le calcul a échoué.") + QLatin1Char('\n') + erreur);
     });
     connect(m_moteur, &Moteur::montageChange, this, &Fenetre::verifierTextes);
+
+    // moteur IA de la Suite (comme dans Pixane Photo) : pastille en bas, clic = installer ce qui manque
+    auto *pastille = new PastilleMoteur(this);
+    pastille->setObjectName("pastille_etat");
+    statusBar()->addWidget(pastille); // à gauche, comme dans Pixane Photo
+    connect(pastille, &PastilleMoteur::clic, this, [this] {
+        const QString e = moteuria::Moteur::instance().etatCourant();
+        if (e == QLatin1String("absent") || e == QLatin1String("incomplet")) {
+            DialogueMoteur d(this);
+            d.exec();
+        }
+    });
+    connect(&moteuria::Moteur::instance(), &moteuria::Moteur::changement, pastille, &PastilleMoteur::peindre);
+    pastille->peindre();
+    moteuria::Moteur::instance().surveiller();
 
     restoreGeometry(reglages.value("fenetre/geometrie").toByteArray());
     // disposition enregistrée par une version où MÉDIAS, TRANSITIONS et PROJET étaient en onglets : pas relue, les

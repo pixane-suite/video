@@ -116,7 +116,7 @@ add_executable(PixaneVideo WIN32
     src/ligne_temps.cpp src/ligne_temps.h
     src/fenetre.cpp src/fenetre_projet.cpp src/fenetre.h
     src/preferences.cpp src/preferences.h
-    src/dialogue_moteur.cpp src/dialogue_moteur.h
+    src/dialogue_moteur.cpp src/dialogue_moteur.h src/pastille_moteur.h
     src/cadrage.cpp src/cadrage.h
     src/aide.cpp src/aide.h
     src/tutos_captures.cpp src/tutos_captures.h

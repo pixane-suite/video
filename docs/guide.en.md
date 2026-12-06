@@ -678,6 +678,8 @@ then choose the **start** and the **end**.
   Hugging Face, NVIDIA card needed; non-commercial FLUX.1 [dev] licence to accept). If it is already there (installed by
   Pixane Photo or ComfyUI), Pixane Video only adds what it is missing. You can stop: the installation resumes later where
   it stopped. Without this engine, LaMa works alone.
+- At the bottom left, the **AI engine** badge shows its state: ready (green), on standby (installed, it starts on its
+  own when needed), starting…, not installed or without Flux Fill (red: a click opens the installation).
 - A very large object, or one in front of a moving background (crowd, water), shows more after the computing.
 
 Only what is inside the frames is removed, during the chosen part. For each spot hidden by the text, Pixane Video looks for

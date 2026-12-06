@@ -196,6 +196,8 @@ void Moteur::joindre(QObject *contexte, const std::function<void(int port)> &sui
     }
     if (!m_processus || m_processus->state() == QProcess::NotRunning) {
         emit etat(tr("Démarrage du moteur IA…"));
+        m_demarrage = true;
+        poser(QStringLiteral("demarrage"));
         m_processus = new QProcess(this);
         m_processus->setWorkingDirectory(dossier);
         const QString journal = localAppData() + QStringLiteral("/Pixane/moteur-video.log");
@@ -219,6 +221,8 @@ void Moteur::joindre(QObject *contexte, const std::function<void(int port)> &sui
             minuterie->deleteLater();
             if (!pret)
                 arreter();
+            m_demarrage = false;
+            verifier();
             emit etat(QString());
             rendre(pret ? PORT_VIDEO : -1);
         }
@@ -283,10 +287,90 @@ void Moteur::arreter()
         m_argument.clear();
 }
 
+void Moteur::poser(const QString &e)
+{
+    if (e != m_etat) {
+        m_etat = e;
+        emit changement();
+    }
+}
+
+void Moteur::surveiller()
+{
+    auto *t = new QTimer(this);
+    connect(t, &QTimer::timeout, this, &Moteur::verifier);
+    t->start(5000);
+    QTimer::singleShot(0, this, &Moteur::verifier);
+}
+
+// sans attente : les trois ports demandés en même temps, la réponse arrive plus tard
+void Moteur::verifier()
+{
+    if (m_enVerification)
+        return;
+    if (!m_reseau)
+        m_reseau = new QNetworkAccessManager(this);
+    m_enVerification = true;
+    struct Tour {
+        int restants = 3, port = -1;
+    };
+    auto tour = std::make_shared<Tour>();
+    auto fin = [this, tour] {
+        if (--tour->restants > 0)
+            return;
+        const int port = tour->port;
+        if (port < 0) {
+            m_enVerification = false;
+            m_portOuvert = -1;
+            poser(m_demarrage ? QStringLiteral("demarrage")
+                              : dossierComfyUi().isEmpty() ? QStringLiteral("absent") : QStringLiteral("veille"));
+            return;
+        }
+        // ouvert : Flux Fill est-il là ? (une seule fois par moteur ouvert)
+        if (port == m_portOuvert && m_etat != QLatin1String("demarrage")) {
+            m_enVerification = false;
+            return;
+        }
+        m_portOuvert = port;
+        auto reste = std::make_shared<int>(2);
+        auto trouve = std::make_shared<bool>(false);
+        for (const QString &chargeur : {QStringLiteral("UNETLoader"), QStringLiteral("UnetLoaderGGUF")}) {
+            QNetworkRequest q(QUrl(QStringLiteral("http://127.0.0.1:%1/object_info/%2").arg(port).arg(chargeur)));
+            q.setTransferTimeout(10000);
+            QNetworkReply *r = m_reseau->get(q);
+            connect(r, &QNetworkReply::finished, this, [this, r, chargeur, reste, trouve] {
+                const QJsonValue v = QJsonDocument::fromJson(r->readAll()).object().value(chargeur).toObject()
+                                         .value(QStringLiteral("input")).toObject().value(QStringLiteral("required"))
+                                         .toObject().value(QStringLiteral("unet_name"));
+                for (const QJsonValue &x : v.toArray().at(0).toArray())
+                    if (x.toString().contains(QStringLiteral("fill"), Qt::CaseInsensitive))
+                        *trouve = true;
+                r->deleteLater();
+                if (--*reste == 0) {
+                    m_enVerification = false;
+                    poser(*trouve ? QStringLiteral("pret") : QStringLiteral("incomplet"));
+                }
+            });
+        }
+    };
+    for (int port : {PORT_DESKTOP, PORT_PHOTO, PORT_VIDEO}) {
+        QNetworkRequest q(QUrl(QStringLiteral("http://127.0.0.1:%1/system_stats").arg(port)));
+        q.setTransferTimeout(1500);
+        QNetworkReply *r = m_reseau->get(q);
+        connect(r, &QNetworkReply::finished, this, [r, port, tour, fin] {
+            if (r->error() == QNetworkReply::NoError && (tour->port < 0 || port < tour->port))
+                tour->port = port;
+            r->deleteLater();
+            fin();
+        });
+    }
+}
+
 void Moteur::oublier()
 {
     m_sansModele = false;
     m_argument.clear();
+    m_portOuvert = -1; // Flux Fill recherché à nouveau
     arreter(); // le nôtre redémarrera avec les nouvelles extensions et les nouveaux modèles
 }
 

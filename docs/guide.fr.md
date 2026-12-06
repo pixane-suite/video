@@ -703,6 +703,8 @@ choisissez le **début** et la **fin**.
   Hugging Face, carte NVIDIA demandée ; licence FLUX.1 [dev] non commerciale à accepter). S'il est déjà là (installé par
   Pixane Photo ou ComfyUI), Pixane Video n'y ajoute que ce qui lui manque. On peut arrêter : l'installation reprend plus
   tard où elle s'est arrêtée. Sans ce moteur, LaMa travaille seul.
+- En bas à gauche, la pastille **Moteur IA** montre son état : prêt (vert), en veille (installé, il démarre tout seul
+  quand il faut), démarrage…, pas installé ou sans Flux Fill (rouge : un clic ouvre l'installation).
 - Un élément très grand, ou devant un décor qui bouge (foule, eau), se voit davantage après le calcul.
 
 Seul ce qui est dans les cadres est enlevé, pendant la partie choisie. Pour chaque endroit caché par le texte, Pixane Video
