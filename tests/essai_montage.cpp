@@ -2795,6 +2795,8 @@ int main(int argc, char *argv[])
 
     // --- moteur IA de la Suite (Flux Fill) : PIXANE_ESSAI_MOTEUR=1 (démarre ComfyUI au besoin, jusqu'à 4 min)
     if (qEnvironmentVariableIsSet("PIXANE_ESSAI_MOTEUR")) {
+        // sur ce PC : ComfyUI et Flux Fill déjà installés, vus sans démarrer le moteur (fenêtre d'installation inutile)
+        verifier(moteuria::fluxFillSurDisque(), "moteur IA et Flux Fill vus sur le disque (pas de fenêtre au démarrage)");
         verifier(!moteuria::dossierComfyUi().isEmpty(), "moteur IA : ComfyUI trouvé sur le disque");
         QString argument = QStringLiteral("?");
         QEventLoop boucle;

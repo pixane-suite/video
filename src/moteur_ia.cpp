@@ -16,6 +16,8 @@
 #include <QStandardPaths>
 #include <QTimer>
 
+#include <functional>
+
 #include <windows.h>
 
 namespace moteuria {
@@ -109,6 +111,51 @@ QString pythonComfyUi()
 {
     const QString d = dossierComfyUi();
     return d.isEmpty() ? QString() : pythonDe(d);
+}
+
+bool fluxFillSurDisque()
+{
+    const QString main = dossierComfyUi();
+    if (main.isEmpty())
+        return false;
+    // dossiers de modèles : celui de ComfyUI, et ceux du fichier des dossiers de modèles (base_path)
+    QStringList bases{main + QStringLiteral("/models")};
+    if (QFile f(cheminsModeles()); f.open(QIODevice::ReadOnly | QIODevice::Text))
+        for (const QByteArray &ligne : f.readAll().split('\n'))
+            if (const QByteArray l = ligne.trimmed(); l.startsWith("base_path:")) {
+                QString b = QString::fromUtf8(l.mid(10)).trimmed();
+                if (b.size() >= 2 && (b.front() == QLatin1Char('\'') || b.front() == QLatin1Char('"')))
+                    b = b.mid(1, b.size() - 2);
+                bases << QDir::fromNativeSeparators(b);
+            }
+    auto trouve = [&](const QStringList &dossiers, const std::function<bool(const QString &)> &bon, QString *nom = nullptr) {
+        for (const QString &b : std::as_const(bases))
+            for (const QString &d : dossiers) {
+                QDirIterator it(b + QLatin1Char('/') + d, QDir::Files, QDirIterator::Subdirectories);
+                while (it.hasNext()) {
+                    const QString n = QFileInfo(it.next()).fileName().toLower();
+                    if (bon(n)) {
+                        if (nom)
+                            *nom = n;
+                        return true;
+                    }
+                }
+            }
+        return false;
+    };
+    QString modele;
+    const bool fill = trouve({QStringLiteral("diffusion_models"), QStringLiteral("unet")},
+                             [](const QString &n) { return n.contains(QLatin1String("flux")) && n.contains(QLatin1String("fill")); }, &modele);
+    const bool t5 = trouve({QStringLiteral("text_encoders"), QStringLiteral("clip")}, [](const QString &n) { return n.startsWith(QLatin1String("t5xxl")); });
+    const bool clip = trouve({QStringLiteral("text_encoders"), QStringLiteral("clip")}, [](const QString &n) { return n.startsWith(QLatin1String("clip_l")); });
+    const bool vae = trouve({QStringLiteral("vae")}, [](const QString &n) { return n == QLatin1String("ae.safetensors") || n == QLatin1String("ae.sft"); });
+    bool gguf = true;
+    if (modele.endsWith(QLatin1String(".gguf"))) {
+        gguf = false;
+        for (const QFileInfo &x : QDir(main + QStringLiteral("/custom_nodes")).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot))
+            gguf |= x.fileName().compare(QLatin1String("ComfyUI-GGUF"), Qt::CaseInsensitive) == 0;
+    }
+    return fill && t5 && clip && vae && gguf;
 }
 
 bool affinagePossible()

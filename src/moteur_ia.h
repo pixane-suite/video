@@ -24,6 +24,9 @@ void setAffinageVoulu(bool oui);
 // dossier de ComfyUI (celui de main.py), vide s'il n'est pas installé (recherche sur le disque seulement)
 QString dossierComfyUi();
 QString pythonComfyUi(); // le Python de ce ComfyUI
+// ComfyUI installé avec tout ce que demande Flux Fill (modèle, encodeurs T5 et CLIP-L, VAE, extension GGUF au besoin),
+// vu sur le disque seulement (sans démarrer le moteur)
+bool fluxFillSurDisque();
 
 // affinage voulu et ComfyUI installé : sert aussi à la clé des résultats (un autre calcul)
 bool affinagePossible();

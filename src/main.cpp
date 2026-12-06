@@ -70,6 +70,8 @@
 #include <QMessageBox>
 #include <QSettings>
 
+#include "moteur_ia.h"
+
 #include <clocale>
 #include <cstdio>
 #include <cstdlib>
@@ -221,7 +223,8 @@ int main(int argc, char *argv[])
         fenetre->demarrerAvec(demandes);
         if (QSettings r; r.value("moteur_a_installer").toInt() == 1) {
             r.remove("moteur_a_installer");
-            installerMoteur = true;
+            // la fenêtre seulement s'il y a vraiment quelque chose à installer (moteur ou Flux Fill déjà là : rien)
+            installerMoteur = !moteuria::fluxFillSurDisque();
         }
         if (installerMoteur)
             QTimer::singleShot(1500, fenetre.get(), [f = fenetre.get()] {
