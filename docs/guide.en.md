@@ -66,7 +66,7 @@ Each panel can be hidden or shown again from the **View** menu.
   window** (movable and resizable, it keeps its place and size from one time to the next); the **screen** where it
   opens (automatic: the second screen if there is one); the **light copies** (see below).
 - **Edit**: what to do with a video or picture of another size than the edit (ask, fit, fill, original size);
-  Windows notification when an export is finished.
+  Windows notification when an export is finished, tune at the end of the queue.
 - **Folders**: projects (`Documents\Pixane Video`), exports (`Videos`, or the last folder chosen when exporting),
   automatic backups and **work folder** (`%LOCALAPPDATA%\Pixane\Pixane Video\travail`). **Browse…** to choose
   another one, the arrow to go back to the default folder. The work folder holds files that are remade
@@ -1036,8 +1036,9 @@ right one.
 - **Shut down the computer when all exports are finished** (box under the list): tick it each time. When the last
   export is finished, a window counts down one minute (**Do not shut down** stops it), then Pixane Video closes and the
   computer shuts down. An unsaved sequence is kept by the automatic backup and offered at the next start.
-- A **Windows notification** tells you when an export is finished (click it: the file in Explorer). Turn it off in
-  **Edit > Preferences > Edit > Export**.
+- A **Windows notification** tells you when an export is finished (click it: the file in Explorer). When the whole
+  queue is finished, a single notification says so (with the number of files) and a **short tune** plays. Turn them
+  off in **Edit > Preferences > Edit > Export**.
 - With a **graphics card** (NVIDIA or Intel Quick Sync), H.264 and H.265 are encoded by the card (very fast). Without
   one, H.264 is encoded by the processor (OpenH264) and H.265 is replaced by H.264.
 - The "x264 / x265" encoders are not included (GPL licence, not compatible with the Pixane Licence).

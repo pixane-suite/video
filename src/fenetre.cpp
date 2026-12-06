@@ -89,6 +89,8 @@
 #include <QProcess>
 #include <QPushButton>
 #include <QSystemTrayIcon>
+#include <windows.h>
+#include <mmsystem.h>
 #include <QStandardPaths>
 #include <QLabel>
 #include <QLocale>
@@ -1782,6 +1784,7 @@ void Fenetre::creerPanneaux()
     m_exports = new FileExport(this);
     m_panneauExports = new PanneauExports(m_exports, this);
     connect(m_panneauExports, &PanneauExports::exportTermine, this, &Fenetre::notifierExport);
+    connect(m_panneauExports, &PanneauExports::fileFinie, this, &Fenetre::notifierFileFinie);
     connect(m_panneauExports, &PanneauExports::eteindreDemande, this, &Fenetre::eteindreOrdinateur);
     auto *dockProprietes = dock;
     dock = new QDockWidget(tr("EXPORTATIONS"), this);
@@ -2695,6 +2698,59 @@ void Fenetre::exporter()
 
 void Fenetre::notifierExport(const QString &fichier, bool reussi)
 {
+    const QString nom = QFileInfo(fichier).fileName();
+    if (reussi)
+        notification(tr("Exportation finie"), nom, fichier, true);
+    else
+        notification(tr("Échec de l'exportation"), nom, fichier, false);
+}
+
+namespace {
+// petite mélodie de fin (trois notes qui montent, son de cloche doux), fabriquée ici : aucun fichier à livrer
+const QByteArray &melodieFin()
+{
+    static const QByteArray wav = [] {
+        const int frequence = 44100;
+        struct Note { double hz, debut, duree; };
+        const Note notes[] = {{783.99, 0.00, 0.9}, {987.77, 0.16, 0.9}, {1174.66, 0.32, 1.3}}; // sol, si, ré
+        const int n = int(frequence * 1.7);
+        QVector<float> s(n, 0.f);
+        for (const Note &no : notes)
+            for (int i = int(no.debut * frequence); i < n && i < int((no.debut + no.duree) * frequence); ++i) {
+                const double t = double(i) / frequence - no.debut;
+                const double env = std::min(1.0, t / 0.008) * std::exp(-t * 4.5);
+                s[i] += float(env * (std::sin(2 * 3.14159265358979 * no.hz * t) + 0.25 * std::sin(4 * 3.14159265358979 * no.hz * t)));
+            }
+        QByteArray d;
+        auto u32 = [&d](quint32 v) { d.append(reinterpret_cast<const char *>(&v), 4); };
+        auto u16 = [&d](quint16 v) { d.append(reinterpret_cast<const char *>(&v), 2); };
+        d += "RIFF"; u32(36 + n * 2); d += "WAVEfmt "; u32(16); u16(1); u16(1); u32(frequence); u32(frequence * 2); u16(2); u16(16);
+        d += "data"; u32(n * 2);
+        for (float v : s)
+            u16(quint16(qint16(std::clamp(v * 0.28f, -1.f, 1.f) * 32767)));
+        return d;
+    }();
+    return wav;
+}
+} // namespace
+
+void Fenetre::notifierFileFinie(const QString &dernier, bool reussi, int reussis, int echecs)
+{
+    if (QSettings().value("export/melodie", true).toBool())
+        PlaySoundW(reinterpret_cast<LPCWSTR>(melodieFin().constData()), nullptr, SND_MEMORY | SND_ASYNC | SND_NODEFAULT);
+    QString texte;
+    if (reussis + echecs <= 1)
+        texte = QFileInfo(dernier).fileName();
+    else if (echecs == 0)
+        texte = tr("%n fichier(s) exporté(s).", nullptr, reussis);
+    else
+        texte = tr("%1 réussie(s), %2 en échec.").arg(reussis).arg(echecs);
+    notification(echecs ? tr("Exportations finies, avec des erreurs") : tr("Toutes les exportations sont finies"), texte,
+                 dernier, reussi);
+}
+
+void Fenetre::notification(const QString &titre, const QString &texte, const QString &fichier, bool reussi)
+{
     if (!QSettings().value("export/notification", true).toBool() || !QSystemTrayIcon::isSystemTrayAvailable())
         return;
     // petite icône le temps de la notification (Windows l'exige pour en montrer une)
@@ -2710,11 +2766,7 @@ void Fenetre::notifierExport(const QString &fichier, bool reussi)
         raise();
         activateWindow();
     });
-    const QString nom = QFileInfo(fichier).fileName();
-    if (reussi)
-        icone->showMessage(tr("Exportation finie"), nom, QSystemTrayIcon::Information, 10000);
-    else
-        icone->showMessage(tr("Échec de l'exportation"), nom, QSystemTrayIcon::Warning, 10000);
+    icone->showMessage(titre, texte, reussi ? QSystemTrayIcon::Information : QSystemTrayIcon::Warning, 10000);
     QTimer::singleShot(60000, icone, &QObject::deleteLater);
 }
 

@@ -70,7 +70,7 @@ Chaque panneau peut être caché ou remis par le menu **Affichage**.
   part** (déplaçable et redimensionnable, elle garde sa place et sa taille d'une fois à l'autre) ; l'**écran** où il
   s'ouvre (automatique : le 2e écran s'il y en a un) ; les **copies allégées** (voir plus bas).
 - **Montage** : que faire d'une vidéo ou d'une image d'une autre taille que le montage (demander, ajuster, remplir,
-  taille d'origine) ; notification de Windows quand une exportation est finie.
+  taille d'origine) ; notification de Windows quand une exportation est finie, mélodie à la fin de la liste.
 - **Dossiers** : projets (`Documents\Pixane Video`), exportations (`Vidéos`, ou le dernier dossier choisi en
   exportant), sauvegardes automatiques et **dossier de travail** (`%LOCALAPPDATA%\Pixane\Pixane Video\travail`).
   **Parcourir…** pour en choisir un autre, la flèche pour revenir au dossier de base. Le dossier de travail contient
@@ -1077,7 +1077,8 @@ aident à trouver le bon.
   Video se ferme et l'ordinateur s'éteint. Un montage non enregistré est gardé par la sauvegarde automatique et proposé
   au démarrage suivant.
 - Une **notification de Windows** prévient quand une exportation est finie (clic dessus : le fichier dans
-  l'Explorateur). Elle se coupe dans **Édition > Préférences > Montage > Exportation**.
+  l'Explorateur). Quand toute la liste est finie, une seule notification le dit (avec le nombre de fichiers) et une
+  **petite mélodie** sonne. Les deux se coupent dans **Édition > Préférences > Montage > Exportation**.
 - Avec une **carte graphique** (NVIDIA ou Intel Quick Sync), le H.264 et le H.265 sont calculés par la carte (très
   rapide). Sans elle, le H.264 est calculé par le processeur (OpenH264) et le H.265 est remplacé par du H.264.
 - Les encodeurs « x264 / x265 » ne sont pas fournis (licence GPL, incompatible avec la Licence Pixane).

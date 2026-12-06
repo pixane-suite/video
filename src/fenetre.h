@@ -116,6 +116,8 @@ private:
     void majTitre();
     void sauvegardeAuto();
     void notifierExport(const QString &fichier, bool reussi); // Préférences > Montage > Exportation
+    void notifierFileFinie(const QString &dernier, bool reussi, int reussis, int echecs); // + petite mélodie
+    void notification(const QString &titre, const QString &texte, const QString &fichier, bool reussi);
     void eteindreOrdinateur();                                // case sous la liste des exportations
     bool m_extinction = false;
     void reglerSauvegardeAuto();

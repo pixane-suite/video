@@ -154,7 +154,7 @@ if(MSVC)
 endif()
 # les en-têtes de MLT demandent pthread.h (PThreads4W, fourni par vcpkg)
 target_include_directories(PixaneVideo PRIVATE "${PIXANE_VCPKG}/include")
-target_link_libraries(PixaneVideo PRIVATE Qt6::Widgets Qt6::Svg Qt6::Network Qt6::Multimedia Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" "${PIXANE_VCPKG}/lib/ebur128.lib" "${PIXANE_VCPKG}/lib/avformat.lib" "${PIXANE_VCPKG}/lib/avcodec.lib" "${PIXANE_VCPKG}/lib/avutil.lib" advapi32 dbghelp)
+target_link_libraries(PixaneVideo PRIVATE Qt6::Widgets Qt6::Svg Qt6::Network Qt6::Multimedia Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" "${PIXANE_VCPKG}/lib/ebur128.lib" "${PIXANE_VCPKG}/lib/avformat.lib" "${PIXANE_VCPKG}/lib/avcodec.lib" "${PIXANE_VCPKG}/lib/avutil.lib" advapi32 dbghelp winmm)
 
 # Après compilation : mettre à côté du programme tout ce qu'il faut pour le lancer
 # (MLT et ses modules, bibliothèques vcpkg, Qt).

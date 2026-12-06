@@ -181,7 +181,14 @@ void PanneauExports::maj(int id)
     const int avant = m_etats.value(id, -1);
     m_etats.insert(id, int(t->etat));
     if (avant == int(FileExport::Etat::EnCours) && (t->etat == FileExport::Etat::Fini || t->etat == FileExport::Etat::Erreur)) {
-        emit exportTermine(t->fichier, t->etat == FileExport::Etat::Fini);
+        const bool reussi = t->etat == FileExport::Etat::Fini;
+        ++(reussi ? m_lotReussis : m_lotEchecs);
+        if (m_file->occupe()) {
+            emit exportTermine(t->fichier, reussi);
+        } else { // la dernière : une seule notification pour toute la liste (Christophe, 06/12/2026)
+            emit fileFinie(t->fichier, reussi, m_lotReussis, m_lotEchecs);
+            m_lotReussis = m_lotEchecs = 0;
+        }
         if (m_eteindre->isChecked() && !m_file->occupe()) {
             m_eteindre->setChecked(false); // une seule fois
             emit eteindreDemande();

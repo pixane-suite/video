@@ -1823,5 +1823,10 @@
   "Échec de l'exportation": "Export failed",
   "Ne pas éteindre": "Do not shut down",
   "Éteindre maintenant": "Shut down now",
-  "Toutes les exportations sont finies.\nL'ordinateur s'éteint dans %n seconde(s).": "All exports are finished.\nThe computer will shut down in %n second(s)."
+  "Toutes les exportations sont finies.\nL'ordinateur s'éteint dans %n seconde(s).": "All exports are finished.\nThe computer will shut down in %n second(s).",
+  "%1 réussie(s), %2 en échec.": "%1 succeeded, %2 failed.",
+  "%n fichier(s) exporté(s).": "%n file(s) exported.",
+  "Exportations finies, avec des erreurs": "Exports finished, with errors",
+  "Jouer une petite mélodie quand toute la liste d'exportation est finie": "Play a short tune when the whole export queue is finished",
+  "Toutes les exportations sont finies": "All exports are finished"
 }
