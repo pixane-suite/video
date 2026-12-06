@@ -44,7 +44,9 @@ PleinEcran::PleinEcran(Moteur *moteur, bool fenetre, QWidget *parent)
     }
     setFocusPolicy(Qt::StrongFocus);
     connect(moteur, &Moteur::imagePrete, this,
-            [this, moteur](const QImage &image, int) { montrer(image, moteur->rapportAffichage()); });
+            [this, moteur](const QImage &image, int) { // montage vide : MLT rend une image blanche, l'écran reste noir
+                montrer(moteur->duree() > 0 ? image : QImage(), moteur->rapportAffichage());
+            });
     connect(moteur, &Moteur::montageChange, this, [this, moteur] { // montage vidé : plus d'image
         if (moteur->duree() <= 0)
             montrer(QImage(), moteur->rapportAffichage());
@@ -315,7 +317,8 @@ Moniteur::Moniteur(Moteur *moteur, QWidget *parent)
     connect(m_lecture, &QToolButton::clicked, m_moteur, &Moteur::lireOuPause);
     connect(m_ecran, &EcranVideo::doubleClic, this, &Moniteur::pleinEcranDemande);
     connect(m_moteur, &Moteur::imagePrete, this, [this](const QImage &image, int position) {
-        m_ecran->montrer(image, m_moteur->rapportAffichage());
+        // montage vide : MLT rend encore une image (blanche) ; l'écran reste noir
+        m_ecran->montrer(m_moteur->duree() > 0 ? image : QImage(), m_moteur->rapportAffichage());
         majTemps(position);
     });
     connect(m_moteur, &Moteur::lectureChangee, this, [this] { majIcones(); });

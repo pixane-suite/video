@@ -771,6 +771,27 @@ int main(int argc, char *argv[])
                                     .arg(vue.width()).arg(vue.height()).arg(part, 0, 'f', 3)));
         }
     }
+    { // montage vidé : ce que MLT rend encore (l'aperçu doit rester noir, voir Moniteur)
+        Moteur m;
+        const int id = m.poserMorceau(video, 0, m.pisteVideo(0), 0, 50);
+        QImage vue;
+        auto lien = QObject::connect(&m, &Moteur::imagePrete, [&](const QImage &im, int) { vue = im; });
+        verifier(id != 0 && m.supprimer(id, true) && m.duree() <= 0, "montage vidé : durée nulle");
+        m.allerA(0);
+        for (QElapsedTimer t = [] { QElapsedTimer x; x.start(); return x; }(); t.elapsed() < 3000 && vue.isNull();)
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+        QObject::disconnect(lien);
+        double clair = 0;
+        if (!vue.isNull()) {
+            const QImage g = vue.convertToFormat(QImage::Format_Grayscale8).scaled(64, 36);
+            for (int y = 0; y < g.height(); ++y)
+                for (int x = 0; x < g.width(); ++x)
+                    clair += g.pixelColor(x, y).red();
+            clair /= g.width() * g.height();
+        }
+        std::printf("        montage vidé : image de MLT %s, clarté moyenne %.0f (le Moniteur l'ignore)\n",
+                    vue.isNull() ? "aucune" : "reçue", clair);
+    }
     { // groupe D : temps tapé, durée dans MÉDIAS, place des titres, plusieurs clips déplacés ensemble
         verifier(temps::lire(QStringLiteral("1:20:05"), 30, 0) == (80 * 30 + 5), "temps tapé : 1:20:05");
         verifier(temps::lire(QStringLiteral("1000"), 25, 0) == 250, "temps tapé : 1000 = 10 s");
