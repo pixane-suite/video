@@ -108,6 +108,8 @@ Prereglage prereglage(const QString &cle); // tous confondus ; sinon le premier
 bool adapterTaille(const QString &cheminMontage, QSize taille);
 
 QString programme(); // chemin de pixane-export.exe
+// Attache un processus lancé à Pixane Video : s'il plante ou est coupé, Windows l'arrête aussi.
+void attacherAuLogiciel(qint64 pid);
 
 } // namespace exportation
 
@@ -139,6 +141,16 @@ public:
     void retirer(int id);   // efface une tâche finie de la liste
     void toutArreter();     // à la fermeture du logiciel
 
+    // Liste gardée sur le disque (Christophe, 06/12/2026) : après une coupure du PC, les exportations pas finies sont
+    // proposées au démarrage suivant (celle en cours repart de zéro). Un fichier par Pixane Video ouvert
+    // (liste-<pid>.json), verrouillé tant qu'il tourne : un fichier sans verrou vient d'une session interrompue.
+    void activerListe(const QString &dossier);
+    static QStringList listesInterrompues(const QString &dossier);
+    static int nombreDansListe(const QString &fichierListe);
+    int reprendre(const QString &fichierListe);       // remet ses exportations dans la file ; renvoie leur nombre
+    static void oublierListe(const QString &fichierListe); // efface la liste et ses montages
+    void garderPourPlusTard(); // fermeture : arrête le calcul mais garde la liste pour le prochain démarrage
+
     const QVector<Tache> &taches() const { return m_taches; }
     const Tache *tache(int id) const;
     bool occupe() const;    // un export est en cours ou en attente
@@ -155,6 +167,7 @@ private:
     void lireSortie();
     void termine(int code);
     Tache *trouver(int id);
+    void enregistrerListe();
 
     QVector<Tache> m_taches;
     QProcess *m_processus = nullptr;
@@ -162,4 +175,7 @@ private:
     int m_prochainId = 1;
     QString m_journal;      // ce que l'encodeur a écrit (pour expliquer une erreur)
     QElapsedTimer m_horloge;
+    QString m_liste;                   // liste-<pid>.json (vide : pas gardée)
+    class QLockFile *m_verrou = nullptr;
+    bool m_garder = false;             // fermeture avec « reprendre au prochain démarrage »
 };

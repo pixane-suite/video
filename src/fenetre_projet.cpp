@@ -15,6 +15,7 @@
 #include "detourage.h"
 #include "texte_efface.h"
 #include "dossiers.h"
+#include "exportation.h"
 
 #include "ligne_temps.h"
 #include "preferences.h"
@@ -37,6 +38,7 @@
 #include <QJsonObject>
 #include <QLocale>
 #include <QMenu>
+#include <QDockWidget>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSaveFile>
@@ -538,4 +540,32 @@ void Fenetre::demarrerAvec(const QStringList &arguments)
     medias = ouvrirPacks(medias);
     if (!medias.isEmpty())
         m_medias->importer(medias);
+    reprendreExports();
+}
+
+void Fenetre::reprendreExports()
+{
+    // exportations pas finies la dernière fois (coupure du PC, plantage, ou « reprendre au prochain démarrage »)
+    const QStringList listes = FileExport::listesInterrompues(dossiers::travail(QStringLiteral("exports")));
+    int n = 0;
+    for (const QString &l : listes)
+        n += FileExport::nombreDansListe(l);
+    if (n == 0)
+        return;
+    const auto r = QMessageBox::question(
+        this, QStringLiteral("Pixane Video"),
+        tr("%n exportation(s) n'ont pas été terminées la dernière fois.\n"
+           "Les reprendre ? (Celle qui était en cours recommence depuis le début.)", nullptr, n),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
+    for (const QString &l : listes) {
+        if (r == QMessageBox::Yes)
+            m_exports->reprendre(l);
+        else
+            FileExport::oublierListe(l);
+    }
+    if (r == QMessageBox::Yes)
+        if (auto *dock = findChild<QDockWidget *>("dock_exports")) {
+            dock->show();
+            dock->raise();
+        }
 }

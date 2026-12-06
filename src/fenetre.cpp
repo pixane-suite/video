@@ -1782,6 +1782,7 @@ void Fenetre::creerPanneaux()
     affichage->addAction(dock->toggleViewAction());
 
     m_exports = new FileExport(this);
+    m_exports->activerListe(dossiers::travail(QStringLiteral("exports")));
     m_panneauExports = new PanneauExports(m_exports, this);
     connect(m_panneauExports, &PanneauExports::exportTermine, this, &Fenetre::notifierExport);
     connect(m_panneauExports, &PanneauExports::fileFinie, this, &Fenetre::notifierFileFinie);
@@ -2815,15 +2816,27 @@ void Fenetre::eteindreOrdinateur()
 
 void Fenetre::closeEvent(QCloseEvent *e)
 {
+    // exportations pas finies : les reprendre au prochain démarrage (liste gardée) ou tout arrêter ; appliqué
+    // seulement une fois la fermeture sûre (après la question d'enregistrement du montage)
+    int choixExports = 0; // 0 : rien en cours ; 1 : reprendre plus tard ; 2 : tout arrêter
     if (m_exports->occupe()) {
-        if (QMessageBox::question(this, QStringLiteral("Pixane Video"),
-                                  tr("Une exportation n'est pas terminée. Quitter quand même ?\n"
-                                     "Elle sera arrêtée et le fichier commencé sera effacé."))
-            != QMessageBox::Yes) {
+        QMessageBox boite(QMessageBox::Question, QStringLiteral("Pixane Video"),
+                          tr("Des exportations ne sont pas terminées.\n"
+                             "Celle en cours sera arrêtée et son fichier commencé effacé."),
+                          QMessageBox::NoButton, this);
+        auto *plusTard = boite.addButton(tr("Quitter et reprendre au prochain démarrage"), QMessageBox::AcceptRole);
+        auto *arreter = boite.addButton(tr("Quitter et tout arrêter"), QMessageBox::DestructiveRole);
+        boite.addButton(QMessageBox::Cancel);
+        boite.setDefaultButton(plusTard);
+        boite.exec();
+        if (boite.clickedButton() == plusTard) {
+            choixExports = 1;
+        } else if (boite.clickedButton() == arreter) {
+            choixExports = 2;
+        } else {
             e->ignore();
             return;
         }
-        m_exports->toutArreter();
     }
     bool garderAuto = false;
     if (m_extinction && m_moteur->modifie()) { // extinction demandée : pas de question, la sauvegarde auto garde tout
@@ -2833,6 +2846,10 @@ void Fenetre::closeEvent(QCloseEvent *e)
         e->ignore();
         return;
     }
+    if (choixExports == 1)
+        m_exports->garderPourPlusTard();
+    else if (choixExports == 2)
+        m_exports->toutArreter();
     Ondes::instance().arreter();
     Spectres::instance().arreter();
     Separations::instance().arreter();

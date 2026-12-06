@@ -176,6 +176,7 @@ void FileProxys::suivante()
     });
     QFile::remove(m_partiel);
     m_processus->start(exportation::programme(), QStringList{m_montage, m_partiel} + proprietes);
+    exportation::attacherAuLogiciel(m_processus->processId());
     emit avance();
 }
 

@@ -1,4 +1,5 @@
 #include "cache_apercu.h"
+#include "exportation.h"
 
 #include "dossiers.h"
 #include "moteur.h"
@@ -159,6 +160,7 @@ void CacheApercu::suivant()
     connect(m_processus, &QProcess::finished, this, &CacheApercu::termine);
     emit avance(tr("Calcul de l'aperçu : %n passage(s) chargé(s) restant(s)…", nullptr, restants()));
     m_processus->start();
+    exportation::attacherAuLogiciel(m_processus->processId());
 }
 
 void CacheApercu::termine(int code)

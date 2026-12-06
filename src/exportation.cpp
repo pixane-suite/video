@@ -7,10 +7,13 @@
 #include <QImageReader>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QJsonObject>
+#include <QLockFile>
 #include <QSettings>
 #include <QLocale>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QStandardPaths>
 
 extern "C" {
@@ -823,6 +826,31 @@ bool adapterTaille(const QString &cheminMontage, QSize taille)
 
 // ---------------------------------------------------------------------------------------------------------------
 
+#ifndef Q_OS_WIN
+void exportation::attacherAuLogiciel(qint64) {}
+#else
+// L'exportation est attachée à Pixane Video : s'il plante ou est coupé, Windows l'arrête aussi (sinon elle
+// continuait seule et écrivait le même fichier que l'exportation reprise au démarrage suivant).
+void exportation::attacherAuLogiciel(qint64 pid)
+{
+    static HANDLE travail = [] {
+        HANDLE h = CreateJobObjectW(nullptr, nullptr);
+        if (h) {
+            JOBOBJECT_EXTENDED_LIMIT_INFORMATION info{};
+            info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            SetInformationJobObject(h, JobObjectExtendedLimitInformation, &info, sizeof info);
+        }
+        return h;
+    }();
+    if (!travail || pid <= 0)
+        return;
+    if (HANDLE p = OpenProcess(PROCESS_SET_QUOTA | PROCESS_TERMINATE, FALSE, DWORD(pid))) {
+        AssignProcessToJobObject(travail, p);
+        CloseHandle(p);
+    }
+}
+#endif
+
 FileExport::FileExport(QObject *parent)
     : QObject(parent)
 {
@@ -832,6 +860,140 @@ FileExport::FileExport(QObject *parent)
 FileExport::~FileExport()
 {
     toutArreter();
+    delete m_verrou;
+}
+
+void FileExport::activerListe(const QString &dossier)
+{
+    QDir().mkpath(dossier);
+    m_liste = dossier + QStringLiteral("/liste-%1.json").arg(QCoreApplication::applicationPid());
+    delete m_verrou;
+    m_verrou = new QLockFile(m_liste + QStringLiteral(".verrou"));
+    m_verrou->setStaleLockTime(0);
+    m_verrou->tryLock(0);
+}
+
+QStringList FileExport::listesInterrompues(const QString &dossier)
+{
+    QStringList r;
+    const QString propre = QStringLiteral("liste-%1.json").arg(QCoreApplication::applicationPid());
+    for (const QFileInfo &i : QDir(dossier).entryInfoList({QStringLiteral("liste-*.json")}, QDir::Files, QDir::Time)) {
+        if (i.fileName() == propre)
+            continue;
+        QLockFile v(i.absoluteFilePath() + QStringLiteral(".verrou"));
+        v.setStaleLockTime(0);
+        if (!v.tryLock(0)) // un autre Pixane Video ouvert s'en occupe
+            continue;
+        v.unlock();
+        if (nombreDansListe(i.absoluteFilePath()) > 0)
+            r << i.absoluteFilePath();
+        else
+            oublierListe(i.absoluteFilePath());
+    }
+    // verrous laissés par une session coupée sans liste (aucune exportation à ce moment-là)
+    for (const QFileInfo &i : QDir(dossier).entryInfoList({QStringLiteral("liste-*.json.verrou")}, QDir::Files)) {
+        const QString liste = i.absoluteFilePath().chopped(7);
+        if (QFileInfo::exists(liste) || liste.endsWith(propre))
+            continue;
+        QLockFile v(liste + QStringLiteral(".verrou"));
+        v.setStaleLockTime(0);
+        if (v.tryLock(0))
+            v.unlock(); // QLockFile efface le fichier en le libérant
+    }
+    return r;
+}
+
+static QJsonArray lireListe(const QString &fichierListe)
+{
+    QFile f(fichierListe);
+    if (!f.open(QIODevice::ReadOnly))
+        return {};
+    return QJsonDocument::fromJson(f.readAll()).object().value("exportations").toArray();
+}
+
+int FileExport::nombreDansListe(const QString &fichierListe)
+{
+    int n = 0;
+    for (const QJsonValue &v : lireListe(fichierListe))
+        n += QFileInfo::exists(v.toObject().value("montage").toString()) ? 1 : 0;
+    return n;
+}
+
+int FileExport::reprendre(const QString &fichierListe)
+{
+    int n = 0;
+    for (const QJsonValue &v : lireListe(fichierListe)) {
+        const QJsonObject o = v.toObject();
+        const QString montage = o.value("montage").toString();
+        if (!QFileInfo::exists(montage))
+            continue;
+        QStringList proprietes;
+        for (const QJsonValue &p : o.value("proprietes").toArray())
+            proprietes << p.toString();
+        ajouter(o.value("fichier").toString(), montage, proprietes, o.value("prereglage").toString());
+        ++n;
+    }
+    QFile::remove(fichierListe);
+    QFile::remove(fichierListe + QStringLiteral(".verrou"));
+    return n;
+}
+
+void FileExport::oublierListe(const QString &fichierListe)
+{
+    for (const QJsonValue &v : lireListe(fichierListe)) {
+        const QJsonObject o = v.toObject();
+        QFile::remove(o.value("montage").toString());
+        if (o.value("commencee").toBool()) { // fichier à moitié écrit : inutilisable
+            QFile::remove(o.value("fichier").toString());
+            QFile::remove(o.value("fichier").toString() + QStringLiteral(".image.part"));
+        }
+    }
+    QFile::remove(fichierListe);
+    QFile::remove(fichierListe + QStringLiteral(".verrou"));
+}
+
+void FileExport::enregistrerListe()
+{
+    if (m_liste.isEmpty())
+        return;
+    QJsonArray a;
+    for (const Tache &t : std::as_const(m_taches))
+        if (t.etat == Etat::Attente || t.etat == Etat::EnCours)
+            a.append(QJsonObject{{"fichier", t.fichier},
+                                 {"montage", t.montage},
+                                 {"proprietes", QJsonArray::fromStringList(t.proprietes)},
+                                 {"prereglage", t.prereglage},
+                                 {"commencee", t.etat == Etat::EnCours}});
+    if (a.isEmpty()) {
+        QFile::remove(m_liste);
+        return;
+    }
+    QSaveFile f(m_liste);
+    if (f.open(QIODevice::WriteOnly)) {
+        f.write(QJsonDocument(QJsonObject{{"exportations", a}}).toJson());
+        f.commit();
+    }
+}
+
+void FileExport::garderPourPlusTard()
+{
+    m_garder = true;
+    enregistrerListe();
+    if (m_processus) { // calcul arrêté : le fichier commencé est effacé, la tâche reste dans la liste
+        m_processus->disconnect(this);
+        m_processus->kill();
+        m_processus->waitForFinished(3000);
+        if (Tache *t = trouver(m_enCours)) {
+            QFile::remove(t->fichier);
+            QFile::remove(t->fichier + QStringLiteral(".image.part"));
+        }
+        delete m_processus;
+        m_processus = nullptr;
+        m_enCours = 0;
+    }
+    delete m_verrou; // verrou rendu : la liste sera proposée au prochain démarrage
+    m_verrou = nullptr;
+    m_liste.clear();
 }
 
 int FileExport::ajouter(const QString &fichier, const QString &montage, const QStringList &proprietes,
@@ -847,6 +1009,7 @@ int FileExport::ajouter(const QString &fichier, const QString &montage, const QS
     emit tacheAjoutee(t.id);
     if (!m_enCours)
         suivante();
+    enregistrerListe();
     return t.id;
 }
 
@@ -914,7 +1077,9 @@ void FileExport::suivante()
         }
     });
     m_processus->start(exportation::programme(), QStringList{t->montage, t->fichier} + t->proprietes);
+    exportation::attacherAuLogiciel(m_processus->processId());
     emit tacheChangee(t->id);
+    enregistrerListe();
 }
 
 void FileExport::lireSortie()
@@ -964,6 +1129,7 @@ void FileExport::termine(int code)
         emit tacheChangee(t->id);
     }
     suivante();
+    enregistrerListe();
 }
 
 void FileExport::annuler(int id)
@@ -975,6 +1141,7 @@ void FileExport::annuler(int id)
         t->etat = Etat::Annule;
         QFile::remove(t->montage);
         emit tacheChangee(id);
+        enregistrerListe();
     } else if (t->etat == Etat::EnCours && m_processus) {
         t->etat = Etat::Annule;
         m_processus->kill(); // termine() suivra
@@ -995,6 +1162,8 @@ void FileExport::retirer(int id)
 
 void FileExport::toutArreter()
 {
+    if (m_garder) // « reprendre au prochain démarrage » : montages et liste gardés
+        return;
     for (auto &t : m_taches)
         if (t.etat == Etat::Attente) {
             t.etat = Etat::Annule;
@@ -1014,6 +1183,7 @@ void FileExport::toutArreter()
         m_processus = nullptr;
         m_enCours = 0;
     }
+    enregistrerListe();
 }
 
 QString FileExport::tempsRestant(const Tache &t) const

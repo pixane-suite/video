@@ -1084,6 +1084,10 @@ aident à trouver le bon.
 - Une **notification de Windows** prévient quand une exportation est finie (clic dessus : le fichier dans
   l'Explorateur). Quand toute la liste est finie, une seule notification le dit (avec le nombre de fichiers) et une
   **petite mélodie** sonne. Les deux se coupent dans **Édition > Préférences > Montage > Exportation**.
+- **La liste d'exportation est gardée** : après une coupure de courant ou un plantage, Pixane Video propose au
+  démarrage suivant de **reprendre** les exportations pas finies (celle qui était en cours recommence depuis le début ;
+  les exportations déjà finies ne sont pas refaites). En quittant pendant une exportation, **Quitter et reprendre au
+  prochain démarrage** fait de même ; **Quitter et tout arrêter** abandonne la liste.
 - Avec une **carte graphique** (NVIDIA ou Intel Quick Sync), le H.264 et le H.265 sont calculés par la carte (très
   rapide). Sans elle, le H.264 est calculé par le processeur (OpenH264) et le H.265 est remplacé par du H.264.
 - Les encodeurs « x264 / x265 » ne sont pas fournis (licence GPL, incompatible avec la Licence Pixane).

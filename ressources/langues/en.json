@@ -815,7 +815,6 @@
   "Un sous-titre": "A subtitle",
   "Un temps sur deux": "Every other beat",
   "Une des deux pistes est vide.": "One of the two tracks is empty.",
-  "Une exportation n'est pas terminée. Quitter quand même ?\nElle sera arrêtée et le fichier commencé sera effacé.": "An export is not finished. Quit anyway?\nIt will be stopped and the unfinished file will be deleted.",
   "Une image PNG par image du montage, dans un dossier au nom du fichier.": "One PNG picture per frame of the edit, in a folder named after the file.",
   "Une image PNG par image du montage, dans un dossier. Pour un autre logiciel ou pour choisir une image.": "One PNG picture per frame of the edit, in a folder. For another program or to pick a picture.",
   "Une ligne courte (réseaux sociaux)": "One short line (social media)",
@@ -1835,5 +1834,9 @@
   "Pour l'enregistrer et le retrouver dans l'exportation (facultatif)": "To save it and find it again when exporting (optional)",
   "Retire ce logo de la liste des logos enregistrés (l'image n'est pas effacée)": "Removes this logo from the list of saved logos (the picture is not deleted)",
   "Tapez d'abord un nom.": "Type a name first.",
-  "« %1 » est retiré de la liste.": "“%1” is removed from the list."
+  "« %1 » est retiré de la liste.": "“%1” is removed from the list.",
+  "Des exportations ne sont pas terminées.\nCelle en cours sera arrêtée et son fichier commencé effacé.": "Some exports are not finished.\nThe one in progress will be stopped and its started file deleted.",
+  "Quitter et reprendre au prochain démarrage": "Quit and resume at next start",
+  "Quitter et tout arrêter": "Quit and stop everything",
+  "%n exportation(s) n'ont pas été terminées la dernière fois.\nLes reprendre ? (Celle qui était en cours recommence depuis le début.)": "%n export(s) were not finished last time.\nResume them? (The one in progress starts again from the beginning.)"
 }

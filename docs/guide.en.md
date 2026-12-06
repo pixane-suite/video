@@ -1043,6 +1043,9 @@ right one.
 - A **Windows notification** tells you when an export is finished (click it: the file in Explorer). When the whole
   queue is finished, a single notification says so (with the number of files) and a **short tune** plays. Turn them
   off in **Edit > Preferences > Edit > Export**.
+- **The export queue is kept**: after a power cut or a crash, Pixane Video offers at the next start to **resume** the
+  unfinished exports (the one in progress starts again from the beginning; finished exports are not redone). When you
+  quit during an export, **Quit and resume at next start** does the same; **Quit and stop everything** drops the queue.
 - With a **graphics card** (NVIDIA or Intel Quick Sync), H.264 and H.265 are encoded by the card (very fast). Without
   one, H.264 is encoded by the processor (OpenH264) and H.265 is replaced by H.264.
 - The "x264 / x265" encoders are not included (GPL licence, not compatible with the Pixane Licence).

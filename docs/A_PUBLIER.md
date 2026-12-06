@@ -8,6 +8,7 @@ puis le carnet est vidé (en gardant la « Dernière publication » à jour).
 Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
+- Liste d'exportation gardée : après une coupure du PC ou un plantage, les exportations pas finies sont proposées au démarrage suivant ; « Quitter et reprendre au prochain démarrage ».
 - File d'exportation en couleurs : en cours (couleur d'accent), finie (vert), en échec (rouge).
 - Exportation : logos enregistrés sous un nom (place, taille, opacité, fondu), choisis dans une liste ; « Nouveau logo… ».
 - Fin de la liste d'exportation : une notification pour toute la liste et une petite mélodie (réglable dans les Préférences).
@@ -33,6 +34,7 @@ Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 - **Polices ajoutées à chaud** : une police installée pendant que Pixane Video est ouvert apparaît tout de suite dans les listes.
 
 ## Corrections
+- Un plantage de Pixane Video arrête aussi l'exportation et le calcul des copies allégées en cours (ils continuaient seuls en arrière-plan).
 - Exportation d'une vidéo 4K en 1080 (ou plus petit) : environ 3 fois plus rapide ; elle n'est plus plus lente qu'en 4K (réduction des images faite sur tous les cœurs).
 - File d'exportation : chaque ligne montre aussi la taille de l'image et la cadence (ex. 1920 × 1080 · 25 i/s).
 - Fenêtre d'exportation : s'agrandit d'elle-même (dans la limite de l'écran) pour que tous les réglages se voient sans faire défiler, aussi quand un format ou un codec ajoute des lignes.
