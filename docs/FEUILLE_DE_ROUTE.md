@@ -45,7 +45,9 @@ les guides docs/guide.fr.md et docs/guide.en.md).
   2. pouvoir éteindre l'ordinateur quand toutes les exportations de la file sont finies : seulement par une case à cocher
      juste au-dessus ou en dessous de la liste des exportations (pas dans les Préférences) ; compte à rebours avec « Annuler ».
   3. (faits le 06/12/2026 : 1, 2, taille/cadence dans la file, mélodie de fin de liste, logos enregistrés)
-  4. **à faire quand il y a le temps : pouvoir éditer une exportation** de la file (rouvrir ses réglages pour les changer).
+  4. **à faire quand il y a le temps : pouvoir éditer une exportation** de la file : rouvrir ses réglages, les changer, et
+     elle repart de zéro. Seulement si elle n'est pas en cours (en attente, finie, annulée, en échec) : celle en cours, il
+     faut la laisser finir ou l'arrêter d'abord.
 - **Liste de Christophe du 05/12/2026 (à faire plus tard, numéros de sa liste ; ses fichiers d'exemple dans « video test »)** :
   - **A. Performance — ajouts du 06/12/2026** (enregistrement « problème/sacade export.mp4 » : V1 4K + V2 même clip recadré) :
     (1) ✅ clip recadré posé d'un bloc (24 → 27 i/s) ; (2) qualité de lecture 1/2, 1/4… : essayée, inutile ici (le temps
