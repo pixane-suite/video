@@ -27,6 +27,9 @@ Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 - **Polices ajoutées à chaud** : une police installée pendant que Pixane Video est ouvert apparaît tout de suite dans les listes.
 
 ## Corrections
+- **Taille du montage changée** (Montage > Réglages du montage) : la taille affichée en bas à droite suit (elle gardait l'ancienne).
+- **Exportation « Comme le fichier d'origine »** : garde la taille du montage (codecs, débit et son repris du fichier).
+- **Aperçu plus fluide avec un clip recadré** (par exemple le même clip recadré au-dessus de lui-même) : posé d'un bloc, sans examiner chaque pixel (montage 4K : 24 → 27 images/s, clip seul 35 → 39).
 - **Aperçu** : quand on enlève le dernier clip, l'aperçu reste noir (il devenait blanc).
 - **Enlever un élément (IA)** : la partie inventée (jamais visible, par exemple le chemin devant une personne suivie par la caméra) est plus nette : le petit détail est repris de la vraie image autour.
 - **Enlever un élément qui bouge (IA)** : avec le moteur IA de la Suite, la partie inventée est redessinée en haute définition par Flux Fill (vrais pavés, arbres nets au lieu d'un flou « aquarelle ») ; moteur démarré tout seul, caché, au besoin ; réglage dans Préférences > Intelligence artificielle. **IA > Installer le moteur IA…** (et case de l'installateur) : installe le moteur commun de la Suite (ComfyUI + Flux Fill, ~19 Go, reprise possible) ou n'ajoute que ce qui manque à celui de Pixane Photo / ComfyUI. Pastille « Moteur IA » en bas à gauche (comme dans Photo).
