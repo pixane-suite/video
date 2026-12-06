@@ -1,3 +1,4 @@
+#include "dialogue_moteur.h"
 #include "fenetre.h"
 #include <QFrame>
 
@@ -1571,6 +1572,11 @@ void Fenetre::creerMenus()
             a->setToolTip(tr("Voix et musique (IA) du son du clip choisi"));
         }
         m->addSeparator();
+        m->addAction(tr("Installer le moteur IA…"), this, [this] {
+            DialogueMoteur d(this);
+            d.exec();
+        })->setToolTip(tr("Moteur IA de la Suite Pixane (ComfyUI et Flux Fill) : redessine net le décor inventé quand on "
+                          "enlève un élément"));
         m->addAction(tr("Réglages de l'IA…"), this, [this] {
             m_ongletPreferences = 5; // onglet « Intelligence artificielle »
             preferences();

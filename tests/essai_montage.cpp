@@ -35,6 +35,7 @@
 #include "../src/detourage.h"
 #include "../src/texte_efface.h"
 #include "../src/moteur_ia.h"
+#include "../src/installation_moteur.h"
 #include "../src/modeles_ia.h"
 #include "../src/ondes.h"
 #include "../src/rassembler.h"
@@ -68,6 +69,7 @@
 #include <QGuiApplication>
 
 #include <QJsonArray>
+#include <QDirIterator>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QThread>
@@ -2778,7 +2780,83 @@ int main(int argc, char *argv[])
         moteuria::setAffinageVoulu(false);
         verifier(!moteuria::affinagePossible(), "affinage arrêté par le réglage");
         moteuria::setAffinageVoulu(true);
+        // ce qui manque à un moteur existant : rien ici (Flux Fill, T5, CLIP, VAE déjà là)
+        int port = -1;
+        moteuria::Moteur::instance().joindre(&contexte, [&](int p) {
+            port = p;
+            boucle.quit();
+        });
+        QTimer::singleShot(300000, &boucle, &QEventLoop::quit);
+        boucle.exec();
+        QStringList notes;
+        const auto rien = installmoteur::manquants(moteuria::Moteur::lire(port, QStringLiteral("/object_info"), 60000),
+                                                   moteuria::Moteur::lire(port, QStringLiteral("/experiment/models"), 30000),
+                                                   moteuria::dossierComfyUi(), &notes);
+        for (const auto &e : rien)
+            std::printf("        manque : %s -> %s\n", qPrintable(e.cle), qPrintable(e.dest));
+        verifier(port > 0 && rien.isEmpty(), "moteur IA : rien ne manque à un moteur complet");
+        // moteur vide (rien de vu) : extension GGUF, Flux Fill, T5, CLIP, VAE, rangés dans ses dossiers
+        const QByteArray dossiers = R"([{"name":"diffusion_models","folders":["X:/m/diffusion_models"]},
+                                        {"name":"checkpoints","folders":["X:/m/checkpoints"]}])";
+        const auto tout = installmoteur::manquants("{}", dossiers, QStringLiteral("X:/ComfyUI"), &notes);
+        QStringList cles;
+        for (const auto &e : tout)
+            cles << e.cle + QLatin1Char('=') + e.dest;
+        std::printf("        moteur vide : %s\n", qPrintable(cles.join(QStringLiteral(", "))));
+        verifier(cles == QStringList{QStringLiteral("gguf=X:/ComfyUI/custom_nodes/ComfyUI-GGUF"),
+                                     QStringLiteral("fill=X:/m/diffusion_models/flux1-fill-dev-Q8_0.gguf"),
+                                     QStringLiteral("t5=X:/m/text_encoders/t5xxl_fp8_e4m3fn_scaled.safetensors"),
+                                     QStringLiteral("clip=X:/m/text_encoders/clip_l.safetensors"),
+                                     QStringLiteral("vae=X:/m/vae/ae.safetensors")},
+                 "moteur IA : ce qui manque à un moteur vide, à sa place");
         moteuria::Moteur::instance().arreter();
+    }
+
+    // --- installation du moteur IA dans un dossier d'essai : PIXANE_ESSAI_INSTALLATION=<dossier>|<clés séparées par des
+    // virgules> (vrais téléchargements ; « clip » : arrêté puis repris)
+    if (const QStringList s = qEnvironmentVariable("PIXANE_ESSAI_INSTALLATION").split(QLatin1Char('|')); s.size() == 2) {
+        QVector<installmoteur::Element> choix;
+        for (const auto &e : installmoteur::catalogue(installmoteur::versionPilote() >= 580))
+            if (s[1].split(QLatin1Char(',')).contains(e.cle))
+                choix << e;
+        auto installer = [&](int arretApres) {
+            installmoteur::Installation inst(s[0], choix);
+            bool ok = false;
+            QString message;
+            QEventLoop boucle;
+            QObject::connect(&inst, &installmoteur::Installation::fini, &boucle, [&](bool r, const QString &m) {
+                ok = r;
+                message = m;
+                boucle.quit();
+            });
+            QObject::connect(&inst, &installmoteur::Installation::etat, &boucle, [](const QString &c, const QString &t) {
+                if (!t.endsWith(QLatin1Char('%')))
+                    std::printf("        %s : %s\n", qPrintable(c), qPrintable(t));
+            });
+            inst.lancer();
+            if (arretApres > 0)
+                QTimer::singleShot(arretApres, &boucle, [&] { inst.arreter(); });
+            boucle.exec();
+            std::printf("        fin : %s\n", qPrintable(message));
+            return ok;
+        };
+        if (!QFileInfo::exists(installmoteur::racine(s[0]) + QStringLiteral("/ComfyUI/main.py"))) {
+            verifier(!installer(8000), "installation : arrêtée");
+            qint64 recu = 0; // le fichier en cours (.part) est gardé pour la reprise
+            for (QDirIterator it(s[0], {QStringLiteral("*.part")}, QDir::Files, QDirIterator::Subdirectories); it.hasNext();)
+                recu += it.nextFileInfo().size();
+            std::printf("        reçu avant l'arrêt : %lld octets\n", recu);
+            verifier(recu > 0, "installation : début gardé pour la reprise");
+        }
+        verifier(installer(0), "installation : terminée");
+        bool tous = true;
+        for (const auto &e : choix)
+            tous = tous && installmoteur::present(s[0], e);
+        verifier(tous, "installation : tout est en place");
+        QFile infos(installmoteur::racine(s[0]) + QStringLiteral("/pixane.json"));
+        verifier(infos.open(QIODevice::ReadOnly) && QJsonDocument::fromJson(infos.readAll()).object().value("versions").toObject().size()
+                                                         >= choix.size() - 1,
+                 "installation : fiche pixane.json écrite (comme Pixane Photo)");
     }
 
     // --- suivre un élément (IA) : PIXANE_ESSAI_SUIVI=<vidéo>|x,y,l,h|seconde|fin

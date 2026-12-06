@@ -62,7 +62,11 @@ QStringList candidats()
     QStringList c;
     const QJsonObject conf = lireJson(localAppData() + QStringLiteral("/Pixane/config.json"));
     c << conf.value(QStringLiteral("comfyui_dir")).toString();
-    c << QSettings(QStringLiteral("Pixane"), QStringLiteral("Pixane")).value(QStringLiteral("comfyui_dir")).toString();
+    const QString essai = qEnvironmentVariable("PIXANE_REGLAGES");
+    const QSettings photo(QStringLiteral("Pixane"), essai.isEmpty() ? QStringLiteral("Pixane") : essai);
+    c << photo.value(QStringLiteral("comfyui_dir")).toString();
+    if (const QString d = photo.value(QStringLiteral("moteur_dossier")).toString(); !d.isEmpty())
+        c << d + QStringLiteral("/ComfyUI_windows_portable");
     c << lireJson(QString::fromLocal8Bit(qgetenv("APPDATA")) + QStringLiteral("/ComfyUI/config.json"))
              .value(QStringLiteral("basePath"))
              .toString();
@@ -101,6 +105,12 @@ QString dossierComfyUi()
     return {};
 }
 
+QString pythonComfyUi()
+{
+    const QString d = dossierComfyUi();
+    return d.isEmpty() ? QString() : pythonDe(d);
+}
+
 bool affinagePossible()
 {
     return affinageVoulu() && !dossierComfyUi().isEmpty();
@@ -121,31 +131,38 @@ Moteur::~Moteur()
     arreter();
 }
 
-QString Moteur::chercher(int port)
+QByteArray Moteur::lire(int port, const QString &chemin, int delai)
 {
     QNetworkAccessManager reseau;
-    auto lire = [&](const QString &chemin, int delai) {
-        QNetworkRequest q(QUrl(QStringLiteral("http://127.0.0.1:%1%2").arg(port).arg(chemin)));
-        q.setTransferTimeout(delai);
-        QNetworkReply *r = reseau.get(q);
-        QEventLoop boucle;
-        QObject::connect(r, &QNetworkReply::finished, &boucle, &QEventLoop::quit);
-        boucle.exec();
-        const QJsonObject o = r->error() == QNetworkReply::NoError ? QJsonDocument::fromJson(r->readAll()).object() : QJsonObject();
-        r->deleteLater();
-        return o;
-    };
+    QNetworkRequest q(QUrl(QStringLiteral("http://127.0.0.1:%1%2").arg(port).arg(chemin)));
+    q.setTransferTimeout(delai);
+    QNetworkReply *r = reseau.get(q);
+    QEventLoop boucle;
+    QObject::connect(r, &QNetworkReply::finished, &boucle, &QEventLoop::quit);
+    boucle.exec();
+    const QByteArray o = r->error() == QNetworkReply::NoError ? r->readAll() : QByteArray();
+    r->deleteLater();
+    return o;
+}
+
+bool Moteur::repond(int port)
+{
+    return !lire(port, QStringLiteral("/system_stats"), 1500).isEmpty();
+}
+
+QString Moteur::chercher(int port)
+{
     // liste des fichiers proposés par un chargeur (réponse de /object_info/<chargeur>)
     auto fichiers = [&](const QString &chargeur) {
         QStringList l;
-        const QJsonValue v = lire(QStringLiteral("/object_info/") + chargeur, 5000)
-                                 .value(chargeur).toObject().value(QStringLiteral("input")).toObject()
+        const QJsonValue v = QJsonDocument::fromJson(lire(port, QStringLiteral("/object_info/") + chargeur, 5000))
+                                 .object().value(chargeur).toObject().value(QStringLiteral("input")).toObject()
                                  .value(QStringLiteral("required")).toObject().value(QStringLiteral("unet_name"));
         for (const QJsonValue &x : v.toArray().at(0).toArray())
             l << x.toString();
         return l;
     };
-    if (lire(QStringLiteral("/system_stats"), 1500).isEmpty())
+    if (!repond(port))
         return {};
     const QStringList complets = fichiers(QStringLiteral("UNETLoader"));
     for (const QString &f : complets)
@@ -155,6 +172,63 @@ QString Moteur::chercher(int port)
         if (f.contains(QStringLiteral("fill"), Qt::CaseInsensitive))
             return QStringLiteral("%1|%2|gguf|%3").arg(port).arg(f).arg(FORCE);
     return {};
+}
+
+void Moteur::joindre(QObject *contexte, const std::function<void(int port)> &suite)
+{
+    QPointer<QObject> ctx(contexte);
+    auto rendre = [ctx, suite](int p) {
+        QTimer::singleShot(0, ctx ? ctx.data() : qApp, [ctx, suite, p] {
+            if (ctx)
+                suite(p);
+        });
+    };
+    for (int port : {PORT_DESKTOP, PORT_PHOTO, PORT_VIDEO})
+        if (repond(port)) {
+            rendre(port);
+            return;
+        }
+    // pas de moteur ouvert : le nôtre, caché
+    const QString dossier = dossierComfyUi();
+    if (dossier.isEmpty()) {
+        rendre(-1);
+        return;
+    }
+    if (!m_processus || m_processus->state() == QProcess::NotRunning) {
+        emit etat(tr("Démarrage du moteur IA…"));
+        m_processus = new QProcess(this);
+        m_processus->setWorkingDirectory(dossier);
+        const QString journal = localAppData() + QStringLiteral("/Pixane/moteur-video.log");
+        QDir().mkpath(QFileInfo(journal).path());
+        m_processus->setStandardOutputFile(journal);
+        m_processus->setProcessChannelMode(QProcess::MergedChannels);
+        m_processus->setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments *a) { a->flags |= CREATE_NO_WINDOW; });
+        QStringList args{QStringLiteral("main.py"), QStringLiteral("--listen"), QStringLiteral("127.0.0.1"), QStringLiteral("--port"),
+                         QString::number(PORT_VIDEO), QStringLiteral("--disable-auto-launch")};
+        if (const QString y = cheminsModeles(); !y.isEmpty())
+            args << QStringLiteral("--extra-model-paths-config") << y;
+        m_processus->start(pythonDe(dossier), args);
+    }
+    auto *minuterie = new QTimer(this);
+    auto debut = std::make_shared<QElapsedTimer>();
+    debut->start();
+    connect(minuterie, &QTimer::timeout, this, [this, minuterie, debut, rendre] {
+        const bool mort = !m_processus || m_processus->state() == QProcess::NotRunning;
+        const bool pret = !mort && repond(PORT_VIDEO);
+        if (pret || mort || debut->elapsed() > 240000) {
+            minuterie->deleteLater();
+            if (!pret)
+                arreter();
+            emit etat(QString());
+            rendre(pret ? PORT_VIDEO : -1);
+        }
+    });
+    minuterie->start(2000);
+}
+
+bool Moteur::estLeNotre(int port) const
+{
+    return port == PORT_VIDEO && m_processus && m_processus->state() != QProcess::NotRunning;
 }
 
 void Moteur::preparer(QObject *contexte, const std::function<void(const QString &)> &suite)
@@ -182,45 +256,20 @@ void Moteur::preparer(QObject *contexte, const std::function<void(const QString 
             rendre(a);
             return;
         }
-    // pas de moteur ouvert : le nôtre, caché (pas deux fois si Flux Fill n'y était pas)
-    const QString dossier = dossierComfyUi();
-    if (dossier.isEmpty() || m_sansModele || (m_processus && m_processus->state() != QProcess::NotRunning)) {
+    // pas de moteur ouvert avec Flux Fill : le nôtre (pas deux fois si Flux Fill n'y était pas)
+    if (m_sansModele || dossierComfyUi().isEmpty() || (m_processus && m_processus->state() != QProcess::NotRunning)) {
         rendre({});
         return;
     }
-    emit etat(tr("Démarrage du moteur IA (Flux Fill)…"));
-    m_processus = new QProcess(this);
-    m_processus->setWorkingDirectory(dossier);
-    const QString journal = localAppData() + QStringLiteral("/Pixane/moteur-video.log");
-    QDir().mkpath(QFileInfo(journal).path());
-    m_processus->setStandardOutputFile(journal);
-    m_processus->setProcessChannelMode(QProcess::MergedChannels);
-    m_processus->setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments *a) { a->flags |= CREATE_NO_WINDOW; });
-    QStringList args{QStringLiteral("main.py"), QStringLiteral("--listen"), QStringLiteral("127.0.0.1"), QStringLiteral("--port"),
-                     QString::number(PORT_VIDEO), QStringLiteral("--disable-auto-launch")};
-    if (const QString y = cheminsModeles(); !y.isEmpty())
-        args << QStringLiteral("--extra-model-paths-config") << y;
-    m_processus->start(pythonDe(dossier), args);
-    auto *minuterie = new QTimer(this);
-    auto debut = std::make_shared<QElapsedTimer>();
-    debut->start();
-    connect(minuterie, &QTimer::timeout, this, [this, minuterie, debut, rendre] {
-        const bool mort = !m_processus || m_processus->state() == QProcess::NotRunning;
-        QString a;
-        if (!mort)
-            a = chercher(PORT_VIDEO);
-        if (!a.isEmpty() || mort || debut->elapsed() > 240000) {
-            minuterie->deleteLater();
-            if (a.isEmpty()) { // ne répond pas, ou sans Flux Fill : LaMa seul jusqu'au prochain démarrage
-                m_sansModele = !mort;
-                arreter();
-            }
-            m_argument = a;
-            emit etat(QString());
-            rendre(a);
+    joindre(this, [this, rendre](int port) {
+        const QString a = port == PORT_VIDEO ? chercher(port) : QString();
+        if (a.isEmpty()) { // ne répond pas, ou sans Flux Fill : LaMa seul jusqu'à l'installation de ce qui manque
+            m_sansModele = port == PORT_VIDEO;
+            arreter();
         }
+        m_argument = a;
+        rendre(a);
     });
-    minuterie->start(2000);
 }
 
 void Moteur::arreter()
@@ -232,6 +281,13 @@ void Moteur::arreter()
     }
     if (m_argument.startsWith(QString::number(PORT_VIDEO)))
         m_argument.clear();
+}
+
+void Moteur::oublier()
+{
+    m_sansModele = false;
+    m_argument.clear();
+    arreter(); // le nôtre redémarrera avec les nouvelles extensions et les nouveaux modèles
 }
 
 } // namespace moteuria

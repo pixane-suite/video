@@ -103,6 +103,7 @@ french.ModeleDetourage=Télécharger le modèle du détourage des personnes (MOD
 french.ModeleVoix=Télécharger le modèle qui sépare la voix et la musique (HT-Demucs, 166 Mo, licence MIT, depuis Hugging Face)
 french.ModeleTexte=Télécharger les modèles pour enlever un texte d'une vidéo (PP-OCRv4 et LaMa, 213 Mo, licence Apache 2.0)
 french.ModeleSuivi=Télécharger le modèle qui suit un élément en mouvement, pour l'enlever (SAM 2.1, 165 Mo, licence Apache 2.0, depuis Hugging Face)
+french.MoteurIA=Installer le moteur IA de la Suite Pixane au premier démarrage, pour redessiner net le décor inventé quand on enlève un élément (ComfyUI et Flux Fill, environ 19 Go depuis GitHub et Hugging Face ; Flux Fill : licence FLUX.1 [dev] non commerciale ; déjà installé par Pixane Photo : seul ce qui manque est ajouté)
 french.EchecModele=Un modèle d'intelligence artificielle n'a pas pu être téléchargé :%n%1%n%nL'installation continue ; il pourra être téléchargé plus tard dans Édition > Préférences.
 french.DesinstReglages=Supprimer aussi les réglages de Pixane Video (langue, dossiers choisis, projets récents…), son dossier de travail et ses sauvegardes automatiques ?%n%nTes projets et tes vidéos exportées ne sont pas touchés.%n%nNon : les réglages resserviront si tu réinstalles Pixane Video.
 english.DossierProtege=Windows does not allow Pixane Video to write to "%1": it is a protected folder (like Program Files), and the installation is "for me only", without administrator rights.%n%nChoose another folder, for example:%n%2%n%nor run the installer again and choose "Install for all users".
@@ -121,6 +122,7 @@ english.ModeleDetourage=Download the person cutout model (MODNet, 25 MB, Apache 
 english.ModeleVoix=Download the model that separates voice and music (HT-Demucs, 166 MB, MIT licence, from Hugging Face)
 english.ModeleTexte=Download the models to remove a text from a video (PP-OCRv4 and LaMa, 213 MB, Apache 2.0 licence)
 english.ModeleSuivi=Download the model that tracks a moving object, to remove it (SAM 2.1, 165 MB, Apache 2.0 licence, from Hugging Face)
+english.MoteurIA=Install the Pixane Suite AI engine at first start, to redraw the invented background sharply when removing an object (ComfyUI and Flux Fill, about 19 GB from GitHub and Hugging Face; Flux Fill: FLUX.1 [dev] non-commercial licence; already installed by Pixane Photo: only what is missing is added)
 english.EchecModele=An artificial intelligence model could not be downloaded:%n%1%n%nInstallation continues; it can be downloaded later in Edit > Preferences.
 english.DesinstReglages=Also delete Pixane Video's settings (language, chosen folders, recent projects…), its work folder and its automatic backups?%n%nYour projects and exported videos are not touched.%n%nNo: the settings will be reused if you reinstall Pixane Video.
 
@@ -138,6 +140,7 @@ Name: "modeledetourage"; Description: "{cm:ModeleDetourage}"; GroupDescription: 
 Name: "modelevoix"; Description: "{cm:ModeleVoix}"; GroupDescription: "{cm:GroupeIA}"; Flags: unchecked
 Name: "modeletexte"; Description: "{cm:ModeleTexte}"; GroupDescription: "{cm:GroupeIA}"; Flags: unchecked
 Name: "modelesuivi"; Description: "{cm:ModeleSuivi}"; GroupDescription: "{cm:GroupeIA}"; Flags: unchecked
+Name: "moteuria"; Description: "{cm:MoteurIA}"; GroupDescription: "{cm:GroupeIA}"; Flags: unchecked
 
 [InstallDelete]
 ; Mise à jour : les bibliothèques de l'ancienne version sont retirées avant de copier la nouvelle (les noms des DLL
@@ -189,6 +192,8 @@ Name: "{autoprograms}\{#NomRaccourci}"; Filename: "{app}\Pixane Video.exe"; Work
 Name: "{autodesktop}\{#NomRaccourci}"; Filename: "{app}\Pixane Video.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
+; moteur IA de la Suite : Pixane Video ouvre sa fenêtre « Installer le moteur IA » (licence Flux à accepter, reprise possible)
+Filename: "{app}\Pixane Video.exe"; Parameters: "/moteur"; WorkingDir: "{app}"; Tasks: moteuria; Check: not MiseAJour; Flags: nowait runasoriginaluser
 Filename: "{app}\Pixane Video.exe"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,Pixane Video}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 ; Mise à jour lancée par Pixane Video (« Télécharger et installer », /MISEAJOUR, sans questions) : il se rouvre.
 Filename: "{app}\Pixane Video.exe"; WorkingDir: "{app}"; Check: MiseAJour; Flags: nowait runasoriginaluser

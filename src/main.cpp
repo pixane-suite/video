@@ -1,6 +1,7 @@
 // Pixane Video — logiciel de montage vidéo de la Suite Pixane.
 // Licence Pixane 1.3 (voir LICENSE).
 
+#include "dialogue_moteur.h"
 #include "cartes_ia.h"
 #include "aide.h"
 #include "recherche_parole.h"
@@ -187,6 +188,8 @@ int main(int argc, char *argv[])
     const bool relance = QApplication::arguments().contains(QStringLiteral("/relance"));
     QStringList demandes = QApplication::arguments().mid(1);
     demandes.removeAll(QStringLiteral("/relance"));
+    // /moteur : l'installateur demande d'installer le moteur IA de la Suite (case « Moteur IA ») au premier démarrage
+    const bool installerMoteur = demandes.removeAll(QStringLiteral("/moteur")) > 0;
     if (qEnvironmentVariableIsEmpty("PIXANE_REGLAGES") || !qEnvironmentVariableIsEmpty("PIXANE_ESSAI_UNIQUE")) {
         if (!unique.prendre(relance ? 20000 : 0)) {
             if (!unique.transmettre(demandes))
@@ -215,6 +218,12 @@ int main(int argc, char *argv[])
             tutoscaptures::jouer(fenetre.get());
         QObject::connect(&unique, &InstanceUnique::demande, fenetre.get(), &Fenetre::ouvrirDemande, Qt::QueuedConnection);
         fenetre->demarrerAvec(demandes);
+        if (installerMoteur)
+            QTimer::singleShot(1500, fenetre.get(), [f = fenetre.get()] {
+                auto *d = new DialogueMoteur(f);
+                d->setAttribute(Qt::WA_DeleteOnClose);
+                d->show();
+            });
         // essais : PIXANE_CAPTURE=<fichier.png> enregistre l'image de la fenêtre après 8 s (ou PIXANE_CAPTURE_DELAI ms),
         // puis ferme le logiciel
         if (const QString capture = qEnvironmentVariable("PIXANE_CAPTURE"); !capture.isEmpty())

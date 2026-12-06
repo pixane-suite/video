@@ -28,7 +28,7 @@ Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 
 ## Corrections
 - **Enlever un élément (IA)** : la partie inventée (jamais visible, par exemple le chemin devant une personne suivie par la caméra) est plus nette : le petit détail est repris de la vraie image autour.
-- **Enlever un élément qui bouge (IA)** : si le moteur IA de Pixane Photo est installé, la partie inventée est redessinée en haute définition par Flux Fill (vrais pavés, arbres nets au lieu d'un flou « aquarelle ») ; moteur démarré tout seul, caché, au besoin ; réglage dans Préférences > Intelligence artificielle.
+- **Enlever un élément qui bouge (IA)** : avec le moteur IA de la Suite, la partie inventée est redessinée en haute définition par Flux Fill (vrais pavés, arbres nets au lieu d'un flou « aquarelle ») ; moteur démarré tout seul, caché, au besoin ; réglage dans Préférences > Intelligence artificielle. **IA > Installer le moteur IA…** (et case de l'installateur) : installe le moteur commun de la Suite (ComfyUI + Flux Fill, ~19 Go, reprise possible) ou n'ajoute que ce qui manque à celui de Pixane Photo / ComfyUI.
 - **Fondu croisé du son** : quand un clip était utilisé jusqu'au bout de son fichier, le son était coupé net au milieu de la transition ; il fond maintenant vraiment.
 - **Aperçu plus fluide avec zoom / position / rotation** (par exemple un fond flou agrandi) : notre propre filtre, sur tous les cœurs, sans agrandir l'image d'abord ; un montage « fond flou » 1080p passe de 19 à 53 images par seconde.
 

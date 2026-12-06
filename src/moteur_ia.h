@@ -21,6 +21,7 @@ void setAffinageVoulu(bool oui);
 
 // dossier de ComfyUI (celui de main.py), vide s'il n'est pas installé (recherche sur le disque seulement)
 QString dossierComfyUi();
+QString pythonComfyUi(); // le Python de ce ComfyUI
 
 // affinage voulu et ComfyUI installé : sert aussi à la clé des résultats (un autre calcul)
 bool affinagePossible();
@@ -35,8 +36,15 @@ public:
     // Prépare le moteur (le démarre au besoin, jusqu'à 4 min) puis appelle suite avec le texte à passer à pixane-ia
     // (« affiner=… »), vide si l'affinage n'est pas possible. Toujours appelé, plus tard, dans le fil principal.
     void preparer(QObject *contexte, const std::function<void(const QString &argument)> &suite);
+    // Un moteur qui répond (déjà ouvert, sinon le nôtre démarré caché, avec ou sans Flux Fill) : suite(port), -1 si aucun.
+    void joindre(QObject *contexte, const std::function<void(int port)> &suite);
     // arrête le moteur démarré par Pixane Video (pas celui d'un autre logiciel)
     void arreter();
+    // après une installation : tout est recherché à nouveau (et le nôtre redémarré au besoin)
+    void oublier();
+    bool estLeNotre(int port) const;
+    static QByteArray lire(int port, const QString &chemin, int delai); // réponse d'une adresse du moteur (vide : erreur)
+    static bool repond(int port);
 
 signals:
     void etat(const QString &texte); // « démarrage du moteur IA… », vide quand c'est fini

@@ -2,6 +2,7 @@
 #include "preferences.h"
 
 #include "moteur_ia.h"
+#include "dialogue_moteur.h"
 
 #include "cadrage.h"
 #include "icones.h"
@@ -283,10 +284,25 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
         f->addRow(tr("Enlever un élément qui bouge"), m_affinerFlux);
         f->addRow(QString(),
                   note(comfy ? tr("Derrière une personne ou un objet suivi par la caméra, le décor jamais visible est inventé : "
-                                  "LaMa le fait vite mais flou, Flux Fill (moteur IA de Pixane Photo) le redessine net, environ "
-                                  "1 minute de plus par partie inventée.")
-                             : tr("Demande le moteur IA de Pixane Photo (ComfyUI et Flux Fill), introuvable sur cet ordinateur : "
+                                  "LaMa le fait vite mais flou, Flux Fill (moteur IA de la Suite Pixane) le redessine net, "
+                                  "environ 1 minute de plus par partie inventée.")
+                             : tr("Demande le moteur IA de la Suite Pixane (ComfyUI et Flux Fill), pas encore installé : "
                                   "LaMa seul.")));
+        auto *installerMoteur = new QPushButton(tr("Installer le moteur IA…"), this);
+        installerMoteur->setToolTip(tr("Installe le moteur IA, ou ajoute à celui qui est déjà là ce qui manque à Pixane Video"));
+        connect(installerMoteur, &QPushButton::clicked, this, [this] {
+            DialogueMoteur d(this);
+            d.exec();
+            const bool ok = !moteuria::dossierComfyUi().isEmpty();
+            if (ok && !m_affinerFlux->isEnabled()) {
+                m_affinerFlux->setEnabled(true);
+                m_affinerFlux->setChecked(moteuria::affinageVoulu());
+            }
+        });
+        auto *ligneMoteur = new QHBoxLayout;
+        ligneMoteur->addWidget(installerMoteur);
+        ligneMoteur->addStretch(1);
+        f->addRow(QString(), ligneMoteur);
         auto *note4 = new QLabel(tr("Modèles rangés dans %1 et partagés par les logiciels de la Suite Pixane. Le calcul se "
                                     "fait sur cet ordinateur, par la carte graphique si possible : rien n'est envoyé sur "
                                     "Internet.")

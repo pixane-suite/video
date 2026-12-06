@@ -669,11 +669,15 @@ then choose the **start** and the **end**.
 - With tracking, each hidden spot is followed from frame to frame until it is really visible; what never is gets made up
   **only once**, then follows the camera movement: the rebuilt background does not shimmer, even when the camera goes
   along with the person during the whole shot.
-- If **Pixane Photo's AI engine** is installed (ComfyUI with Flux Fill), this made-up background is **redrawn in high
+- With the **Pixane Suite AI engine** (ComfyUI with Flux Fill), this made-up background is **redrawn in high
   definition** by Flux Fill: sharp trees, cobbles and grass instead of a blurry "watercolour" look. The engine is started
   on its own, hidden, if it is not already open (be patient the first time), and takes about one more minute per
-  made-up part. Setting: **Preferences > Artificial intelligence > Remove a moving object**. Without this engine, LaMa
-  works alone.
+  made-up part. Setting: **Preferences > Artificial intelligence > Remove a moving object**.
+- The AI engine is **the same for the whole Suite**: **AI > Install the AI engine…** (or the button of the same name in
+  Preferences, or the installer's checkbox) installs it if it is not on the computer (about 19 GB from GitHub and
+  Hugging Face, NVIDIA card needed; non-commercial FLUX.1 [dev] licence to accept). If it is already there (installed by
+  Pixane Photo or ComfyUI), Pixane Video only adds what it is missing. You can stop: the installation resumes later where
+  it stopped. Without this engine, LaMa works alone.
 - A very large object, or one in front of a moving background (crowd, water), shows more after the computing.
 
 Only what is inside the frames is removed, during the chosen part. For each spot hidden by the text, Pixane Video looks for

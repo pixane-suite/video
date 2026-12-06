@@ -94,7 +94,7 @@ set(PIXANE_MOTEUR
     src/rythme.cpp src/rythme.h
     src/sous_titres.cpp src/sous_titres.h src/traduction.cpp src/traduction.h
     src/cartes_ia.cpp src/cartes_ia.h src/carte_ia.h
-    src/modeles_ia.cpp src/modeles_ia.h src/moteur_ia.cpp src/moteur_ia.h
+    src/modeles_ia.cpp src/modeles_ia.h src/moteur_ia.cpp src/moteur_ia.h src/installation_moteur.cpp src/installation_moteur.h
     src/detourage.cpp src/detourage.h src/recadrage_auto.cpp src/recadrage_auto.h src/cache_apercu.cpp src/cache_apercu.h src/multicam.cpp src/multicam.h
     src/texte_efface.cpp src/texte_efface.h
     src/visu_dessin.cpp src/visu_dessin.h
@@ -116,6 +116,7 @@ add_executable(PixaneVideo WIN32
     src/ligne_temps.cpp src/ligne_temps.h
     src/fenetre.cpp src/fenetre_projet.cpp src/fenetre.h
     src/preferences.cpp src/preferences.h
+    src/dialogue_moteur.cpp src/dialogue_moteur.h
     src/cadrage.cpp src/cadrage.h
     src/aide.cpp src/aide.h
     src/tutos_captures.cpp src/tutos_captures.h

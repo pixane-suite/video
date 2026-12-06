@@ -694,11 +694,15 @@ choisissez le **début** et la **fin**.
 - Avec le suivi, chaque endroit caché est suivi d'image en image jusqu'au moment où il est vraiment visible ; ce qui ne
   l'est jamais est inventé **une seule fois** puis suit le mouvement de la caméra : le décor refait ne fourmille pas,
   même quand la caméra accompagne la personne pendant tout le plan.
-- Si le **moteur IA de Pixane Photo** est installé (ComfyUI avec Flux Fill), ce décor inventé est **redessiné en haute
+- Avec le **moteur IA de la Suite Pixane** (ComfyUI avec Flux Fill), ce décor inventé est **redessiné en haute
   définition** par Flux Fill : arbres, pavés, herbe nets au lieu d'un flou « aquarelle ». Le moteur est démarré tout
   seul, caché, s'il n'est pas déjà ouvert (un peu de patience la première fois), et compte environ une minute de plus
-  par partie inventée. Réglage : **Préférences > Intelligence artificielle > Enlever un élément qui bouge**. Sans ce
-  moteur, LaMa travaille seul.
+  par partie inventée. Réglage : **Préférences > Intelligence artificielle > Enlever un élément qui bouge**.
+- Le moteur IA est **le même pour toute la Suite** : **IA > Installer le moteur IA…** (ou le bouton du même nom dans les
+  Préférences, ou la case de l'installateur) l'installe s'il n'est pas sur l'ordinateur (environ 19 Go depuis GitHub et
+  Hugging Face, carte NVIDIA demandée ; licence FLUX.1 [dev] non commerciale à accepter). S'il est déjà là (installé par
+  Pixane Photo ou ComfyUI), Pixane Video n'y ajoute que ce qui lui manque. On peut arrêter : l'installation reprend plus
+  tard où elle s'est arrêtée. Sans ce moteur, LaMa travaille seul.
 - Un élément très grand, ou devant un décor qui bouge (foule, eau), se voit davantage après le calcul.
 
 Seul ce qui est dans les cadres est enlevé, pendant la partie choisie. Pour chaque endroit caché par le texte, Pixane Video
