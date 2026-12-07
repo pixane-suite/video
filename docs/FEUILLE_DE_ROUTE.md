@@ -40,6 +40,7 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 
 ## Idées notées en passant
 
+- **Aperçu amélioré par l'IA en direct** (noté le 07/12/2026, pas avant 2027) : DirectX 12 Shader Model 6.10 (« LinAlg Matrix ») donne accès aux unités d'IA des cartes NVIDIA (RTX 20 et plus), AMD (RX 9000) et Intel (Arc B) pendant l'affichage. Idée : agrandissement ou débruitage par IA de l'aperçu pendant la lecture. À regarder quand les pilotes publics et les outils seront prêts ; rien à gagner pour les gros modèles (Qwen, Flux…), déjà calculés par CUDA.
 - **Demandes de Christophe du 06/12/2026 (exportation)** :
   1. notification Windows quand une exportation est finie (option à cocher dans les Préférences) ;
   2. pouvoir éteindre l'ordinateur quand toutes les exportations de la file sont finies : seulement par une case à cocher
