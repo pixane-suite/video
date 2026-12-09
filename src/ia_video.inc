@@ -155,9 +155,14 @@ static std::string echapper(const std::string &s)
     return o;
 }
 
+// durée mesurée d'une image calculée par le moteur (secondes), en mode rapide et normal : sert à faire avancer la
+// barre pendant un morceau (le moteur ne dit rien avant la fin d'un morceau)
+static double g_secParImage[2] = {1.5, 4.5};
+
 // Calcul d'un morceau par le moteur : images refaites (taille pw × ph), vide en cas d'erreur.
+// enCours(x) : part estimée du morceau déjà faite (0 à 0,95), appelée pendant l'attente.
 static std::vector<cv::Mat> calculer(const Reglage &r, const std::string &controle, const std::string &masques, int pw, int ph,
-                                     int nb, bool rapide)
+                                     int nb, bool rapide, const std::function<void(double)> &enCours = {})
 {
     char nombres[256];
     const int etapes = rapide ? 6 : 20;
@@ -202,8 +207,12 @@ static std::vector<cv::Mat> calculer(const Reglage &r, const std::string &contro
     }
     // attente : au plus 40 min (premier chargement des modèles compris)
     std::string histoire;
+    const ULONGLONG depart = GetTickCount64();
+    const double prevu = std::max(10.0, g_secParImage[rapide ? 0 : 1] * nb);
     for (int i = 0; i < 4800; ++i) {
         Sleep(500);
+        if (enCours)
+            enCours(std::min(0.95, (GetTickCount64() - depart) / 1000.0 / prevu));
         histoire = affinage::requete(r.a, L"GET", L"/history/" + affinage::large(id));
         if (histoire.find("\"" + id + "\"") != std::string::npos
             && (histoire.find("\"completed\": true") != std::string::npos || histoire.find("\"status_str\": \"error\"") != std::string::npos))
@@ -213,6 +222,8 @@ static std::vector<cv::Mat> calculer(const Reglage &r, const std::string &contro
         std::printf("finition en erreur %.300s\n", histoire.c_str());
         return {};
     }
+    // durée par image retenue pour le morceau suivant (moyenne avec l'ancienne : un premier chargement compte moins)
+    g_secParImage[rapide ? 0 : 1] = 0.5 * g_secParImage[rapide ? 0 : 1] + 0.5 * (GetTickCount64() - depart) / 1000.0 / std::max(1, nb);
     struct Fichier {
         std::string nom, sous, type;
     };
@@ -620,7 +631,7 @@ bool finir(Lecteur &v, const std::filesystem::path &premier, const Reglage &r, c
         progres(base + 0.05 * part);
         if (!sc.empty() && !sm.empty()) {
             if (rapide) {
-                res = calculer(r, sc, sm, pw, ph, nbv, true);
+                res = calculer(r, sc, sm, pw, ph, nbv, true, [&](double x) { progres(base + (0.05 + 0.25 * x) * part); });
                 if (!res.empty()) {
                     recoller(res, rendus, alphas);
                     // contrôle : comparé au premier passage (même cadre)
@@ -643,7 +654,10 @@ bool finir(Lecteur &v, const std::filesystem::path &premier, const Reglage &r, c
                 progres(base + 0.3 * part);
             }
             if (res.empty()) {
-                res = calculer(r, sc, sm, pw, ph, nbv, false);
+                {
+                    const double x0 = rapide ? 0.3 : 0.05;
+                    res = calculer(r, sc, sm, pw, ph, nbv, false, [&](double x) { progres(base + (x0 + (0.95 - x0) * x) * part); });
+                }
                 if (!res.empty()) {
                     recoller(res, rendus, alphas);
                     ++normaux;
