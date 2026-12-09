@@ -1,3 +1,40 @@
+diff --git a/src/framework/mlt_consumer.c b/src/framework/mlt_consumer.c
+index d8b851e..52dc5b8 100644
+--- a/src/framework/mlt_consumer.c
++++ b/src/framework/mlt_consumer.c
+@@ -1467,7 +1467,8 @@ static mlt_frame worker_get_frame(mlt_consumer self, mlt_properties properties)
+         }
+ 
+         // Wait for prefill
+-        while (priv->ahead && first_unprocessed_frame(self) < prefill) {
++        // Pixane : jamais plus d'images que la file n'en contient (file vidée : pas d'attente sans fin)
++        while (priv->ahead && first_unprocessed_frame(self) < MIN(prefill, mlt_deque_count(priv->queue))) {
+             pthread_mutex_lock(&priv->done_mutex);
+             pthread_cond_wait(&priv->done_cond, &priv->done_mutex);
+             pthread_mutex_unlock(&priv->done_mutex);
+@@ -1504,7 +1505,8 @@ static mlt_frame worker_get_frame(mlt_consumer self, mlt_properties properties)
+     }
+ 
+     // Wait if not realtime.
+-    while (priv->ahead && priv->real_time < 0 && !priv->is_purge
++    // Pixane : file vide (purge, image non obtenue) : rien à attendre, sinon blocage sans fin
++    while (priv->ahead && priv->real_time < 0 && !priv->is_purge && mlt_deque_count(priv->queue) > 0
+            && !(mlt_properties_get_int(MLT_FRAME_PROPERTIES(
+                                            MLT_FRAME(mlt_deque_peek_front(priv->queue))),
+                                        "rendered"))) {
+@@ -1702,6 +1704,12 @@ int mlt_consumer_stop(mlt_consumer self)
+         pthread_mutex_lock(&priv->queue_mutex);
+         pthread_cond_broadcast(&priv->queue_cond);
+         pthread_mutex_unlock(&priv->queue_mutex);
++        // Pixane : aussi celui qui attend une image calculée (plusieurs fils)
++        if (abs(priv->real_time) > 1) {
++            pthread_mutex_lock(&priv->done_mutex);
++            pthread_cond_broadcast(&priv->done_cond);
++            pthread_mutex_unlock(&priv->done_mutex);
++        }
+     }
+ 
+     // Invoke the child callback
 diff --git a/src/modules/avformat/producer_avformat.c b/src/modules/avformat/producer_avformat.c
 index 669d865..823bde2 100644
 --- a/src/modules/avformat/producer_avformat.c

@@ -4760,9 +4760,11 @@ void Moteur::pause()
 {
     if (!m_sortie)
         return;
+    // un seul fil AVANT la vitesse 0 : arrêter la sortie pendant qu'elle vide sa file en plusieurs fils pouvait la
+    // bloquer (lecture + pause ou modification, 09/12/2026)
+    fils(false);
     lecteur().set_speed(0);
     qualiteArret(true);
-    fils(false);
     m_sortie->purge();
     lecteur().seek(m_position);
     m_sortie->set("refresh", 1);

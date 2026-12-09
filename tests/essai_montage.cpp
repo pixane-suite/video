@@ -4,6 +4,10 @@
 // Renvoie 0 si tout est juste ; affiche chaque vérification.
 
 #include "../src/modeles_titres.h"
+#include <chrono>
+#include <random>
+#include <thread>
+#include <atomic>
 #include <QDir>
 #include <QJsonArray>
 #include "../src/sauvegarde_auto.h"
@@ -423,6 +427,73 @@ int main(int argc, char *argv[])
         return 2;
     }
     verifier(Moteur::demarrer(), "démarrer MLT");
+    // à la demande : PIXANE_ESSAI_BLOCAGE=<nombre> : lecture, pause et modifications du montage en lecture, au hasard,
+    // autant de fois ; un chien de garde arrête tout si plus rien n'avance pendant 20 s (blocage du 09/12/2026)
+    if (const int tours = qEnvironmentVariableIntValue("PIXANE_ESSAI_BLOCAGE"); tours > 0) {
+        std::atomic<int> battement{0};
+        std::atomic<bool> fini{false};
+        std::thread garde([&] {
+            int vu = -1;
+            QElapsedTimer t;
+            t.start();
+            while (!fini) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(200));
+                if (battement != vu) {
+                    vu = battement;
+                    t.restart();
+                } else if (t.elapsed() > 20000) {
+                    std::printf("ERREUR : BLOQUÉ au tour %d (plus rien depuis 20 s)\n", vu);
+                    std::fflush(stdout);
+                    std::_Exit(3);
+                }
+            }
+        });
+        Moteur m;
+        const int a = m.ajouterALaFin(QString::fromLocal8Bit(argv[1]));
+        verifier(a != 0 && m.duree() > 100, "blocage : vidéo posée");
+        std::mt19937 hasard(12345);
+        auto attendre = [&](int ms) {
+            QElapsedTimer t;
+            t.start();
+            while (t.elapsed() < ms)
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
+        };
+        const char *noms[] = {"pause", "lire", "déplacer", "couper", "annuler", "aller", "lire / pause vite"};
+        int compte[7] = {};
+        for (int i = 0; i < tours; ++i) {
+            if (!m.enLecture())
+                m.lire();
+            attendre(int(hasard() % 250));
+            const int action = int(hasard() % 7);
+            ++compte[action];
+            switch (action) {
+            case 0: m.pause(); break;
+            case 1: m.lire(); break;
+            case 2: if (!m.clips().isEmpty()) m.deplacer(m.clips().first().id, int(hasard() % 50)); break;
+            case 3: m.couperA(int(50 + hasard() % std::max(1, m.duree() - 100))); break;
+            case 4: m.annuler(); break;
+            case 5: m.allerA(int(hasard() % std::max(1, m.duree()))); break;
+            case 6:
+                for (int k = 0; k < 5; ++k) {
+                    m.lireOuPause();
+                    attendre(int(hasard() % 40));
+                }
+                break;
+            }
+            ++battement;
+            if (i % 50 == 49)
+                std::printf("        %d tours\n", i + 1);
+        }
+        m.pause();
+        fini = true;
+        garde.join();
+        std::printf("        actions :");
+        for (int k = 0; k < 7; ++k)
+            std::printf(" %s %d,", noms[k], compte[k]);
+        std::printf("\n");
+        verifier(true, qPrintable(QStringLiteral("blocage : %1 tours sans blocage").arg(tours)));
+        return g_erreurs ? 1 : 0;
+    }
     // à la demande : PIXANE_ESSAI_EFFETS=<dossier> PIXANE_ESSAI_LOGO=<image> : une vidéo par arrivée et par effet des titres
     // (texte et logo), et une vidéo par famille, exportées comme par le logiciel
     if (const QString dossier = qEnvironmentVariable("PIXANE_ESSAI_EFFETS"); !dossier.isEmpty()) {
