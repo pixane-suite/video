@@ -140,6 +140,12 @@ redo it.
 Right-click the media: **Open in Pixane Motion** to change it, then **Update from Pixane Motion** to render again
 and replace the animation in every clip of the edit (new length included; Ctrl+Z undoes it).
 
+**Pixane Motion settings (text, colours, duration)…** (right-click): if the composition **publishes values** (in
+Pixane Motion, a layer's “Publish a value” button), you change its text, colours or numbers here without opening
+Pixane Motion, and its **duration**: the same animated title can be reused for each video. If the project has a
+protected start and end, the intro and outro keep their speed and only the middle stretches; otherwise, when longer,
+it stays on its last image. **Original values** goes back to the project's own.
+
 ## Putting media on the timeline
 
 - **Drag** the media from MEDIA onto the timeline: it goes on the track and at the place aimed at (its place is

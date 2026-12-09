@@ -10,6 +10,14 @@
 #include <QActionGroup>
 #include <QApplication>
 #include <QDir>
+#include <QLineEdit>
+#include <QLabel>
+#include <QJsonArray>
+#include <QFormLayout>
+#include <QDoubleSpinBox>
+#include <QDialogButtonBox>
+#include <QDialog>
+#include <QColorDialog>
 #include <QDragEnterEvent>
 #include <QPainterPath>
 #include <QFileDialog>
@@ -143,6 +151,9 @@ Medias::Medias(Moteur *moteur, QWidget *parent)
             })->setEnabled(QFileInfo::exists(motion));
             menu.addAction(tr("Mettre à jour depuis Pixane Motion"), this, [this, chemin, motion] { majMotion(chemin, motion); })
                 ->setEnabled(QFileInfo::exists(motion));
+            menu.addAction(tr("Réglages Pixane Motion (texte, couleurs, durée)…"), this,
+                           [this, chemin, motion] { reglerMotion(chemin, motion); })
+                ->setEnabled(QFileInfo::exists(motion));
         }
         menu.addSeparator();
         menu.addAction(icones::icone("supprimer"), tr("Retirer des médias"), this, [this] {
@@ -212,7 +223,7 @@ int Medias::importer(const QStringList &cheminsDonnes)
 void Medias::majMotion(const QString &chemin, const QString &motion)
 {
     // le projet a changé depuis le calcul : nouvelle empreinte, donc nouveau fichier calculé
-    const QString nouveau = projets_motion::calculer(motion, window());
+    const QString nouveau = projets_motion::calculer(motion, window(), projets_motion::choixDe(chemin));
     if (nouveau.isEmpty())
         return;
     if (QFileInfo(nouveau) == QFileInfo(chemin)) {
@@ -224,6 +235,125 @@ void Medias::majMotion(const QString &chemin, const QString &motion)
     importer({nouveau});
     montrer(nouveau);
     emit message(tr("Projet Pixane Motion mis à jour (%n clip(s) du montage).", nullptr, n));
+}
+
+void Medias::reglerMotion(const QString &chemin, const QString &motion)
+{
+    // valeurs publiées par la composition (texte, couleurs, nombres) et durée voulue ; recalcul puis remplacement
+    const projets_motion::Reglables rg = projets_motion::reglables(motion);
+    const projets_motion::Choix avant = projets_motion::choixDe(chemin);
+    QDialog d(window());
+    d.setWindowTitle(tr("Réglages Pixane Motion"));
+    auto *f = new QFormLayout(&d);
+    if (rg.publiees.isEmpty()) {
+        auto *l = new QLabel(tr("Ce projet ne publie aucune valeur. Dans Pixane Motion, bouton « Publier une valeur » "
+                                "d'un calque pour rendre son texte, sa couleur ou une autre valeur réglable ici."));
+        l->setWordWrap(true);
+        f->addRow(l);
+    }
+    struct Champ {
+        QString nom, chemin;
+        QLineEdit *texte = nullptr;
+        QPushButton *couleur = nullptr;
+        QVector<QDoubleSpinBox *> nombres;
+    };
+    QVector<Champ> champs;
+    for (const QJsonValue &pv : rg.publiees) {
+        const QJsonObject po = pv.toObject();
+        Champ c;
+        c.nom = po["nom"].toString();
+        c.chemin = po["chemin"].toString();
+        const QJsonValue v = avant.reglages.contains(c.nom) ? avant.reglages[c.nom] : po["valeur"];
+        if (c.chemin == QLatin1String("texte")) {
+            c.texte = new QLineEdit(v.toString());
+            f->addRow(c.nom, c.texte);
+        } else if (c.chemin == QLatin1String("couleur")) {
+            c.couleur = new QPushButton(v.toString());
+            QPushButton *b = c.couleur;
+            auto peindre = [b](const QColor &k) {
+                b->setText(k.name());
+                b->setStyleSheet(QStringLiteral("QPushButton { background: %1; color: %2; }")
+                                     .arg(k.name(), k.lightness() > 140 ? QStringLiteral("#000000") : QStringLiteral("#ffffff")));
+            };
+            peindre(QColor(v.toString()));
+            connect(b, &QPushButton::clicked, &d, [b, peindre, &d] {
+                const QColor k = QColorDialog::getColor(QColor(b->text()), &d);
+                if (k.isValid())
+                    peindre(k);
+            });
+            f->addRow(c.nom, b);
+        } else {
+            auto *w = new QWidget;
+            auto *h = new QHBoxLayout(w);
+            h->setContentsMargins(0, 0, 0, 0);
+            for (const QJsonValue &x : v.toArray()) {
+                auto *s = new QDoubleSpinBox;
+                s->setRange(-1e7, 1e7);
+                s->setDecimals(2);
+                s->setValue(x.toDouble());
+                c.nombres.append(s);
+                h->addWidget(s);
+            }
+            f->addRow(c.nom, w);
+        }
+        champs.append(c);
+    }
+    auto *duree = new QDoubleSpinBox;
+    duree->setRange(0.1, 36000);
+    duree->setDecimals(2);
+    duree->setSuffix(tr(" s"));
+    duree->setValue(avant.duree > 0 ? avant.duree : rg.duree);
+    if (rg.protege_debut > 0 || rg.protege_fin > 0)
+        duree->setToolTip(tr("Le début (%1 s) et la fin (%2 s) gardent leur vitesse : seul le milieu s'étire")
+                              .arg(rg.protege_debut).arg(rg.protege_fin));
+    else
+        duree->setToolTip(tr("Plus longue : la composition reste sur sa dernière image ; plus courte : elle est coupée"));
+    f->addRow(tr("Durée"), duree);
+    auto *boutons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel | QDialogButtonBox::Reset);
+    boutons->button(QDialogButtonBox::Reset)->setText(tr("Valeurs d'origine"));
+    f->addRow(boutons);
+    connect(boutons, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+    connect(boutons, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    bool origine = false;
+    connect(boutons->button(QDialogButtonBox::Reset), &QPushButton::clicked, &d, [&] {
+        origine = true;
+        d.accept();
+    });
+    if (d.exec() != QDialog::Accepted)
+        return;
+    projets_motion::Choix choix;
+    if (!origine) {
+        for (const QJsonValue &pv : rg.publiees) {          // seulement ce qui diffère de la valeur du projet
+            const QJsonObject po = pv.toObject();
+            for (const Champ &c : std::as_const(champs)) {
+                if (c.nom != po["nom"].toString())
+                    continue;
+                QJsonValue v;
+                if (c.texte)
+                    v = c.texte->text();
+                else if (c.couleur)
+                    v = c.couleur->text();
+                else {
+                    QJsonArray a;
+                    for (QDoubleSpinBox *s : c.nombres)
+                        a.append(s->value());
+                    v = a;
+                }
+                if (v != po["valeur"])
+                    choix.reglages[c.nom] = v;
+            }
+        }
+        if (std::abs(duree->value() - rg.duree) > 1e-6)
+            choix.duree = duree->value();
+    }
+    const QString nouveau = projets_motion::calculer(motion, window(), choix);
+    if (nouveau.isEmpty() || QFileInfo(nouveau) == QFileInfo(chemin))
+        return;
+    const int n = m_moteur->remplacerFichier(chemin, nouveau);
+    retirer({chemin});
+    importer({nouveau});
+    montrer(nouveau);
+    emit message(tr("Projet Pixane Motion recalculé avec ces réglages (%n clip(s) du montage).", nullptr, n));
 }
 
 QByteArray Medias::donneesGlisser(const InfosMedia &infos, const QString &chemin)

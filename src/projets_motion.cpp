@@ -8,7 +8,9 @@
 #include <QDir>
 #include <QEventLoop>
 #include <QFile>
+#include <QCryptographicHash>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMessageBox>
@@ -68,10 +70,50 @@ QString dossierMotion()
     return contientExport(voisin) ? QDir::cleanPath(voisin) : QString();
 }
 
-QString rendu(const QString &pixmot)
+Reglables reglables(const QString &pixmot)
 {
-    const QString d = dossiers::travail(QStringLiteral("motion/") + dossiers::empreinte(pixmot));
+    Reglables r;
+    QFile f(pixmot);
+    if (!f.open(QIODevice::ReadOnly))
+        return r;
+    const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
+    const QString active = o["active"].toString();
+    const QJsonArray comps = o["compositions"].toArray();
+    for (const QJsonValue &v : comps) {
+        const QJsonObject c = v.toObject();
+        if (c["id"].toString() == active || (active.isEmpty() && v == comps.first())) {
+            r.publiees = c["publiees"].toArray();
+            r.duree = c["duree"].toDouble();
+            r.protege_debut = c["protege_debut"].toDouble();
+            r.protege_fin = c["protege_fin"].toDouble();
+            break;
+        }
+    }
+    return r;
+}
+
+QString rendu(const QString &pixmot, const Choix &choix)
+{
+    QString nom = QStringLiteral("motion/") + dossiers::empreinte(pixmot);
+    if (!choix.vide()) {                        // d'autres choix : un autre fichier calculé
+        const QByteArray c = QJsonDocument(choix.reglages).toJson(QJsonDocument::Compact) + "|" +
+                             QByteArray::number(choix.duree, 'g', 12);
+        nom += QLatin1Char('_') + QString::fromLatin1(QCryptographicHash::hash(c, QCryptographicHash::Sha1).toHex().left(12));
+    }
+    const QString d = dossiers::travail(nom);
     return QDir(d).filePath(QFileInfo(pixmot).completeBaseName() + QStringLiteral(".mov"));
+}
+
+Choix choixDe(const QString &fichier)
+{
+    Choix c;
+    QFile f(QFileInfo(fichier).absoluteDir().filePath(QStringLiteral("choix.json")));
+    if (QFileInfo(fichier).absolutePath().contains(QLatin1String("/motion/")) && f.open(QIODevice::ReadOnly)) {
+        const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
+        c.reglages = o["reglages"].toObject();
+        c.duree = o["duree"].toDouble();
+    }
+    return c;
 }
 
 QString source(const QString &fichier)
@@ -82,9 +124,9 @@ QString source(const QString &fichier)
     return QString::fromUtf8(f.readAll()).trimmed();
 }
 
-QString calculer(const QString &pixmot, QWidget *parent)
+QString calculer(const QString &pixmot, QWidget *parent, const Choix &choix)
 {
-    const QString sortie = rendu(pixmot);
+    const QString sortie = rendu(pixmot, choix);
     if (QFileInfo::exists(sortie))
         return sortie;
     const QString motion = dossierMotion();
@@ -107,7 +149,8 @@ QString calculer(const QString &pixmot, QWidget *parent)
             return {};
         // ProRes 4444 : transparence gardée, qualité de montage ; le son seulement si la composition en a
         f.write(QJsonDocument(QJsonObject{{"format", "mov_prores_4444"}, {"fichier", QDir::toNativeSeparators(sortie)},
-                                          {"alpha", true}, {"son", true}, {"qualite", 90}, {"echelle", 1.0}})
+                                          {"alpha", true}, {"son", true}, {"qualite", 90}, {"echelle", 1.0},
+                                          {"reglages", choix.reglages}, {"duree", choix.duree}})
                     .toJson());
     }
     JB_INFO("calcul du projet Pixane Motion %s", qUtf8Printable(pixmot));
@@ -166,6 +209,11 @@ QString calculer(const QString &pixmot, QWidget *parent)
         QFile f(QDir(dossier).filePath(QStringLiteral("source.txt")));
         if (f.open(QIODevice::WriteOnly))
             f.write(QDir::fromNativeSeparators(QFileInfo(pixmot).absoluteFilePath()).toUtf8());
+        if (!choix.vide()) {
+            QFile c(QDir(dossier).filePath(QStringLiteral("choix.json")));
+            if (c.open(QIODevice::WriteOnly))
+                c.write(QJsonDocument(QJsonObject{{"reglages", choix.reglages}, {"duree", choix.duree}}).toJson());
+        }
         JB_INFO("projet Pixane Motion calculé : %s", qUtf8Printable(sortie));
         return sortie;
     }

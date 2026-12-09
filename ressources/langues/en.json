@@ -1861,5 +1861,12 @@
   "Pixane Motion n'a pas pu calculer « %1 » :\n%2": "Pixane Motion could not render \"%1\":\n%2",
   "Projet Pixane Motion mis à jour (%n clip(s) du montage).": "Pixane Motion project updated (%n clip(s) in the edit).",
   "erreur inconnue": "unknown error",
-  "« %1 » est un projet Pixane Motion. Pour le poser dans le montage, installez Pixane Motion (Suite Pixane) : Pixane Video lui demande de calculer l'animation.": "\"%1\" is a Pixane Motion project. To place it in the edit, install Pixane Motion (Pixane Suite): Pixane Video asks it to render the animation."
+  "« %1 » est un projet Pixane Motion. Pour le poser dans le montage, installez Pixane Motion (Suite Pixane) : Pixane Video lui demande de calculer l'animation.": "\"%1\" is a Pixane Motion project. To place it in the edit, install Pixane Motion (Pixane Suite): Pixane Video asks it to render the animation.",
+  "Ce projet ne publie aucune valeur. Dans Pixane Motion, bouton « Publier une valeur » d'un calque pour rendre son texte, sa couleur ou une autre valeur réglable ici.": "This project publishes no value. In Pixane Motion, a layer's “Publish a value” button makes its text, its colour or another value adjustable here.",
+  "Le début (%1 s) et la fin (%2 s) gardent leur vitesse : seul le milieu s'étire": "The start (%1 s) and the end (%2 s) keep their speed: only the middle stretches",
+  "Plus longue : la composition reste sur sa dernière image ; plus courte : elle est coupée": "Longer: the composition stays on its last image; shorter: it is cut",
+  "Projet Pixane Motion recalculé avec ces réglages (%n clip(s) du montage).": "Pixane Motion project rendered again with these settings (%n clip(s) of the edit).",
+  "Réglages Pixane Motion": "Pixane Motion settings",
+  "Réglages Pixane Motion (texte, couleurs, durée)…": "Pixane Motion settings (text, colours, duration)…",
+  "Valeurs d'origine": "Original values"
 }

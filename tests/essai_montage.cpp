@@ -3071,6 +3071,45 @@ int main(int argc, char *argv[])
         std::printf("        (pixmot non essayé : PIXANE_ESSAI_MOTION ou Pixane Motion absent)\n");
     }
 
+    // --- valeurs publiées d'un projet Pixane Motion : PIXANE_ESSAI_MOTION_PUB=<projet dont une composition publie>
+    if (const QString pm = qEnvironmentVariable("PIXANE_ESSAI_MOTION_PUB"); !pm.isEmpty() && !projets_motion::dossierMotion().isEmpty()) {
+        const QString copie = QDir::temp().filePath(QStringLiteral("pixane-essai-motion-pub.pixmot"));
+        QFile::remove(copie);
+        QFile fp(pm);
+        fp.open(QIODevice::ReadOnly);
+        QJsonObject o = QJsonDocument::fromJson(fp.readAll()).object();
+        fp.close();
+        for (const QJsonValue &v : o.value("compositions").toArray())      // la composition qui publie devient active
+            if (!v.toObject().value("publiees").toArray().isEmpty())
+                o.insert("active", v.toObject().value("id"));
+        QFile fc(copie);
+        fc.open(QIODevice::WriteOnly);
+        fc.write(QJsonDocument(o).toJson());
+        fc.close();
+        const projets_motion::Reglables rg = projets_motion::reglables(copie);
+        verifier(rg.publiees.size() == 4 && rg.protege_debut == 1 && rg.protege_fin == 1 && rg.duree == 4,
+                 "pixmot : valeurs publiées, durée et parties protégées lues");
+        const QString f1 = projets_motion::calculer(copie, nullptr);
+        projets_motion::Choix ch;
+        ch.reglages = QJsonObject{{"Fond", "#00ff00"}, {"Titre", QStringLiteral("Réglé depuis Video")}};
+        ch.duree = 6;
+        const QString f2 = projets_motion::calculer(copie, nullptr, ch);
+        verifier(!f1.isEmpty() && !f2.isEmpty() && f1 != f2, "pixmot : autres réglages, autre fichier calculé");
+        const projets_motion::Choix relu = projets_motion::choixDe(f2);
+        verifier(relu.reglages == ch.reglages && relu.duree == 6 && projets_motion::choixDe(f1).vide(),
+                 "pixmot : réglages retrouvés depuis le fichier calculé");
+        Moteur m;
+        const int i1 = m.ajouterALaFin(f1), i2 = m.ajouterALaFin(f2);
+        int d1 = 0, d2 = 0;
+        for (const ClipPose &c : m.clips()) {
+            if (c.id == i1) d1 = c.duree();
+            if (c.id == i2) d2 = c.duree();
+        }
+        std::printf("        pixmot réglé : %d images (au lieu de %d)\n", d2, d1);
+        verifier(d1 > 0 && std::abs(d2 * 4 - d1 * 6) <= 8, "pixmot : durée voulue prise (4 s -> 6 s)");
+        QFile::remove(copie);
+    }
+
     // --- sous-titres : fichiers .srt, piste de sous-titres, reconnaissance de la parole
     {
         const double ips = 25;

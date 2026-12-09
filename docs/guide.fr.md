@@ -148,6 +148,12 @@ le même projet ne le refait pas.
 Clic droit sur le média : **Ouvrir dans Pixane Motion** pour le modifier, puis **Mettre à jour depuis Pixane Motion**
 pour recalculer et remplacer l'animation dans tous les clips du montage (durée nouvelle comprise ; Ctrl+Z l'annule).
 
+**Réglages Pixane Motion (texte, couleurs, durée)…** (clic droit) : si la composition **publie des valeurs** (dans
+Pixane Motion, bouton « Publier une valeur » d'un calque), on change ici son texte, ses couleurs ou ses nombres sans
+ouvrir Pixane Motion, ainsi que sa **durée** : un même titre animé resservira pour chaque vidéo. Si le projet a un
+début et une fin protégés, l'entrée et la sortie gardent leur vitesse et seul le milieu s'étire ; sinon, plus long,
+il reste sur sa dernière image. **Valeurs d'origine** reprend celles du projet.
+
 ## Poser un média sur la ligne de temps
 
 - **Glisser** le média depuis MÉDIAS sur la ligne de temps : il se pose sur la piste et à l'endroit visés (sa

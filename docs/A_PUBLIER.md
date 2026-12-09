@@ -8,7 +8,8 @@ puis le carnet est vidé (en gardant la « Dernière publication » à jour).
 Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
-- **Projets Pixane Motion (.pixmot)** : importés comme une vidéo (calculés par Pixane Motion en ProRes 4444, transparence et son gardés), « Ouvrir dans Pixane Motion » et « Mettre à jour depuis Pixane Motion » (clic droit dans MÉDIAS).
+- **Projets Pixane Motion (.pixmot)** : importés comme une vidéo (calculés par Pixane Motion en ProRes 4444, transparence et son gardés), « Ouvrir dans Pixane Motion » et « Mettre à jour depuis Pixane Motion » (clic droit dans MÉDIAS) ; « Réglages Pixane Motion » : texte, couleurs, valeurs publiées par la composition et
+  durée (début et fin protégés), sans ouvrir Pixane Motion.
 - Journal de bord (Aide > Ouvrir le dossier des journaux) : ce que fait le logiciel, ses erreurs, et en cas de plantage ou de fenêtre figée, où il en était ; un fichier par jour, gardé 14 jours, rien n'est envoyé.
 - Enlever un texte ou un élément : finition par l'IA vidéo (Wan 2.1 VACE, moteur IA de la Suite) : zone refaite sur toute une suite d'images, sans rectangle flou ni tache, grain d'origine reposé ; mode rapide au choix ; modèles (environ 11 Go) dans « Installer le moteur IA ».
 - Liste d'exportation gardée : après une coupure du PC ou un plantage, les exportations pas finies sont proposées au démarrage suivant ; « Quitter et reprendre au prochain démarrage ».
