@@ -1,6 +1,7 @@
 // Fenêtre principale : projets (Nouveau, Ouvrir, Enregistrer, récents) et sauvegarde automatique.
 // Un projet est un fichier « .pixvid » en JSON : le montage (moteur), la liste des médias, la tête de lecture.
 #include "fenetre.h"
+#include "journal_bord.h"
 
 #include "cadrage.h"
 #include "dialogue_montage.h"
@@ -239,6 +240,8 @@ bool Fenetre::fermerProjet()
 
 bool Fenetre::chargerProjet(const QString &chemin, bool recuperation)
 {
+    JB_INFO("ouvrir le projet %s%s", qUtf8Printable(chemin), recuperation ? " (récupération)" : "");
+    jb::Chrono chrono("ouverture du projet", 5000);
     QFile f(chemin);
     QJsonParseError erreur{};
     const QJsonDocument doc = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll(), &erreur)

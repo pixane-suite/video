@@ -1,6 +1,8 @@
 #include "dialogue_moteur.h"
 #include "pastille_moteur.h"
 #include "fenetre.h"
+#include "journal_bord.h"
+#include "journal_bord_qt.h"
 #include <QFrame>
 
 #include "polices_chaud.h"
@@ -317,6 +319,7 @@ void Fenetre::majEdition()
 
 void Fenetre::importer(const QStringList &chemins)
 {
+    JB_INFO("importer %lld fichier(s) : %s", qlonglong(chemins.size()), qUtf8Printable(chemins.join(QStringLiteral(" | ")).left(1500)));
     if (const QStringList reste = ouvrirPacks(chemins); !reste.isEmpty())
         m_medias->importer(reste);
 }
@@ -1227,6 +1230,9 @@ void Fenetre::creerActions()
         choisirTheme(theme::courantes().sombre ? theme::Mode::Clair : theme::Mode::Sombre);
     });
 
+    m_aJournaux = new QAction(tr("Ouvrir le dossier des &journaux"), this);
+    m_aJournaux->setToolTip(tr("Journal de bord de la Suite Pixane : ce que fait le logiciel, ses erreurs et ses plantages, jour par jour (gardé 14 jours, rien n'est envoyé). Utile pour trouver la cause d'un problème."));
+    connect(m_aJournaux, &QAction::triggered, this, [] { jb::ouvrirDossier(); });
     m_aAPropos = new QAction(tr("À &propos de Pixane Video"), this);
     connect(m_aAPropos, &QAction::triggered, this, &Fenetre::aPropos);
     m_aGuide = new QAction(tr("Guide de Pixane Video"), this);
@@ -1651,6 +1657,7 @@ void Fenetre::creerMenus()
     m->addAction(m_aChercherMaj);
     m->addAction(m_aMajAuto);
     m->addSeparator();
+    m->addAction(m_aJournaux);
     m->addAction(m_aAPropos);
 }
 

@@ -16,3 +16,6 @@ class Repository;
 }
 
 void enregistrerFiltresPixane(Mlt::Repository *depot);
+
+// Avertissements et erreurs de MLT (et de FFmpeg par MLT) écrits dans le journal de bord (journal_bord.h).
+void journalMlt();

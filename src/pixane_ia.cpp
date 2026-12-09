@@ -17,6 +17,8 @@
 // Sortie standard : « materiel <nom> », « langue <code> », « progression <0-100> », puis « fini » ou « erreur … ».
 // Code de retour : 0 = fini, 1 = mauvais appel, 2 = son illisible, 3 = modèle illisible, 4 = calcul impossible.
 
+#include "journal_bord.h"
+#include <windows.h>
 #include "carte_ia.h"
 #include "ia_cadrage.h"
 #include "ia_detourage.h"
@@ -397,7 +399,7 @@ std::vector<Ligne> couperLignes(const std::vector<Mot> &mots, int lettres)
 
 } // namespace
 
-int wmain(int argc, wchar_t **argv)
+static int principal(int argc, wchar_t **argv)
 {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     const std::string commande = argc > 1 ? utf8(argv[1]) : std::string();
@@ -552,4 +554,26 @@ int wmain(int argc, wchar_t **argv)
     }
     std::printf("progression 100\nfini\n");
     return 0;
+}
+
+// journal de bord : commande, durée et résultat (plantage : pile d'appels)
+int wmain(int argc, wchar_t **argv)
+{
+    jb::demarrer(L"pixane-ia", PIXANE_VERSION);
+    std::wstring ligne;
+    for (int i = 1; i < argc && ligne.size() < 3000; ++i)
+        ligne += (i > 1 ? L" " : L"") + std::wstring(argv[i]);
+    const int n = WideCharToMultiByte(CP_UTF8, 0, ligne.c_str(), -1, nullptr, 0, nullptr, nullptr);
+    std::string u(size_t(n > 0 ? n : 1), '\0');
+    WideCharToMultiByte(CP_UTF8, 0, ligne.c_str(), -1, u.data(), n, nullptr, nullptr);
+    JB_INFO("commande : %s", u.c_str());
+    int code = 0;
+    {
+        jb::Chrono chrono("travail", 0);
+        code = principal(argc, argv);
+    }
+    if (code != 0)
+        JB_ERREUR("fin avec le code %d", code);
+    jb::arreter();
+    return code;
 }

@@ -117,6 +117,7 @@ bool Moteur::demarrer()
     // fichiers ouverts en même temps (clips, images figées, images des titres) : 4 par défaut, bien trop peu
     qputenv("MLT_AVFORMAT_PRODUCER_CACHE", "200");
     g_depot = Mlt::Factory::init(nullptr);
+    journalMlt(); // avertissements et erreurs de MLT dans le journal de bord
     enregistrerFiltresPixane(g_depot); // fondus et volume (aussi dans pixane-export.exe)
     return g_depot != nullptr;
 }

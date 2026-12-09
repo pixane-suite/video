@@ -1091,6 +1091,12 @@ language is used the next time Pixane Video starts.
   the installer: **Download** opens the page of the version. Nothing else is sent.
 - **Check for updates at startup**: the same check, a few seconds after startup; nothing is shown if Pixane Video
   is up to date (unchecked at first).
+- **Open the logs folder**: the Pixane Suite **log** (`%LOCALAPPDATA%\Pixane\logs`). One file per program and per
+  day (Pixane Video, export, AI): startup (version, Windows, processor, memory, graphics card), opened projects,
+  imports, menu actions, exports (duration, success or failure), warnings and errors of the video engine. If the
+  software **crashes**, or if its window **stops responding** for 10 seconds, it writes there what each of its threads
+  was doing (and a `.dmp` file for deeper analysis). If you have a problem, attach this file to your message. Logs are
+  kept 14 days then deleted; **nothing is sent** anywhere.
 - **About Pixane Video**: version, author and licence, with the buttons **Licence** (full text of the Pixane
   Licence), **Third-party components** (programs and models by other authors, their role and licence) and
   **Guide**.

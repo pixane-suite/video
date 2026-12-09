@@ -12,6 +12,8 @@
 // Sortie standard : « progression <image> <total> » plusieurs fois par seconde, puis « fini » ou « erreur ».
 // Code de retour : 0 = fichier écrit, 1 = mauvais appel, 2 = montage illisible, 3 = encodage impossible.
 
+#include "journal_bord.h"
+#include <windows.h>
 #include "copie_son.h"
 #include "filtres_pixane.h"
 
@@ -97,7 +99,7 @@ Sonie mesurerMontage(Mlt::Producer &montage, Mlt::Profile &profil, int total, in
 
 } // namespace
 
-int wmain(int argc, wchar_t **argv)
+static int principal(int argc, wchar_t **argv)
 {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     if (argc < 3) {
@@ -149,6 +151,7 @@ int wmain(int argc, wchar_t **argv)
         std::printf("erreur moteur\n");
         return 2;
     }
+    journalMlt();
     enregistrerFiltresPixane(depot); // fondus et volume de Pixane Video
 
     int code = 0;
@@ -308,5 +311,28 @@ int wmain(int argc, wchar_t **argv)
     }
     std::printf(code == 0 ? "fini\n" : "erreur encodage\n");
     Mlt::Factory::close();
+    return code;
+}
+
+// journal de bord : commande, durée et résultat (plantage : pile d'appels)
+int wmain(int argc, wchar_t **argv)
+{
+    if (!std::getenv("PIXANE_SANS_JOURNAL")) // essai d'un encodeur au démarrage de Pixane Video : pas de journal
+        jb::demarrer(L"pixane-export", PIXANE_VERSION);
+    std::wstring ligne;
+    for (int i = 1; i < argc && ligne.size() < 3000; ++i)
+        ligne += (i > 1 ? L" " : L"") + std::wstring(argv[i]);
+    const int n = WideCharToMultiByte(CP_UTF8, 0, ligne.c_str(), -1, nullptr, 0, nullptr, nullptr);
+    std::string u(size_t(n > 0 ? n : 1), '\0');
+    WideCharToMultiByte(CP_UTF8, 0, ligne.c_str(), -1, u.data(), n, nullptr, nullptr);
+    JB_INFO("commande : %s", u.c_str());
+    int code = 0;
+    {
+        jb::Chrono chrono("travail", 0);
+        code = principal(argc, argv);
+    }
+    if (code != 0)
+        JB_ERREUR("fin avec le code %d", code);
+    jb::arreter();
     return code;
 }

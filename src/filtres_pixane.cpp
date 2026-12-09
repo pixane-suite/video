@@ -2232,3 +2232,28 @@ void enregistrerFiltresPixane(Mlt::Repository *depot)
     depot->register_service(mlt_service_filter_type, "pixane_defile", reinterpret_cast<mlt_register_callback>(defileInit));
     depot->register_service(mlt_service_filter_type, "pixane_sequence", reinterpret_cast<mlt_register_callback>(sequenceInit));
 }
+
+#include "journal_bord.h"
+
+#include <cstdarg>
+
+namespace {
+void surLogMlt(void *ptr, int niveau, const char *format, va_list args)
+{
+    if (niveau > MLT_LOG_WARNING)
+        return;
+    char texte[2048];
+    std::vsnprintf(texte, sizeof texte, format, args);
+    size_t n = std::strlen(texte);
+    while (n > 0 && (texte[n - 1] == '\n' || texte[n - 1] == '\r'))
+        texte[--n] = 0;
+    const char *service = ptr ? mlt_properties_get(static_cast<mlt_properties>(ptr), "mlt_service") : nullptr;
+    jb::ecrire(niveau <= MLT_LOG_ERROR ? jb::Niveau::Erreur : jb::Niveau::Attention, "MLT %s : %s",
+               service ? service : "", texte);
+}
+} // namespace
+
+void journalMlt()
+{
+    mlt_log_set_callback(surLogMlt);
+}

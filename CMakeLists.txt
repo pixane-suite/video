@@ -77,6 +77,7 @@ link_libraries(pixane_ofx)
 
 # moteur de montage (partagé par le logiciel et les essais automatiques)
 set(PIXANE_MOTEUR
+    src/journal_bord.cpp src/journal_bord.h
     src/signature_maj.cpp src/signature_maj.h
     src/moteur.cpp src/moteur.h
     src/titres.cpp src/logo3d.cpp src/titres.h
@@ -102,6 +103,7 @@ set(PIXANE_MOTEUR
     src/volume_r128.cpp src/volume_r128.h src/ducking.cpp src/ducking.h)
 
 add_executable(PixaneVideo WIN32
+    src/journal_bord_qt.cpp src/journal_bord_qt.h
     src/main.cpp
     src/theme.cpp src/theme.h
     src/etalonnage.cpp src/etalonnage.h
@@ -190,10 +192,10 @@ if(MSVC)
     target_compile_options(pixane_plugins PRIVATE /utf-8)
 endif()
 target_link_libraries(pixane_plugins PRIVATE Qt6::Widgets user32 gdi32)
-add_executable(pixane_export src/pixane_export.cpp src/filtres_pixane.cpp src/filtres_pixane.h src/lottie_mlt.cpp src/lottie_mlt.h src/couleurs_calcul.cpp src/couleurs_calcul.h src/son_calcul.cpp src/son_calcul.h src/image_calcul.cpp src/image_calcul.h src/effets_image.cpp src/effets_image.h src/particules.cpp src/particules.h
+add_executable(pixane_export src/pixane_export.cpp src/journal_bord.cpp src/journal_bord.h src/filtres_pixane.cpp src/filtres_pixane.h src/lottie_mlt.cpp src/lottie_mlt.h src/couleurs_calcul.cpp src/couleurs_calcul.h src/son_calcul.cpp src/son_calcul.h src/image_calcul.cpp src/image_calcul.h src/effets_image.cpp src/effets_image.h src/particules.cpp src/particules.h
     src/visu_dessin.cpp src/visu_dessin.h src/copie_son.cpp src/copie_son.h)
 set_target_properties(pixane_export PROPERTIES OUTPUT_NAME "pixane-export")
-target_compile_definitions(pixane_export PRIVATE NOMINMAX UNICODE _UNICODE)
+target_compile_definitions(pixane_export PRIVATE PIXANE_VERSION="${PROJECT_VERSION}" NOMINMAX UNICODE _UNICODE)
 if(MSVC)
     target_compile_options(pixane_export PRIVATE /utf-8 /W3)
 endif()
@@ -234,11 +236,11 @@ add_dependencies(essai_proxys PixaneVideo)
 
 # Programme d'intelligence artificielle (sous-titres automatiques), lancé dans un processus séparé.
 # whisper.cpp et ggml (MIT) ; moteurs de calcul (Vulkan, processeur) chargés à la demande, à côté du programme.
-add_executable(pixane_ia src/pixane_ia.cpp src/ia_cadrage.cpp src/ia_cadrage.h src/ia_detourage.cpp src/ia_detourage.h src/ia_separation.cpp
+add_executable(pixane_ia src/pixane_ia.cpp src/journal_bord.cpp src/journal_bord.h src/ia_cadrage.cpp src/ia_cadrage.h src/ia_detourage.cpp src/ia_detourage.h src/ia_separation.cpp
     src/ia_separation.h src/ia_texte.cpp src/ia_texte.h src/ia_affinage.cpp src/ia_affinage.h
     src/ia_suivi.cpp src/ia_suivi.h src/suivi_constantes.inc src/ia_flot.inc src/ia_traduction.cpp src/ia_traduction.h)
 set_target_properties(pixane_ia PROPERTIES OUTPUT_NAME "pixane-ia")
-target_compile_definitions(pixane_ia PRIVATE NOMINMAX UNICODE _UNICODE)
+target_compile_definitions(pixane_ia PRIVATE PIXANE_VERSION="${PROJECT_VERSION}" NOMINMAX UNICODE _UNICODE)
 if(MSVC)
     target_compile_options(pixane_ia PRIVATE /utf-8 /W3)
 endif()

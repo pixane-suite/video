@@ -1133,6 +1133,13 @@ Menu **Aide** (comme dans Pixane Photo) :
   Rien d'autre n'est envoyé.
 - **Vérifier les mises à jour au démarrage** : la même recherche, quelques secondes après le démarrage ; rien n'est
   montré si Pixane Video est à jour (décoché au départ).
+- **Ouvrir le dossier des journaux** : le **journal de bord** de la Suite Pixane (`%LOCALAPPDATA%\Pixane\logs`). Un
+  fichier par logiciel et par jour (Pixane Video, l'exportation, l'IA) : démarrage (version, Windows, processeur,
+  mémoire, carte graphique), ouvertures de projets, importations, actions des menus, exportations (durée, réussite ou
+  échec), avertissements et erreurs du moteur vidéo. Si le logiciel **plante**, ou si sa fenêtre **ne répond plus**
+  pendant 10 secondes, il y écrit où en était chacun de ses fils de calcul (et un fichier `.dmp` pour une analyse
+  poussée). En cas de problème, c'est ce fichier qu'il faut joindre à votre message. Les journaux sont gardés
+  14 jours puis effacés ; **rien n'est envoyé** nulle part.
 - **À propos de Pixane Video** : version, auteur et licence, avec les boutons **Licence** (texte complet de la
   Licence Pixane), **Éléments tiers** (programmes et modèles d'autres auteurs, leur rôle et leur licence) et
   **Guide**.

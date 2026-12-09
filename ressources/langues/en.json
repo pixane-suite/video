@@ -870,6 +870,8 @@
   "reste %1": "%1 left",
   "sans son": "no sound",
   "À &propos de Pixane Video": "&About Pixane Video",
+  "Ouvrir le dossier des &journaux": "Open the &logs folder",
+  "Journal de bord de la Suite Pixane : ce que fait le logiciel, ses erreurs et ses plantages, jour par jour (gardé 14 jours, rien n'est envoyé). Utile pour trouver la cause d'un problème.": "Pixane Suite log: what the software does, its errors and crashes, day by day (kept 14 days, nothing is sent). Useful to find the cause of a problem.",
   "À droite": "Right",
   "À enlever :": "To remove:",
   "À gauche": "Left",

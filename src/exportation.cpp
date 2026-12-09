@@ -1,4 +1,5 @@
 #include "exportation.h"
+#include "journal_bord.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -61,6 +62,10 @@ bool essaiEncodeur(const char *codec)
     f.close();
     bool ok = false;
     QProcess p;
+    // essai d'un encodeur : un échec (plantage compris) est normal quand la carte ne l'a pas : pas dans le journal
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.insert(QStringLiteral("PIXANE_SANS_JOURNAL"), QStringLiteral("1"));
+    p.setProcessEnvironment(env);
     p.start(programme(), {montage, sortie, "f=mp4", QStringLiteral("vcodec=%1").arg(QLatin1String(codec)), "an=1"});
     if (p.waitForFinished(15000) && p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0)
         ok = true;
@@ -1076,6 +1081,7 @@ void FileExport::suivante()
             termine(-1);
         }
     });
+    JB_INFO("exportation : début de %s (%s)", qUtf8Printable(t->fichier), qUtf8Printable(t->proprietes.join(QLatin1Char(' '))));
     m_processus->start(exportation::programme(), QStringList{t->montage, t->fichier} + t->proprietes);
     exportation::attacherAuLogiciel(m_processus->processId());
     emit tacheChangee(t->id);
@@ -1112,9 +1118,11 @@ void FileExport::termine(int code)
         QFile::remove(t->montage);
         t->dureeMs = m_horloge.elapsed() - t->debutMs;
         if (t->etat == Etat::Annule) {
+            JB_INFO("exportation arrêtée : %s", qUtf8Printable(t->fichier));
             QFile::remove(t->fichier); // fichier commencé : inutilisable
             QFile::remove(t->fichier + QStringLiteral(".image.part")); // son recopié : image encodée d'abord
         } else if (code == 0) {
+            JB_INFO("exportation finie en %.1f s : %s", t->dureeMs / 1000.0, qUtf8Printable(t->fichier));
             t->etat = Etat::Fini;
             t->image = t->total;
         } else {
@@ -1123,6 +1131,7 @@ void FileExport::termine(int code)
             while (lignes.size() > 6)
                 lignes.removeFirst();
             t->erreur = lignes.join(QLatin1Char('\n')).trimmed();
+            JB_ERREUR("exportation en échec (code %d) : %s\n%s", code, qUtf8Printable(t->fichier), qUtf8Printable(m_journal.right(3000)));
             QFile::remove(t->fichier);
             QFile::remove(t->fichier + QStringLiteral(".image.part"));
         }
