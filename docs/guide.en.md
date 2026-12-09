@@ -129,6 +129,17 @@ The **PROJECT** panel shows the project file (`.pixvid`, with a star if changes 
 - **Right-click**: put on the timeline, **show on the timeline**, **show in Explorer**, remove from media.
 - A deleted or moved file is in **red** ("not found").
 
+### Pixane Motion projects (.pixmot)
+
+A **Pixane Motion** project is imported like a video (**Import…** button, drag and drop, or double-click on the
+file). Pixane Video asks Pixane Motion (it must be installed) to **render** the animation: a window shows the
+progress, **Cancel** stops it. The result (ProRes 4444) keeps **transparency** and sound: placed on an upper track,
+it shows over the other clips. The render is kept in the work folder: importing the same project again does not
+redo it.
+
+Right-click the media: **Open in Pixane Motion** to change it, then **Update from Pixane Motion** to render again
+and replace the animation in every clip of the edit (new length included; Ctrl+Z undoes it).
+
 ## Putting media on the timeline
 
 - **Drag** the media from MEDIA onto the timeline: it goes on the track and at the place aimed at (its place is

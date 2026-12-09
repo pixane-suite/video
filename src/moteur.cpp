@@ -964,6 +964,41 @@ bool Moteur::reglerCanaux(int id, int canaux)
     return true;
 }
 
+int Moteur::remplacerFichier(const QString &ancien, const QString &nouveau)
+{
+    const QString a = QFileInfo(ancien).absoluteFilePath();
+    Mlt::Producer essai(*m_profil, nouveau.toUtf8().constData());
+    if (!essai.is_valid())
+        return 0;
+    const int longueur = std::max(1, essai.get_length());
+    int n = 0;
+    for (Clip &c : m_clips) {
+        if (c.estTitre || c.chemin.isEmpty() || QFileInfo(c.chemin).absoluteFilePath() != a)
+            continue;
+        if (c.nom == QFileInfo(ancien).fileName())
+            c.nom = QFileInfo(nouveau).fileName();
+        c.chemin = nouveau;
+        if (!c.estImage && c.figee < 0) {
+            // nouvelle durée du fichier (l'animation a pu être allongée ou raccourcie)
+            const bool vitesse = std::abs(c.vitesse - 1) > 1e-6 || c.inverse;
+            c.dureeFichier = longueur;
+            c.dureeSource = std::max(1, int(std::floor(longueur / (vitesse ? c.vitesse : 1.0))));
+            c.entree = std::min(c.entree, c.dureeSource - 1);
+            c.sortie = std::clamp(c.sortie, c.entree, c.dureeSource - 1);
+            c.ouverture.duree = std::min(c.ouverture.duree, c.duree());
+            c.fermeture.duree = std::min(c.fermeture.duree, c.duree());
+        }
+        c.source = creerSource(c);
+        ++n;
+    }
+    if (!n)
+        return 0;
+    nettoyerTransitions();
+    memoriser(tr("Mettre à jour le fichier des clips"));
+    rafraichir();
+    return n;
+}
+
 void Moteur::couperSonLecture(bool coupe)
 {
     if (m_sortie)

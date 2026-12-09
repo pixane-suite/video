@@ -583,7 +583,6 @@
   "Toute l'image est visible ; bandes vides si les proportions sont différentes.": "The whole picture is visible; empty bars if the proportions differ.",
   "Un pixel du fichier = un pixel du montage : ni agrandie, ni rétrécie.": "One pixel of the file = one pixel of the edit: neither enlarged nor shrunk.",
   "Vidéo ou image d'une autre taille": "Video or picture of another size",
-  "Médias (*.mp4 *.mkv *.mov *.json *.avi *.webm *.m4v *.mts *.m2ts *.ts *.mpg *.mpeg *.wmv *.flv *.3gp *.ogv *.mxf *.mp3 *.wav *.flac *.m4a *.aac *.ogg *.opus *.wma *.aif *.aiff *.ac3 *.eac3 *.dts *.jpg *.jpeg *.png *.bmp *.tif *.tiff *.webp *.gif);;Tous les fichiers (*.*)": "Media (*.mp4 *.mkv *.mov *.json *.avi *.webm *.m4v *.mts *.m2ts *.ts *.mpg *.mpeg *.wmv *.flv *.3gp *.ogv *.mxf *.mp3 *.wav *.flac *.m4a *.aac *.ogg *.opus *.wma *.aif *.aiff *.ac3 *.eac3 *.dts *.jpg *.jpeg *.png *.bmp *.tif *.tiff *.webp *.gif);;All files (*.*)",
   "Ne pas enregistrer": "Don't save",
   "Niveau du son pendant la lecture (crêtes, en dB). Rouge : trop fort, le son risque de saturer.": "Sound level during playback (peaks, in dB). Red: too loud, the sound may clip.",
   "Noir": "Black",
@@ -1851,5 +1850,16 @@
   "Le moteur IA de la Suite Pixane est déjà sur cet ordinateur. Il ne manque que ceci pour que Pixane Video redessine net le décor inventé (Flux Fill) et finisse l'effacement (IA vidéo). Rien n'est remplacé ni effacé.": "The Pixane Suite AI engine is already on this computer. Only this is missing for Pixane Video to redraw the made-up background sharply (Flux Fill) and finish erasing (video AI). Nothing is replaced or deleted.",
   "Refait la zone effacée sur toute une suite d'images : plus de rectangle flou ni de tache, décor stable d'une image à l'autre, grain d'origine reposé. Plus long : environ 2 minutes par tranche de 2 secondes.": "Redoes the erased area over a whole run of frames: no more blurry rectangle or smudge, background steady from frame to frame, original grain put back. Longer: about 2 minutes per 2 seconds.",
   "Wan 2.1 VACE 1.3B (finir l'effacement sur une suite d'images)": "Wan 2.1 VACE 1.3B (finish erasing over a run of frames)",
-  "Mode rapide (environ 4 fois plus vite, mais invente parfois des objets)": "Fast mode (about 4 times faster, but sometimes makes up objects)"
+  "Mode rapide (environ 4 fois plus vite, mais invente parfois des objets)": "Fast mode (about 4 times faster, but sometimes makes up objects)",
+  "Médias (*.mp4 *.mkv *.mov *.json *.avi *.webm *.m4v *.mts *.m2ts *.ts *.mpg *.mpeg *.wmv *.flv *.3gp *.ogv *.mxf *.mp3 *.wav *.flac *.m4a *.aac *.ogg *.opus *.wma *.aif *.aiff *.ac3 *.eac3 *.dts *.jpg *.jpeg *.png *.bmp *.tif *.tiff *.webp *.gif *.pixmot);;Tous les fichiers (*.*)": "Media (*.mp4 *.mkv *.mov *.json *.avi *.webm *.m4v *.mts *.m2ts *.ts *.mpg *.mpeg *.wmv *.flv *.3gp *.ogv *.mxf *.mp3 *.wav *.flac *.m4a *.aac *.ogg *.opus *.wma *.aif *.aiff *.ac3 *.eac3 *.dts *.jpg *.jpeg *.png *.bmp *.tif *.tiff *.webp *.gif *.pixmot);;All files (*.*)",
+  "Le projet Pixane Motion n'a pas changé : rien à mettre à jour.": "The Pixane Motion project has not changed: nothing to update.",
+  "Mettre à jour depuis Pixane Motion": "Update from Pixane Motion",
+  "Mettre à jour le fichier des clips": "Update the clips' file",
+  "Ouvrir dans Pixane Motion": "Open in Pixane Motion",
+  "Pixane Motion calcule « %1 »…": "Pixane Motion is rendering \"%1\"…",
+  "Pixane Motion est introuvable.": "Pixane Motion cannot be found.",
+  "Pixane Motion n'a pas pu calculer « %1 » :\n%2": "Pixane Motion could not render \"%1\":\n%2",
+  "Projet Pixane Motion mis à jour (%n clip(s) du montage).": "Pixane Motion project updated (%n clip(s) in the edit).",
+  "erreur inconnue": "unknown error",
+  "« %1 » est un projet Pixane Motion. Pour le poser dans le montage, installez Pixane Motion (Suite Pixane) : Pixane Video lui demande de calculer l'animation.": "\"%1\" is a Pixane Motion project. To place it in the edit, install Pixane Motion (Pixane Suite): Pixane Video asks it to render the animation."
 }

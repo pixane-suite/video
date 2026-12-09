@@ -425,6 +425,8 @@ public:
     bool reglerCouleur(int id, int couleur);    // le clip et ses clips liés
     bool renommer(int id, const QString &nom);
     bool reglerCanaux(int id, int canaux);      // le son du clip (ou son son lié)
+    // Les clips de « ancien » lisent désormais « nouveau » (projet Pixane Motion recalculé) ; renvoie leur nombre.
+    int remplacerFichier(const QString &ancien, const QString &nouveau);
     // Sortie son de la lecture coupée (enregistrement d'une voix off sans écho) ; rien n'est changé dans le montage.
     void couperSonLecture(bool coupe);
     QStringList sonsASeparer() const; // fichiers dont un clip attend sa séparation

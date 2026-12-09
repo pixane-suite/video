@@ -2,6 +2,7 @@
 
 #include "dialogue_infos_fichier.h"
 #include "icones.h"
+#include "projets_motion.h"
 #include "theme.h"
 
 #include "temps.h"
@@ -51,7 +52,7 @@ QString Medias::filtreFichiers()
 {
     return QObject::tr("Médias (*.mp4 *.mkv *.mov *.json *.avi *.webm *.m4v *.mts *.m2ts *.ts *.mpg *.mpeg *.wmv *.flv "
                        "*.3gp *.ogv *.mxf *.mp3 *.wav *.flac *.m4a *.aac *.ogg *.opus *.wma *.aif *.aiff *.ac3 *.eac3 *.dts "
-                       "*.jpg *.jpeg *.png *.bmp *.tif *.tiff *.webp *.gif);;Tous les fichiers (*.*)");
+                       "*.jpg *.jpeg *.png *.bmp *.tif *.tiff *.webp *.gif *.pixmot);;Tous les fichiers (*.*)");
 }
 
 Medias::Medias(Moteur *moteur, QWidget *parent)
@@ -134,6 +135,15 @@ Medias::Medias(Moteur *moteur, QWidget *parent)
         menu.addAction(icones::icone("info"), tr("Informations sur le fichier…"), this, [this, chemin] {
             DialogueInfosFichier(chemin, this).exec();
         })->setEnabled(QFileInfo::exists(chemin));
+        if (const QString motion = projets_motion::source(chemin); !motion.isEmpty()) {
+            menu.addSeparator();
+            menu.addAction(tr("Ouvrir dans Pixane Motion"), this, [this, motion] {
+                if (!projets_motion::ouvrirDansMotion(motion))
+                    emit message(tr("Pixane Motion est introuvable."));
+            })->setEnabled(QFileInfo::exists(motion));
+            menu.addAction(tr("Mettre à jour depuis Pixane Motion"), this, [this, chemin, motion] { majMotion(chemin, motion); })
+                ->setEnabled(QFileInfo::exists(motion));
+        }
         menu.addSeparator();
         menu.addAction(icones::icone("supprimer"), tr("Retirer des médias"), this, [this] {
             QStringList l;
@@ -157,11 +167,20 @@ void Medias::choisirFichiers()
     importer(chemins);
 }
 
-int Medias::importer(const QStringList &chemins)
+int Medias::importer(const QStringList &cheminsDonnes)
 {
+    // projets Pixane Motion : calculés par Pixane Motion, puis importés comme une vidéo (avec transparence)
+    QStringList chemins;
+    for (const QString &c : cheminsDonnes) {
+        if (!projets_motion::estProjet(c)) {
+            chemins << c;
+        } else if (const QString f = projets_motion::calculer(QFileInfo(c).absoluteFilePath(), window()); !f.isEmpty()) {
+            chemins << f;
+        }
+    }
     int refuses = 0, ajoutes = 0;
     QApplication::setOverrideCursor(Qt::WaitCursor);
-    for (const QString &chemin : chemins) {
+    for (const QString &chemin : std::as_const(chemins)) {
         const QString propre = QFileInfo(chemin).absoluteFilePath();
         if (m_infos.contains(propre))
             continue; // déjà importé
@@ -174,7 +193,8 @@ int Medias::importer(const QStringList &chemins)
         auto *item = new QListWidgetItem(iconeDe(infos), texteDe(infos), m_liste);
         item->setData(Qt::UserRole, propre);
         item->setData(ROLE_GLISSER, donneesGlisser(infos, propre));
-        item->setToolTip(QDir::toNativeSeparators(propre));
+        const QString motion = projets_motion::source(propre);
+        item->setToolTip(QDir::toNativeSeparators(motion.isEmpty() ? propre : motion));
         ++ajoutes;
         emit importe(infos);
         QApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
@@ -187,6 +207,23 @@ int Medias::importer(const QStringList &chemins)
     if (ajoutes)
         emit change();
     return refuses;
+}
+
+void Medias::majMotion(const QString &chemin, const QString &motion)
+{
+    // le projet a changé depuis le calcul : nouvelle empreinte, donc nouveau fichier calculé
+    const QString nouveau = projets_motion::calculer(motion, window());
+    if (nouveau.isEmpty())
+        return;
+    if (QFileInfo(nouveau) == QFileInfo(chemin)) {
+        emit message(tr("Le projet Pixane Motion n'a pas changé : rien à mettre à jour."));
+        return;
+    }
+    const int n = m_moteur->remplacerFichier(chemin, nouveau);
+    retirer({chemin});
+    importer({nouveau});
+    montrer(nouveau);
+    emit message(tr("Projet Pixane Motion mis à jour (%n clip(s) du montage).", nullptr, n));
 }
 
 QByteArray Medias::donneesGlisser(const InfosMedia &infos, const QString &chemin)

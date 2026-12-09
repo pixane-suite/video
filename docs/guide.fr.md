@@ -137,6 +137,17 @@ et, dessous, **tous les fichiers** qu'il utilise : ceux de MÉDIAS et ceux de la
 - **Clic droit** : poser, **montrer sur la ligne de temps**, **afficher dans l'Explorateur**, retirer des médias.
 - Un fichier effacé ou déplacé est en **rouge** (« introuvable »).
 
+### Projets Pixane Motion (.pixmot)
+
+Un projet **Pixane Motion** s'importe comme une vidéo (bouton **Importer…**, glisser-déposer, ou double-clic sur le
+fichier). Pixane Video demande à Pixane Motion (il doit être installé) de **calculer** l'animation : une fenêtre
+montre l'avancement, **Annuler** l'arrête. Le résultat (ProRes 4444) garde la **transparence** et le son : posé sur une
+piste du dessus, il s'affiche par-dessus les autres clips. Le calcul est gardé dans le dossier de travail : réimporter
+le même projet ne le refait pas.
+
+Clic droit sur le média : **Ouvrir dans Pixane Motion** pour le modifier, puis **Mettre à jour depuis Pixane Motion**
+pour recalculer et remplacer l'animation dans tous les clips du montage (durée nouvelle comprise ; Ctrl+Z l'annule).
+
 ## Poser un média sur la ligne de temps
 
 - **Glisser** le média depuis MÉDIAS sur la ligne de temps : il se pose sur la piste et à l'endroit visés (sa

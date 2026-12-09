@@ -14,6 +14,7 @@
 #include <QTemporaryDir>
 #include "../src/exportation.h"
 #include "../src/moteur.h"
+#include "../src/projets_motion.h"
 #include "../src/temps.h"
 #include "../src/signature_maj.h"
 #include "../src/effets_image.h"
@@ -3014,6 +3015,60 @@ int main(int argc, char *argv[])
         m.pause();
     } else {
         std::printf("        (suivi non essayé : PIXANE_ESSAI_SUIVI ou modèles absents)\n");
+    }
+
+    // --- projet Pixane Motion (.pixmot) : PIXANE_ESSAI_MOTION=<projet>, PIXANE_MOTION=<dossier de Pixane Motion>
+    if (const QString pm = qEnvironmentVariable("PIXANE_ESSAI_MOTION"); !pm.isEmpty() && !projets_motion::dossierMotion().isEmpty()) {
+        // copie de travail du projet (on la modifie pour essayer la mise à jour)
+        const QString copie = QDir::temp().filePath(QStringLiteral("pixane-essai-motion.pixmot"));
+        QFile::remove(copie);
+        QFile::copy(pm, copie);
+        QFile::setPermissions(copie, QFile::ReadOwner | QFile::WriteOwner);
+        verifier(projets_motion::estProjet(copie), "pixmot : reconnu");
+        const QString f1 = projets_motion::calculer(copie, nullptr);
+        verifier(!f1.isEmpty() && QFileInfo::exists(f1), "pixmot : calculé par Pixane Motion");
+        verifier(projets_motion::source(f1) == QDir::fromNativeSeparators(QFileInfo(copie).absoluteFilePath()),
+                 "pixmot : projet d'origine retrouvé");
+        verifier(projets_motion::calculer(copie, nullptr) == f1, "pixmot : pas recalculé s'il n'a pas changé");
+        Moteur m;
+        const int id = m.ajouterALaFin(f1);
+        verifier(id > 0, "pixmot : posé sur la ligne de temps");
+        int avant = 0;
+        for (const ClipPose &c : m.clips())
+            if (c.id == id)
+                avant = c.duree();
+        std::printf("        pixmot : %d images\n", avant);
+        // projet modifié : durée de chaque composition divisée par deux
+        QFile fp(copie);
+        fp.open(QIODevice::ReadOnly);
+        QJsonObject o = QJsonDocument::fromJson(fp.readAll()).object();
+        fp.close();
+        QJsonArray comps = o.value("compositions").toArray();
+        for (int i = 0; i < comps.size(); ++i) {
+            QJsonObject c = comps[i].toObject();
+            c.insert("duree", c.value("duree").toDouble() / 2);
+            comps[i] = c;
+        }
+        o.insert("compositions", comps);
+        fp.open(QIODevice::WriteOnly | QIODevice::Truncate);
+        fp.write(QJsonDocument(o).toJson());
+        fp.close();
+        fp.open(QIODevice::ReadWrite);
+        fp.setFileTime(QDateTime::currentDateTime().addSecs(5), QFileDevice::FileModificationTime);
+        fp.close();
+        const QString f2 = projets_motion::calculer(copie, nullptr);
+        verifier(!f2.isEmpty() && f2 != f1, "pixmot modifié : nouveau calcul");
+        verifier(m.remplacerFichier(f1, f2) >= 1, "pixmot : clips mis à jour");
+        int apres = 0;
+        for (const ClipPose &c : m.clips())
+            if (c.id == id)
+                apres = c.duree();
+        std::printf("        pixmot mis à jour : %d images\n", apres);
+        verifier(apres > 0 && apres <= avant / 2 + 1, "pixmot : nouvelle durée prise");
+        verifier(m.annuler(), "pixmot : mise à jour annulable");
+        QFile::remove(copie);
+    } else {
+        std::printf("        (pixmot non essayé : PIXANE_ESSAI_MOTION ou Pixane Motion absent)\n");
     }
 
     // --- sous-titres : fichiers .srt, piste de sous-titres, reconnaissance de la parole
