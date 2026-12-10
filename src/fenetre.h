@@ -2,6 +2,8 @@
 // PROPRIÉTÉS à droite, LIGNE DE TEMPS en bas (disposition dans l'esprit de Pixane Photo).
 #pragma once
 
+#include <memory>
+
 #include "aide.h"
 #include "sauvegarde_auto.h"
 #include "theme.h"
@@ -51,6 +53,7 @@ public:
     void demarrerAvec(const QStringList &arguments);
     void ouvrirDemande(const QStringList &fichiers); // Pixane Video relancé : passer devant et ouvrir ces fichiers
     void essaiPoser(const QStringList &chemins) { ajouterALaLigneDeTemps(chemins); } // essais (PIXANE_ESSAI_POSER)
+    int essaiRouvrir(const QString &video, const QString &dossier); // essai de Ctrl+Z après fermeture : nb d'erreurs
 
 protected:
     void closeEvent(QCloseEvent *e) override;
@@ -118,6 +121,14 @@ private:
     bool enregistrerProjet(bool sous);
     bool ecrireProjet(const QString &chemin, const QJsonObject &projet);
     bool demanderEnregistrer(); // false : l'utilisateur annule
+    // Projets fermés (Fermer, Nouveau, Ouvrir…) : gardés pendant la session avec leur historique ; quand il n'y a plus
+    // rien à annuler, Ctrl+Z rouvre le dernier tel qu'il était, puis ses propres annulations continuent
+    struct ProjetFerme; // dans fenetre_projet.cpp
+    QVector<std::shared_ptr<ProjetFerme>> m_fermes;
+    QString nomProjetFerme() const; // nom du dernier projet fermé (texte d'« Annuler »)
+    void garderProjetFerme();
+    bool rouvrirProjetFerme();
+    void annulerTout(); // Ctrl+Z : annule dans le montage, sinon rouvre le projet fermé
     QJsonObject projetVersJson(const QString &dossier) const;
     void ajouterRecent(const QString &chemin);
     void majRecents();

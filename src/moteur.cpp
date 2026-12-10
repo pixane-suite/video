@@ -2959,6 +2959,21 @@ bool Moteur::retablir()
     return true;
 }
 
+void Moteur::reprendreHistorique(const Historique &h)
+{
+    if (h.etats.isEmpty() || h.etat < 0 || h.etat >= h.etats.size())
+        return;
+    m_historique = h.etats;
+    m_etat = h.etat;
+    m_etatEnregistre = h.enregistre;
+    m_pistes = m_historique[m_etat].pistes;
+    m_clips = m_historique[m_etat].clips;
+    m_transitions = m_historique[m_etat].transitions;
+    m_marqueurs = m_historique[m_etat].marqueurs;
+    m_derniereFusion = 0;
+    reconstruire();
+}
+
 bool Moteur::peutAnnuler() const
 {
     return m_etat > 0;

@@ -597,6 +597,17 @@ private:
         QString fusion;  // retouches successives du même objet : une seule étape
     };
 
+public:
+    // Historique d'annulation complet (projet fermé puis rouvert par Ctrl+Z : ses annulations continuent)
+    struct Historique {
+        QVector<Etat> etats;
+        int etat = 0, enregistre = 0;
+    };
+    Historique historique() const { return Historique{m_historique, m_etat, m_etatEnregistre}; }
+    void reprendreHistorique(const Historique &h); // remet aussi le montage à l'état courant de cet historique
+
+private:
+
     void demarrerSortie();
     void rafraichir();
     void construireTracteur();                   // pistes MLT selon m_pistes (si elles ont changé)

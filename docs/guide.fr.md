@@ -225,6 +225,10 @@ seuls se lisent par deux (« 1000 » = 10 s) ; « +2:00 » ou « -10 » : par ra
 - **Coller les effets** (**Ctrl+Alt+V**, ou clic droit sur un clip) : le clip choisi reçoit les effets (couleurs,
   recadrage, zoom, détourage…), le volume et les fondus du clip copié.
 - **Annuler / Rétablir** : **Ctrl+Z** / **Ctrl+Y** (ou Ctrl+Maj+Z). Le menu Édition indique ce qui sera annulé.
+- **Projet fermé par erreur** : après **Fermer le projet**, **Nouveau projet** ou l'ouverture d'un autre projet, Ctrl+Z
+  (quand il n'y a plus rien à annuler) **rouvre le projet fermé** tel qu'il était, même ses changements pas enregistrés ;
+  les Ctrl+Z suivants continuent dans son propre historique. Les 5 derniers projets fermés sont gardés, jusqu'à la
+  fermeture de Pixane Video.
 
 ## Les outils de la souris (au-dessus des pistes)
 

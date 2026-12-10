@@ -186,6 +186,13 @@ int main(int argc, char *argv[])
         // essais : PIXANE_ESSAI_POSER=<vidéo> : posée sur la ligne de temps au lancement
         if (const QString v = qEnvironmentVariable("PIXANE_ESSAI_POSER"); !v.isEmpty())
             fenetre->essaiPoser({v});
+        // essais : PIXANE_ESSAI_ROUVRIR=<vidéo>|<dossier> : Ctrl+Z après Fermer / Nouveau, puis quitte
+        if (const QStringList v = qEnvironmentVariable("PIXANE_ESSAI_ROUVRIR").split(QLatin1Char('|')); v.size() == 2) {
+            const int e = fenetre->essaiRouvrir(v[0], v[1]);
+            std::printf("\n%s (%d erreur(s))\n", e ? "ÉCHEC" : "TOUT EST JUSTE", e);
+            std::fflush(stdout);
+            std::_Exit(e ? 1 : 0);
+        }
         if (QSettings r; r.value("moteur_a_installer").toInt() == 1) {
             r.remove("moteur_a_installer");
             // la fenêtre seulement s'il y a vraiment quelque chose à installer (moteur ou Flux Fill déjà là : rien)

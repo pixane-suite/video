@@ -303,9 +303,13 @@ Fenetre::~Fenetre()
 void Fenetre::majEdition()
 {
     // « Annuler : Couper un clip »… et boutons grisés quand il n'y a rien à faire
-    m_aAnnuler->setEnabled(m_moteur->peutAnnuler());
-    m_aAnnuler->setText(m_moteur->peutAnnuler() ? tr("Annuler : %1").arg(m_moteur->texteAnnuler())
-                                                : tr("Annuler", "édition"));
+    m_aAnnuler->setEnabled(m_moteur->peutAnnuler() || !m_fermes.isEmpty());
+    if (m_moteur->peutAnnuler())
+        m_aAnnuler->setText(tr("Annuler : %1").arg(m_moteur->texteAnnuler()));
+    else if (!m_fermes.isEmpty())
+        m_aAnnuler->setText(tr("Annuler : rouvrir le projet fermé (%1)").arg(nomProjetFerme()));
+    else
+        m_aAnnuler->setText(tr("Annuler", "édition"));
     m_aRetablir->setEnabled(m_moteur->peutRetablir());
     m_aRetablir->setText(m_moteur->peutRetablir() ? tr("Rétablir : %1").arg(m_moteur->texteRetablir())
                                                   : tr("Rétablir"));
@@ -1153,7 +1157,7 @@ void Fenetre::creerActions()
     // édition
     m_aAnnuler = new QAction(tr("Annuler", "édition"), this);
     m_aAnnuler->setShortcut(QKeySequence::Undo);
-    connect(m_aAnnuler, &QAction::triggered, m_moteur, &Moteur::annuler);
+    connect(m_aAnnuler, &QAction::triggered, this, &Fenetre::annulerTout);
     m_aRetablir = new QAction(tr("Rétablir"), this);
     m_aRetablir->setShortcuts({QKeySequence(Qt::CTRL | Qt::Key_Y), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Z)});
     connect(m_aRetablir, &QAction::triggered, m_moteur, &Moteur::retablir);

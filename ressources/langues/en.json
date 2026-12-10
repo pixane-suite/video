@@ -1920,5 +1920,7 @@
  "Clips liés : ils bougent ensemble (Ctrl+L pour les délier).": "Clips linked: they move together (Ctrl+L to unlink them).",
  "Lier les clips": "Link clips",
  "Lier les clips choisis": "Link selected clips",
- "Relier les clips choisis (Ctrl + clic pour en choisir plusieurs), par exemple une image et un son : ils se déplacent, se coupent et se rognent ensemble (Ctrl+Maj+L)": "Link the selected clips (Ctrl + click to choose several), for example a picture and a sound: they are moved, cut and trimmed together (Ctrl+Shift+L)"
+ "Relier les clips choisis (Ctrl + clic pour en choisir plusieurs), par exemple une image et un son : ils se déplacent, se coupent et se rognent ensemble (Ctrl+Maj+L)": "Link the selected clips (Ctrl + click to choose several), for example a picture and a sound: they are moved, cut and trimmed together (Ctrl+Shift+L)",
+ "Annuler : rouvrir le projet fermé (%1)": "Undo: reopen the closed project (%1)",
+ "Projet fermé rouvert : %1": "Closed project reopened: %1"
 }

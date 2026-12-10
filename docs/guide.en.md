@@ -217,6 +217,9 @@ the right (frame, seconds, minutes, hours): "1:20:05" = 1 min 20 s, frame 5; dig
 - **Paste effects** (**Ctrl+Alt+V**, or right-click a clip): the chosen clip gets the effects (colours, crop, zoom,
   cutout…), volume and fades of the copied clip.
 - **Undo / Redo**: **Ctrl+Z** / **Ctrl+Y** (or Ctrl+Shift+Z). The Edit menu says what will be undone.
+- **Project closed by mistake**: after **Close project**, **New project** or opening another project, Ctrl+Z (when there
+  is nothing left to undo) **reopens the closed project** as it was, even its unsaved changes; the following Ctrl+Z
+  continue in its own history. The last 5 closed projects are kept, until Pixane Video is closed.
 
 ## The mouse tools (above the tracks)
 

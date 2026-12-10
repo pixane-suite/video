@@ -1,6 +1,7 @@
 // Fenêtre principale : projets (Nouveau, Ouvrir, Enregistrer, récents) et sauvegarde automatique.
 // Un projet est un fichier « .pixvid » en JSON : le montage (moteur), la liste des médias, la tête de lecture.
 #include "fenetre.h"
+#include <cstdio>
 #include "journal_bord.h"
 
 #include "cadrage.h"
@@ -225,10 +226,101 @@ void Fenetre::reglagesMontage(bool nouveau)
     Q_UNUSED(nouveau)
 }
 
+struct Fenetre::ProjetFerme {
+    QJsonObject json;
+    Moteur::Historique historique;
+    QString projet;
+};
+
+QString Fenetre::nomProjetFerme() const
+{
+    if (m_fermes.isEmpty())
+        return {};
+    return m_fermes.last()->projet.isEmpty() ? tr("Sans titre") : QFileInfo(m_fermes.last()->projet).fileName();
+}
+
+void Fenetre::garderProjetFerme()
+{
+    const Moteur::Historique h = m_moteur->historique();
+    if (m_moteur->clips().isEmpty() && h.etat == 0 && m_projet.isEmpty() && m_medias->chemins().isEmpty())
+        return; // rien à garder (montage vide jamais touché)
+    QJsonObject o = projetVersJson(m_projet.isEmpty() ? QString() : QFileInfo(m_projet).absolutePath());
+    o.insert("projet", QDir::fromNativeSeparators(m_projet));
+    m_fermes << std::make_shared<ProjetFerme>(ProjetFerme{o, h, m_projet});
+    while (m_fermes.size() > 5) // les 5 derniers
+        m_fermes.removeFirst();
+    majEdition();
+}
+
+bool Fenetre::rouvrirProjetFerme()
+{
+    if (m_fermes.isEmpty() || !demanderEnregistrer())
+        return false;
+    const ProjetFerme p = *m_fermes.takeLast();
+    const QString fichier = dossiers::travail(QStringLiteral("projets-fermes")) + QStringLiteral("/rouvrir.pixvid");
+    if (!ecrireProjet(fichier, p.json) || !chargerProjet(fichier, true)) {
+        QFile::remove(fichier);
+        return false;
+    }
+    QFile::remove(fichier);
+    m_moteur->reprendreHistorique(p.historique); // ses annulations continuent ; « modifié » comme avant la fermeture
+    m_projet = p.projet;
+    majTitre();
+    majEdition();
+    statusBar()->showMessage(tr("Projet fermé rouvert : %1")
+                                 .arg(p.projet.isEmpty() ? tr("Sans titre") : QFileInfo(p.projet).fileName()),
+                             5000);
+    return true;
+}
+
+int Fenetre::essaiRouvrir(const QString &video, const QString &dossier)
+{
+    int erreurs = 0;
+    auto verifier = [&](bool ok, const char *quoi) {
+        std::printf("%s  %s\n", ok ? "OK    " : "ERREUR", quoi);
+        erreurs += !ok;
+    };
+    ajouterALaLigneDeTemps({video});
+    const int id = m_moteur->clips().isEmpty() ? 0 : m_moteur->clips().first().id;
+    verifier(id && m_moteur->deplacer(id, 50), "clip posé puis déplacé");
+    const QString chemin = dossier + QStringLiteral("/essai-rouvrir.pixvid");
+    verifier(ecrireProjet(chemin, projetVersJson(dossier)), "projet enregistré");
+    m_projet = chemin;
+    m_moteur->marquerEnregistre();
+    m_moteur->deplacer(id, 80); // modification enregistrée nulle part
+    m_moteur->marquerEnregistre(); // (pas de question « Enregistrer ? » pendant l'essai)
+    verifier(fermerProjet() && m_moteur->clips().isEmpty() && m_projet.isEmpty(), "projet fermé : montage vide");
+    verifier(m_aAnnuler->isEnabled() && m_aAnnuler->text().contains(QStringLiteral("essai-rouvrir")),
+             "Annuler propose de rouvrir le projet fermé");
+    annulerTout();
+    verifier(m_moteur->clips().size() >= 1 && m_moteur->clip(id).debut == 80 && m_projet == chemin,
+             "Ctrl+Z : projet rouvert tel qu'il était (clip à 80, même fichier)");
+    annulerTout();
+    verifier(m_moteur->clip(id).debut == 50, "Ctrl+Z suivant : ses propres annulations continuent (clip à 50)");
+    m_moteur->marquerEnregistre();
+    fermerProjet(); // ce que fait « Nouveau projet » avant de demander le format (fenêtre évitée pendant l'essai)
+    verifier(m_moteur->clips().isEmpty(), "fermé de nouveau : vide");
+    annulerTout();
+    verifier(m_moteur->clips().size() >= 1 && m_moteur->clip(id).debut == 50,
+             "Ctrl+Z : rouvert à l'endroit de son historique où on l'avait laissé (clip à 50)");
+    m_moteur->marquerEnregistre();
+    QFile::remove(chemin);
+    return erreurs;
+}
+
+void Fenetre::annulerTout()
+{
+    if (m_moteur->peutAnnuler())
+        m_moteur->annuler();
+    else
+        rouvrirProjetFerme();
+}
+
 bool Fenetre::fermerProjet()
 {
     if (!demanderEnregistrer())
         return false;
+    garderProjetFerme();
     m_moteur->pause();
     m_moteur->vider();
     m_medias->vider();
@@ -262,6 +354,8 @@ bool Fenetre::chargerProjet(const QString &chemin, bool recuperation)
     const QString projet = recuperation ? o.value("projet").toString() : chemin;
     const QString dossier = QFileInfo(projet.isEmpty() ? chemin : projet).absolutePath();
 
+    if (!recuperation)
+        garderProjetFerme(); // le projet remplacé reste rouvrable par Ctrl+Z
     m_moteur->pause();
     m_medias->vider();
     QStringList medias;
