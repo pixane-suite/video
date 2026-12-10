@@ -1,0 +1,159 @@
+[
+ {
+  "taille": [
+   1400,
+   900
+  ]
+ },
+ {
+  "panneau": "dock_proprietes",
+  "a": 400
+ },
+ {
+  "panneau": "dock_ligne_temps",
+  "a": 250
+ },
+ {
+  "importer": [
+   "bateau.mp4"
+  ]
+ },
+ {
+  "pause": 2000
+ },
+ {
+  "poser": "bateau.mp4"
+ },
+ {
+  "rogner": "V1:0",
+  "gauche": false,
+  "a": 14
+ },
+ {
+  "zoom": "tout"
+ },
+ {
+  "tete": 1
+ },
+ {
+  "choisir": ""
+ },
+ {
+  "pause": 5000
+ },
+ {
+  "menu": [
+   "&Montage"
+  ]
+ },
+ {
+  "capture": "29-1",
+  "marques": [
+   {
+    "cible": "element:Modèles de titres…",
+    "n": "1"
+   }
+  ]
+ },
+ {
+  "menu": []
+ },
+ {
+  "action": "Modèles de titres…"
+ },
+ {
+  "pause": 5000
+ },
+ {
+  "ligne": "Nom et fonction"
+ },
+ {
+  "pause": 4000
+ },
+ {
+  "ecrire": {
+   "fr": "Marie Dubois",
+   "en": "Mary Jones"
+  },
+  "dans": "QLineEdit",
+  "n": 0
+ },
+ {
+  "ecrire": {
+   "fr": "Guide de voyage",
+   "en": "Travel guide"
+  },
+  "dans": "QLineEdit",
+  "n": 1
+ },
+ {
+  "pause": 3000
+ },
+ {
+  "capture": "29-2",
+  "marques": [
+   {
+    "cible": "ligne:Nom et fonction",
+    "n": "1"
+   },
+   {
+    "cible": "champ:QLineEdit:0",
+    "n": "2"
+   },
+   {
+    "cible": "bouton:Ajouter",
+    "n": "3"
+   }
+  ]
+ },
+ {
+  "ligne": "Néon en tubes (s'allume en grésillant)"
+ },
+ {
+  "pause": 4000
+ },
+ {
+  "capture": "29-3",
+  "marques": [
+   {
+    "cible": "ligne:Néon en tubes (s'allume en grésillant)",
+    "n": "1"
+   }
+  ]
+ },
+ {
+  "clic": "Ajouter"
+ },
+ {
+  "pause": 3000
+ },
+ {
+  "tete": 3
+ },
+ {
+  "choisir": "V2:0"
+ },
+ {
+  "pause": 3000
+ },
+ {
+  "voir": "bouton:Voir les arrivées et les effets…",
+  "marge": 60
+ },
+ {
+  "pause": 1000
+ },
+ {
+  "capture": "29-4",
+  "marques": [
+   {
+    "cible": "clip:V2:0",
+    "n": "1"
+   },
+   {
+    "cible": "bouton:Voir les arrivées et les effets…",
+    "n": "2"
+   }
+  ]
+ }
+]

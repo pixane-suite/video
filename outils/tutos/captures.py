@@ -30,6 +30,10 @@ VIDEOS = {
     "marcheur.mp4": ("Homem de dos2-Pavel Danilyuk.mp4", "Marcheur.mp4", "Hiker.mp4"),
 }
 
+# textes qui ne passent pas par la traduction (noms des modèles de titres, lus dans leurs fichiers) : nom anglais
+EN = {"Nom et fonction": "Name and role", "Lieu et date": "Place and date", "Réseaux sociaux": "Social media",
+      "Journal télévisé": "TV news", "Bandeaux : styles": "Lower thirds: styles"}
+
 RECENTS = {"02": {"fr": ["Mes vacances", "Anniversaire", "Tutoriel cuisine"],
                   "en": ["My holidays", "Birthday", "Cooking tutorial"]}}
 
@@ -99,6 +103,9 @@ def jouer(scenario: Path, langue: str) -> bool:
             shutil.copyfile(SOURCES / origine, videos / nom)
         texte = texte.replace(f'"{cle}"', json.dumps(nom, ensure_ascii=False))
         texte = texte.replace(f"ligne:{cle[:-4]}\"", f"ligne:{nom[:-4]}\"")
+    if langue == "en":
+        for fr, en in EN.items():
+            texte = texte.replace(f'"{fr}"', json.dumps(en)).replace(f':{fr}"', f':{en}"')
     if "incruste.mp4" in texte:
         nom = "Vacances.mp4" if langue == "fr" else "Holiday.mp4"
         if not (videos / nom).exists():

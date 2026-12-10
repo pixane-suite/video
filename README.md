@@ -59,7 +59,7 @@ Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence arti
 **Confort**
 - Interface en **français** et en **anglais**, thème clair ou sombre, taille de l'interface de 75 % à 200 %
 - **Barre d'outils personnalisable** ; **journal de bord** pour trouver la cause d'un problème (rien n'est envoyé)
-- Guide intégré avec recherche (F1) et **28 tutoriels** pas à pas illustrés ([premier tutoriel](docs/tutoriels/fr/01-premier-montage.md))
+- Guide intégré avec recherche (F1) et **30 tutoriels** pas à pas illustrés ([premier tutoriel](docs/tutoriels/fr/01-premier-montage.md))
 - **Packs Pixane** (.pixpack) : LUT, animations Lottie, vidéos d'effets et modèles de titres à ajouter, créer et partager
 - **Mises à jour en un clic**, **signées par l'auteur** et vérifiées avant d'être installées
 

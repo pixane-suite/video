@@ -34,6 +34,9 @@
 #include <QTabBar>
 #include <QTimer>
 #include <QToolBar>
+#include <QToolButton>
+#include <QTreeWidget>
+#include <QTreeWidgetItemIterator>
 
 #include <algorithm>
 #include <cmath>
@@ -266,6 +269,14 @@ private:
             }
             return 500;
         }
+        if (o.contains("cle")) { // losange d'image clé du champ donné (« QDoubleSpinBox:9 »)
+            const QString c = o["cle"].toString();
+            if (auto *b = losange(champ(c.section(QLatin1Char(':'), 0, 0), c.section(QLatin1Char(':'), 1).toInt())))
+                QTimer::singleShot(0, b, [b] { b->click(); });
+            else
+                erreur(QStringLiteral("losange introuvable : ") + c);
+            return 700;
+        }
         if (o.contains("clic")) { // bouton de la fenêtre ouverte (ou de la fenêtre principale)
             auto *b = bouton(o["clic"].toString());
             if (!b)
@@ -278,7 +289,16 @@ private:
             QListWidget *l = nullptr;
             if (auto *it = ligneListe(o["ligne"].toString(), &l))
                 l->setCurrentItem(it);
-            return 500;
+            else if (QTreeWidget *a = nullptr; auto *n = ligneArbre(o["ligne"].toString(), &a)) {
+                for (QTreeWidgetItem *p = n->parent(); p; p = p->parent())
+                    p->setExpanded(true);
+                if (o["deplier"].toBool())
+                    n->setExpanded(true);
+                a->setCurrentItem(n);
+                a->scrollToItem(n);
+            } else
+                erreur(QStringLiteral("ligne introuvable : ") + o["ligne"].toString());
+            return 800;
         }
         if (o.contains("voir")) { // faire défiler le panneau jusqu'à une cible « champ: » ou « bouton: »
             const QString c = o["voir"].toString();
@@ -401,11 +421,48 @@ private:
         return m_f;
     }
 
+    // losange ◇ / ◆ (image clé) sur la même ligne qu'un champ, à sa droite
+    QAbstractButton *losange(QWidget *c) const
+    {
+        if (!c)
+            return nullptr;
+        const QRect r(c->mapToGlobal(QPoint(0, 0)), c->size());
+        QAbstractButton *meilleur = nullptr;
+        int ecart = 1 << 30;
+        for (auto *b : racine()->findChildren<QToolButton *>()) {
+            if (!b->isVisible() || (b->text() != QStringLiteral("◇") && b->text() != QStringLiteral("◆")))
+                continue;
+            const QRect k(b->mapToGlobal(QPoint(0, 0)), b->size());
+            if (std::abs(k.center().y() - r.center().y()) > r.height() / 2 + 4 || k.left() < r.left())
+                continue;
+            if (k.left() - r.right() < ecart) {
+                ecart = k.left() - r.right();
+                meilleur = b;
+            }
+        }
+        return meilleur;
+    }
+
     QAbstractButton *bouton(const QString &t) const
     {
         for (auto *b : racine()->findChildren<QAbstractButton *>())
             if (b->isVisible() && sansEt(b->text()) == sansEt(trad(t)))
                 return b;
+        return nullptr;
+    }
+
+    // ligne d'un arbre (fenêtre des modèles de titres…) : le texte, ou le texte traduit, au début de la ligne
+    QTreeWidgetItem *ligneArbre(const QString &t, QTreeWidget **arbre)
+    {
+        for (auto *a : racine()->findChildren<QTreeWidget *>()) {
+            if (!a->isVisible())
+                continue;
+            for (QTreeWidgetItemIterator it(a); *it; ++it)
+                if ((*it)->text(0).startsWith(t) || (*it)->text(0).startsWith(trad(t))) {
+                    *arbre = a;
+                    return *it;
+                }
+        }
         return nullptr;
     }
 
@@ -420,8 +477,7 @@ private:
                     return l->item(i);
                 }
         }
-        erreur(QStringLiteral("ligne introuvable : ") + t);
-        return nullptr;
+        return nullptr; // message d'erreur chez l'appelant (la ligne peut être dans un arbre)
     }
 
     QWidget *champ(const QString &classe, int n) const
@@ -462,6 +518,13 @@ private:
             QListWidget *l = nullptr;
             if (auto *it = ligneListe(reste, &l))
                 return de(l->viewport(), QRectF(l->visualItemRect(it)));
+            QTreeWidget *a = nullptr;
+            if (auto *n = ligneArbre(reste, &a))
+                return de(a->viewport(), QRectF(a->visualItemRect(n)));
+            erreur(QStringLiteral("ligne introuvable : ") + reste);
+        } else if (genre == QLatin1String("cle")) { // losange d'image clé d'un champ : « cle:QDoubleSpinBox:9 »
+            if (auto *b = losange(champ(reste.section(QLatin1Char(':'), 0, 0), reste.section(QLatin1Char(':'), 1).toInt())))
+                return entier(b);
         } else if (genre == QLatin1String("champ")) {
             if (auto *w = champ(reste.section(QLatin1Char(':'), 0, 0), reste.section(QLatin1Char(':'), 1).toInt()))
                 return entier(w);

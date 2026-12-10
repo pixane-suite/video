@@ -25,7 +25,7 @@ Il photographie seulement ses propres fenêtres, jamais l'écran.
 | `{"onglet": "dock_transitions"}` | met un panneau devant |
 | `{"page": "Sauvegarde"}` | onglet de la fenêtre ouverte (Préférences) |
 | `{"voir": "champ:QDoubleSpinBox:9"}` | fait défiler le panneau jusqu'au champ ou au bouton |
-| `{"clic": "Importer…"}` / `{"ligne": "YouTube"}` | bouton / ligne d'une liste |
+| `{"clic": "Importer…"}` / `{"ligne": "YouTube"}` | bouton / ligne d'une liste ou d'un arbre (catégories ouvertes ; `"deplier": true` ouvre la ligne) |
 | `{"ecrire": {"fr": "…", "en": "…"}, "dans": "QPlainTextEdit", "n": 0}` | remplit un champ |
 | `{"zoom": "tout"}`, `{"taille": [1400, 860]}`, `{"panneau": "dock_ligne_temps", "a": 260}` | présentation |
 | `{"pause": 500}`, `{"fermer": true}`, `{"attendre_export": true}` | attendre, fermer la fenêtre ouverte, fin d'export |
@@ -34,7 +34,7 @@ Il photographie seulement ses propres fenêtres, jamais l'écran.
 Marques : `{"cible": "action:Ctrl+I", "n": "1"}` ; flèches : `["ligne:Côte", "clip:V1:0"]`.
 
 Cibles : `dock:dock_medias`, `onglet:MÉDIAS`, `action:Ctrl+I` (bouton de la barre), `bouton:Importer…`,
-`ligne:…` (liste), `champ:QPlainTextEdit:0`, `classe:EcranVideo`, `objet:affichage_medias`, `clip:V1:0`, `coupe:V1:0` (fin du clip),
+`ligne:…` (liste ou arbre), `cle:QDoubleSpinBox:10` (losange d'image clé du champ ; commande `{"cle": "QDoubleSpinBox:10"}` pour le cliquer), `champ:QPlainTextEdit:0`, `classe:EcranVideo`, `objet:affichage_medias`, `clip:V1:0`, `coupe:V1:0` (fin du clip),
 `transition:0`, `tete`, `menu:&Fichier`, `element:Exporter…` (menu ouvert). Textes en français : ils sont traduits.
 
 ## Faire un nouveau tutoriel (style validé sur le n° 1)
