@@ -1,5 +1,7 @@
 #include "capture.h"
 
+#include <QSettings>
+
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCoreApplication>
@@ -83,6 +85,11 @@ DialogueCapture::DialogueCapture(const capture::Appareils &a, QWidget *parent)
     m_souris = new QCheckBox(tr("Montrer la souris"), this);
     m_souris->setChecked(true);
     f->addRow(QString(), m_souris);
+    m_zoom = new QCheckBox(tr("Zoom qui suit la souris à chaque clic (tutoriels)"), this);
+    m_zoom->setToolTip(tr("L'image s'agrandit en douceur un peu avant chaque clic, suit la souris, puis revient à "
+                          "l'écran entier. Ce sont des images clés du clip : à retirer ou à changer ensuite."));
+    m_zoom->setChecked(QSettings().value(QStringLiteral("capture/zoom_souris"), true).toBool());
+    f->addRow(QString(), m_zoom);
     m_camera = new QComboBox(this);
     m_camera->addItem(tr("Aucune"));
     m_camera->addItems(a.cameras);
@@ -119,6 +126,7 @@ DialogueCapture::DialogueCapture(const capture::Appareils &a, QWidget *parent)
         go->setEnabled(m_ecran->currentIndex() > 0 || m_camera->currentIndex() > 0);
         m_ips->setEnabled(m_ecran->currentIndex() > 0);
         m_souris->setEnabled(m_ecran->currentIndex() > 0);
+        m_zoom->setEnabled(m_ecran->currentIndex() > 0);
         m_cacher->setEnabled(m_ecran->currentIndex() > 0);
     };
     connect(m_ecran, &QComboBox::currentIndexChanged, this, maj);
@@ -135,6 +143,8 @@ capture::Choix DialogueCapture::choix() const
         c.ecran = m_appareils.ecrans.value(m_ecran->currentIndex() - 1);
     c.ips = m_ips->currentData().toInt();
     c.souris = m_souris->isChecked();
+    c.zoomSouris = m_zoom->isChecked();
+    QSettings().setValue(QStringLiteral("capture/zoom_souris"), c.zoomSouris);
     if (m_camera->currentIndex() > 0)
         c.camera = m_camera->currentText();
     if (m_micro->currentIndex() > 0)

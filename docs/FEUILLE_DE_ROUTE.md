@@ -27,17 +27,17 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 9. [x] Projets 9:16 et 1:1 avec recadrage automatique.
 10. [x] Volume normalisé (EBU R128, libebur128) : 17/11/2026, à essayer par Christophe.
 11. [x] Capture d'écran (tutoriels).
-12. [ ] Zoom sur la souris et flèches (tutoriels).
+12. [x] Zoom sur la souris et flèches (tutoriels) (10/12/2026 : zoom qui suit la souris aux clics, modèles Repères).
 13. [x] Voix off.
 14. [x] Réduction du bruit de la voix (RNNoise).
 15. [x] Ducking (musique baissée sous la voix) : 17/11/2026, à essayer par Christophe.
 16. [x] Incrustation (fond vert) et masques.
 17. [x] LUT et balance des blancs automatique.
 18. [x] Images clés.
-19. [ ] « Ouvrir dans Pixane Photo ».
+19. [x] « Ouvrir dans Pixane Photo » (10/12/2026 : photo, ou image affichée d'une vidéo).
 20. [x] Traduction des sous-titres (02/12/2026 : Opus-MT en ONNX dans pixane-ia, 60 paires, par l'anglais si besoin).
 21. [x] Recherche dans ce qui est dit (02/12/2026).
-22. [ ] Ralenti et upscale par ComfyUI.
+22. [x] Ralenti et upscale (10/12/2026 : par ONNX dans pixane-ia, pas par ComfyUI : Real-ESRGAN et RIFE 4.25).
 - [ ] Publication (première version sur GitHub, sur accord de Christophe) : voir docs/A_PUBLIER.md.
 
 ## Idées notées en passant
@@ -126,6 +126,8 @@ les guides docs/guide.fr.md et docs/guide.en.md).
   30/11/2026).
 - À vérifier (10/12/2026, vu en faisant le tutoriel 40) : une animation Lottie dont la première image clé d'un calque
   n'est pas à l'image 0 ne s'affichait pas bien (calque absent ou figé) ; voir si c'est ThorVG ou notre lecture.
+  ✅ Vérifié le 10/12/2026 : non reproduit. ThorVG dessine juste des clés de position, d'opacité, de taille et une
+  étoile qui commencent aux images 4, 8, 15 ou 20, et notre lecture (lottie_mlt.cpp) calcule bien l'image voulue.
 - Vitesse : superposer un titre sur une vidéo 4K est lent à l'exportation (2,6 images/s mesurées, mélange « affine » de
   MLT) ; chercher plus rapide.
 - [x] Suivi automatique d'un élément qui bouge (SAM 2.1 tiny, fait le 29/11/2026). Améliorable : restes d'ombre fine.

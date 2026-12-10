@@ -76,6 +76,21 @@ Modele lama()
             QStringLiteral("7a89f9a4dccccc56ea7facb06416a4b51609f853cc4f5e1d8ffa14649e545098")};
 }
 
+// versions ONNX faites par Pixane (D:\dev-pixane\agrandir), déposées avec les versions de Pixane Video
+Modele agrandissement()
+{
+    return {QStringLiteral("agrandir-x4.onnx"),
+            QStringLiteral("https://github.com/pixane-suite/video/releases/download/modeles-ia/agrandir-x4.onnx"), 4866398,
+            QStringLiteral("0e25cccd9fd28db36acc35260532bf690d5617d8f0cafc59ac7c644578ba7306")};
+}
+
+Modele ralenti()
+{
+    return {QStringLiteral("ralenti-rife.onnx"),
+            QStringLiteral("https://github.com/pixane-suite/video/releases/download/modeles-ia/ralenti-rife.onnx"), 22787763,
+            QStringLiteral("786edec21e4c9eed12fa1a32b751a7ade072773fe35f0938c84a685be811767e")};
+}
+
 QVector<Modele> suivi()
 {
     const QString u = QStringLiteral("https://huggingface.co/jax-image-tools/sam21-tiny-video-onnx/resolve/3cb090d9d0b4c897281fdcac7765c0f3a888c49f/");

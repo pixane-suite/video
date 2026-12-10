@@ -76,6 +76,7 @@
 #include "recadrage_auto.h"
 #include "capture.h"
 #include "cache_apercu.h"
+#include "zoom_souris.h"
 #include "multicam.h"
 #include "dialogue_multicam.h"
 #include "dialogue_son_piste.h"
@@ -92,6 +93,7 @@
 #include <QFileDialog>
 #include <QHBoxLayout>
 #include <QFileInfo>
+#include <QElapsedTimer>
 #include <QProcess>
 #include <QPushButton>
 #include <QSystemTrayIcon>
@@ -1723,6 +1725,16 @@ void Fenetre::creerMenus()
         });
         auto *format = m->addAction(tr("Format du montage et recadrage automatique…"), this, &Fenetre::formatMontage);
         format->setToolTip(tr("Vertical (9:16), carré… : le cadre de chaque clip suit la personne"));
+        auto *ameliorer = m->addMenu(tr("Agrandir ou ralentir (IA)"));
+        ameliorer->setToolTipsVisible(true);
+        for (int f : {2, 4})
+            ameliorer->addAction(tr("Agrandir ×%1 (IA)…").arg(f), this, [this, clipImage, f] { ameliorerVideo(clipImage(), false, f); })
+                ->setToolTip(tr("Image %1 fois plus grande et plus nette : pour une vieille vidéo ou une petite vidéo dans un "
+                                "montage plus grand").arg(f));
+        ameliorer->addSeparator();
+        for (int f : {2, 4, 8})
+            ameliorer->addAction(tr("Ralenti fluide ×%1 (IA)…").arg(f), this, [this, clipImage, f] { ameliorerVideo(clipImage(), true, f); })
+                ->setToolTip(tr("%1 fois plus lent, avec des images inventées entre les vraies (pas de saccade)").arg(f));
         m->addSeparator();
         auto *sansVoix = m->addAction(tr("Enlever la voix (garder la musique)"), this,
                                       [this, clipSon] { separerVoix(clipSon(), QStringLiteral("sans_voix")); });
@@ -1749,6 +1761,7 @@ void Fenetre::creerMenus()
             const int img = clipImage(), son = clipSon();
             for (QAction *a : {texte, element, detourer})
                 a->setEnabled(img);
+            ameliorer->setEnabled(img);
             remettre->setEnabled(img && !m_moteur->clip(img).effets.textes.isEmpty());
             detourer->setChecked(img && m_moteur->clip(img).effets.detourer);
             const QString sep = son ? m_moteur->clip(son).separation : QString();
@@ -2251,21 +2264,22 @@ void Fenetre::capturer()
     const capture::Choix c = d.choix();
     auto *barre = new BarreCapture(c, QDir(dossiers::projets()).filePath(tr("Captures")), nullptr);
     const bool reduire = c.cacher && !c.ecran.isEmpty();
-    connect(barre, &BarreCapture::fini, this, [this, reduire](const QString &ecran, const QString &webcam, const QString &erreur) {
+    const bool zoom = c.zoomSouris && !c.ecran.isEmpty();
+    connect(barre, &BarreCapture::fini, this, [this, reduire, zoom](const QString &ecran, const QString &webcam, const QString &erreur) {
         if (reduire)
             showNormal();
         raise();
         activateWindow();
         if (!erreur.isEmpty())
             QMessageBox::warning(this, tr("Capture"), erreur);
-        poserCapture(ecran, webcam);
+        poserCapture(ecran, webcam, zoom);
     });
     if (reduire)
         showMinimized();
     barre->demarrer();
 }
 
-void Fenetre::poserCapture(const QString &ecran, const QString &webcam)
+void Fenetre::poserCapture(const QString &ecran, const QString &webcam, bool zoomSouris)
 {
     if (ecran.isEmpty() && webcam.isEmpty())
         return;
@@ -2291,6 +2305,13 @@ void Fenetre::poserCapture(const QString &ecran, const QString &webcam)
         const auto [p, r] = pisteLibre(0);
         idEcran = m_moteur->poser(ecran, debut, p);
         rang = r + 1;
+        if (idEcran && zoomSouris && zoomsouris::disponible(ecran)) {
+            const ClipPose c = m_moteur->clip(idEcran);
+            const InfosMedia infos = m_moteur->analyser(ecran, QSize(16, 9));
+            const auto k = zoomsouris::cles(ecran, infos.ips > 0 ? infos.ips : 30, c.dureeSource);
+            if (!k.isEmpty())
+                m_moteur->reglerEffets(idEcran, zoomsouris::appliquer(c.effets, k));
+        }
     }
     if (!webcam.isEmpty()) {
         const auto [p, r] = pisteLibre(rang);
@@ -3196,4 +3217,142 @@ void Fenetre::closeEvent(QCloseEvent *e)
             reglages.setValue(QStringLiteral("fenetre/replie_") + QLatin1String(nom), t->replie());
     m_moteur->pause();
     e->accept();
+}
+
+void Fenetre::ameliorerVideo(int id, bool ralentir, int facteur)
+{
+    m_moteur->pause();
+    const ClipPose c = m_moteur->clip(id);
+    if (!id || c.estSon || c.estTitre || c.estImage || c.chemin.isEmpty()) {
+        QMessageBox::information(this, tr("Intelligence artificielle"), tr("Choisissez d'abord un clip vidéo sur la ligne de temps."));
+        return;
+    }
+    if (std::abs(c.vitesse - 1) > 1e-6 || c.inverse || c.figee >= 0) {
+        QMessageBox::information(this, tr("Intelligence artificielle"),
+                                 tr("Remettez d'abord ce clip à sa vitesse normale (100 %, sans marche arrière ni image figée)."));
+        return;
+    }
+    const modelesia::Modele modele = ralentir ? modelesia::ralenti() : modelesia::agrandissement();
+    if (!telechargerModele(modele, tr("Cette fonction a besoin du modèle %1 (%2 Mo), téléchargé une seule fois. Ensuite, le "
+                                      "calcul se fait sur cet ordinateur. Télécharger maintenant ?")
+                                       .arg(ralentir ? QStringLiteral("RIFE 4.25 (MIT)") : QStringLiteral("Real-ESRGAN (BSD-3)"))
+                                       .arg(modele.taille / 1048576)))
+        return;
+    const double ips = m_moteur->ips() > 0 ? m_moteur->ips() : 25;
+    const double debut = c.entree / ips, fin = (c.sortie + 1) / ips;
+    const QString dossier = QDir(dossiers::projets()).filePath(tr("IA"));
+    QDir().mkpath(dossier);
+    const QString base = QFileInfo(c.chemin).completeBaseName();
+    const QString genre = ralentir ? tr("ralenti x%1").arg(facteur) : tr("agrandie x%1").arg(facteur);
+    const QString sortie = QDir(dossier).filePath(QStringLiteral("%1 - %2 (%3-%4).mkv").arg(base, genre).arg(c.entree).arg(c.sortie));
+    if (!QFileInfo::exists(sortie)) {
+        QProcess p;
+        p.setProgram(QCoreApplication::applicationDirPath() + QStringLiteral("/pixane-ia.exe"));
+        p.setArguments({QStringLiteral("ameliorer"), c.chemin, sortie + QStringLiteral(".part.mkv"),
+                        ralentir ? QStringLiteral("ralentir") : QStringLiteral("agrandir"), QString::number(facteur),
+                        modelesia::chemin(modele), QString::number(debut, 'f', 4), QString::number(fin, 'f', 4)});
+        QProgressDialog avancement(ralentir ? tr("Ralenti fluide de « %1 »…").arg(base) : tr("Agrandissement de « %1 »…").arg(base),
+                                   tr("Arrêter"), 0, 100, this);
+        avancement.setWindowModality(Qt::WindowModal);
+        avancement.setMinimumDuration(0);
+        avancement.setValue(0);
+        p.start();
+        if (!p.waitForStarted(10000)) {
+            QMessageBox::warning(this, tr("Intelligence artificielle"), tr("Le programme de calcul (pixane-ia.exe) ne démarre pas."));
+            return;
+        }
+        QByteArray reste;
+        QString erreur, materiel;
+        QElapsedTimer depuis;
+        depuis.start();
+        while (p.state() != QProcess::NotRunning) {
+            p.waitForReadyRead(100);
+            QCoreApplication::processEvents();
+            reste += p.readAllStandardOutput();
+            int n;
+            while ((n = int(reste.indexOf('\n'))) >= 0) {
+                const QByteArray l = reste.left(n).trimmed();
+                reste.remove(0, n + 1);
+                if (l.startsWith("progression ")) {
+                    const int v = l.mid(12).toInt();
+                    avancement.setValue(v);
+                    if (v > 2) {
+                        const qint64 restant = depuis.elapsed() * (100 - v) / v / 1000;
+                        avancement.setLabelText((ralentir ? tr("Ralenti fluide de « %1 »…") : tr("Agrandissement de « %1 »…")).arg(base)
+                                                + QLatin1Char('\n') + materiel
+                                                + tr("Encore environ %1 min.").arg(std::max<qint64>(1, (restant + 59) / 60)));
+                    }
+                } else if (l.startsWith("materiel ")) {
+                    materiel = l.startsWith("materiel carte") ? tr("Calcul par la carte graphique. ") : tr("Calcul par le processeur (lent). ");
+                } else if (l.startsWith("erreur")) {
+                    erreur = QString::fromUtf8(l.mid(7));
+                }
+            }
+            if (avancement.wasCanceled()) {
+                QFile stop(sortie + QStringLiteral(".part.mkv.stop"));
+                if (stop.open(QIODevice::WriteOnly))
+                    stop.close();
+                p.waitForFinished(20000);
+                if (p.state() != QProcess::NotRunning)
+                    p.kill();
+                p.waitForFinished(3000);
+                QFile::remove(sortie + QStringLiteral(".part.mkv"));
+                QFile::remove(sortie + QStringLiteral(".part.mkv.stop"));
+                statusBar()->showMessage(tr("Calcul arrêté."), 5000);
+                return;
+            }
+        }
+        avancement.setValue(100);
+        if (p.exitCode() != 0 || !QFileInfo::exists(sortie + QStringLiteral(".part.mkv"))) {
+            QFile::remove(sortie + QStringLiteral(".part.mkv"));
+            JB_ERREUR("agrandir / ralentir : %s", qUtf8Printable(erreur));
+            QMessageBox::warning(this, tr("Intelligence artificielle"), tr("Le calcul n'a pas abouti.") + (erreur.isEmpty() ? QString() : QStringLiteral("\n") + erreur));
+            return;
+        }
+        QFile::rename(sortie + QStringLiteral(".part.mkv"), sortie);
+    }
+    // posé au même endroit, sur une piste du dessus libre ; l'original (et son son) désactivé
+    const ClipPose actuel = m_moteur->clip(id);
+    int rang = 0;
+    for (int r = 0;; ++r) {
+        const int p = m_moteur->pisteVideo(r);
+        if (!p)
+            break;
+        if (p == actuel.piste)
+            rang = r + 1;
+    }
+    m_moteur->commencerLot();
+    int piste = 0;
+    const int longueur = actuel.duree() * (ralentir ? facteur : 1);
+    for (int r = rang;; ++r) {
+        const int p = m_moteur->pisteVideo(r);
+        if (!p) {
+            piste = m_moteur->ajouterPiste(true);
+            break;
+        }
+        bool libre = true;
+        for (const ClipPose &o : m_moteur->clips())
+            if (o.piste == p && o.fin() > actuel.debut && o.debut < actuel.debut + longueur)
+                libre = false;
+        if (libre) {
+            piste = p;
+            break;
+        }
+    }
+    const int nouveau = piste ? m_moteur->poser(sortie, actuel.debut, piste) : 0;
+    if (nouveau) {
+        Effets e = actuel.effets; // couleurs, recadrage… gardés ; la taille suit d'elle-même (même cadre)
+        e.textes.clear();
+        e.detourer = false;
+        m_moteur->reglerEffets(nouveau, e);
+        m_moteur->reglerActif(id, false);
+    }
+    m_moteur->finirLot(ralentir ? tr("Ralenti fluide (IA)") : tr("Agrandir (IA)"));
+    m_medias->importer({sortie});
+    if (nouveau) {
+        m_ligneTemps->choisir(nouveau);
+        statusBar()->showMessage(tr("Nouvelle version posée sur la piste %1 ; l'original est désactivé en dessous (clic droit > "
+                                    "Activer le clip pour le retrouver). Fichier : %2")
+                                     .arg(m_moteur->piste(piste).nom, QDir::toNativeSeparators(sortie)), 12000);
+    }
 }

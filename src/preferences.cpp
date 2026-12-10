@@ -283,6 +283,8 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
                   ligneModele({modelesia::reperageTexte()}, QStringLiteral("PP-OCRv4 det (PaddleOCR, Apache-2.0)")));
         f->addRow(tr("Enlever un texte : décor inventé"), ligneModele({modelesia::lama()}, QStringLiteral("LaMa (Apache-2.0)")));
         f->addRow(tr("Suivre un élément qui bouge"), ligneModele(modelesia::suivi(), QStringLiteral("SAM 2.1 (Meta, Apache-2.0)")));
+        f->addRow(tr("Agrandir une vidéo"), ligneModele({modelesia::agrandissement()}, QStringLiteral("Real-ESRGAN (BSD-3)")));
+        f->addRow(tr("Ralenti fluide"), ligneModele({modelesia::ralenti()}, QStringLiteral("RIFE 4.25 (MIT)")));
         m_affinerFlux = new QCheckBox(tr("Redessiner en haute définition ce qui est inventé (Flux Fill)"), this);
         const bool comfy = !moteuria::dossierComfyUi().isEmpty();
         m_affinerFlux->setChecked(comfy && moteuria::affinageVoulu());

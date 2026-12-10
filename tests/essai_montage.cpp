@@ -4,6 +4,7 @@
 // Renvoie 0 si tout est juste ; affiche chaque vérification.
 
 #include "../src/modeles_titres.h"
+#include "../src/zoom_souris.h"
 #include <chrono>
 #include <random>
 #include <thread>
@@ -494,6 +495,62 @@ int main(int argc, char *argv[])
         std::printf("\n");
         verifier(true, qPrintable(QStringLiteral("blocage : %1 tours sans blocage").arg(tours)));
         return g_erreurs ? 1 : 0;
+    }
+    { // zoom qui suit la souris : clics à 2 s et 3 s (un seul zoom), puis à 12 s ; souris en haut à gauche puis à droite
+        const QString v = QDir::temp().filePath(QStringLiteral("pixane-essai-zoom.mkv"));
+        QFile f(zoomsouris::fichier(v));
+        if (f.open(QIODevice::WriteOnly | QIODevice::Text)) {
+            QTextStream t(&f);
+            t << "taille 1920 1080\n";
+            for (int ms = 0; ms <= 15000; ms += 33) {
+                const bool clic = (ms >= 2000 && ms < 2100) || (ms >= 3000 && ms < 3100) || (ms >= 12000 && ms < 12100);
+                t << ms << ' ' << (ms < 8000 ? 100 : 1800) << ' ' << (ms < 8000 ? 80 : 1000) << ' ' << (clic ? 1 : 0) << '\n';
+            }
+        }
+        f.close();
+        verifier(zoomsouris::clics(v) == 3 && zoomsouris::disponible(v), "zoom souris : 3 clics lus");
+        const auto k = zoomsouris::cles(v, 30, 30 * 15, 200);
+        const Cles z = k.value(QStringLiteral("zoom")), x = k.value(QStringLiteral("x")), y = k.value(QStringLiteral("y"));
+        int pleins = 0;
+        for (const Cle &c : z)
+            pleins += c.valeur > 199;
+        verifier(z.size() >= 6 && z.size() == x.size() && x.size() == y.size(), "zoom souris : images clés de zoom, x, y");
+        verifier(std::abs(cles::valeur(z, 60, 0) - 200) < 1e-6, "zoom souris : agrandi au premier clic");
+        verifier(cles::valeur(z, 30 * 8, 0) < 100.5, "zoom souris : revenu à l'image entière entre les deux groupes");
+        // en haut à gauche : décalage le plus grand possible sans montrer de bord ((200 - 100) / 2 = 50)
+        verifier(std::abs(cles::valeur(x, 60, 0) - 50) < 1e-6 && std::abs(cles::valeur(y, 60, 0) - 50) < 1e-6,
+                 "zoom souris : coin en haut à gauche, sans bord visible");
+        verifier(cles::valeur(x, 30 * 12, 0) < -40 && cles::valeur(y, 30 * 12, 0) < -40, "zoom souris : suit la souris en bas à droite");
+        verifier(pleins >= 4, "zoom souris : zoom tenu pendant les clics");
+        QFile::remove(zoomsouris::fichier(v));
+    }
+    // à la demande : PIXANE_ESSAI_MODELE=<id du modèle>|<image .png> : planche de 8 instants du modèle sur un fond gris
+    if (const QStringList a = qEnvironmentVariable("PIXANE_ESSAI_MODELE").split(QLatin1Char('|')); a.size() == 2) {
+        for (const auto &e : modeles::tous()) {
+            if (e.id != a[0])
+                continue;
+            const QSize taille(640, 360);
+            QImage planche(taille.width() * 4, taille.height() * 2, QImage::Format_ARGB32_Premultiplied);
+            QPainter p(&planche);
+            const double total = modeles::secondes(e.titre) * 25, sortie = modeles::dureeSortie(e.titre);
+            for (int k = 0; k < 8; ++k) {
+                const double f = total * k / 7.0, s = f - (total - sortie);
+                QImage fond(taille, QImage::Format_ARGB32_Premultiplied);
+                fond.fill(QColor(70, 90, 110));
+                QPainter pf(&fond);
+                pf.drawImage(0, 0, modeles::dessiner(e.titre, taille, f, s >= 0 ? s : -1));
+                pf.setPen(Qt::white);
+                pf.drawText(8, 20, QString::number(f / 25, 'f', 2) + QStringLiteral(" s"));
+                pf.end();
+                p.drawImage((k % 4) * taille.width(), (k / 4) * taille.height(), fond);
+            }
+            p.end();
+            const bool ok = planche.save(a[1]);
+            std::printf("modèle %s : %s\n", qPrintable(a[0]), ok ? "planche écrite" : "écriture impossible");
+            return ok ? 0 : 1;
+        }
+        std::printf("modèle %s introuvable\n", qPrintable(a[0]));
+        return 1;
     }
     // à la demande : PIXANE_ESSAI_EFFETS=<dossier> PIXANE_ESSAI_LOGO=<image> : une vidéo par arrivée et par effet des titres
     // (texte et logo), et une vidéo par famille, exportées comme par le logiciel
@@ -1315,7 +1372,10 @@ int main(int argc, char *argv[])
                                 k += qAlpha(im.pixel(x, y)) > 2;
                         return k;
                     };
-                    verifier(plein(0) == 0 && plein(d - 1) == 0 && plein(d / 2) > 500, qPrintable(QStringLiteral("modèle %1 : vide au début et à la fin").arg(e.id)));
+                    const int p0 = plein(0), pFin = plein(d - 1), pMilieu = plein(d / 2);
+                    verifier(p0 == 0 && pFin == 0 && pMilieu > 500,
+                             qPrintable(QStringLiteral("modèle %1 : vide au début et à la fin (%2, %3 ; milieu %4)")
+                                            .arg(e.id).arg(p0).arg(pFin).arg(pMilieu)));
                     if (!sortie.isEmpty() && avecLogo)
                         for (int i : {6, 14, 22, 32, std::min(d / 2, int(modeles::dureeEntree(q)) + 6), d - 22, d - 10})
                             titres::apercu(q, QSize(1920, 1080), 25, d, i)

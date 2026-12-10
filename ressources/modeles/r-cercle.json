@@ -1,0 +1,238 @@
+{
+ "format": 1,
+ "ordre": 302,
+ "famille": {
+  "fr": "Repères (tutoriels)",
+  "en": "Markers (tutorials)"
+ },
+ "id": "pixane.r-cercle",
+ "nom": {
+  "fr": "Cercle d'attention",
+  "en": "Attention circle"
+ },
+ "position": 4,
+ "duree": 4,
+ "entree": 25,
+ "sortie": 14,
+ "champs": [
+  {
+   "cle": "texte",
+   "genre": "texte",
+   "nom": {
+    "fr": "Texte (peut rester vide)",
+    "en": "Text (may stay empty)"
+   },
+   "valeur": {
+    "fr": "Ici",
+    "en": "Here"
+   }
+  },
+  {
+   "cle": "accent",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Couleur du repère",
+    "en": "Marker colour"
+   },
+   "valeur": "#ffd23f"
+  },
+  {
+   "cle": "c_texte",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Couleur du texte",
+    "en": "Text colour"
+   },
+   "valeur": "#ffffff"
+  },
+  {
+   "cle": "plaque",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Fond du texte",
+    "en": "Text background"
+   },
+   "valeur": "#c8101014"
+  }
+ ],
+ "calques": [
+  {
+   "id": "c",
+   "type": "ellipse",
+   "x": 0,
+   "y": 0,
+   "l": 300,
+   "h": 300,
+   "trait": 12,
+   "couleur": "{accent}",
+   "lumiere": "#80000000",
+   "taille_lumiere": 16,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "trace": {
+    "e": [
+     [
+      1,
+      0
+     ],
+     [
+      21,
+      1,
+      "doux"
+     ]
+    ]
+   },
+   "ex": {
+    "e": [
+     [
+      30,
+      1
+     ],
+     [
+      42,
+      1.06,
+      "doux"
+     ],
+     [
+      54,
+      1,
+      "doux"
+     ],
+     [
+      66,
+      1.06,
+      "doux"
+     ],
+     [
+      78,
+      1,
+      "doux"
+     ]
+    ]
+   },
+   "ey": {
+    "e": [
+     [
+      30,
+      1
+     ],
+     [
+      42,
+      1.06,
+      "doux"
+     ],
+     [
+      54,
+      1,
+      "doux"
+     ],
+     [
+      66,
+      1.06,
+      "doux"
+     ],
+     [
+      78,
+      1,
+      "doux"
+     ]
+    ]
+   },
+   "opacite": {
+    "s": [
+     [
+      0,
+      1
+     ],
+     [
+      12,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "id": "t",
+   "type": "texte",
+   "si": [
+    "texte"
+   ],
+   "texte": "{texte}",
+   "x": 0,
+   "y": 330,
+   "taille": 36,
+   "graisse": "titre",
+   "couleur": "{c_texte}",
+   "sans_dessin": true,
+   "centre": "c"
+  },
+  {
+   "id": "fond",
+   "type": "rect",
+   "si": [
+    "texte"
+   ],
+   "suit": [
+    "t"
+   ],
+   "marge": [
+    18,
+    10,
+    18,
+    10
+   ],
+   "rayon": 14,
+   "couleur": "{plaque}",
+   "opacite": {
+    "e": [
+     [
+      8,
+      0
+     ],
+     [
+      18,
+      1
+     ]
+    ],
+    "s": [
+     [
+      0,
+      1
+     ],
+     [
+      10,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "type": "copie",
+   "de": "t",
+   "opacite": {
+    "e": [
+     [
+      10,
+      0
+     ],
+     [
+      20,
+      1
+     ]
+    ],
+    "s": [
+     [
+      0,
+      1
+     ],
+     [
+      10,
+      0
+     ]
+    ]
+   }
+  }
+ ]
+}

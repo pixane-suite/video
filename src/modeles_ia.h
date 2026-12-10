@@ -6,7 +6,9 @@
 //   - PP-OCRv4 det (PaddleOCR, Apache-2.0 ; version ONNX de RapidOCR, Apache-2.0) : repérage du texte ;
 //   - LaMa (Samsung AI, Apache-2.0 ; version ONNX de Carve, Apache-2.0, adaptée par Pixane pour DirectML) : enlever
 //     un texte (remplir ce qui n'est visible dans aucune image) ;
-//   - SAM 2.1 « tiny » (Meta, Apache-2.0 ; version ONNX de jax-image-tools, Apache-2.0) : suivre un élément qui bouge.
+//   - SAM 2.1 « tiny » (Meta, Apache-2.0 ; version ONNX de jax-image-tools, Apache-2.0) : suivre un élément qui bouge ;
+//   - Real-ESRGAN « general x4v3 » (Xintao Wang, BSD-3 ; version ONNX faite par Pixane) : agrandir une vidéo ;
+//   - RIFE 4.25 (hzwer, MIT ; version ONNX faite par Pixane) : ralenti fluide (images inventées entre les vraies).
 #pragma once
 
 #include <QObject>
@@ -37,6 +39,8 @@ Modele demucs();
 Modele reperageTexte();
 Modele lama();
 QVector<Modele> suivi(); // SAM 2.1 : les quatre fichiers
+Modele agrandissement();
+Modele ralenti();
 bool installes(const QVector<Modele> &m);
 qint64 taille(const QVector<Modele> &m);
 

@@ -43,6 +43,10 @@ std::string utf8(const wchar_t *t)
 }
 
 std::atomic<bool> g_arret{false};
+// capture de l'écran : souris notée à chaque image (« <fichier>.souris » : ms x y boutons, x et y dans l'image
+// enregistrée ; boutons : 1 gauche, 2 droit), pour le zoom qui suit la souris dans Pixane Video
+FILE *g_souris = nullptr;
+int g_sourisX = 0, g_sourisY = 0;
 std::mutex g_ecriture;
 
 BOOL CALLBACK unEcran(HMONITOR m, HDC, LPRECT, LPARAM)
@@ -198,6 +202,15 @@ void boucleVideo(Entree &in, Sortie &out, AVPixelFormat format, int64_t depart, 
                 sws_scale(sws, im->data, im->linesize, 0, im->height, conv->data, conv->linesize);
                 conv->pts = ms;
                 out.ecrire(out.video, out.fv, conv);
+                if (g_souris) {
+                    POINT pt{};
+                    if (GetCursorPos(&pt)) {
+                        const int boutons = ((GetAsyncKeyState(VK_LBUTTON) & 0x8001) ? 1 : 0)
+                                            | ((GetAsyncKeyState(VK_RBUTTON) & 0x8001) ? 2 : 0);
+                        std::fprintf(g_souris, "%lld %ld %ld %d\n", static_cast<long long>(ms), pt.x - g_sourisX,
+                                     pt.y - g_sourisY, boutons);
+                    }
+                }
             }
         av_packet_unref(p);
     }
@@ -268,6 +281,11 @@ int enregistrer(int argc, wchar_t **argv)
         av_dict_set(&opt, "video_size", (utf8(argv[6]) + "x" + utf8(argv[7])).c_str(), 0);
         av_dict_set(&opt, "framerate", std::to_string(ips).c_str(), 0);
         av_dict_set(&opt, "draw_mouse", _wtoi(argv[9]) ? "1" : "0", 0);
+        g_sourisX = _wtoi(argv[4]);
+        g_sourisY = _wtoi(argv[5]);
+        g_souris = _wfopen((std::wstring(argv[2]) + L".souris").c_str(), L"w");
+        if (g_souris) // 1re ligne : taille de la zone enregistrée ; « (bouton & 0x8001) » : aussi un clic plus court qu'une image
+            std::fprintf(g_souris, "taille %d %d\n", _wtoi(argv[6]), _wtoi(argv[7]));
         if (!video.ouvrir("gdigrab", "desktop", &opt, AVMEDIA_TYPE_VIDEO)) {
             std::printf("erreur ecran\n");
             return 2;
@@ -364,6 +382,8 @@ int enregistrer(int argc, wchar_t **argv)
     }
     g_arret = true;
     fv.join();
+    if (g_souris)
+        std::fclose(g_souris);
     if (fa.joinable())
         fa.join();
     av_write_trailer(out.fmt);

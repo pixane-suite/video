@@ -1,5 +1,7 @@
 #include "medias.h"
 
+#include "pixane_photo.h"
+
 #include "dialogue_infos_fichier.h"
 #include "icones.h"
 #include "projets_motion.h"
@@ -143,6 +145,12 @@ Medias::Medias(Moteur *moteur, QWidget *parent)
         menu.addAction(icones::icone("info"), tr("Informations sur le fichier…"), this, [this, chemin] {
             DialogueInfosFichier(chemin, this).exec();
         })->setEnabled(QFileInfo::exists(chemin));
+        if (pixane_photo::imageOuvrable(chemin)) {
+            menu.addAction(tr("Ouvrir dans Pixane Photo"), this, [this, chemin] {
+                if (!pixane_photo::ouvrir(chemin))
+                    emit message(tr("Pixane Photo n'est pas installé : il se télécharge sur %1").arg(pixane_photo::pageTelechargement()));
+            })->setEnabled(QFileInfo::exists(chemin));
+        }
         if (const QString motion = projets_motion::source(chemin); !motion.isEmpty()) {
             menu.addSeparator();
             menu.addAction(tr("Ouvrir dans Pixane Motion"), this, [this, motion] {

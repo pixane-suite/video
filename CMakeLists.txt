@@ -116,6 +116,8 @@ add_executable(PixaneVideo WIN32
     src/moniteur.cpp src/moniteur.h
     src/medias.cpp src/medias.h
     src/projets_motion.cpp src/projets_motion.h
+    src/pixane_photo.cpp src/pixane_photo.h
+    src/zoom_souris.cpp src/zoom_souris.h
     src/panneau_projet.cpp src/panneau_projet.h
     src/ligne_temps.cpp src/ligne_temps.h
     src/fenetre.cpp src/fenetre_projet.cpp src/fenetre.h
@@ -176,7 +178,7 @@ add_custom_command(TARGET PixaneVideo POST_BUILD
 
 # Essai automatique du moteur de montage (sans fenêtre) : build\essai_montage.exe <vidéo de test>
 add_executable(essai_montage tests/essai_montage.cpp ${PIXANE_MOTEUR} src/ondes.cpp src/ondes.h src/vignettes.cpp src/vignettes.h
-    src/exportation.cpp src/exportation.h src/projets_motion.cpp src/projets_motion.h)
+    src/exportation.cpp src/exportation.h src/projets_motion.cpp src/projets_motion.h src/zoom_souris.cpp src/zoom_souris.h)
 target_compile_definitions(essai_montage PRIVATE NOMINMAX UNICODE _UNICODE)
 if(MSVC)
     target_compile_options(essai_montage PRIVATE /utf-8)
@@ -238,7 +240,7 @@ add_dependencies(essai_proxys PixaneVideo)
 
 # Programme d'intelligence artificielle (sous-titres automatiques), lancé dans un processus séparé.
 # whisper.cpp et ggml (MIT) ; moteurs de calcul (Vulkan, processeur) chargés à la demande, à côté du programme.
-add_executable(pixane_ia src/pixane_ia.cpp src/journal_bord.cpp src/journal_bord.h src/ia_cadrage.cpp src/ia_cadrage.h src/ia_detourage.cpp src/ia_detourage.h src/ia_separation.cpp
+add_executable(pixane_ia src/pixane_ia.cpp src/ia_ameliorer.cpp src/ia_ameliorer.h src/journal_bord.cpp src/journal_bord.h src/ia_cadrage.cpp src/ia_cadrage.h src/ia_detourage.cpp src/ia_detourage.h src/ia_separation.cpp
     src/ia_separation.h src/ia_texte.cpp src/ia_texte.h src/ia_affinage.cpp src/ia_affinage.h
     src/ia_suivi.cpp src/ia_suivi.h src/suivi_constantes.inc src/ia_flot.inc src/ia_traduction.cpp src/ia_traduction.h)
 set_target_properties(pixane_ia PROPERTIES OUTPUT_NAME "pixane-ia")

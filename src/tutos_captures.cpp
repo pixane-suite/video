@@ -8,6 +8,7 @@
 #include "medias.h"
 #include "moteur.h"
 #include "ondes.h"
+#include "texte_efface.h"
 
 #include <QAbstractButton>
 #include <QAction>
@@ -439,6 +440,10 @@ private:
             else
                 erreur(QStringLiteral("panneau inconnu : ") + o["panneau"].toString());
             return 500;
+        }
+        if (o.contains("attendre_calcul")) { // enlever un texte / un élément : jusqu'à la fin du calcul en arrière-plan
+            auto *file = m_f->findChild<FileTextes *>();
+            return file && file->restantes() > 0 ? -1 : 3000;
         }
         if (o.contains("attendre_export")) {
             auto *file = m_f->findChild<FileExport *>();

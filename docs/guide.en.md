@@ -247,6 +247,10 @@ Right-click a clip on the timeline:
   (colours, frame, crop… reset; the size in the edit stays), **Delete (leave the gap)**, **Delete and close the gap**.
 - **Open the original file** (in the Windows player), **Show in Explorer**, **Show in MEDIA**, **Rename…** (the name
   shown on the timeline; the file does not change).
+- **Pixane Photo** (the photo editor of the Suite, if installed): on a photo, **Open in Pixane Photo** (also in the
+  right-click menu of **MEDIA**); on a video, **Send the displayed frame to Pixane Photo**: the frame under the
+  playhead, at full size, is saved as PNG in the exports folder, then opened in Pixane Photo. Once edited and saved,
+  import it to place it on the timeline.
 - **File information…** (also in the right-click menu of **MEDIA** and **PROJECT**): everything known about the file,
   sorted into parts. **General**: size, format, duration, overall bit rate, dates, title, artist, device that filmed
   it, software that made it. **Video**: codec, profile and level, picture size, aspect ratio, frame rate (constant or
@@ -577,6 +581,12 @@ format can be placed on a track, after the equaliser and the compressor.
 **Sequence > Record the screen or the webcam…**: for a tutorial, a game session, a presentation.
 
 - **Screen**: the screen to record (or None), **Smoothness** 30 or 60 frames per second, **Show the mouse pointer**.
+- **Zoom following the mouse at each click (tutorials)**: the mouse is noted during the recording; once the capture is
+  placed, the picture smoothly zooms in a little before each click, follows the mouse, then goes back to the whole
+  screen (clicks close together make a single zoom). These are zoom and position **keyframes** of the clip: change them
+  in **PROPERTIES**, or untick **Zoom following the mouse at each click** in the clip's right-click menu to remove them
+  (tick it to put them back). To point at a precise place, see also the **Markers** templates (arrow, circle, box,
+  click) in **Sequence > Title templates…**.
 - **Webcam**: the camera to record at the same time (or None).
 - **Microphone**: the voice, recorded with the screen (or with the webcam if there is no screen).
 
@@ -632,6 +642,7 @@ lines are greyed out if the chosen clip does not fit.
 - **Automatic subtitles…**, **Translate the subtitles…**, **Search what is said…**
 - **Remove a text (AI)…**, **Remove an object (AI)…**, **Put back the original picture**
 - **Cut out the person (AI)** (tick box), **Sequence format and auto reframe…**
+- **Upscale or slow down (AI)**: **Upscale ×2 / ×4**, **Smooth slow motion ×2 / ×4 / ×8** (see below)
 - **Remove the voice (keep the music)**, **Keep only the voice**, **Original sound**
 - **AI settings…**: opens Preferences on the Artificial intelligence tab (graphics card, language).
 
@@ -651,6 +662,24 @@ video): that background shows around the people. With nothing below, the backgro
 - The first time, the **MODNet** model (Apache 2.0 licence, 25 MB) is downloaded from Hugging Face (you are asked,
   or use the Preferences button, or the installer checkbox).
 - Made for people (portraits, dancers, presenters). Objects and animals are not cut out.
+
+## Upscaling or slowing down a video (AI)
+
+**AI > Upscale or slow down (AI)**, on the chosen video clip:
+- **Upscale ×2** or **×4**: the picture becomes 2 or 4 times larger, and the AI (Real-ESRGAN) redraws the details
+  instead of simply enlarging the pixels. For an old video, a small phone video, or a 720p video in a 4K sequence. The
+  sound is kept. Up to 8K at most.
+- **Smooth slow motion ×2**, **×4** or **×8**: the video becomes 2, 4 or 8 times slower, and the AI (RIFE) invents the
+  missing frames between the real ones: the movement stays smooth, without stutter (ordinary slow motion repeats
+  frames). No sound (slowed sound would make no sense).
+
+Only the **used part** of the clip is calculated. The result is a new file (**AI** folder next to the projects, in
+very high quality H.265), added to **MEDIA** and placed **at the same spot on the track above**; the original is
+**disabled** underneath (right-click > **Enable the clip** to get it back, or **Undo**). The clip's colours, crop and
+frame are kept. A window shows the progress and the time left; **Stop** at any moment. The calculation is done on
+this computer, by the graphics card (otherwise by the processor, much slower); count a few seconds to a few minutes
+per second of video depending on the size. The models (Real-ESRGAN 5 MB, BSD-3; RIFE 4.25 22 MB, MIT) are
+downloaded only once, on first use (also in **AI settings…**). The clip must be at its normal speed (100 %).
 
 ## Removing a text or an object (AI)
 
@@ -778,6 +807,9 @@ For a song: remove the voice (keep the music, for karaoke or background music) o
   the text takes its place.
   On the left, the categories open and close with a click: templates, lower-third families, then text and logo
   arrivals and effects; clicking an effect tries it in the large preview, above the settings.
+  **Markers (tutorials)**: **Arrow** (with a text, "Click here"), **Attention circle** that draws itself, **Box** and
+  **Click** (a dot and two waves); place them on the spot to show with the mouse in the preview (or with the position in
+  **PROPERTIES**), turn the arrow with the rotation; the text may stay empty.
 - For a title already placed, **PROPERTIES > See the arrivals and effects…** opens the same window with only its
   arrivals and effects: try them in the preview, then **Apply** (the window closes, the title changes).
   - **Artist and title lower third** (see below); **Name and role** (interview, introduction): the logo arrives in 3D, a

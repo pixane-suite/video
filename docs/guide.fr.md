@@ -258,6 +258,10 @@ Clic droit sur un clip de la ligne de temps :
   (laisser l'espace)**, **Supprimer et refermer l'espace**.
 - **Ouvrir le fichier d'origine** (dans le lecteur de Windows), **Afficher dans l'Explorateur**, **Montrer dans
   MÉDIAS**, **Renommer…** (le nom affiché sur la ligne de temps ; le fichier ne change pas).
+- **Pixane Photo** (le logiciel de retouche de la Suite, s'il est installé) : sur une photo, **Ouvrir dans Pixane
+  Photo** (aussi dans le clic droit de **MÉDIAS**) ; sur une vidéo, **Envoyer l'image affichée à Pixane Photo** :
+  l'image sous la tête de lecture, en pleine taille, est enregistrée en PNG dans le dossier des exportations, puis
+  ouverte dans Pixane Photo. Une fois retouchée et enregistrée, importez-la pour la poser sur la ligne de temps.
 - **Informations sur le fichier…** (aussi dans le clic droit de **MÉDIAS** et de **PROJET**) : tout ce que l'on sait du
   fichier, rangé par parties. **Général** : taille, format, durée, débit total, dates, titre, artiste, appareil qui a
   filmé, logiciel qui l'a créé. **Vidéo** : codec, profil et niveau, taille de l'image, format d'image, images par
@@ -600,6 +604,12 @@ Des effets de son d'autres éditeurs (réverbération, débruiteur, de-esser, li
 **Montage > Capturer l'écran ou la webcam…** : pour un tutoriel, une partie de jeu, une présentation.
 
 - **Écran** : l'écran à filmer (ou Aucun), **Fluidité** 30 ou 60 images par seconde, **Montrer la souris**.
+- **Zoom qui suit la souris à chaque clic (tutoriels)** : la souris est notée pendant l'enregistrement ; une fois la
+  capture posée, l'image s'agrandit en douceur un peu avant chaque clic, suit la souris, puis revient à l'écran entier
+  (les clics proches ne font qu'un seul zoom). Ce sont des **images clés** de zoom et de position du clip : changez-les
+  dans **PROPRIÉTÉS**, ou décochez **Zoom qui suit la souris à chaque clic** dans le clic droit du clip pour les
+  retirer (et cochez-le pour les remettre). Pour montrer un endroit précis, voyez aussi les modèles **Repères** (flèche,
+  cercle, encadré, clic) dans **Montage > Modèles de titres…**.
 - **Webcam** : la caméra à filmer en même temps (ou Aucune).
 - **Micro** : la voix, enregistrée avec l'écran (ou avec la webcam s'il n'y a pas d'écran).
 
@@ -656,6 +666,7 @@ la voix et la musique) ; les lignes sont grisées si le clip choisi ne convient 
 - **Sous-titres automatiques…**, **Traduire les sous-titres…**, **Rechercher dans ce qui est dit…**
 - **Enlever un texte (IA)…**, **Enlever un élément (IA)…**, **Remettre l'image d'origine**
 - **Détourer la personne (IA)** (case à cocher), **Format du montage et recadrage automatique…**
+- **Agrandir ou ralentir (IA)** : **Agrandir ×2 / ×4**, **Ralenti fluide ×2 / ×4 / ×8** (voir plus bas)
 - **Enlever la voix (garder la musique)**, **Garder seulement la voix**, **Son d'origine**
 - **Réglages de l'IA…** : ouvre les Préférences sur l'onglet Intelligence artificielle (carte graphique, langue).
 
@@ -675,6 +686,25 @@ décor, une couleur, une autre vidéo) : on voit ce décor autour des personnes.
 - La première fois, le modèle **MODNet** (licence Apache 2.0, 25 Mo) est téléchargé depuis Hugging Face (question
   posée, ou bouton des Préférences, ou case de l'installateur).
 - Fait pour les personnes (portraits, danseurs, présentateurs). Les objets et les animaux ne sont pas détourés.
+
+## Agrandir ou ralentir une vidéo (IA)
+
+**IA > Agrandir ou ralentir (IA)**, sur le clip vidéo choisi :
+- **Agrandir ×2** ou **×4** : l'image devient 2 ou 4 fois plus grande, et l'IA (Real-ESRGAN) redessine les détails au
+  lieu de simplement grossir les pixels. Pour une vieille vidéo, une vidéo de téléphone en petite taille, ou une
+  vidéo 720p dans un montage 4K. Le son est gardé. Jusqu'à 8K au plus.
+- **Ralenti fluide ×2**, **×4** ou **×8** : la vidéo devient 2, 4 ou 8 fois plus lente, et l'IA (RIFE) invente les
+  images qui manquent entre les vraies : le mouvement reste fluide, sans saccade (le ralenti ordinaire répète les
+  images). Sans son (un son ralenti n'aurait pas de sens).
+
+Seule la **partie utilisée** du clip est calculée. Le résultat est un nouveau fichier (dossier **IA** à côté des projets,
+en H.265 de très bonne qualité), ajouté à **MÉDIAS** et posé **au même endroit sur la piste du dessus** ; l'original
+est **désactivé** en dessous (clic droit > **Activer le clip** pour le retrouver, ou **Annuler**). Les couleurs, le
+recadrage et le cadre du clip sont repris. Une fenêtre montre l'avancement et le temps restant ; **Arrêter** à tout
+moment. Le calcul se fait sur cet ordinateur, par la carte graphique (sinon par le processeur, beaucoup plus lent) ;
+compter de quelques secondes à quelques minutes par seconde de vidéo selon la taille. Les modèles (Real-ESRGAN 5 Mo,
+BSD-3 ; RIFE 4.25 22 Mo, MIT) sont téléchargés une seule fois, à la première utilisation (aussi dans **Réglages de
+l'IA…**). Le clip doit être à sa vitesse normale (100 %).
 
 ## Enlever un texte ou un élément (IA)
 
@@ -806,6 +836,9 @@ voix.
   **PROPRIÉTÉS**. Sans logo, le texte prend sa place.
   À gauche, les catégories s'ouvrent et se ferment d'un clic : modèles, familles de bandeaux, puis arrivées et effets
   du texte et du logo ; un clic sur un effet l'essaie dans le grand aperçu, au-dessus des réglages.
+  **Repères (tutoriels)** : **Flèche** (avec un texte, « Cliquez ici »), **Cercle d'attention** qui se trace, **Encadré**
+  et **Clic** (un point et deux ondes) ; placez-les sur l'endroit à montrer à la souris dans l'aperçu (ou avec la position
+  de **PROPRIÉTÉS**), tournez la flèche avec la rotation ; le texte peut rester vide.
 - Pour un titre déjà posé, **PROPRIÉTÉS > Voir les arrivées et les effets…** ouvre la même fenêtre avec seulement ses
   arrivées et ses effets : essayez-les dans l'aperçu, puis **Appliquer** (la fenêtre se ferme, le titre change).
   - **Bandeau artiste et titre** (voir plus bas) ; **Nom et fonction** (interview, présentation) : le logo arrive en

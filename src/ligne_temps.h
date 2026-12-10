@@ -183,6 +183,8 @@ public:
     int pisteChoisie() const { return m_pisteChoisie; }
 
 private:
+    void ouvrirDansPhoto(const QString &fichier);
+    void imageVersPhoto(int id);
     Depot m_depot;
     // volume en train d'être réglé (aperçu pendant le geste)
     double m_volDb = 0;

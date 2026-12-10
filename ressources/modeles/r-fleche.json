@@ -1,0 +1,242 @@
+{
+ "format": 1,
+ "ordre": 301,
+ "famille": {
+  "fr": "Repères (tutoriels)",
+  "en": "Markers (tutorials)"
+ },
+ "id": "pixane.r-fleche",
+ "nom": {
+  "fr": "Flèche",
+  "en": "Arrow"
+ },
+ "position": 4,
+ "duree": 4,
+ "entree": 25,
+ "sortie": 14,
+ "champs": [
+  {
+   "cle": "texte",
+   "genre": "texte",
+   "nom": {
+    "fr": "Texte (peut rester vide)",
+    "en": "Text (may stay empty)"
+   },
+   "valeur": {
+    "fr": "Cliquez ici",
+    "en": "Click here"
+   }
+  },
+  {
+   "cle": "accent",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Couleur du repère",
+    "en": "Marker colour"
+   },
+   "valeur": "#ffd23f"
+  },
+  {
+   "cle": "c_texte",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Couleur du texte",
+    "en": "Text colour"
+   },
+   "valeur": "#ffffff"
+  },
+  {
+   "cle": "plaque",
+   "genre": "couleur",
+   "nom": {
+    "fr": "Fond du texte",
+    "en": "Text background"
+   },
+   "valeur": "#c8101014"
+  }
+ ],
+ "calques": [
+  {
+   "id": "t",
+   "type": "texte",
+   "si": [
+    "texte"
+   ],
+   "texte": "{texte}",
+   "x": 0,
+   "y": 24,
+   "taille": 40,
+   "graisse": "titre",
+   "couleur": "{c_texte}",
+   "sans_dessin": true
+  },
+  {
+   "id": "fond",
+   "type": "rect",
+   "si": [
+    "texte"
+   ],
+   "suit": [
+    "t"
+   ],
+   "marge": [
+    18,
+    10,
+    18,
+    10
+   ],
+   "rayon": 14,
+   "couleur": "{plaque}",
+   "opacite": {
+    "e": [
+     [
+      8,
+      0
+     ],
+     [
+      18,
+      1
+     ]
+    ],
+    "s": [
+     [
+      0,
+      1
+     ],
+     [
+      10,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "type": "copie",
+   "de": "t",
+   "opacite": {
+    "e": [
+     [
+      10,
+      0
+     ],
+     [
+      20,
+      1
+     ]
+    ],
+    "s": [
+     [
+      0,
+      1
+     ],
+     [
+      10,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "id": "f",
+   "type": "rect",
+   "apres": "t",
+   "ecart": 34,
+   "x": 0,
+   "y": 0,
+   "l": 230,
+   "h": 110,
+   "points": [
+    [
+     0,
+     0.36
+    ],
+    [
+     0.6,
+     0.36
+    ],
+    [
+     0.6,
+     0.06
+    ],
+    [
+     1,
+     0.5
+    ],
+    [
+     0.6,
+     0.94
+    ],
+    [
+     0.6,
+     0.64
+    ],
+    [
+     0,
+     0.64
+    ]
+   ],
+   "couleur": "{accent}",
+   "lumiere": "#80000000",
+   "taille_lumiere": 18,
+   "dx": {
+    "e": [
+     [
+      1,
+      -90
+     ],
+     [
+      15,
+      0,
+      "rebond"
+     ],
+     [
+      40,
+      0
+     ],
+     [
+      52,
+      18,
+      "doux"
+     ],
+     [
+      64,
+      0,
+      "doux"
+     ],
+     [
+      76,
+      18,
+      "doux"
+     ],
+     [
+      88,
+      0,
+      "doux"
+     ]
+    ]
+   },
+   "opacite": {
+    "e": [
+     [
+      1,
+      0
+     ],
+     [
+      7,
+      1
+     ]
+    ],
+    "s": [
+     [
+      0,
+      1
+     ],
+     [
+      12,
+      0
+     ]
+    ]
+   }
+  }
+ ]
+}

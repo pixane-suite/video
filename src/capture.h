@@ -32,6 +32,7 @@ struct Choix {
     QString camera, micro; // vides : aucun
     bool decompte = true;
     bool cacher = true; // réduire Pixane Video pendant la capture de l'écran
+    bool zoomSouris = true; // zoom qui suit la souris aux clics (voir zoom_souris.h)
 };
 
 } // namespace capture
@@ -46,7 +47,7 @@ public:
 private:
     capture::Appareils m_appareils;
     QComboBox *m_ecran, *m_ips, *m_camera, *m_micro;
-    QCheckBox *m_souris, *m_decompte, *m_cacher;
+    QCheckBox *m_souris, *m_zoom, *m_decompte, *m_cacher;
 };
 
 // Petite barre toujours devant pendant l'enregistrement : temps écoulé et « Arrêter ». Elle n'apparaît pas dans la

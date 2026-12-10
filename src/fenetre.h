@@ -92,10 +92,13 @@ private:
     void aPropos();
     void ajouterVisualiseur(int id); // pour ce clip (et son son lié), ou tout le son du montage
     void separerVoix(int id, const QString &mode); // voix / musique (IA) pour le son de ce clip
+    // agrandir (IA, ×2 ou ×4) ou ralentir en douceur (IA, ×2, ×4, ×8) la partie utilisée d'un clip vidéo : une copie
+    // est calculée, posée sur la piste du dessus au même endroit, et l'original est désactivé
+    void ameliorerVideo(int id, bool ralentir, int facteur);
     void enleverTexte(int id, int action); // enlever (IA) : 1 = un texte de plus, 3 = un élément, 0 = tout remis, 2 = le dernier
     void egaliserVolume(int id); // même volume perçu (EBU R128) : ce clip et ses liés, sinon tous les sons
     void capturer();             // écran et webcam (pixane-capture.exe)
-    void poserCapture(const QString &ecran, const QString &webcam);
+    void poserCapture(const QString &ecran, const QString &webcam, bool zoomSouris = false);
     void multicam();             // caler plusieurs caméras par le son, puis choisir la caméra montrée
     void formatMontage();        // format vertical / carré…, recadrage automatique sur le sujet
     void enregistrerVoixOff();   // micro -> WAV posé sur une piste de son libre

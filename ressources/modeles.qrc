@@ -22,6 +22,10 @@
     <file>modeles/b-cercles.json</file>
     <file>modeles/b-hexagones.json</file>
     <file>modeles/b-vague.json</file>
+    <file>modeles/r-fleche.json</file>
+    <file>modeles/r-cercle.json</file>
+    <file>modeles/r-encadre.json</file>
+    <file>modeles/r-clic.json</file>
     <file>modeles/b-pinceau.json</file>
     <file>modeles/b-degrade.json</file>
     <file>modeles/b-neon-plaque.json</file>

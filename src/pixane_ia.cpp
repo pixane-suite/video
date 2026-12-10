@@ -21,6 +21,7 @@
 #include <windows.h>
 #include "carte_ia.h"
 #include "ia_cadrage.h"
+#include "ia_ameliorer.h"
 #include "ia_detourage.h"
 #include "ia_separation.h"
 #include "ia_traduction.h"
@@ -417,6 +418,8 @@ static int principal(int argc, wchar_t **argv)
         return enleverTexte(argc, argv);
     if (commande == "traduire")
         return traduire(argc, argv);
+    if (commande == "ameliorer")
+        return ameliorer(argc, argv);
     whisper_log_set(taire, nullptr);
     chargerMoteurs();
 

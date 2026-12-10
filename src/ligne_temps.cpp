@@ -1,4 +1,8 @@
 #include "ligne_temps.h"
+
+#include "dossiers.h"
+#include "pixane_photo.h"
+#include "zoom_souris.h"
 #include <climits>
 #include <QDir>
 #include <QFileInfo>
@@ -31,6 +35,7 @@
 #include <QFormLayout>
 #include <QLineEdit>
 #include <QMenu>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QToolButton>
 #include <QMimeData>
@@ -2015,6 +2020,29 @@ void LigneTemps::menuClip(QMenu &menu, int id, int x)
             QProcess::startDetached(QStringLiteral("explorer.exe"), {QStringLiteral("/select,"), QDir::toNativeSeparators(chemin)});
         })->setEnabled(QFileInfo::exists(c.chemin));
         menu.addAction(tr("Montrer dans MÉDIAS"), this, [this, chemin = c.chemin] { emit montrerMedia(chemin); });
+        if (!c.estImage && !c.estSon && !c.estTitre && zoomsouris::disponible(c.chemin)) {
+            QAction *z = menu.addAction(tr("Zoom qui suit la souris à chaque clic"), this, [this, id](bool oui) {
+                const ClipPose cl = m_moteur->clip(id);
+                if (!oui) {
+                    m_moteur->reglerEffets(id, zoomsouris::retirer(cl.effets));
+                    return;
+                }
+                const InfosMedia infos = m_moteur->analyser(cl.chemin, QSize(16, 9));
+                const auto k = zoomsouris::cles(cl.chemin, infos.ips > 0 ? infos.ips : 30, cl.dureeSource);
+                m_moteur->reglerEffets(id, zoomsouris::appliquer(cl.effets, k));
+                emit message(tr("%n clic(s) mis en valeur : images clés de zoom et de position (panneau PROPRIÉTÉS).",
+                                nullptr, zoomsouris::clics(cl.chemin)));
+            });
+            z->setCheckable(true);
+            z->setChecked(zoomsouris::applique(c.effets));
+        }
+        if (c.estImage && pixane_photo::imageOuvrable(c.chemin)) {
+            menu.addAction(tr("Ouvrir dans Pixane Photo"), this, [this, chemin = c.chemin] { ouvrirDansPhoto(chemin); })
+                ->setEnabled(QFileInfo::exists(c.chemin));
+        } else if (!c.estImage && !c.estSon && !c.estTitre) {
+            menu.addAction(tr("Envoyer l'image affichée à Pixane Photo"), this, [this, id] { imageVersPhoto(id); })
+                ->setEnabled(QFileInfo::exists(c.chemin));
+        }
         menu.addAction(icones::icone("info"), tr("Informations sur le fichier…"), this, [this, chemin = c.chemin] {
             DialogueInfosFichier(chemin, this).exec();
         })->setEnabled(QFileInfo::exists(c.chemin));
@@ -2197,4 +2225,45 @@ void LigneTemps::vitesseEtDuree(int id)
     f->addRow(b);
     if (d.exec() == QDialog::Accepted)
         m_moteur->reglerVitesse(id, vitesse->value() / 100, inverse->isChecked());
+}
+
+// Pixane Photo (logiciel de la Suite) : ouvrir une image, ou l'image affichée d'une vidéo enregistrée en PNG
+void LigneTemps::ouvrirDansPhoto(const QString &fichier)
+{
+    if (pixane_photo::ouvrir(fichier))
+        return;
+    QMessageBox b(QMessageBox::Information, tr("Pixane Photo"),
+                  tr("Pixane Photo n'est pas installé sur cet ordinateur. C'est le logiciel de retouche photo gratuit de "
+                     "la Suite Pixane."),
+                  QMessageBox::Close, this);
+    QPushButton *page = b.addButton(tr("Télécharger Pixane Photo"), QMessageBox::AcceptRole);
+    b.exec();
+    if (b.clickedButton() == page)
+        QDesktopServices::openUrl(QUrl(pixane_photo::pageTelechargement()));
+}
+
+void LigneTemps::imageVersPhoto(int id)
+{
+    const ClipPose c = m_moteur->clip(id);
+    int pos = m_moteur->position();
+    if (pos < c.debut || pos >= c.fin())
+        pos = c.debut;
+    const InfosMedia infos = m_moteur->analyser(c.chemin, QSize(16, 9));
+    const QSize taille = infos.largeur > 0 ? QSize(infos.largeur, infos.hauteur) : m_moteur->tailleImage();
+    const QImage im = m_moteur->imageDuClip(id, pos, taille);
+    if (im.isNull()) {
+        QMessageBox::warning(this, tr("Pixane Photo"), tr("Impossible de lire l'image de ce clip."));
+        return;
+    }
+    // dans le dossier des exportations : on la retrouve facilement pour la reposer sur la ligne de temps
+    const int k = pos - c.debut + c.entree;
+    const QString nom = tr("%1 - image %2.png").arg(QFileInfo(c.chemin).completeBaseName()).arg(k);
+    QDir().mkpath(dossiers::exportations());
+    const QString fichier = QDir(dossiers::exportations()).filePath(nom);
+    if (!im.save(fichier, "PNG")) {
+        QMessageBox::warning(this, tr("Pixane Photo"), tr("Impossible d'enregistrer l'image :\n%1").arg(fichier));
+        return;
+    }
+    emit message(tr("Image enregistrée : %1").arg(QDir::toNativeSeparators(fichier)));
+    ouvrirDansPhoto(fichier);
 }

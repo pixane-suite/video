@@ -127,7 +127,7 @@ def animation_lottie(sortie: Path):
         return {"ty": "tr", "p": {"a": 0, "k": [0, 0]}, "a": {"a": 0, "k": [0, 0]}, "s": {"a": 0, "k": [100, 100]},
                 "r": {"a": 0, "k": 0}, "o": {"a": 0, "k": 100}}
 
-    def rebond(debut):  # clés à partir de l'image 0 (une première clé plus tard n'est pas lue par ThorVG ici)
+    def rebond(debut):  # clés à partir de l'image 0 (rebond dès le début)
         return {"a": 1, "k": [{"t": debut, "s": [0, 0, 100], "i": {"x": [0.3], "y": [1.5]}, "o": {"x": [0.5], "y": [0]}},
                               {"t": debut + 16, "s": [100, 100, 100]}]}
 
