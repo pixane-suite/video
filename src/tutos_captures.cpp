@@ -30,6 +30,7 @@
 #include <QPainter>
 #include <QPlainTextEdit>
 #include <QScrollArea>
+#include <QSlider>
 #include <QSpinBox>
 #include <QTabBar>
 #include <QTimer>
@@ -364,6 +365,8 @@ private:
                 s->setValue(t.toInt());
             else if (auto *d = qobject_cast<QDoubleSpinBox *>(w))
                 d->setValue(t.toDouble());
+            else if (auto *g = qobject_cast<QSlider *>(w)) // curseur : la valeur
+                g->setValue(t.toInt());
             else if (auto *c = qobject_cast<QComboBox *>(w); c && c->findText(trad(t), Qt::MatchStartsWith) >= 0) {
                 c->setCurrentIndex(c->findText(trad(t), Qt::MatchStartsWith)); // début du texte de la ligne
                 emit c->activated(c->currentIndex()); // certains réglages n'écoutent que le choix à la souris
