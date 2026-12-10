@@ -1,0 +1,115 @@
+[
+ {
+  "taille": [
+   1400,
+   900
+  ]
+ },
+ {
+  "panneau": "dock_proprietes",
+  "a": 420
+ },
+ {
+  "panneau": "dock_ligne_temps",
+  "a": 280
+ },
+ {
+  "importer": [
+   "bateau.mp4",
+   "bouton.json"
+  ]
+ },
+ {
+  "pause": 4000
+ },
+ {
+  "poser": "bateau.mp4",
+  "piste": "V1",
+  "debut": 0
+ },
+ {
+  "rogner": "V1:0",
+  "gauche": false,
+  "a": 10
+ },
+ {
+  "poser": "bouton.json",
+  "piste": "V2",
+  "debut": 1
+ },
+ {
+  "rogner": "V2:0",
+  "gauche": false,
+  "a": 7
+ },
+ {
+  "zoom": "tout"
+ },
+ {
+  "choisir": "V2:0"
+ },
+ {
+  "tete": 1.6
+ },
+ {
+  "pause": 5000
+ },
+ {
+  "capture": "40-1",
+  "marques": [
+   {
+    "cible": "ligne:bouton",
+    "n": "1"
+   },
+   {
+    "cible": "clip:V2:0",
+    "n": "2"
+   }
+  ]
+ },
+ {
+  "voir": "champ:QDoubleSpinBox:12",
+  "marge": 60
+ },
+ {
+  "ecrire": "40",
+  "dans": "QDoubleSpinBox",
+  "n": 10
+ },
+ {
+  "pause": 600
+ },
+ {
+  "ecrire": "32",
+  "dans": "QDoubleSpinBox",
+  "n": 11
+ },
+ {
+  "pause": 600
+ },
+ {
+  "ecrire": "-28",
+  "dans": "QDoubleSpinBox",
+  "n": 12
+ },
+ {
+  "pause": 4000
+ },
+ {
+  "capture": "40-2",
+  "marques": [
+   {
+    "cible": "champ:QDoubleSpinBox:10",
+    "n": "1"
+   },
+   {
+    "cible": "champ:QDoubleSpinBox:11",
+    "n": "2"
+   },
+   {
+    "cible": "champ:QDoubleSpinBox:12",
+    "n": "3"
+   }
+  ]
+ }
+]

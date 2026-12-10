@@ -121,6 +121,39 @@ def prise_camera(sortie: Path, video: str, decalage: float):
 PRISES = {"camera1.mp4": ("bateau.mp4", 0.0), "camera2.mp4": ("voilier.mp4", 2.5), "camera3.mp4": ("cote.mp4", 1.2)}
 
 
+def animation_lottie(sortie: Path):
+    """Animation Lottie écrite pour le tutoriel « Lottie » : un bouton lecture bleu qui rebondit, une onde autour."""
+    def tr():
+        return {"ty": "tr", "p": {"a": 0, "k": [0, 0]}, "a": {"a": 0, "k": [0, 0]}, "s": {"a": 0, "k": [100, 100]},
+                "r": {"a": 0, "k": 0}, "o": {"a": 0, "k": 100}}
+
+    def rebond(debut):  # clés à partir de l'image 0 (une première clé plus tard n'est pas lue par ThorVG ici)
+        return {"a": 1, "k": [{"t": debut, "s": [0, 0, 100], "i": {"x": [0.3], "y": [1.5]}, "o": {"x": [0.5], "y": [0]}},
+                              {"t": debut + 16, "s": [100, 100, 100]}]}
+
+    def calque(ind, nom, formes, echelle, opacite=None):
+        return {"ddd": 0, "ind": ind, "ty": 4, "nm": nom, "sr": 1, "ao": 0, "ip": 0, "op": 60, "st": 0, "bm": 0,
+                "ks": {"o": opacite or {"a": 0, "k": 100}, "r": {"a": 0, "k": 0}, "p": {"a": 0, "k": [256, 256, 0]},
+                       "a": {"a": 0, "k": [0, 0, 0]}, "s": echelle},
+                "shapes": [{"ty": "gr", "it": formes + [tr()]}]}
+
+    triangle = [{"ty": "sr", "sy": 2, "d": 1, "pt": {"a": 0, "k": 3}, "p": {"a": 0, "k": [8, 0]},
+                 "r": {"a": 0, "k": 90}, "or": {"a": 0, "k": 62}, "os": {"a": 0, "k": 0}},
+                {"ty": "fl", "c": {"a": 0, "k": [1, 1, 1, 1]}, "o": {"a": 0, "k": 100}}]
+    plaque = [{"ty": "el", "p": {"a": 0, "k": [0, 0]}, "s": {"a": 0, "k": [250, 250]}},
+              {"ty": "fl", "c": {"a": 0, "k": [0.31, 0.49, 1, 1]}, "o": {"a": 0, "k": 100}}]
+    onde = [{"ty": "el", "p": {"a": 0, "k": [0, 0]}, "s": {"a": 0, "k": [330, 330]}},
+            {"ty": "st", "c": {"a": 0, "k": [1, 1, 1, 1]}, "o": {"a": 0, "k": 100}, "w": {"a": 0, "k": 8}, "lc": 2,
+             "lj": 2}]
+    anim = {"v": "5.7.0", "fr": 30, "ip": 0, "op": 60, "w": 512, "h": 512, "nm": "Pixane", "ddd": 0, "assets": [],
+            "layers": [calque(1, "triangle", triangle, rebond(0)), calque(2, "plaque", plaque, rebond(0)),
+                       calque(3, "onde", onde, {"a": 1, "k": [{"t": 0, "s": [60, 60, 100], "i": {"x": [0.2], "y": [1]},
+                                                              "o": {"x": [0.4], "y": [0]}}, {"t": 40, "s": [150, 150, 100]}]},
+                              {"a": 1, "k": [{"t": 0, "s": [90], "i": {"x": [0.3], "y": [1]}, "o": {"x": [0.5], "y": [0]}},
+                                             {"t": 40, "s": [0]}]})]}
+    sortie.write_text(json.dumps(anim), encoding="utf-8")
+
+
 def jouer(scenario: Path, langue: str) -> bool:
     videos = TRAVAIL / "videos" / langue
     videos.mkdir(parents=True, exist_ok=True)
@@ -150,6 +183,10 @@ def jouer(scenario: Path, langue: str) -> bool:
                 provisoire.replace(videos / nom)
             texte = texte.replace(f'"{cle}"', json.dumps(nom, ensure_ascii=False))
             texte = texte.replace(f'ligne:{cle[:-4]}"', f'ligne:{nom[:-4]}"').replace(f'"ligne": "{cle[:-4]}"', f'"ligne": "{nom[:-4]}"')
+    if "bouton.json" in texte:
+        nom = "Bouton.json" if langue == "fr" else "Button.json"
+        animation_lottie(videos / nom)
+        texte = texte.replace('"bouton.json"', json.dumps(nom)).replace('ligne:bouton"', f'ligne:{nom[:-5]}"')
     if "fondvert.mp4" in texte:
         nom = "Fond vert.mp4" if langue == "fr" else "Green screen.mp4"
         if not (videos / nom).exists():

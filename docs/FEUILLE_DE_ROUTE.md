@@ -116,7 +116,7 @@ les guides docs/guide.fr.md et docs/guide.en.md).
     du texte et du logo, mes modèles) ; [x] 30 images clés ; [x] 31 étalonnage (roues, courbes, LUT, histogramme) ;
     [x] 32 effets d'image et modes de fusion ; [x] 33 fond vert et masque ; [x] 34 format vertical / carré et recadrage
     automatique ; [x] 35 placer, agrandir et recadrer à la souris ; [x] 36 capture de l'écran, webcam, micro ; [x] 37 voix off et
-    réduction du bruit ; [x] 38 égaliseur et compresseur d'une piste ; [x] 39 multicaméra ; [ ] animations Lottie ;
+    réduction du bruit ; [x] 38 égaliseur et compresseur d'une piste ; [x] 39 multicaméra ; [x] 40 animations Lottie ;
     [ ] particules ; [ ] outils de la souris et pistes verrouillées ; [ ] menu du clic droit d'un clip (couleur,
     activer, vitesse et durée, changements de plan, canaux). À revoir : [ ] 4 (panneaux empilés, PROPRIÉTÉS
     repliables) ; [ ] 5 (barre d'outils, roulette qui fait défiler, Alt + roulette pour le zoom) ; [ ] 11 (aperçu
@@ -124,6 +124,8 @@ les guides docs/guide.fr.md et docs/guide.en.md).
     large, cadenas, barre d'outils).
 - [x] « Supprimer et refermer l'espace » après un clip sans son décalait le son des clips suivants (vu et corrigé le
   30/11/2026).
+- À vérifier (10/12/2026, vu en faisant le tutoriel 40) : une animation Lottie dont la première image clé d'un calque
+  n'est pas à l'image 0 ne s'affichait pas bien (calque absent ou figé) ; voir si c'est ThorVG ou notre lecture.
 - Vitesse : superposer un titre sur une vidéo 4K est lent à l'exportation (2,6 images/s mesurées, mélange « affine » de
   MLT) ; chercher plus rapide.
 - [x] Suivi automatique d'un élément qui bouge (SAM 2.1 tiny, fait le 29/11/2026). Améliorable : restes d'ombre fine.
