@@ -1,0 +1,118 @@
+[
+ {
+  "taille": [
+   1400,
+   900
+  ]
+ },
+ {
+  "panneau": "dock_proprietes",
+  "a": 420
+ },
+ {
+  "panneau": "dock_ligne_temps",
+  "a": 250
+ },
+ {
+  "importer": [
+   "ville.mp4",
+   "bateau.mp4"
+  ]
+ },
+ {
+  "pause": 2500
+ },
+ {
+  "poser": "ville.mp4",
+  "piste": "V1",
+  "debut": 0
+ },
+ {
+  "poser": "bateau.mp4",
+  "piste": "V2",
+  "debut": 0
+ },
+ {
+  "rogner": "V1:0",
+  "gauche": false,
+  "a": 10
+ },
+ {
+  "rogner": "V2:0",
+  "gauche": false,
+  "a": 10
+ },
+ {
+  "zoom": "tout"
+ },
+ {
+  "choisir": "V2:0"
+ },
+ {
+  "tete": 3
+ },
+ {
+  "pause": 5000
+ },
+ {
+  "glisser": [
+   0.984,
+   0.881,
+   0.7,
+   0.66
+  ],
+  "dans": "Cadreur",
+  "n": 0
+ },
+ {
+  "pause": 2500
+ },
+ {
+  "glisser": [
+   0.5,
+   0.5,
+   0.72,
+   0.3
+  ],
+  "dans": "Cadreur",
+  "n": 0
+ },
+ {
+  "pause": 4000
+ },
+ {
+  "capture": "35-1",
+  "marques": [
+   {
+    "cible": "clip:V2:0",
+    "n": "1"
+   },
+   {
+    "cible": "classe:Cadreur",
+    "n": "2"
+   }
+  ]
+ },
+ {
+  "glisser": [
+   0.514,
+   0.377,
+   0.62,
+   0.377
+  ],
+  "dans": "Cadreur",
+  "n": 0
+ },
+ {
+  "pause": 4000
+ },
+ {
+  "capture": "35-2",
+  "marques": [
+   {
+    "cible": "classe:Cadreur",
+    "n": "1"
+   }
+  ]
+ }
+]
