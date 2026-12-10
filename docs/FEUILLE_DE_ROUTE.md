@@ -139,6 +139,8 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 - [x] Taille différente du montage : question en posant le clip (ajuster, remplir, taille d'origine) — demandé par
       Christophe, fait le 29/11/2026.
 - [x] AC3, E-AC3, DTS, 5.1 et son d'origine recopié à l'exportation — demandé par Christophe, fait le 29/11/2026.
+  Brevets vérifiés le 10/12/2026 : AC3 libre depuis 2017, dernier brevet E-AC3 (US7516064) expiré le 30/01/2026, cœur DTS
+  (seul encodé, en stéréo) libre ; les extensions DTS-HD ne sont pas utilisées.
       Écartés : TrueHD / MLP (son faux à la sortie de l'encodeur), DTS 5.1 (graves trop faibles), AC-4 (pas
       d'encodeur).
 - **Vrai montage en 5.1 / 7.1** (Christophe, 29/11/2026, « plus tard » : le logiciel est pour tout le monde, certains
