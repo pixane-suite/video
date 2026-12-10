@@ -120,8 +120,8 @@ les guides docs/guide.fr.md et docs/guide.en.md).
     [x] 41 particules ; [x] 42 outils de la souris et pistes verrouillées ; [x] 43 menu du clic droit d'un clip (couleur,
     activer, vitesse et durée, changements de plan, canaux). À revoir : [x] 4 (panneaux empilés, PROPRIÉTÉS
     repliables) ; [x] 5 (barre d'outils, roulette qui fait défiler, Alt + roulette pour le zoom) ; [x] 11 (aperçu
-    calculé) ; [x] 21 et 28 (volume final à l'exportation) ; [ ] captures où la ligne de temps a changé (en-tête plus
-    large, cadenas, barre d'outils).
+    calculé) ; [x] 21 et 28 (volume final à l'exportation) ; [x] captures où la ligne de temps a changé (en-tête plus
+    large, cadenas, barre d'outils) : tutoriels 1 à 28 refaits en français et en anglais le 10/12/2026.
 - [x] « Supprimer et refermer l'espace » après un clip sans son décalait le son des clips suivants (vu et corrigé le
   30/11/2026).
 - À vérifier (10/12/2026, vu en faisant le tutoriel 40) : une animation Lottie dont la première image clé d'un calque
