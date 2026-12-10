@@ -12,11 +12,14 @@
 ![Le menu Affichage](images/04-1.webp)
 
 - Un panneau se déplace en glissant son titre, et s'agrandit en glissant son bord.
-- **MÉDIAS**, **PROJET** et **TRANSITIONS** sont l'un au-dessus de l'autre : cliquer sur le nom d'un panneau pour le
-  **réduire** ou le **déplier**.
+- **MÉDIAS**, **PROJET**, **TRANSITIONS** et **EFFETS** sont l'un au-dessus de l'autre : cliquer sur le nom d'un
+  panneau pour le **réduire** ou le **déplier**.
+- Dans **PROPRIÉTÉS**, chaque partie (**VITESSE**, **EFFETS**, **FONDU D'OUVERTURE**…) se replie aussi d'un clic sur
+  son titre ; le choix est gardé.
 - Deux panneaux posés l'un sur l'autre deviennent des **onglets**, comme **PROPRIÉTÉS** et **EXPORTATIONS**.
 
-Dans le même menu : **Hauteur des pistes** et le zoom de la ligne de temps.
+Dans le même menu : **Hauteur des pistes**, le zoom de la ligne de temps et **Personnaliser la barre d'outils…**
+(choisir les boutons du haut et leur ordre).
 
 ## Étape 2 : choisir le thème
 
@@ -49,6 +52,8 @@ Ces réglages sont aussi dans le menu **Affichage**.
 - **Projets**, **Exportations** et **Sauvegardes automatiques** : où vont les fichiers.
 - **Dossier de travail** : des fichiers refaits automatiquement (vignettes, formes d'onde, copies allégées…). Le
   mettre sur un disque qui a de la place.
+- **Plugins OpenFX** et **Plugins audio** : où chercher les effets d'autres éditeurs (vidéo .ofx.bundle, son VST3 et
+  CLAP), en plus des dossiers de Windows.
 - **Vider le dossier de travail** libère la place sans toucher aux projets, aux vidéos ni aux exportations.
 
 ## Si ça ne marche pas

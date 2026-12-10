@@ -14,6 +14,10 @@
 
 ![The playhead and the scissors](images/05-1.webp)
 
+> To aim better: **Alt + wheel** zooms the timeline around the mouse (or **Ctrl++** / **Ctrl+-**, **Ctrl+0** to see
+> everything); the **wheel** alone scrolls left and right, **Shift + wheel** moves up and down through the tracks. The
+> toolbar buttons are chosen in **View > Customize the toolbar…**.
+
 ## Step 2: delete a passage
 
 - Cut at the start **and** at the end of the passage to remove.

@@ -16,7 +16,7 @@
   {"clic": "Enlever le texte"},
   {"pause": 3000},
   {"capture": "25-3"},
-  {"pause": 200000},
+  {"pause": 480000},
   {"tete": 1.1},
   {"tete": 1},
   {"pause": 4000},

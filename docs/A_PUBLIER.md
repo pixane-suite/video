@@ -9,7 +9,7 @@ Les installateurs gardent le numéro 0.21.1 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
-- Tutoriels 29 « Modèles de titres », 30 « Images clés », 31 « Étalonnage », 32 « Effets d'image et modes de fusion », 33 « Fond vert et masque », 34 « Format vertical ou carré », 35 « Placer, agrandir et recadrer à la souris », 36 « Capturer l'écran, la webcam et le micro », 37 « Voix off et bruit de fond », 38 « Égaliseur, compresseur et plugins d'une piste », 39 « Multicaméra », 40 « Animations Lottie », 41 « Particules », 42 « Outils de la souris et pistes verrouillées », 43 « Menu du clic droit sur un clip » (français et anglais).
+- Tutoriels 29 « Modèles de titres », 30 « Images clés », 31 « Étalonnage », 32 « Effets d'image et modes de fusion », 33 « Fond vert et masque », 34 « Format vertical ou carré », 35 « Placer, agrandir et recadrer à la souris », 36 « Capturer l'écran, la webcam et le micro », 37 « Voix off et bruit de fond », 38 « Égaliseur, compresseur et plugins d'une piste », 39 « Multicaméra », 40 « Animations Lottie », 41 « Particules », 42 « Outils de la souris et pistes verrouillées », 43 « Menu du clic droit sur un clip » ; tutoriels 4, 5, 11, 21 et 28 mis à jour (panneaux repliables, barre d'outils, roulette, aperçu calculé, volume final) et images françaises refaites avec l'interface actuelle (français et anglais).
 
 ## Corrections
 

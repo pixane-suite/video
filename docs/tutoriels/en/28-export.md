@@ -15,7 +15,8 @@
 
 ![The export window](images/28-1.webp)
 
-All the settings on the right can be changed. **Save…** keeps them as a preset of your own.
+All the settings on the right can be changed. **Save…** keeps them as a preset of your own. In the **SOUND**
+part, **Final loudness** (-14 LUFS recommended) gives all your videos the same loudness, without clipping (tutorial 21).
 
 ## Step 2: follow the export
 

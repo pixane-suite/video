@@ -22,7 +22,7 @@
   {"pause": 90000},
   {"capture": "26-3", "marques": [{"cible": "bouton:Enlever l'élément", "n": "1"}]},
   {"clic": "Enlever l'élément"},
-  {"pause": 220000},
+  {"pause": 400000},
   {"tete": 1.1},
   {"tete": 1},
   {"pause": 4000},

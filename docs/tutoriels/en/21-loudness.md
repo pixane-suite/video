@@ -36,6 +36,9 @@ down, what is too quiet goes up.
 
 - A sound is never raised to the point of **distorting**. If it cannot reach the loudness wanted, a message tells you.
 - For a voice and music together: even them out first, then lower the music under the voice (tutorial 22).
+- **On export**, **Final loudness** (**SOUND** part of the **Export** window) also sets the loudness of the result:
+  **-14 LUFS** recommended, or **As is**. All your videos then sound as loud as each other. Evening out sets the clips
+  against each other; the final loudness sets the whole film: the two go well together.
 
 ## If it does not work
 

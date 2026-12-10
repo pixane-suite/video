@@ -19,10 +19,12 @@
 #include <QDockWidget>
 #include <QDoubleSpinBox>
 #include <QFile>
+#include <QFormLayout>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QKeyEvent>
+#include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
@@ -560,8 +562,43 @@ private:
         return nullptr; // message d'erreur chez l'appelant (la ligne peut être dans un arbre)
     }
 
-    QWidget *champ(const QString &classe, int n) const
+    QWidget *champ(const QString &classeNom, int n) const
     {
+        // « QDoubleSpinBox@Zoom à la fin » : le champ de cette classe sur la ligne nommée ainsi (n ignoré)
+        const QString classe = classeNom.section(QLatin1Char('@'), 0, 0);
+        if (classeNom.contains(QLatin1Char('@'))) {
+            const QString nom = sansEt(trad(classeNom.section(QLatin1Char('@'), 1)));
+            for (auto *l : racine()->findChildren<QLabel *>()) {
+                if (!l->isVisible() || sansEt(l->text()) != nom)
+                    continue;
+                for (QWidget *p = l->parentWidget(); p; p = p->parentWidget()) {
+                    auto *f = qobject_cast<QFormLayout *>(p->layout());
+                    QList<QFormLayout *> formes = p->findChildren<QFormLayout *>();
+                    if (f)
+                        formes.prepend(f);
+                    for (QFormLayout *forme : formes) {
+                        int ligne = -1;
+                        QFormLayout::ItemRole role;
+                        forme->getWidgetPosition(l, &ligne, &role);
+                        if (ligne < 0)
+                            continue;
+                        QLayoutItem *it = forme->itemAt(ligne, QFormLayout::FieldRole);
+                        QWidget *w = it ? it->widget() : nullptr;
+                        if (!w && it && it->layout())
+                            for (int i = 0; i < it->layout()->count() && !w; ++i)
+                                if (QWidget *x = it->layout()->itemAt(i)->widget(); x && x->inherits(classe.toLatin1().constData()))
+                                    w = x;
+                        if (w && w->inherits(classe.toLatin1().constData()))
+                            return w;
+                        for (auto *x : w ? w->findChildren<QWidget *>() : QList<QWidget *>())
+                            if (x->isVisible() && x->inherits(classe.toLatin1().constData()))
+                                return x;
+                    }
+                    break;
+                }
+            }
+            return nullptr;
+        }
         for (auto *w : racine()->findChildren<QWidget *>())
             if (w->isVisible() && w->inherits(classe.toLatin1().constData())
                 && !(classe == QLatin1String("QLineEdit") && qobject_cast<QAbstractSpinBox *>(w->parentWidget()))

@@ -18,5 +18,5 @@
   {"tete": 50},
   {"voir": "champ:QDoubleSpinBox:9", "marge": 200},
   {"pause": 6000},
-  {"capture": "10-2", "marques": [{"cible": "champ:QComboBox:0"}]}
+  {"capture": "10-2", "marques": [{"cible": "champ:QComboBox:2"}]}
 ]

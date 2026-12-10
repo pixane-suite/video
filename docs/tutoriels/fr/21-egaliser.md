@@ -36,6 +36,9 @@ est baissé, ce qui est trop faible est monté.
 
 - Un son n'est jamais monté au point de **saturer**. S'il ne peut pas atteindre le volume voulu, un message le dit.
 - Pour une voix et une musique ensemble : égaliser d'abord, puis baisser la musique sous la voix (tutoriel 22).
+- **À l'exportation**, **Volume final** (partie **SON** de la fenêtre **Exporter**) règle en plus le volume du
+  résultat : **-14 LUFS** conseillé, ou **Tel quel**. Toutes vos vidéos sonnent alors aussi fort les unes que les
+  autres. Égaliser règle les clips entre eux ; le volume final règle le film entier : les deux vont bien ensemble.
 
 ## Si ça ne marche pas
 

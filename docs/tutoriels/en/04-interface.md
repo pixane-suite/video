@@ -11,11 +11,14 @@
 ![The View menu](images/04-1.webp)
 
 - Drag a panel by its title to move it, and drag its edge to resize it.
-- **MEDIA**, **PROJECT** and **TRANSITIONS** are one above the other: click the name of a panel to **collapse** or
-  **expand** it.
+- **MEDIA**, **PROJECT**, **TRANSITIONS** and **EFFECTS** are one above the other: click the name of a panel to
+  **collapse** or **expand** it.
+- In **PROPERTIES**, each part (**SPEED**, **EFFECTS**, **FADE IN**…) also folds with a click on its title; the choice
+  is kept.
 - Two panels dropped on each other become **tabs**, like **PROPERTIES** and **EXPORTS**.
 
-In the same menu: **Track height** and the timeline zoom.
+In the same menu: **Track height**, the timeline zoom and **Customize the toolbar…** (choose the buttons at the top
+and their order).
 
 ## Step 2: choose the theme
 
@@ -47,6 +50,8 @@ settings are also in the **View** menu.
 
 - **Projects**, **Exports** and **Automatic backups**: where files go.
 - **Work folder**: files rebuilt automatically (thumbnails, waveforms, lighter copies…). Put it on a drive with room.
+- **OpenFX plugins** and **Audio plugins**: where to look for effects from other publishers (video .ofx.bundle, sound
+  VST3 and CLAP), in addition to the Windows folders.
 - **Empty the work folder** frees space without touching your projects, videos or exports.
 
 ## If it does not work

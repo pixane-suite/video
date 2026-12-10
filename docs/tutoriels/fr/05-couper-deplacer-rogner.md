@@ -14,6 +14,11 @@
 
 ![La tête de lecture et les ciseaux](images/05-1.webp)
 
+> Pour mieux viser : **Alt + molette** zoome sur la ligne de temps autour de la souris (ou **Ctrl++** / **Ctrl+-**,
+> **Ctrl+0** pour tout voir) ; la **molette** seule fait défiler à gauche et à droite, **Maj + molette** monte et
+> descend dans les pistes. Les boutons de la barre d'outils se choisissent dans **Affichage > Personnaliser la barre
+> d'outils…**.
+
 ## Étape 2 : supprimer un passage
 
 - Couper au début **et** à la fin du passage à enlever.

@@ -15,7 +15,8 @@
 
 ![La fenêtre d'exportation](images/28-1.webp)
 
-Les réglages de droite sont tous modifiables. **Enregistrer…** les garde comme préréglage à vous.
+Les réglages de droite sont tous modifiables. **Enregistrer…** les garde comme préréglage à vous. Dans la partie
+**SON**, **Volume final** (-14 LUFS conseillé) donne à toutes vos vidéos le même volume, sans saturer (tutoriel 21).
 
 ## Étape 2 : suivre l'exportation
 

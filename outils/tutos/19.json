@@ -1,33 +1,145 @@
 [
-  {"taille": [1400, 900]},
-  {"panneau": "dock_proprietes", "a": 400},
-  {"panneau": "dock_ligne_temps", "a": 300},
-  {"importer": ["voilier.mp4", "musique.mp3"]},
-  {"pause": 2500},
-  {"poser": "voilier.mp4", "piste": "V1", "debut": 0},
-  {"poser": "musique.mp3", "piste": "A1", "debut": 0},
-  {"rogner": "A1:0", "gauche": false, "a": 18},
-  {"zoom": "tout"},
-  {"tete": 5},
-  {"choisir": ""},
-  {"pause": 12000},
-  {"menu": ["&Montage"]},
-  {"capture": "19-1", "marques": [{"cible": "element:Ajouter un visualiseur audio", "n": "1"}]},
-  {"menu": []},
-
-  {"action": "Ajouter un visualiseur audio"},
-  {"pause": 15000},
-  {"zoom": "tout"},
-  {"choisir": "V3:0"},
-  {"tete": 5},
-  {"pause": 4000},
-  {"capture": "19-2", "marques": [{"cible": "classe:EcranVideo", "n": "1"}, {"cible": "clip:V3:0", "n": "2"}]},
-
-  {"capture": "19-3", "zone": ["dock:dock_proprietes"], "marge": 8, "marques": [
-    {"cible": "champ:QComboBox:0", "n": "1"}, {"cible": "champ:QComboBox:1", "n": "2"}, {"cible": "champ:QSpinBox:0", "n": "3"}]},
-
-  {"ecrire": "Cercle", "dans": "QComboBox", "n": 0},
-  {"tete": 5.2},
-  {"pause": 4000},
-  {"capture": "19-4", "marques": [{"cible": "champ:QComboBox:0", "n": "1"}]}
+ {
+  "taille": [
+   1400,
+   900
+  ]
+ },
+ {
+  "panneau": "dock_proprietes",
+  "a": 400
+ },
+ {
+  "panneau": "dock_ligne_temps",
+  "a": 300
+ },
+ {
+  "importer": [
+   "voilier.mp4",
+   "musique.mp3"
+  ]
+ },
+ {
+  "pause": 2500
+ },
+ {
+  "poser": "voilier.mp4",
+  "piste": "V1",
+  "debut": 0
+ },
+ {
+  "poser": "musique.mp3",
+  "piste": "A1",
+  "debut": 0
+ },
+ {
+  "rogner": "A1:0",
+  "gauche": false,
+  "a": 18
+ },
+ {
+  "zoom": "tout"
+ },
+ {
+  "tete": 5
+ },
+ {
+  "choisir": ""
+ },
+ {
+  "pause": 12000
+ },
+ {
+  "menu": [
+   "&Montage"
+  ]
+ },
+ {
+  "capture": "19-1",
+  "marques": [
+   {
+    "cible": "element:Ajouter un visualiseur audio",
+    "n": "1"
+   }
+  ]
+ },
+ {
+  "menu": []
+ },
+ {
+  "action": "Ajouter un visualiseur audio"
+ },
+ {
+  "pause": 15000
+ },
+ {
+  "zoom": "tout"
+ },
+ {
+  "choisir": "V3:0"
+ },
+ {
+  "tete": 5
+ },
+ {
+  "pause": 4000
+ },
+ {
+  "capture": "19-2",
+  "marques": [
+   {
+    "cible": "classe:EcranVideo",
+    "n": "1"
+   },
+   {
+    "cible": "clip:V3:0",
+    "n": "2"
+   }
+  ]
+ },
+ {
+  "voir": "champ:QSpinBox:0",
+  "marge": 40
+ },
+ {
+  "capture": "19-3",
+  "zone": [
+   "dock:dock_proprietes"
+  ],
+  "marge": 8,
+  "marques": [
+   {
+    "cible": "champ:QComboBox:1",
+    "n": "1"
+   },
+   {
+    "cible": "champ:QComboBox:2",
+    "n": "2"
+   },
+   {
+    "cible": "champ:QSpinBox:0",
+    "n": "3"
+   }
+  ]
+ },
+ {
+  "ecrire": "Cercle",
+  "dans": "QComboBox",
+  "n": 1
+ },
+ {
+  "tete": 5.2
+ },
+ {
+  "pause": 4000
+ },
+ {
+  "capture": "19-4",
+  "marques": [
+   {
+    "cible": "champ:QComboBox:1",
+    "n": "1"
+   }
+  ]
+ }
 ]
