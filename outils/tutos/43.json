@@ -1,0 +1,86 @@
+[
+ {
+  "taille": [
+   1400,
+   900
+  ]
+ },
+ {
+  "panneau": "dock_proprietes",
+  "a": 420
+ },
+ {
+  "panneau": "dock_ligne_temps",
+  "a": 280
+ },
+ {
+  "importer": [
+   "bateau.mp4",
+   "voilier.mp4"
+  ]
+ },
+ {
+  "pause": 3000
+ },
+ {
+  "poser": "bateau.mp4",
+  "piste": "V1",
+  "debut": 0
+ },
+ {
+  "rogner": "V1:0",
+  "gauche": false,
+  "a": 5
+ },
+ {
+  "poser": "voilier.mp4",
+  "piste": "V1",
+  "debut": 5
+ },
+ {
+  "rogner": "V1:1",
+  "gauche": false,
+  "a": 10
+ },
+ {
+  "zoom": "tout"
+ },
+ {
+  "choisir": "V1:0"
+ },
+ {
+  "tete": 2
+ },
+ {
+  "pause": 3000
+ },
+ {
+  "clic_droit": "V1:0"
+ },
+ {
+  "pause": 1500
+ },
+ {
+  "capture": "43-1"
+ },
+ {
+  "menu_choisir": "Vitesse et durée…"
+ },
+ {
+  "pause": 2500
+ },
+ {
+  "ecrire": "50",
+  "dans": "QDoubleSpinBox",
+  "n": 0
+ },
+ {
+  "pause": 800
+ },
+ {
+  "capture": "43-2"
+ },
+ {
+  "fermer": true
+ }
+]

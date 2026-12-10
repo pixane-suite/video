@@ -22,6 +22,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QKeyEvent>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
@@ -379,8 +380,41 @@ private:
                 erreur(QStringLiteral("champ introuvable"));
             return 900;
         }
+        if (o.contains("menu_choisir")) { // ligne du menu du clic droit ouvert (texte français) : Entrée dessus
+            for (QWidget *w : QApplication::topLevelWidgets())
+                if (auto *menu = qobject_cast<QMenu *>(w); menu && menu->isVisible() && m_menus.isEmpty())
+                    for (QAction *a : menu->actions())
+                        if (sansEt(a->text()) == sansEt(trad(o["menu_choisir"].toString()))) {
+                            menu->setActiveAction(a);
+                            QTimer::singleShot(0, menu, [menu] {
+                                QKeyEvent e(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+                                QApplication::sendEvent(menu, &e);
+                            });
+                            return 1500;
+                        }
+            erreur(QStringLiteral("ligne de menu introuvable : ") + o["menu_choisir"].toString());
+            return 0;
+        }
+        if (o.contains("clic_droit")) { // menu du clic droit sur un clip de la ligne de temps : "V1:0"
+            const QPoint p = cible(QStringLiteral("clip:") + o["clic_droit"].toString()).center().toPoint();
+            m_clicDroit = QPoint(p.x() - 60, p.y()); // la fenêtre est hors de l'écran : le menu est dessiné ici
+            const QPoint local = m_ligne->mapFrom(m_f, m_clicDroit);
+            QTimer::singleShot(0, m_ligne, [ligne = m_ligne, local] { // exec() du menu : après cette étape
+                QContextMenuEvent e(QContextMenuEvent::Mouse, local, ligne->mapToGlobal(local));
+                QApplication::sendEvent(ligne, &e);
+            });
+            return 1200;
+        }
         if (o.contains("fermer")) {
-            if (auto *d = dialogue())
+            bool menuFerme = false;
+            for (QWidget *w : QApplication::topLevelWidgets()) // menu du clic droit ouvert
+                if (auto *menu = qobject_cast<QMenu *>(w); menu && menu->isVisible() && m_menus.isEmpty()) {
+                    menu->close();
+                    menuFerme = true;
+                }
+            if (menuFerme) {
+            }
+            else if (auto *d = dialogue())
                 d->reject();
             return 500;
         }
@@ -650,9 +684,16 @@ private:
         QPixmap pm = r->grab();
         QPainter p(&pm);
         p.setRenderHint(QPainter::Antialiasing);
-        if (r == m_f)
+        if (r == m_f) {
             for (const Menu &m : m_menus)
                 p.drawPixmap(m.place.topLeft(), m.menu->grab());
+            for (QWidget *w : QApplication::topLevelWidgets()) // menu du clic droit ouvert
+                if (auto *menu = qobject_cast<QMenu *>(w); menu && menu->isVisible() && !m_menus.size()) {
+                    const QPoint coin(std::min(m_clicDroit.x(), m_f->width() - menu->width()),
+                                      std::max(0, std::min(m_clicDroit.y(), m_f->height() - menu->height())));
+                    p.drawPixmap(coin, menu->grab());
+                }
+        }
         const QRectF bord = QRectF(r->rect()).adjusted(3, 3, -3, -3);
         for (const QJsonValue &v : o["marques"].toArray()) {
             const QRectF c = cible(v.toObject()["cible"].toString()).adjusted(-3, -3, 3, 3) & bord;
@@ -688,6 +729,7 @@ private:
     }
 
     Fenetre *m_f;
+    QPoint m_clicDroit; // où le menu du clic droit est montré dans les captures
     QString m_sortie;
     Moteur *m_moteur;
     LigneTemps *m_ligne;
