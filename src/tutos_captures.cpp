@@ -209,6 +209,26 @@ private:
             }
             return 800;
         }
+        if (o.contains("glisser")) { // tirer la souris dans un élément : [x0, y0, x1, y1] (parts), "dans": classe, "n"
+            QWidget *w = champ(o["dans"].toString(), o["n"].toInt());
+            if (!w) {
+                erreur(QStringLiteral("élément introuvable : ") + o["dans"].toString());
+                return 0;
+            }
+            const QJsonArray t = o["glisser"].toArray();
+            const QPointF a(t[0].toDouble() * w->width(), t[1].toDouble() * w->height());
+            const QPointF b(t[2].toDouble() * w->width(), t[3].toDouble() * w->height());
+            const int pas = 8;
+            for (int k = 0; k <= pas + 1; ++k) {
+                const QPointF p = k > pas ? b : a + (b - a) * (double(k) / pas);
+                const QEvent::Type genre = k == 0 ? QEvent::MouseButtonPress
+                                           : k > pas ? QEvent::MouseButtonRelease : QEvent::MouseMove;
+                QMouseEvent e(genre, p, w->mapToGlobal(p), genre == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton,
+                              genre == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
+                QApplication::sendEvent(w, &e);
+            }
+            return 800;
+        }
         if (o.contains("voix")) { // clic droit « Voix et musique (IA) » : "A1:0", "mode": "sans_voix" ou "voix"
             const int id = clip(o["voix"].toString());
             const QString mode = o["mode"].toString("sans_voix");

@@ -1,0 +1,118 @@
+[
+ {
+  "taille": [
+   1400,
+   900
+  ]
+ },
+ {
+  "panneau": "dock_proprietes",
+  "a": 420
+ },
+ {
+  "panneau": "dock_ligne_temps",
+  "a": 250
+ },
+ {
+  "importer": [
+   "ville.mp4"
+  ]
+ },
+ {
+  "pause": 2000
+ },
+ {
+  "poser": "ville.mp4"
+ },
+ {
+  "rogner": "V1:0",
+  "gauche": false,
+  "a": 10
+ },
+ {
+  "zoom": "tout"
+ },
+ {
+  "choisir": "V1:0"
+ },
+ {
+  "tete": 3
+ },
+ {
+  "pause": 5000
+ },
+ {
+  "voir": "champ:EditeurCourbe:0",
+  "marge": 40
+ },
+ {
+  "pause": 1000
+ },
+ {
+  "glisser": [
+   0.5,
+   0.42,
+   0.4,
+   0.56
+  ],
+  "dans": "RoueCouleur",
+  "n": 0
+ },
+ {
+  "glisser": [
+   0.5,
+   0.42,
+   0.62,
+   0.3
+  ],
+  "dans": "RoueCouleur",
+  "n": 2
+ },
+ {
+  "pause": 1500
+ },
+ {
+  "glisser": [
+   0.27,
+   0.73,
+   0.27,
+   0.8
+  ],
+  "dans": "EditeurCourbe",
+  "n": 0
+ },
+ {
+  "glisser": [
+   0.73,
+   0.27,
+   0.73,
+   0.2
+  ],
+  "dans": "EditeurCourbe",
+  "n": 0
+ },
+ {
+  "pause": 4000
+ },
+ {
+  "capture": "31-1",
+  "marques": [
+   {
+    "cible": "champ:RoueCouleur:0",
+    "n": "1"
+   },
+   {
+    "cible": "champ:RoueCouleur:2",
+    "n": "2"
+   },
+   {
+    "cible": "champ:EditeurCourbe:0",
+    "n": "3"
+   },
+   {
+    "cible": "bouton:LUT (.cube)…",
+    "n": "4"
+   }
+  ]
+ }
+]
