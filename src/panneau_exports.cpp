@@ -5,6 +5,10 @@
 #include "exportation.h"
 #include "icones.h"
 
+#include <QFileDialog>
+#include <QMessageBox>
+#include <QSettings>
+#include <QStandardPaths>
 #include <QCheckBox>
 #include <QDir>
 #include <QFileInfo>
@@ -72,6 +76,62 @@ PanneauExports::PanneauExports(FileExport *file, QWidget *parent)
     zone->setWidget(contenu);
     auto *v = new QVBoxLayout(this);
     v->setContentsMargins(0, 0, 0, 0);
+    // barre du haut : toute la file en pause / reprise ; file enregistrée pour la finir plus tard, ou rouverte
+    {
+        auto *haut = new QHBoxLayout;
+        haut->setContentsMargins(8, 6, 8, 0);
+        auto bouton = [this](const QString &texte, const QString &astuce) {
+            auto *b = new QToolButton(this);
+            b->setText(texte);
+            b->setToolTip(astuce);
+            b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+            return b;
+        };
+        m_toutPause = bouton(tr("Tout en pause"), tr("Met toute la file en pause (le calcul s'arrête là où il en est) ; "
+                                                     "cliquer à nouveau pour reprendre"));
+        m_enregistrer = bouton(tr("Enregistrer la file…"), tr("Garde les exportations pas finies dans un fichier, pour les "
+                                                             "finir plus tard (même après avoir fermé Pixane Video)"));
+        m_ouvrirFile = bouton(tr("Ouvrir une file…"), tr("Remet dans la file les exportations d'une file enregistrée"));
+        haut->addWidget(m_toutPause);
+        haut->addStretch();
+        haut->addWidget(m_enregistrer);
+        haut->addWidget(m_ouvrirFile);
+        v->addLayout(haut);
+        connect(m_toutPause, &QToolButton::clicked, this, [this] { m_file->toutPauser(!m_file->enPause()); majBarre(); });
+        connect(m_enregistrer, &QToolButton::clicked, this, [this] {
+            QSettings r;
+            const QString dossier = r.value("export/dossier_files",
+                                            QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)).toString();
+            const QString f = QFileDialog::getSaveFileName(this, tr("Enregistrer la file d'exportation"),
+                                                           dossier + QStringLiteral("/") + tr("Exportations à finir") +
+                                                               QStringLiteral(".pixfile"),
+                                                           tr("File d'exportation Pixane (*.pixfile)"));
+            if (f.isEmpty())
+                return;
+            r.setValue("export/dossier_files", QFileInfo(f).absolutePath());
+            QString err;
+            if (!m_file->enregistrerFile(f, &err))
+                QMessageBox::warning(this, tr("Enregistrer la file d'exportation"), err);
+            else
+                QMessageBox::information(this, tr("Enregistrer la file d'exportation"),
+                                         tr("File enregistrée. Pour la finir plus tard : EXPORTATIONS > Ouvrir une file…, "
+                                            "puis ce fichier (les montages sont gardés à côté, dans le dossier "
+                                            "« %1 »).").arg(QFileInfo(f).completeBaseName() + QStringLiteral("-montages")));
+        });
+        connect(m_ouvrirFile, &QToolButton::clicked, this, [this] {
+            QSettings r;
+            const QString dossier = r.value("export/dossier_files",
+                                            QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)).toString();
+            const QString f = QFileDialog::getOpenFileName(this, tr("Ouvrir une file d'exportation"), dossier,
+                                                           tr("File d'exportation Pixane (*.pixfile)"));
+            if (f.isEmpty())
+                return;
+            QString err;
+            if (m_file->ouvrirFile(f, &err) == 0)
+                QMessageBox::warning(this, tr("Ouvrir une file d'exportation"), err);
+            majBarre();
+        });
+    }
     v->addWidget(zone);
     // pas retenu d'une fois à l'autre : à cocher exprès (Christophe, 05/12/2026 : sous la liste, pas dans les Préférences)
     m_eteindre = new QCheckBox(tr("Éteindre l'ordinateur quand toutes les exportations sont finies"), this);
@@ -117,22 +177,35 @@ void PanneauExports::ajouter(int id)
         if (const auto *t = m_file->tache(id))
             montrerDansExplorateur(t->fichier);
     });
+    l.pause = new QToolButton(l.cadre);
+    connect(l.pause, &QToolButton::clicked, this, [this, id] {
+        if (const auto *t = m_file->tache(id))
+            m_file->pauser(id, t->etat != FileExport::Etat::EnPause);
+        majBarre();
+    });
+    l.modifier = new QToolButton(l.cadre);
+    l.modifier->setIcon(icones::icone("reglages"));
+    l.modifier->setToolTip(tr("Modifier : nom, dossier, format, qualité… (une exportation finie est refaite, celle en "
+                              "cours repart de zéro)"));
+    connect(l.modifier, &QToolButton::clicked, this, [this, id] { emit modifierDemande(id); });
     l.fermer = new QToolButton(l.cadre);
     l.fermer->setIcon(icones::icone("fermer"));
     connect(l.fermer, &QToolButton::clicked, this, [this, id] {
         const auto *t = m_file->tache(id);
         if (!t)
             return;
-        if (t->etat == FileExport::Etat::EnCours || t->etat == FileExport::Etat::Attente)
+        if (t->etat == FileExport::Etat::EnCours || t->etat == FileExport::Etat::Attente || t->etat == FileExport::Etat::EnPause)
             m_file->annuler(id);
         else
             m_file->retirer(id);
     });
     g->addWidget(l.nom, 0, 0);
-    g->addWidget(l.ouvrir, 0, 1, 2, 1, Qt::AlignVCenter);
-    g->addWidget(l.fermer, 0, 2, 2, 1, Qt::AlignVCenter);
+    g->addWidget(l.pause, 0, 1, 2, 1, Qt::AlignVCenter);
+    g->addWidget(l.modifier, 0, 2, 2, 1, Qt::AlignVCenter);
+    g->addWidget(l.ouvrir, 0, 3, 2, 1, Qt::AlignVCenter);
+    g->addWidget(l.fermer, 0, 4, 2, 1, Qt::AlignVCenter);
     g->addWidget(l.etat, 1, 0);
-    g->addWidget(l.barre, 2, 0, 1, 3);
+    g->addWidget(l.barre, 2, 0, 1, 5);
     g->setColumnStretch(0, 1);
     m_liste->insertWidget(m_liste->count() - 1, l.cadre); // avant le ressort
     m_lignes.insert(id, l);
@@ -166,6 +239,10 @@ void PanneauExports::maj(int id)
     case FileExport::Etat::Annule:
         etat = tr("%1 · annulé").arg(t->prereglage);
         break;
+    case FileExport::Etat::EnPause:
+        etat = t->commencee ? tr("%1 · en pause à %2 %").arg(t->prereglage, QLocale().toString(pour1000 / 10.0, 'f', 1))
+                            : tr("%1 · en pause").arg(t->prereglage);
+        break;
     case FileExport::Etat::Erreur:
         etat = tr("%1 · échec de l'exportation").arg(t->prereglage);
         if (!t->erreur.isEmpty())
@@ -198,9 +275,18 @@ void PanneauExports::maj(int id)
                                   : QStringLiteral("color: %1;").arg(couleur));
     }
     l.barre->setValue(t->etat == FileExport::Etat::Fini ? 1000 : pour1000);
-    l.barre->setVisible(t->etat == FileExport::Etat::EnCours || t->etat == FileExport::Etat::Attente);
+    l.barre->setVisible(t->etat == FileExport::Etat::EnCours || t->etat == FileExport::Etat::Attente
+                        || t->etat == FileExport::Etat::EnPause);
     l.ouvrir->setVisible(t->etat == FileExport::Etat::Fini);
-    const bool actif = t->etat == FileExport::Etat::EnCours || t->etat == FileExport::Etat::Attente;
+    const bool enPause = t->etat == FileExport::Etat::EnPause;
+    l.pause->setVisible(t->etat == FileExport::Etat::EnCours || t->etat == FileExport::Etat::Attente || enPause);
+    l.pause->setIcon(icones::icone(enPause ? "lecture" : "pause"));
+    l.pause->setToolTip(enPause ? tr("Reprendre cette exportation") : tr("Mettre cette exportation en pause"));
+    l.modifier->setVisible(m_file->modifiable(id));
+    l.nom->setText(QStringLiteral("<b>%1</b>").arg(QFileInfo(t->fichier).fileName().toHtmlEscaped()));
+    l.nom->setToolTip(QDir::toNativeSeparators(t->fichier));
+    majBarre();
+    const bool actif = t->etat == FileExport::Etat::EnCours || t->etat == FileExport::Etat::Attente || enPause;
     l.fermer->setToolTip(actif ? tr("Annuler cette exportation") : tr("Retirer de la liste"));
 
     // vient de finir (ou d'échouer) : notification ; dernière de la file : extinction si demandée
@@ -234,12 +320,30 @@ void PanneauExports::retirer(int id)
 void PanneauExports::majVide()
 {
     m_vide->setVisible(m_lignes.isEmpty());
+    majBarre();
+}
+
+void PanneauExports::majBarre()
+{
+    const bool pause = m_file->enPause();
+    m_toutPause->setText(pause ? tr("Tout reprendre") : tr("Tout en pause"));
+    m_toutPause->setIcon(icones::icone(pause ? "lecture" : "pause"));
+    m_toutPause->setEnabled(m_file->occupe());
+    bool aFinir = false;
+    for (const auto &t : m_file->taches())
+        aFinir = aFinir || (t.etat != FileExport::Etat::Fini && t.etat != FileExport::Etat::Annule);
+    m_enregistrer->setEnabled(aFinir);
 }
 
 void PanneauExports::majIcones()
 {
-    for (auto &l : m_lignes) {
-        l.ouvrir->setIcon(icones::icone("dossier"));
-        l.fermer->setIcon(icones::icone("fermer"));
+    for (auto it = m_lignes.begin(); it != m_lignes.end(); ++it) {
+        it->ouvrir->setIcon(icones::icone("dossier"));
+        it->fermer->setIcon(icones::icone("fermer"));
+        it->modifier->setIcon(icones::icone("reglages"));
+        maj(it.key());
     }
+    m_enregistrer->setIcon(icones::icone("enregistrer"));
+    m_ouvrirFile->setIcon(icones::icone("ouvrir"));
+    majBarre();
 }

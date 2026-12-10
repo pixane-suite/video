@@ -1,4 +1,6 @@
 #include "exportation.h"
+#include "dossiers.h"
+#include <QDateTime>
 #include "journal_bord.h"
 
 #include <QCoreApplication>
@@ -935,7 +937,8 @@ int FileExport::reprendre(const QString &fichierListe)
         QStringList proprietes;
         for (const QJsonValue &p : o.value("proprietes").toArray())
             proprietes << p.toString();
-        ajouter(o.value("fichier").toString(), montage, proprietes, o.value("prereglage").toString());
+        ajouter(o.value("fichier").toString(), montage, proprietes, o.value("prereglage").toString(),
+                o.value("reglages").toObject());
         ++n;
     }
     QFile::remove(fichierListe);
@@ -963,12 +966,13 @@ void FileExport::enregistrerListe()
         return;
     QJsonArray a;
     for (const Tache &t : std::as_const(m_taches))
-        if (t.etat == Etat::Attente || t.etat == Etat::EnCours)
+        if (t.etat == Etat::Attente || t.etat == Etat::EnCours || t.etat == Etat::EnPause)
             a.append(QJsonObject{{"fichier", t.fichier},
                                  {"montage", t.montage},
                                  {"proprietes", QJsonArray::fromStringList(t.proprietes)},
                                  {"prereglage", t.prereglage},
-                                 {"commencee", t.etat == Etat::EnCours}});
+                                 {"reglages", t.reglages},
+                                 {"commencee", t.etat == Etat::EnCours || (t.etat == Etat::EnPause && t.commencee)}});
     if (a.isEmpty()) {
         QFile::remove(m_liste);
         return;
@@ -1002,7 +1006,7 @@ void FileExport::garderPourPlusTard()
 }
 
 int FileExport::ajouter(const QString &fichier, const QString &montage, const QStringList &proprietes,
-                        const QString &prereglage)
+                        const QString &prereglage, const QJsonObject &reglages)
 {
     Tache t;
     t.id = m_prochainId++;
@@ -1010,6 +1014,7 @@ int FileExport::ajouter(const QString &fichier, const QString &montage, const QS
     t.montage = montage;
     t.proprietes = proprietes;
     t.prereglage = prereglage;
+    t.reglages = reglages;
     m_taches << t;
     emit tacheAjoutee(t.id);
     if (!m_enCours)
@@ -1037,9 +1042,207 @@ const FileExport::Tache *FileExport::tache(int id) const
 bool FileExport::occupe() const
 {
     for (const auto &t : m_taches)
-        if (t.etat == Etat::Attente || t.etat == Etat::EnCours)
+        if (t.etat == Etat::Attente || t.etat == Etat::EnCours || t.etat == Etat::EnPause)
             return true;
     return false;
+}
+
+#ifdef Q_OS_WIN
+// suspend ou reprend tout le processus (ntdll : NtSuspendProcess / NtResumeProcess)
+static bool suspendreProcessus(qint64 pid, bool suspendre)
+{
+    HANDLE h = OpenProcess(PROCESS_SUSPEND_RESUME, FALSE, DWORD(pid));
+    if (!h)
+        return false;
+    using Fonction = LONG(NTAPI *)(HANDLE);
+    const auto f = reinterpret_cast<Fonction>(
+        reinterpret_cast<void *>(GetProcAddress(GetModuleHandleW(L"ntdll.dll"), suspendre ? "NtSuspendProcess" : "NtResumeProcess")));
+    const LONG r = f ? f(h) : -1;
+    CloseHandle(h);
+    return r == 0;
+}
+#else
+static bool suspendreProcessus(qint64, bool) { return false; }
+#endif
+
+void FileExport::pauser(int id, bool pause)
+{
+    Tache *t = trouver(id);
+    if (!t)
+        return;
+    if (pause && t->etat == Etat::Attente) {
+        t->etat = Etat::EnPause;
+        t->commencee = false;
+    } else if (pause && t->etat == Etat::EnCours && m_processus) {
+        if (!suspendreProcessus(m_processus->processId(), true))
+            return;
+        t->etat = Etat::EnPause;
+        t->commencee = true;
+        t->pauseDebut = m_horloge.elapsed();
+        JB_INFO("exportation en pause : %s", qUtf8Printable(t->fichier));
+    } else if (!pause && t->etat == Etat::EnPause) {
+        if (t->commencee && m_processus && t->id == m_enCours) {
+            suspendreProcessus(m_processus->processId(), false);
+            t->pauseMs += m_horloge.elapsed() - t->pauseDebut;
+            t->etat = Etat::EnCours;
+            JB_INFO("exportation reprise : %s", qUtf8Printable(t->fichier));
+        } else {
+            t->etat = Etat::Attente;
+            t->commencee = false;
+        }
+    } else {
+        return;
+    }
+    emit tacheChangee(id);
+    if (!m_enCours)
+        suivante();
+    enregistrerListe();
+}
+
+void FileExport::toutPauser(bool pause)
+{
+    // en pause : celle qui calcule d'abord ; reprise : celle qui avait commencé d'abord
+    QVector<int> ids;
+    for (const Tache &t : std::as_const(m_taches))
+        if (t.id == m_enCours)
+            ids.prepend(t.id);
+        else
+            ids << t.id;
+    for (int id : ids)
+        pauser(id, pause);
+}
+
+bool FileExport::enPause() const
+{
+    for (const auto &t : m_taches)
+        if (t.etat == Etat::EnPause)
+            return true;
+    return false;
+}
+
+QStringList FileExport::fichiersEnFile() const
+{
+    QStringList r;
+    for (const auto &t : m_taches)
+        if (t.etat == Etat::Attente || t.etat == Etat::EnCours || t.etat == Etat::EnPause)
+            r << QDir::cleanPath(t.fichier);
+    return r;
+}
+
+bool FileExport::modifiable(int id) const
+{
+    const Tache *t = tache(id);
+    return t && t->etat != Etat::Annule && QFileInfo::exists(t->montage);
+}
+
+bool FileExport::modifier(int id, const QString &fichier, const QStringList &proprietes, const QString &prereglage,
+                          const QJsonObject &reglages)
+{
+    Tache *t = trouver(id);
+    if (!t || !modifiable(id))
+        return false;
+    t->fichier = fichier;
+    t->proprietes = proprietes;
+    t->prereglage = prereglage;
+    t->reglages = reglages;
+    t->erreur.clear();
+    t->image = t->total = 0;
+    t->pauseMs = 0;
+    JB_INFO("exportation modifiée : %s", qUtf8Printable(fichier));
+    if (t->id == m_enCours && m_processus) { // en cours (ou en pause) : arrêtée puis relancée par termine()
+        if (t->etat == Etat::EnPause)
+            suspendreProcessus(m_processus->processId(), false);
+        t->etat = Etat::EnCours;
+        t->relancer = true;
+        m_processus->kill();
+    } else {
+        t->etat = Etat::Attente;
+        t->commencee = false;
+    }
+    emit tacheChangee(id);
+    if (!m_enCours)
+        suivante();
+    enregistrerListe();
+    return true;
+}
+
+bool FileExport::enregistrerFile(const QString &fichier, QString *erreur) const
+{
+    const QFileInfo fi(fichier);
+    const QString dossier = fi.absolutePath() + QLatin1Char('/') + fi.completeBaseName() + QStringLiteral("-montages");
+    QDir().mkpath(dossier);
+    QJsonArray a;
+    int n = 0;
+    for (const Tache &t : m_taches) {
+        if (t.etat == Etat::Fini || t.etat == Etat::Annule || !QFileInfo::exists(t.montage))
+            continue;
+        const QString copie = QStringLiteral("%1.mlt").arg(++n, 3, 10, QLatin1Char('0'));
+        QFile::remove(dossier + QLatin1Char('/') + copie);
+        if (!QFile::copy(t.montage, dossier + QLatin1Char('/') + copie)) {
+            if (erreur)
+                *erreur = tr("Impossible de recopier le montage dans %1.").arg(QDir::toNativeSeparators(dossier));
+            return false;
+        }
+        a.append(QJsonObject{{"fichier", t.fichier},
+                             {"montage", copie},
+                             {"proprietes", QJsonArray::fromStringList(t.proprietes)},
+                             {"prereglage", t.prereglage},
+                             {"reglages", t.reglages},
+                             {"pause", t.etat == Etat::EnPause}});
+    }
+    if (a.isEmpty()) {
+        if (erreur)
+            *erreur = tr("Aucune exportation à finir dans la file.");
+        return false;
+    }
+    QSaveFile f(fichier);
+    if (!f.open(QIODevice::WriteOnly)
+        || f.write(QJsonDocument(QJsonObject{{"pixane", "file d'exportation"}, {"version", 1},
+                                             {"dossier_montages", QFileInfo(dossier).fileName()}, {"exportations", a}})
+                       .toJson())
+               < 0
+        || !f.commit()) {
+        if (erreur)
+            *erreur = tr("Impossible d'écrire « %1 ».").arg(QDir::toNativeSeparators(fichier));
+        return false;
+    }
+    return true;
+}
+
+int FileExport::ouvrirFile(const QString &fichier, QString *erreur)
+{
+    QFile f(fichier);
+    const QJsonObject racine = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
+    const QJsonArray a = racine.value("exportations").toArray();
+    if (a.isEmpty()) {
+        if (erreur)
+            *erreur = tr("Ce fichier ne contient pas de file d'exportation.");
+        return 0;
+    }
+    const QString dossier = QFileInfo(fichier).absolutePath() + QLatin1Char('/') + racine.value("dossier_montages").toString();
+    const QString travail = dossiers::travail(QStringLiteral("exports"));
+    int n = 0;
+    for (const QJsonValue &v : a) {
+        const QJsonObject o = v.toObject();
+        const QString source = dossier + QLatin1Char('/') + o.value("montage").toString();
+        const QString montage = travail + QStringLiteral("/file-%1-%2-%3.mlt")
+                                              .arg(QCoreApplication::applicationPid())
+                                              .arg(QDateTime::currentMSecsSinceEpoch())
+                                              .arg(n);
+        if (!QFile::copy(source, montage))
+            continue;
+        QStringList proprietes;
+        for (const QJsonValue &p : o.value("proprietes").toArray())
+            proprietes << p.toString();
+        const int id = ajouter(o.value("fichier").toString(), montage, proprietes, o.value("prereglage").toString(),
+                               o.value("reglages").toObject());
+        if (o.value("pause").toBool())
+            pauser(id, true);
+        ++n;
+    }
+    if (!n && erreur)
+        *erreur = tr("Les montages de cette file sont introuvables (dossier « %1 »).").arg(QDir::toNativeSeparators(dossier));
+    return n;
 }
 
 void FileExport::suivante()
@@ -1114,9 +1317,22 @@ void FileExport::termine(int code)
     p->deleteLater();
     Tache *t = trouver(m_enCours);
     m_enCours = 0;
+    if (t && t->relancer) { // modifiée pendant le calcul : le fichier commencé est effacé, elle repart
+        t->relancer = false;
+        t->etat = Etat::Attente;
+        t->image = t->total = 0;
+        QFile::remove(t->fichier);
+        QFile::remove(t->fichier + QStringLiteral(".image.part"));
+        emit tacheChangee(t->id);
+        suivante();
+        enregistrerListe();
+        return;
+    }
     if (t) {
-        QFile::remove(t->montage);
-        t->dureeMs = m_horloge.elapsed() - t->debutMs;
+        // montage gardé tant que la tâche est dans la liste (« Modifier… » refait l'exportation) ; effacé en la retirant
+        if (t->etat == Etat::Annule)
+            QFile::remove(t->montage);
+        t->dureeMs = m_horloge.elapsed() - t->debutMs - t->pauseMs;
         if (t->etat == Etat::Annule) {
             JB_INFO("exportation arrêtée : %s", qUtf8Printable(t->fichier));
             QFile::remove(t->fichier); // fichier commencé : inutilisable
@@ -1146,14 +1362,14 @@ void FileExport::annuler(int id)
     Tache *t = trouver(id);
     if (!t)
         return;
-    if (t->etat == Etat::Attente) {
+    if (t->etat == Etat::Attente || (t->etat == Etat::EnPause && t->id != m_enCours)) {
         t->etat = Etat::Annule;
         QFile::remove(t->montage);
         emit tacheChangee(id);
         enregistrerListe();
-    } else if (t->etat == Etat::EnCours && m_processus) {
+    } else if ((t->etat == Etat::EnCours || t->etat == Etat::EnPause) && m_processus && t->id == m_enCours) {
         t->etat = Etat::Annule;
-        m_processus->kill(); // termine() suivra
+        m_processus->kill(); // termine() suivra (un processus suspendu s'arrête aussi)
     }
 }
 
@@ -1161,8 +1377,9 @@ void FileExport::retirer(int id)
 {
     for (int i = 0; i < m_taches.size(); ++i)
         if (m_taches[i].id == id) {
-            if (m_taches[i].etat == Etat::EnCours || m_taches[i].etat == Etat::Attente)
+            if (m_taches[i].etat == Etat::EnCours || m_taches[i].etat == Etat::Attente || m_taches[i].etat == Etat::EnPause)
                 return;
+            QFile::remove(m_taches[i].montage);
             m_taches.removeAt(i);
             emit tacheRetiree(id);
             return;
@@ -1174,9 +1391,11 @@ void FileExport::toutArreter()
     if (m_garder) // « reprendre au prochain démarrage » : montages et liste gardés
         return;
     for (auto &t : m_taches)
-        if (t.etat == Etat::Attente) {
-            t.etat = Etat::Annule;
-            QFile::remove(t.montage);
+        if (t.etat == Etat::Attente || t.etat == Etat::EnPause || t.etat == Etat::Fini || t.etat == Etat::Erreur) {
+            if (t.etat == Etat::Attente || t.etat == Etat::EnPause)
+                t.etat = Etat::Annule;
+            if (t.id != m_enCours)
+                QFile::remove(t.montage);
         }
     if (m_processus) {
         if (Tache *t = trouver(m_enCours))
@@ -1199,7 +1418,7 @@ QString FileExport::tempsRestant(const Tache &t) const
 {
     if (t.etat != Etat::EnCours || t.image < 10 || t.total <= 0)
         return {};
-    const qint64 ecoule = m_horloge.elapsed() - t.debutMs;
+    const qint64 ecoule = m_horloge.elapsed() - t.debutMs - t.pauseMs;
     const qint64 reste = ecoule * (t.total - t.image) / t.image / 1000; // secondes
     if (reste >= 3600)
         return tr("environ %1 h %2 min").arg(reste / 3600).arg((reste % 3600) / 60, 2, 10, QLatin1Char('0'));

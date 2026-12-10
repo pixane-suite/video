@@ -118,7 +118,7 @@ class FileExport : public QObject
 {
     Q_OBJECT
 public:
-    enum class Etat { Attente, EnCours, Fini, Erreur, Annule };
+    enum class Etat { Attente, EnCours, Fini, Erreur, Annule, EnPause };
     struct Tache {
         int id = 0;
         QString fichier;     // fichier vidéo produit
@@ -130,13 +130,29 @@ public:
         qint64 debutMs = 0;  // moment du début du calcul
         qint64 dureeMs = 0;  // durée totale, une fois fini
         QString erreur;
+        QJsonObject reglages; // réglages de la fenêtre d'exportation (pour « Modifier… »)
+        bool relancer = false; // modifiée pendant le calcul : repart de zéro avec les nouveaux réglages
+        bool commencee = false; // en pause après avoir commencé (le processus est suspendu)
+        qint64 pauseMs = 0, pauseDebut = 0; // temps passé en pause (temps écoulé et restant justes)
     };
 
     explicit FileExport(QObject *parent = nullptr);
     ~FileExport() override;
 
     int ajouter(const QString &fichier, const QString &montage, const QStringList &proprietes,
-                const QString &prereglage);
+                const QString &prereglage, const QJsonObject &reglages = {});
+    // nouveaux réglages d'une exportation (en attente, en cours : relancée, finie ou en échec : refaite) ; faux si son
+    // montage n'existe plus (annulée)
+    bool modifier(int id, const QString &fichier, const QStringList &proprietes, const QString &prereglage,
+                  const QJsonObject &reglages);
+    bool modifiable(int id) const;
+    void pauser(int id, bool pause);  // pause (le calcul est suspendu, ou l'exportation attendra) ou reprise
+    void toutPauser(bool pause);
+    bool enPause() const;             // au moins une exportation en pause
+    QStringList fichiersEnFile() const; // fichiers des exportations pas finies (en attente, en cours, en pause)
+    // File enregistrée pour la finir plus tard : liste (.pixfile) + montages recopiés à côté ; ouverte : remise dans la file
+    bool enregistrerFile(const QString &fichier, QString *erreur) const;
+    int ouvrirFile(const QString &fichier, QString *erreur);
     void annuler(int id);   // arrête l'export en cours ou retire une tâche en attente
     void retirer(int id);   // efface une tâche finie de la liste
     void toutArreter();     // à la fermeture du logiciel
@@ -155,7 +171,14 @@ public:
     const Tache *tache(int id) const;
     bool occupe() const;    // un export est en cours ou en attente
     QString tempsRestant(const Tache &t) const;
-    qint64 ecouleMs(const Tache &t) const { return t.etat == Etat::EnCours ? m_horloge.elapsed() - t.debutMs : t.dureeMs; }
+    qint64 ecouleMs(const Tache &t) const
+    {
+        if (t.etat == Etat::EnCours)
+            return m_horloge.elapsed() - t.debutMs - t.pauseMs;
+        if (t.etat == Etat::EnPause && t.commencee)
+            return t.pauseDebut - t.debutMs - t.pauseMs;
+        return t.dureeMs;
+    }
 
 signals:
     void tacheAjoutee(int id);

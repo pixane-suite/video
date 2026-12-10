@@ -25,13 +25,14 @@ signals:
     void exportTermine(const QString &fichier, bool reussi); // pour la notification de Windows
     void eteindreDemande(); // case « Éteindre l'ordinateur… » cochée et plus rien dans la file
     void fileFinie(const QString &dernier, bool reussi, int reussis, int echecs); // plus rien dans la file
+    void modifierDemande(int id); // « Modifier… » : la fenêtre d'exportation avec ses réglages
 
 private:
     struct Ligne {
         QWidget *cadre;
         QLabel *nom, *etat;
         QProgressBar *barre;
-        QToolButton *ouvrir, *fermer;
+        QToolButton *ouvrir, *fermer, *pause, *modifier;
         QString couleur; // couleur de l'état déjà posée
     };
     void ajouter(int id);
@@ -46,4 +47,6 @@ private:
     int m_lotReussis = 0, m_lotEchecs = 0; // depuis que la file s'est remplie
     QHash<int, int> m_etats; // état précédent de chaque tâche (pour voir celles qui viennent de finir)
     QCheckBox *m_eteindre;
+    QToolButton *m_toutPause, *m_enregistrer, *m_ouvrirFile;
+    void majBarre();
 };

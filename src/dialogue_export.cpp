@@ -1,4 +1,5 @@
 #include "dialogue_export.h"
+#include <QRegularExpression>
 #include "dialogue_logo.h"
 #include "dossiers.h"
 #include "icones.h"
@@ -986,11 +987,73 @@ void DialogueExport::supprimerPrereglage()
     majResume();
 }
 
+void DialogueExport::modifierTache(const Reglages &r, const QString &fichier, const QString &prereglage)
+{
+    setWindowTitle(tr("Modifier l'exportation"));
+    charger(r);
+    // préréglage d'origine s'il existe encore avec ces réglages, sinon « Personnalisé »
+    for (const exportation::Prereglage &p : exportation::prereglages())
+        if (p.nom == prereglage && p.r == r) {
+            remplirListe(p.cle);
+            break;
+        }
+    QString f = QDir::fromNativeSeparators(fichier);
+    QFileInfo fi(f);
+    if (exportation::suiteImages(r)) // dossier au nom du fichier, images « nom_00001.png »
+        fi = QFileInfo(fi.absolutePath());
+    m_dossier->setText(QDir::toNativeSeparators(fi.absolutePath()));
+    m_nom->setText(exportation::suiteImages(r) ? fi.fileName() : fi.completeBaseName());
+    majResume();
+}
+
+QString DialogueExport::nomLibre(const QString &nom) const
+{
+    const QString base = m_nom->text().trimmed();
+    QStringList pris;
+    for (const QString &f : m_enFile)
+        pris << QDir::cleanPath(f).toLower();
+    for (int n = 2; n < 1000; ++n) {
+        m_nom->setText(QStringLiteral("%1 (%2)").arg(nom).arg(n));
+        const QString f = fichier();
+        if (!pris.contains(QDir::cleanPath(f).toLower()) && !QFileInfo::exists(f))
+            return m_nom->text();
+    }
+    m_nom->setText(base);
+    return base;
+}
+
 void DialogueExport::accept()
 {
     if (m_nom->text().trimmed().isEmpty()) {
         m_nom->setFocus();
         return;
+    }
+    // même fichier qu'une exportation de la file pas encore finie : l'une écraserait l'autre
+    {
+        QStringList pris;
+        for (const QString &f : m_enFile)
+            pris << QDir::cleanPath(f).toLower();
+        if (pris.contains(QDir::cleanPath(fichier()).toLower())) {
+            QMessageBox q(QMessageBox::Warning, windowTitle(),
+                          tr("Une exportation de la file porte déjà ce nom :\n%1\n\nElles écriraient le même fichier.")
+                              .arg(QDir::toNativeSeparators(fichier())),
+                          QMessageBox::NoButton, this);
+            QPushButton *renommer = q.addButton(tr("Renommer automatiquement"), QMessageBox::AcceptRole);
+            QPushButton *remplacer = q.addButton(tr("Garder ce nom"), QMessageBox::DestructiveRole);
+            q.addButton(tr("Changer le nom moi-même"), QMessageBox::RejectRole);
+            q.setDefaultButton(renommer);
+            q.exec();
+            if (q.clickedButton() == renommer) {
+                QString nom = m_nom->text().trimmed();
+                static const QRegularExpression suffixe(QStringLiteral("\\s\\(\\d+\\)$"));
+                nom.remove(suffixe);
+                nomLibre(nom);
+            } else if (q.clickedButton() != remplacer) {
+                m_nom->setFocus();
+                m_nom->selectAll();
+                return;
+            }
+        }
     }
     const Reglages r = reglages();
     const QString dossier = QFileInfo(fichier()).absolutePath();

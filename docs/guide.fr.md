@@ -1116,6 +1116,17 @@ l'autre ; **l'exportation est toujours en pleine qualité**.
   moment du clic qui est exporté. Plusieurs exports passent l'un après l'autre.
 - Dans le panneau : le bouton **dossier** montre le fichier fini dans l'Explorateur ; la **croix** annule un export
   (le fichier commencé est effacé) ou retire une ligne terminée.
+- **Pause** (bouton de la ligne) : le calcul s'arrête là où il en est et l'ordinateur est libéré ; **Reprendre** le
+  continue au même endroit. **Tout en pause / Tout reprendre** (en haut du panneau) fait de même pour toute la file. Une
+  exportation en attente mise en pause est sautée jusqu'à sa reprise.
+- **Modifier** (bouton réglages de la ligne) : rouvre la fenêtre d'exportation avec ses réglages (nom, dossier,
+  préréglage, format, qualité, taille…). En attente : elle part avec les nouveaux réglages ; **en cours** : elle repart de
+  zéro ; **finie** ou en échec : elle est refaite. C'est toujours le montage tel qu'il était au moment de l'ajout.
+- **Nom déjà pris** : si une exportation de la file (pas encore finie) écrit déjà le même fichier, Pixane Video le dit
+  avant l'ajout : **Renommer automatiquement** (« nom (2) »), **Garder ce nom** ou **Changer le nom moi-même**.
+- **Enregistrer la file…** : les exportations pas finies vont dans un fichier **.pixfile** (leurs montages sont recopiés
+  à côté, dans un dossier « …-montages ») ; **Ouvrir une file…** les remet dans la file, même des jours plus tard
+  (celles qui étaient en pause le restent : **Tout reprendre** les lance).
 - **Éteindre l'ordinateur quand toutes les exportations sont finies** (case sous la liste) : à cocher à chaque fois.
   Quand la dernière exportation est finie, une fenêtre compte une minute (**Ne pas éteindre** l'arrête), puis Pixane
   Video se ferme et l'ordinateur s'éteint. Un montage non enregistré est gardé par la sauvegarde automatique et proposé

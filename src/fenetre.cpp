@@ -1870,6 +1870,7 @@ void Fenetre::creerPanneaux()
     m_exports = new FileExport(this);
     m_exports->activerListe(dossiers::travail(QStringLiteral("exports")));
     m_panneauExports = new PanneauExports(m_exports, this);
+    connect(m_panneauExports, &PanneauExports::modifierDemande, this, &Fenetre::modifierExport);
     connect(m_panneauExports, &PanneauExports::exportTermine, this, &Fenetre::notifierExport);
     connect(m_panneauExports, &PanneauExports::fileFinie, this, &Fenetre::notifierFileFinie);
     connect(m_panneauExports, &PanneauExports::eteindreDemande, this, &Fenetre::eteindreOrdinateur);
@@ -2823,6 +2824,7 @@ void Fenetre::exporter()
     DialogueExport d(m_moteur->tailleImage(), m_moteur->rapportAffichage(), m_moteur->duree(), m_moteur->ips(),
                      copiable.possible ? copiable.codec : QString(), this);
     d.setImageFond(m_moniteur->ecran()->image());
+    d.setFichiersEnFile(m_exports->fichiersEnFile());
     { // nom proposé : le premier fichier vidéo posé (souvent le nom du clip), sinon le premier son, sinon le projet
         const QVector<ClipPose> liste = m_moteur->clips(); // copie gardée : les adresses restent valables
         const ClipPose *video = nullptr, *son = nullptr;
@@ -2862,12 +2864,45 @@ void Fenetre::exporter()
     QStringList proprietes = d.proprietes();
     if (d.reglages().son == QLatin1String("copie"))
         proprietes += exportation::proprietesCopie(copiable.fichier, copiable.entree, copiable.duree, copiable.debut);
-    m_exports->ajouter(d.fichier(), montage, proprietes, d.nomExport());
+    m_exports->ajouter(d.fichier(), montage, proprietes, d.nomExport(), d.reglages().json());
     if (auto *dock = findChild<QDockWidget *>("dock_exports")) {
         dock->show();
         dock->raise();
     }
     statusBar()->showMessage(tr("Exportation ajoutée à la file : %1").arg(QFileInfo(d.fichier()).fileName()), 5000);
+}
+
+// « Modifier… » une exportation de la file : la fenêtre d'exportation avec ses réglages ; le montage enregistré au moment
+// de l'ajout est gardé (les changements faits depuis dans le montage n'y sont pas)
+void Fenetre::modifierExport(int id)
+{
+    const FileExport::Tache *t = m_exports->tache(id);
+    if (!t || !m_exports->modifiable(id))
+        return;
+    const QString montage = t->montage;
+    const QString ancien = t->fichier;
+    const auto copiable = m_moteur->sonCopiable();
+    DialogueExport d(m_moteur->tailleImage(), m_moteur->rapportAffichage(), m_moteur->duree(), m_moteur->ips(),
+                     copiable.possible ? copiable.codec : QString(), this);
+    d.setImageFond(m_moniteur->ecran()->image());
+    QStringList autres = m_exports->fichiersEnFile();
+    autres.removeAll(QDir::cleanPath(ancien));
+    d.setFichiersEnFile(autres);
+    d.modifierTache(exportation::Reglages::depuis(t->reglages), ancien, t->prereglage);
+    d.setApercu(montage, m_moteur->position());
+    if (d.exec() != QDialog::Accepted || !m_exports->tache(id))
+        return;
+    if (!d.tailleDuMontage() && !exportation::adapterTaille(montage, d.taille())) {
+        QMessageBox::warning(this, tr("Modifier l'exportation"), tr("Impossible de préparer l'exportation."));
+        return;
+    }
+    QStringList proprietes = d.proprietes();
+    if (d.reglages().son == QLatin1String("copie"))
+        proprietes += exportation::proprietesCopie(copiable.fichier, copiable.entree, copiable.duree, copiable.debut);
+    if (!m_exports->modifier(id, d.fichier(), proprietes, d.nomExport(), d.reglages().json()))
+        QMessageBox::warning(this, tr("Modifier l'exportation"), tr("Cette exportation ne peut plus être modifiée."));
+    else
+        statusBar()->showMessage(tr("Exportation modifiée : %1").arg(QFileInfo(d.fichier()).fileName()), 5000);
 }
 
 void Fenetre::notifierExport(const QString &fichier, bool reussi)

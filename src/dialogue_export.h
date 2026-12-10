@@ -50,8 +50,14 @@ public:
     void setNom(const QString &nom);                   // nom proposé pour le fichier
     void setFichierOrigine(const QString &chemin);     // pour « Comme le fichier d'origine »
     void setApercu(const QString &montage, int position); // montage enregistré (.mlt) : aperçu dans la fenêtre
+    // fichiers des exportations pas finies de la file : un nom déjà pris est signalé (remplacer, renommer, annuler)
+    void setFichiersEnFile(const QStringList &fichiers) { m_enFile = fichiers; }
+    // « Modifier… » une exportation de la file : ses réglages et son fichier
+    void modifierTache(const exportation::Reglages &r, const QString &fichier, const QString &prereglage);
 
 private:
+    QStringList m_enFile;
+    QString nomLibre(const QString &nom) const; // « nom (2) »… ni dans la file ni sur le disque
     class QScrollArea *m_defile = nullptr;
     void ajusterTaille(); // grandit (jamais ne rétrécit) pour que tous les réglages se voient
     QImage m_fond;

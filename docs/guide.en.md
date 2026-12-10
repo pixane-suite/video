@@ -1074,6 +1074,17 @@ quality**.
   encoding, green once finished, red on failure). You
   can keep editing meanwhile: the edit is exported as it was when you clicked. Several exports run one after the
   other.
+- **Pause** (button on the line): the encoding stops where it is and frees the computer; **Resume** continues from the
+  same point. **Pause all / Resume all** (top of the panel) does the same for the whole queue. A waiting export that is
+  paused is skipped until it is resumed.
+- **Change** (settings button on the line): reopens the export window with its settings (name, folder, preset, format,
+  quality, size…). Waiting: it starts with the new settings; **in progress**: it starts again from zero; **finished** or
+  failed: it is redone. It is always the edit as it was when the export was added.
+- **Name already taken**: if an export in the queue (not finished yet) already writes the same file, Pixane Video says
+  so before adding: **Rename automatically** (“name (2)”), **Keep this name** or **Change the name myself**.
+- **Save the queue…**: unfinished exports go into a **.pixfile** file (their edits are copied next to it, in a
+  “…-montages” folder); **Open a queue…** puts them back in the queue, even days later (those that were paused stay
+  paused: **Resume all** starts them).
 - In the panel: the **folder** button shows the finished file in Explorer; the **cross** cancels an export (the
   unfinished file is deleted) or removes a finished line.
 - **Shut down the computer when all exports are finished** (box under the list): tick it each time. When the last

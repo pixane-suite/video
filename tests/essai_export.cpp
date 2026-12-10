@@ -20,6 +20,7 @@
 #include <clocale>
 #include <cmath>
 #include <memory>
+#include <functional>
 #include <cstdio>
 
 namespace {
@@ -441,6 +442,55 @@ int main(int argc, char *argv[])
         }
         const int attendu = m.duree();
         verifier(a && b && attendu == 225, QStringLiteral("montage de %1 images (225 attendues)").arg(attendu));
+
+        // file d'exportation : pause (calcul suspendu), reprise, modifier une exportation finie, file enregistrée et rouverte
+        {
+            exportation::Reglages r;
+            r.format = QStringLiteral("mp4");
+            r.video = QStringLiteral("h264");
+            r.cote = 360;
+            const QSize taille = exportation::tailleExport(m.tailleImage(), m.rapportAffichage(), r);
+            const QString mf = dossier.filePath(QStringLiteral("file.mlt"));
+            verifier(m.enregistrerMontage(mf) && exportation::adapterTaille(mf, taille), "file : montage enregistré");
+            const QStringList pr = exportation::proprietes(r, taille, m.ips());
+            const QString fa = dossier.filePath(QStringLiteral("file_a.mp4")), fb = dossier.filePath(QStringLiteral("file_b.mp4"));
+            const QString liste = dossier.filePath(QStringLiteral("file.pixfile"));
+            QFile::remove(fa);
+            QFile::remove(fb);
+            auto attendre = [](const std::function<bool()> &fait, int ms) {
+                QElapsedTimer c;
+                c.start();
+                while (!fait() && c.elapsed() < ms)
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+                return fait();
+            };
+            FileExport f;
+            const int id = f.ajouter(fa, mf, pr, QStringLiteral("Essai"), r.json());
+            verifier(f.fichiersEnFile().contains(QDir::cleanPath(fa)), "file : fichier en cours connu (noms déjà pris)");
+            verifier(attendre([&] { const auto *t = f.tache(id); return t && t->image > 3; }, 60000), "file : l'exportation avance");
+            f.pauser(id, true);
+            const int arret = f.tache(id)->image;
+            attendre([] { return false; }, 1500);
+            verifier(f.tache(id)->etat == FileExport::Etat::EnPause && f.tache(id)->image <= arret + 2,
+                     QStringLiteral("file : en pause, le calcul s'arrête (image %1 puis %2)").arg(arret).arg(f.tache(id)->image));
+            QString err;
+            verifier(f.enregistrerFile(liste, &err), "file enregistrée pendant la pause " + err);
+            f.pauser(id, false);
+            verifier(attendre([&] { return f.tache(id)->etat == FileExport::Etat::Fini; }, 120000) && QFileInfo(fa).size() > 1000,
+                     "file : reprise, puis finie");
+            verifier(f.modifiable(id) && f.modifier(id, fb, pr, QStringLiteral("Essai"), r.json()), "file : exportation finie modifiée");
+            verifier(attendre([&] { return f.tache(id)->etat == FileExport::Etat::Fini; }, 120000) && QFileInfo(fb).size() > 1000,
+                     "file : refaite sous un autre nom");
+            FileExport g;
+            const int n = g.ouvrirFile(liste, &err);
+            verifier(n == 1 && !g.taches().isEmpty() && g.taches().first().etat == FileExport::Etat::EnPause
+                         && g.taches().first().reglages.value("video").toString() == "h264",
+                     QStringLiteral("file rouverte : %1 exportation, en pause comme enregistrée, réglages gardés").arg(n));
+            QFile::remove(fa);
+            g.toutPauser(false);
+            verifier(attendre([&] { return g.taches().first().etat == FileExport::Etat::Fini; }, 120000) && QFileInfo(fa).size() > 1000,
+                     "file rouverte : finie");
+        }
 
         // un export : enregistre le montage, adapte la taille, lance pixane-export, relit le résultat
         auto essayer = [&](Moteur &mo, const QString &nom, const exportation::Reglages &r, int total) {

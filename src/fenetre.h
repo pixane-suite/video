@@ -70,7 +70,8 @@ private:
     void choisirTitreMotion();
     void avancerFleche(int sens);
     int dureeNouvelleTransition() const;      // en images
-    void taperDureeTransition(int id);             // ← / → : plus vite si la touche reste enfoncée
+    void taperDureeTransition(int id);
+    void modifierExport(int id);             // ← / → : plus vite si la touche reste enfoncée
     QElapsedTimer m_flecheChrono;
     int m_flecheRepete = 0, m_flecheSens = 0;
     void poserTransition(const QString &genre); // sur la coupe la plus proche de la tête de lecture
