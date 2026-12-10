@@ -54,6 +54,7 @@ public:
     void ouvrirDemande(const QStringList &fichiers); // Pixane Video relancé : passer devant et ouvrir ces fichiers
     void essaiPoser(const QStringList &chemins) { ajouterALaLigneDeTemps(chemins); } // essais (PIXANE_ESSAI_POSER)
     int essaiRouvrir(const QString &video, const QString &dossier); // essai de Ctrl+Z après fermeture : nb d'erreurs
+    int essaiBarre(const QString &image); // essai de la barre personnalisable (image de la fenêtre de choix) : nb d'erreurs
 
 protected:
     void closeEvent(QCloseEvent *e) override;
@@ -74,7 +75,12 @@ private:
     void avancerFleche(int sens);
     int dureeNouvelleTransition() const;      // en images
     void taperDureeTransition(int id);
-    void modifierExport(int id);             // ← / → : plus vite si la touche reste enfoncée
+    void modifierExport(int id);
+    // barre d'outils personnalisable (barre_perso.h)
+    QStringList m_barreDefaut, m_barreTexte;
+    QAction *m_aPersonnaliserBarre = nullptr;
+    void remplirBarre();
+    void personnaliserBarre();             // ← / → : plus vite si la touche reste enfoncée
     QElapsedTimer m_flecheChrono;
     int m_flecheRepete = 0, m_flecheSens = 0;
     void poserTransition(const QString &genre); // sur la coupe la plus proche de la tête de lecture

@@ -39,6 +39,7 @@ Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 - **Qualité de l'aperçu** (sous l'aperçu) : pleine, 1/2, 1/4, 1/8 ou 1/16, pour une lecture fluide avec des effets lourds ou de la 4K.
 - **Flèches** : ← / → gardées enfoncées vont de plus en plus vite ; Maj+← / → : une seconde ; ↑ : début, ↓ : fin.
 - **Durée des transitions tapée** : double-clic sur une transition (secondes, images ou temps) ; « Pour les nouvelles transitions aussi » garde la durée.
+- **Barre d'outils personnalisable** (Affichage ou clic droit sur la barre) : ajouter les commandes les plus utilisées, les ranger, séparateurs, retour par défaut.
 - **Images clés des effets ajoutés** (lueur, VHS, postériser…) ; Alt+← / Alt+→ pour aller d'une image clé à l'autre.
 - **Ctrl+Z après Fermer / Nouveau / Ouvrir** : rouvre le projet fermé tel qu'il était, avec son historique d'annulation.
 - **Lier les clips choisis** (Ctrl+Maj+L) : image, son ou plusieurs clips reliés se déplacent, se coupent et se rognent ensemble.

@@ -186,6 +186,15 @@ int main(int argc, char *argv[])
         // essais : PIXANE_ESSAI_POSER=<vidéo> : posée sur la ligne de temps au lancement
         if (const QString v = qEnvironmentVariable("PIXANE_ESSAI_POSER"); !v.isEmpty())
             fenetre->essaiPoser({v});
+        // essais : PIXANE_ESSAI_BARRE=<png> : barre d'outils personnalisable, puis quitte
+        if (qEnvironmentVariableIsSet("PIXANE_ESSAI_BARRE")) {
+            fenetre->show();
+            QApplication::processEvents();
+            const int e = fenetre->essaiBarre(qEnvironmentVariable("PIXANE_ESSAI_BARRE"));
+            std::printf("\n%s (%d erreur(s))\n", e ? "ÉCHEC" : "TOUT EST JUSTE", e);
+            std::fflush(stdout);
+            std::_Exit(e ? 1 : 0);
+        }
         // essais : PIXANE_ESSAI_ROUVRIR=<vidéo>|<dossier> : Ctrl+Z après Fermer / Nouveau, puis quitte
         if (const QStringList v = qEnvironmentVariable("PIXANE_ESSAI_ROUVRIR").split(QLatin1Char('|')); v.size() == 2) {
             const int e = fenetre->essaiRouvrir(v[0], v[1]);

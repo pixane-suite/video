@@ -1110,6 +1110,14 @@ quality**.
   one, H.264 is encoded by the processor (OpenH264) and H.265 is replaced by H.264.
 - The "x264 / x265" encoders are not included (GPL licence, not compatible with the Pixane Licence).
 
+## Toolbar to your liking
+
+**View → Customize the toolbar…** (or right-click the top bar): on the left, all the menu commands; on the right,
+those of the bar, in order. **Add →** (or double-click) puts the chosen command in the bar, **← Remove** takes it
+away, **Move up / Move down** changes its place, **Add a separator** separates groups, **Default** brings back the
+original bar. The choice is kept, even when changing language. Commands with an icon only show the icon (the name is
+in the tooltip).
+
 ## Interface and icon size
 
 - **View → Interface size**: from 75 % (very compact) to 200 %. Everything changes together (text, icons, buttons,

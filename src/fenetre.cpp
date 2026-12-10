@@ -107,6 +107,9 @@
 #include <QStatusBar>
 #include <QTimer>
 #include <QToolBar>
+#include "barre_perso.h"
+#include <cstdio>
+#include "langue.h"
 #include <QVBoxLayout>
 
 #include <cmath>
@@ -1381,6 +1384,7 @@ void Fenetre::creerMenus()
     m->addAction(m_aPreferences);
 
     m = menuBar()->addMenu(tr("&Montage"));
+    m->addAction(m_aTitre);
     {
         auto *a = m->addAction(tr("Modèles de titres…"));
         a->setToolTip(tr("Titres animés prêts à remplir : votre logo, vos couleurs, vos textes"));
@@ -1584,6 +1588,9 @@ void Fenetre::creerMenus()
     m->addActions({m_aDebut, m_aFin});
 
     m = menuBar()->addMenu(tr("&Affichage"));
+    m_aPersonnaliserBarre = m->addAction(tr("Personnaliser la barre d'outils…"), this, [this] { personnaliserBarre(); });
+    m_aPersonnaliserBarre->setToolTip(tr("Choisir les commandes de la barre du haut (aussi par clic droit sur la barre)"));
+    m->addSeparator();
     m->addAction(m_aProxys);
     m->addAction(tr("Histogramme et vectorscope"), this, [this] {
         if (!m_mesures) { // fenêtre d'outil à côté de la fenêtre principale, suit l'aperçu
@@ -1770,37 +1777,91 @@ void Fenetre::creerBarre()
     b->setMovable(false);
     b->setIconSize(QSize(tailleIcones(), tailleIcones()));
     b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    b->addAction(m_aOuvrir);
-    b->addAction(m_aEnregistrer);
-    b->addSeparator();
-    b->addAction(m_aImporter);
-    b->addAction(m_aExporter);
-    b->addSeparator();
-    b->addAction(m_aAnnuler);
-    b->addAction(m_aRetablir);
-    b->addSeparator();
-    b->addAction(m_aCouper);
-    b->addAction(m_aSupprimer);
-    b->addAction(m_aMagnetisme);
-    b->addSeparator();
-    b->addAction(m_aTitre);
-    b->addAction(m_aTransition);
-    b->addSeparator();
-    b->addAction(m_aZoomMoins);
-    b->addAction(m_aZoomPlus);
-    b->addAction(m_aAjuster);
-    for (auto *a : {m_aOuvrir, m_aEnregistrer, m_aZoomMoins, m_aZoomPlus, m_aAjuster, m_aAnnuler, m_aRetablir, m_aCouper, m_aSupprimer,
-                    m_aMagnetisme, m_aTransition}) // icônes seules (le nom est dans la bulle d'aide)
-        if (auto *w = b->widgetForAction(a))
-            if (auto *bouton = qobject_cast<QToolButton *>(w))
-                bouton->setToolButtonStyle(Qt::ToolButtonIconOnly);
-    auto *ressort = new QWidget(b);
-    ressort->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-    b->addWidget(ressort);
-    b->addAction(m_aBasculerTheme);
-    if (auto *bouton = qobject_cast<QToolButton *>(b->widgetForAction(m_aBasculerTheme)))
-        bouton->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    // barre personnalisable : commandes des menus nommées (identifiant en français, le même dans toutes les langues)
+    DialogueBarre::nommer(menuBar(), langue::francais);
+    for (QAction *a : {m_aTitre, m_aImporter, m_aExporter, m_aTransition}) // hors des menus : identifiant à part
+        if (a->objectName().isEmpty())
+            a->setObjectName(QStringLiteral("Barre/") + langue::francais(a->text().remove(QLatin1Char('&'))));
+    const QString sep = DialogueBarre::SEPARATEUR;
+    m_barreDefaut = QStringList{m_aOuvrir->objectName(), m_aEnregistrer->objectName(), sep,
+                                m_aImporter->objectName(), m_aExporter->objectName(), sep,
+                                m_aAnnuler->objectName(), m_aRetablir->objectName(), sep,
+                                m_aCouper->objectName(), m_aSupprimer->objectName(), m_aMagnetisme->objectName(), sep,
+                                m_aTitre->objectName(), m_aTransition->objectName(), sep,
+                                m_aZoomMoins->objectName(), m_aZoomPlus->objectName(), m_aAjuster->objectName()};
+    m_barreTexte = QStringList{m_aImporter->objectName(), m_aExporter->objectName(), m_aTitre->objectName()};
+    b->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(b, &QToolBar::customContextMenuRequested, this, [this, b](const QPoint &p) {
+        QMenu menu(this);
+        menu.addAction(m_aPersonnaliserBarre);
+        menu.exec(b->mapToGlobal(p));
+    });
     addToolBar(Qt::TopToolBarArea, b);
+    remplirBarre();
+}
+
+void Fenetre::remplirBarre()
+{
+    const QStringList ids = QSettings().value("barre/commandes", m_barreDefaut).toStringList();
+    DialogueBarre::remplir(m_barre, menuBar(), ids, m_barreTexte);
+    auto *ressort = new QWidget(m_barre);
+    ressort->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    m_barre->addWidget(ressort);
+    m_barre->addAction(m_aBasculerTheme);
+    if (auto *bouton = qobject_cast<QToolButton *>(m_barre->widgetForAction(m_aBasculerTheme)))
+        bouton->setToolButtonStyle(Qt::ToolButtonIconOnly);
+}
+
+int Fenetre::essaiBarre(const QString &image)
+{
+    int erreurs = 0;
+    auto verifier = [&](bool ok, const QString &quoi) {
+        std::printf("%s  %s\n", ok ? "OK    " : "ERREUR", qUtf8Printable(quoi));
+        erreurs += !ok;
+    };
+    int trouves = 0, attendus = 0;
+    for (const QString &id : std::as_const(m_barreDefaut))
+        if (id != DialogueBarre::SEPARATEUR) {
+            ++attendus;
+            trouves += DialogueBarre::trouver(menuBar(), id) != nullptr;
+            std::printf("        %s\n", qUtf8Printable(id));
+        }
+    verifier(attendus == 14 && trouves == attendus, QStringLiteral("barre par défaut : %1 commandes sur %2 retrouvées")
+                                                        .arg(trouves).arg(attendus));
+    // ajouter « Lier les clips choisis » et « Exporter », retirer le reste : la barre suit, puis retour au défaut
+    QStringList l{m_aLier->objectName(), DialogueBarre::SEPARATEUR, m_aExporter->objectName()};
+    QSettings().setValue("barre/commandes", l);
+    remplirBarre();
+    int n = 0;
+    for (QAction *a : m_barre->actions())
+        n += a == m_aLier || a == m_aExporter;
+    verifier(n == 2 && m_barre->actions().size() == 5, // 2 commandes, séparateur, ressort, thème
+             QStringLiteral("barre personnalisée : %1 actions").arg(m_barre->actions().size()));
+    if (!image.isEmpty()) {
+        DialogueBarre d(menuBar(), l, m_barreDefaut, this);
+        d.show();
+        QApplication::processEvents();
+        d.grab().save(image);
+        grab().save(QString(image).replace(QStringLiteral(".png"), QStringLiteral("-fenetre.png")));
+    }
+    QSettings().remove("barre/commandes");
+    remplirBarre();
+    verifier(m_barre->actions().size() > 15, "retour à la barre par défaut");
+    return erreurs;
+}
+
+void Fenetre::personnaliserBarre()
+{
+    DialogueBarre::nommer(menuBar(), langue::francais); // commandes ajoutées depuis (récents, extensions…)
+    QSettings r;
+    DialogueBarre d(menuBar(), r.value("barre/commandes", m_barreDefaut).toStringList(), m_barreDefaut, this);
+    if (d.exec() != QDialog::Accepted)
+        return;
+    if (d.choisis() == m_barreDefaut)
+        r.remove("barre/commandes");
+    else
+        r.setValue("barre/commandes", d.choisis());
+    remplirBarre();
 }
 
 TitrePanneau *Fenetre::titrePanneau(const char *nom) const

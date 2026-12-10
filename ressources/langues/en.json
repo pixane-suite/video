@@ -1926,5 +1926,17 @@
  "Image clé précédente": "Previous keyframe",
  "Image clé suivante": "Next keyframe",
  "Tête de lecture sur l'image clé précédente du clip choisi (Alt+←)": "Playhead on the previous keyframe of the selected clip (Alt+←)",
- "Tête de lecture sur l'image clé suivante du clip choisi (Alt+→)": "Playhead on the next keyframe of the selected clip (Alt+→)"
+ "Tête de lecture sur l'image clé suivante du clip choisi (Alt+→)": "Playhead on the next keyframe of the selected clip (Alt+→)",
+ "Ajouter un séparateur": "Add a separator",
+ "Ajouter →": "Add →",
+ "Choisir les commandes de la barre du haut (aussi par clic droit sur la barre)": "Choose the commands of the top bar (also by right-clicking the bar)",
+ "Choisissez les commandes les plus utilisées : elles seront à un clic, dans la barre du haut. Double-clic pour ajouter ou retirer.": "Choose the commands you use most: they will be one click away, in the top bar. Double-click to add or remove.",
+ "Commandes des menus": "Menu commands",
+ "Commandes disponibles": "Available commands",
+ "Dans la barre d'outils (dans l'ordre)": "In the toolbar (in order)",
+ "Par défaut": "Default",
+ "Personnaliser la barre d'outils": "Customize the toolbar",
+ "Personnaliser la barre d'outils…": "Customize the toolbar…",
+ "Raccourci": "Shortcut",
+ "← Retirer": "← Remove"
 }

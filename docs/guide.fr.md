@@ -1153,6 +1153,14 @@ l'autre ; **l'exportation est toujours en pleine qualité**.
   rapide). Sans elle, le H.264 est calculé par le processeur (OpenH264) et le H.265 est remplacé par du H.264.
 - Les encodeurs « x264 / x265 » ne sont pas fournis (licence GPL, incompatible avec la Licence Pixane).
 
+## Barre d'outils à son goût
+
+**Affichage → Personnaliser la barre d'outils…** (ou clic droit sur la barre du haut) : à gauche, toutes les commandes
+des menus ; à droite, celles de la barre, dans l'ordre. **Ajouter →** (ou double-clic) met la commande choisie dans la
+barre, **← Retirer** l'enlève, **Monter / Descendre** change sa place, **Ajouter un séparateur** sépare des groupes,
+**Par défaut** remet la barre d'origine. Le choix est gardé, même en changeant de langue. Les commandes avec une icône
+ne montrent que l'icône (le nom est dans la bulle d'aide).
+
 ## Taille de l'interface et des icônes
 
 - **Affichage → Taille de l'interface** : de 75 % (très compacte) à 200 %. Tout change ensemble (textes, icônes,

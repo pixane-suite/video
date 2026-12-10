@@ -27,5 +27,7 @@ QString langueSysteme();
 QString installer(QApplication &app, const QString &reglage);
 
 QString actuelle();
+// Texte français d'un texte affiché dans la langue de l'interface (sans « & ») ; le texte lui-même s'il est inconnu
+QString francais(const QString &affiche);
 
 } // namespace langue
