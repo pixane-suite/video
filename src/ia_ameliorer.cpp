@@ -265,6 +265,8 @@ struct Ecriture {
                 return true;
             if (r < 0)
                 return false;
+            if (p->duration <= 0)
+                p->duration = 1; // une image : sinon la durée du fichier oublie la dernière (MLT lit une image de moins)
             av_packet_rescale_ts(p, enc->time_base, st->time_base);
             p->stream_index = st->index;
             if (av_interleaved_write_frame(fmt, p) < 0)
