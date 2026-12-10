@@ -19,15 +19,16 @@ Free **video editing** software for Windows, with artificial intelligence that *
 - **.pixvid** projects: recent files, autosave and recovery after a crash, collect a project (media copied next to it)
 - Import videos, images and sounds (MP4, MOV, MKV, WebM, AVI, MTS, ProRes, AV1, PNG, JPEG, WebP, MP3, WAV, FLAC…), clips **with transparency** (ProRes 4444, PNG sequence, WebM VP9) and **Lottie animations** (.json)
 - Timeline with free tracks: cut, move, trim, snapping, undo / redo, copy / paste, paste effects, linked or separate sound, thumbnails and waveforms; **mouse tools** (razor, ripple trim, rolling edit, slip…), **lockable tracks**, clip colours, full right-click menu
+- **Link clips** (picture, sound…) to move, cut and trim them together; **Ctrl+Z even reopens a closed project**
 - Markers, YouTube chapters, markers placed **on the beat** of the music
 - **Multi-camera**: several takes synced automatically by their sound, camera chosen during playback (keys 1 to 9)
-- J / K / L playback, full-screen preview or in a separate window, zoom in the preview; lightweight copies (proxies) and a **rendered preview** computed in the background for smooth playback
+- J / K / L playback, full-screen preview or in a separate window, zoom in the preview; lightweight copies (proxies) and a **rendered preview** computed in the background for smooth playback; adjustable **preview quality** (full to 1/16)
 - Horizontal, **vertical 9:16**, square or 4:5 edits, with **automatic reframing** that follows people
 - Import of a **Final Cut Pro XML / EDL** edit (exported by other editing programs)
 
 **Picture**
 - Colours, **colour grading** (wheels, curves, .cube LUT), histogram and vectorscope
-- **Place, resize and crop with the mouse** in the preview; zoom, position, rotation, Ken Burns, **keyframes**
+- **Place, resize and crop with the mouse** in the preview; zoom, position, rotation, Ken Burns, **keyframes** (also on added effects)
 - Effects: blur, sharpen, vignette, grain, glitch, **picture noise reduction**; **green screen**, masks; **blend modes** (Screen, Add, Multiply…)
 - **31 stackable effects** with a gallery (glow, light leak, motion blur, waves, kaleidoscope, comic book, oil painting, VHS, old film…) and **OpenFX plugins** from other publishers
 - Speed: slow motion, fast motion, reverse, freeze frame
@@ -35,6 +36,7 @@ Free **video editing** software for Windows, with artificial intelligence that *
 
 **Titles**
 - Simple and animated titles, scrolling text, **end credits**, 11 letter-by-letter entrances, 25 text effects (neon, chrome, gold, glitch…)
+- **Pixane Motion titles**: templates saved in Pixane Motion, placed at the playhead and adjustable (text, colours)
 - Title templates (name and role, place and date, social media, 3D logo), **36 lower thirds**, "artist and title" banner with logo for music videos
 - **Karaoke**: words light up as they are sung; **audio visualizer** (bars, circle, wave)
 
@@ -46,15 +48,17 @@ Free **video editing** software for Windows, with artificial intelligence that *
 - **Automatic subtitles** (Whisper), .srt, timing of each word; **subtitle translation** (24 languages, Opus-MT); **search in what is said**
 - **Cut out a person** (no green screen)
 - **Remove the voice** from a song or keep only the voice (HT-Demucs)
-- **Remove a text or an object** from a video (burned-in title, logo, passer-by…), even if it moves (SAM 2.1 + LaMa)
+- **Remove a text or an object** from a video (burned-in title, logo, passer-by…), even if it moves (SAM 2.1 + LaMa); **video AI** finishing (Wan 2.1 VACE) for a clean rebuilt area
 - Choice of the **graphics card** that does the AI work
 
 **Capture and export**
 - Screen, webcam and microphone recording
 - Background **export queue** with presets (YouTube, Instagram, TikTok, family…): MP4, MOV, MKV, WebM, GIF, PNG sequence, sound only; H.264, H.265, AV1, VP9, ProRes… by the graphics card (NVIDIA, Intel Quick Sync) or the processor; stereo or 5.1 sound; **final loudness** set (-14, -16 or -23 LUFS) so every video sounds equally loud
+- Export queue: **pause and resume**, **change** an export (even a finished one), **save the queue** to finish it later, name already taken flagged; **logo** placed with the mouse; notification and PC shutdown at the end
 
 **Comfort**
 - Interface in **French** and **English**, light or dark theme, interface size from 75 % to 200 %
+- **Customizable toolbar**; **log** to find the cause of a problem (nothing is sent)
 - Built-in guide with search (F1) and **28 illustrated step-by-step tutorials** ([first tutorial](docs/tutoriels/en/01-first-edit.md))
 - **Pixane packs** (.pixpack): LUTs, Lottie animations, effect videos and title templates to add, create and share
 - **One-click updates**, **signed by the author** and checked before being installed
@@ -101,7 +105,7 @@ Welcome to all future Pixane Video users!
 What follows is the full guide. It is the same text as the `docs\guide.en.md` file shipped with the program and shown in its **Help > Pixane Video guide** window (with a search; **F1** opens it on the shortcuts). The tutorials are in [`docs/tutoriels/en`](docs/tutoriels/en).
 
 <!-- guide -->
-*Version 0.20.0 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
+*Version 0.21.0 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
 
 ## The window
 
@@ -166,7 +170,8 @@ Each panel can be hidden or shown again from the **View** menu.
 - **Preview**: the **enlarged preview** (F11, double-click on the preview) in **full screen** or **in a separate
   window** (movable and resizable, it keeps its place and size from one time to the next); the **screen** where it
   opens (automatic: the second screen if there is one); the **light copies** (see below).
-- **Edit**: what to do with a video or picture of another size than the edit (ask, fit, fill, original size).
+- **Edit**: what to do with a video or picture of another size than the edit (ask, fit, fill, original size);
+  Windows notification when an export is finished, tune at the end of the queue.
 - **Folders**: projects (`Documents\Pixane Video`), exports (`Videos`, or the last folder chosen when exporting),
   automatic backups and **work folder** (`%LOCALAPPDATA%\Pixane\Pixane Video\travail`). **Browse…** to choose
   another one, the arrow to go back to the default folder. The work folder holds files that are remade
@@ -229,6 +234,28 @@ The **PROJECT** panel shows the project file (`.pixvid`, with a star if changes 
 - **Right-click**: put on the timeline, **show on the timeline**, **show in Explorer**, remove from media.
 - A deleted or moved file is in **red** ("not found").
 
+### Pixane Motion projects (.pixmot)
+
+A **Pixane Motion** project is imported like a video (**Import…** button, drag and drop, or double-click on the
+file). Pixane Video asks Pixane Motion (it must be installed) to **render** the animation: a window shows the
+progress, **Cancel** stops it. The result (ProRes 4444) keeps **transparency** and sound: placed on an upper track,
+it shows over the other clips. The render is kept in the work folder: importing the same project again does not
+redo it.
+
+Right-click the media: **Open in Pixane Motion** to change it, then **Update from Pixane Motion** to render again
+and replace the animation in every clip of the edit (new length included; Ctrl+Z undoes it).
+
+**Pixane Motion settings (text, colours, duration)…** (right-click): if the composition **publishes values** (in
+Pixane Motion, a layer's “Publish a value” button), you change its text, colours or numbers here without opening
+Pixane Motion, and its **duration**: the same animated title can be reused for each video. If the project has a
+protected start and end, the intro and outro keep their speed and only the middle stretches; otherwise, when longer,
+it stays on its last image. **Original values** goes back to the project's own.
+
+**Sequence > Pixane Motion titles…**: titles saved in Pixane Motion as templates (File > Save as title template for
+Pixane Video), as thumbnails. A double-click places the chosen title at the playhead, on a free video track above the
+video; if it publishes values, its settings window (text, colours, duration) opens right away. **Open the folder**
+shows where they are stored.
+
 ## Putting media on the timeline
 
 - **Drag** the media from MEDIA onto the timeline: it goes on the track and at the place aimed at (its place is
@@ -254,8 +281,9 @@ The **PROJECT** panel shows the project file (`.pixvid`, with a star if changes 
 |---|---|
 | Play / pause | Space |
 | Play backwards / stop / play forwards (faster with each press: 2×, 4×, 8×) | J / K / L |
-| Previous / next frame | ← / → |
-| Start / end of the edit | Home / End |
+| Previous / next frame (held down: faster and faster) | ← / → |
+| One second back / forward | Shift+← / Shift+→ |
+| Start / end of the edit | Home / End, or ↑ / ↓ |
 | Zoom the timeline in / out (around the mouse) | Alt + wheel, Ctrl++ / Ctrl+- |
 | Scroll the timeline (left / right) | Wheel |
 | Go up / down in the tracks | Shift + wheel |
@@ -294,6 +322,9 @@ the right (frame, seconds, minutes, hours): "1:20:05" = 1 min 20 s, frame 5; dig
 - **Paste effects** (**Ctrl+Alt+V**, or right-click a clip): the chosen clip gets the effects (colours, crop, zoom,
   cutout…), volume and fades of the copied clip.
 - **Undo / Redo**: **Ctrl+Z** / **Ctrl+Y** (or Ctrl+Shift+Z). The Edit menu says what will be undone.
+- **Project closed by mistake**: after **Close project**, **New project** or opening another project, Ctrl+Z (when there
+  is nothing left to undo) **reopens the closed project** as it was, even its unsaved changes; the following Ctrl+Z
+  continue in its own history. The last 5 closed projects are kept, until Pixane Video is closed.
 
 ## The mouse tools (above the tracks)
 
@@ -363,6 +394,9 @@ Right-click a clip on the timeline:
   same number (V2 → A2). They move, trim, split and delete together.
 - **Unlink** (Ctrl+L, Sequence menu or right-click on the clip): picture and sound become independent, for example
   to keep the sound of a video and put another picture over it.
+- **Link selected clips** (Ctrl+Shift+L, Sequence menu or right-click): choose several clips with **Ctrl + click**
+  (for example a video and a music, or a picture and its shifted sound), then link them: they are moved, cut, trimmed,
+  copied and deleted together, keeping their offset. Ctrl+L unlinks them.
 - A video or a picture only goes on a video track, a sound (MP3, WAV…) only on an audio track.
 - **Add / delete a track**: right-click on the timeline, or **Sequence > Add a video / audio track**. At least one
   video track and one audio track always remain.
@@ -508,17 +542,21 @@ its publisher's licence.
 ### Keyframes: a setting that changes along the clip
 
 Each EFFECTS setting (colours, crop, zoom, position, rotation, opacity, blur, sharpness, vignette, grain, glitch) has
-a small diamond ◇ on its right.
+a small diamond ◇ on its right, and so does each slider setting of the **added effects** (glow, VHS, posterize,
+swirl…).
 
 1. Put the playhead in the clip, set the value, click the diamond: it becomes filled ◆ (a **keyframe**).
 2. Move the playhead, change the value: a new keyframe is added by itself.
 3. Between two keyframes, the value moves from one to the other. The diamond is yellow when the setting is animated;
    keyframes show as small yellow diamonds at the bottom of the clip, on the timeline.
 
-- **◀◆ / ◆▶**: go to the previous / next keyframe.
+- **◀◆ / ◆▶** (or **Alt+←** / **Alt+→**, Sequence menu): go to the previous / next keyframe (volume points
+  included).
 - **Transition**: how the value goes to the next keyframe: **Steady**, **Smooth** (eases in and out), **Speeding
   up**, **Slowing down**, **Jump** (keeps the value, then changes at once).
 - Clicking a filled diamond removes that keyframe; with no keyframe left, the setting becomes fixed again.
+- The keyframes of an added effect follow it when it is moved up or down in the list, and go away with it when it
+  is removed.
 - Zoom and position keyframes replace **Motion (Ken Burns)**. They follow the frames of the file: they stay in place
   when the clip is cut or trimmed.
 
@@ -566,10 +604,12 @@ other, slow motion…), playback may skip frames. **Sequence > Render the previe
 the background (without disturbing your work): an **orange line** under the ruler shows a heavy passage still to
 render, a **green line** a passage that is ready, played on its own and perfectly smooth.
 
-Once ticked, rendering resumes by itself after each change (a few seconds after the last edit, when playback is
+It is **ticked by default**: rendering happens by itself, after the light copies, and a badge in the status bar
+shows what is left. If you untick it, Pixane Video remembers. Once ticked, rendering resumes by itself after each change (a few seconds after the last edit, when playback is
 stopped). Only changed passages are redone; **Undo** immediately finds what was already rendered. The rendered
-preview is smaller than the final picture (it is only for the screen): exporting always computes everything at full
-quality. **Sequence > Delete the rendered preview** frees the space (the files are in the work folder).
+preview is smaller than the final picture (it is only for the screen): it starts from the **light copies** when they
+are ready, which makes it several times faster with 4K videos. Exporting always computes everything at full quality,
+from the originals. **Sequence > Delete the rendered preview** frees the space (the files are in the work folder).
 
 ## Vertical or square format (auto reframe)
 
@@ -770,6 +810,24 @@ then choose the **start** and the **end**.
 - With tracking, each hidden spot is followed from frame to frame until it is really visible; what never is gets made up
   **only once**, then follows the camera movement: the rebuilt background does not shimmer, even when the camera goes
   along with the person during the whole shot.
+- With the **Pixane Suite AI engine** (ComfyUI with Flux Fill), this made-up background is **redrawn in high
+  definition** by Flux Fill: sharp trees, cobbles and grass instead of a blurry "watercolour" look. The engine is started
+  on its own, hidden, if it is not already open (be patient the first time), and takes about one more minute per
+  made-up part. Setting: **Preferences > Artificial intelligence > Remove a moving object**.
+- The AI engine is **the same for the whole Suite**: **AI > Install the AI engine…** (or the button of the same name in
+  Preferences, or the installer's checkbox) installs it if it is not on the computer (about 30 GB with the video AI, from GitHub and
+  Hugging Face, NVIDIA card needed; non-commercial FLUX.1 [dev] licence to accept). If it is already there (installed by
+  Pixane Photo or ComfyUI), Pixane Video only adds what it is missing. You can stop: the installation resumes later where
+  it stopped. Without this engine, LaMa works alone.
+- **Finishing with the video AI** (text or object): with the video models of the AI engine (Wan 2.1 VACE, about 11 GB,
+  ticked by default in **Install the AI engine…**), the erased area is then **redone over a whole run of frames at
+  once**: no more blurrier rectangle, smudge or background jumping from one frame to the next. The original **grain**
+  (TV snow, film, video noise) is taken around the area and put back inside. Count about 2 more minutes per 2 seconds.
+  Setting: **Preferences > Artificial intelligence > Remove a text or an object**; the **fast mode** (about 4 times
+  faster) sometimes makes up objects (letters, smudges): Pixane Video then redoes the piece in normal mode when it sees
+  it, but not always.
+- At the bottom left, the **AI engine** badge shows its state: ready (green), on standby (installed, it starts on its
+  own when needed), starting…, not installed or without Flux Fill (red: a click opens the installation).
 - A very large object, or one in front of a moving background (crowd, water), shows more after the computing.
 
 Only what is inside the frames is removed, during the chosen part. For each spot hidden by the text, Pixane Video looks for
@@ -998,13 +1056,17 @@ capitals and punctuation do not matter ("ete" finds "été").
 - A transition goes on a **cut** between two clips touching each other on the same track.
 - **TRANSITIONS** panel (under MEDIA; click its name to expand it): 17 transitions with a preview. **Drag** a transition onto a cut, or
   **double-click** it to put it on the cut nearest the playhead.
-- **Ctrl+D** (or **Sequence > Add a transition**): one-second cross dissolve on the nearest cut.
+- **Ctrl+D** (or **Sequence > Add a transition**): cross dissolve on the nearest cut (one second, or the length chosen
+  for new transitions, see below).
 - Transitions: cross dissolve, dip to black, dip to white, wipes (right, left, down, up, diagonal), circle, diamond,
   doors, clock, blinds, slides (left, right, up), zoom. The sound fades from one clip to the other
   (a sound transition, in green, also goes on the audio track).
 - Click the transition (hatched band on the cut) to change its kind or length in **PROPERTIES**; **Delete** removes
   it; or click the **red ×** that appears at its corner (or right-click > Remove). Dragging one of the **handles** on
   its edges makes it **longer** or **shorter** (it stays centred on the cut).
+- **Type the length**: **double-click** the transition on the timeline, then type the length in seconds (“1.5”), in
+  frames (“12 f” or “12 i”) or as a time (“1:12” = 1 second and 12 frames); or in **PROPERTIES > Duration**. The **For
+  new transitions too** button (PROPERTIES) keeps this length for transitions added afterwards.
 - The transition is always **centred on the cut** (straddling both clips). It uses **extra
   frames** from both files, on either side of the cut. If some are missing (clip used up to the end of its file),
   the last frame of the left clip or the first frame of the right clip is **repeated** (PROPERTIES says so):
@@ -1037,9 +1099,16 @@ right one.
 
 ## Smooth preview: the lighter copies
 
+**Preview quality** (list under the preview, next to the Crop button): **Full**, **1/2**, **1/4**, **1/8** or
+**1/16**. The preview then computes images 2, 4, 8 or 16 times smaller (in width and height): playback stays smooth with
+heavy effects or 4K videos, at the cost of a blurrier image. The choice is remembered; **export is always at full
+quality**.
+
 - A 4K video is heavy to play: the preview may stutter. So Pixane Video makes, in the background, a **lighter copy**
   (540 lines, without sound) of each big imported video. As soon as it is ready, the preview plays it instead of the
-  original. Progress is shown at the bottom of the window ("Lighter copies: 1 to do (45 %)").
+  original **during playback**. **When stopped (paused), the picture is always at full quality**: the preview goes back
+  to the originals and the full sequence, to judge sharpness. While you move the playhead, the lighter copies are still
+  used (fast); half a second later, the picture switches to full quality. Progress is shown at the bottom of the window ("Lighter copies: 1 to do (45 %)").
 - **Export always uses the originals**: the quality of the film is never reduced.
 - **View > Preview with the lighter copies**: untick to see the originals in the preview (to judge sharpness, for
   example).
@@ -1076,12 +1145,13 @@ right one.
   - **Animated GIF** (480 pixels, no sound); **PNG image sequence** (one picture per file, in a folder);
   - **Sound only (MP3)** and **Sound only (WAV)**: the sound of the edit without the picture.
 - **Like the original file** (under the presets): takes the format, video and sound codecs, bit rate, sample rate,
-  channels and size of the first video file placed in the edit.
+  channels of the first video file placed in the edit; the picture size stays the edit's size (Sequence > Edit settings).
 - **File name**: the name of the first video file placed is suggested (otherwise the project's name).
 - **PREVIEW** (on the right): the picture of the edit as it will be exported (black bars if the proportions change,
   logo included); the slider goes through the whole video, the buttons play the video (without sound), go to the
   start or the end, or step one frame at a time (arrow keys; **Space**: play / pause).
-- **Logo** (video settings): **Add a logo…** opens a window with the picture of the edit. Choose the picture (PNG with
+- **Logo** (video settings): the list offers **No logo**, your **saved logos** (by name) and **New logo…**;
+  **Place, adjust…** reopens the chosen logo. The logo window opens with the picture of the edit. Choose the picture (PNG with
   a transparent background advised), then:
   - **drag** the logo to place it (a click elsewhere brings it there), make it bigger or smaller with the
     **bottom-right corner** or the **wheel**;
@@ -1091,6 +1161,8 @@ right one.
     start and fades out at the end, in seconds).
   - It is placed over the whole exported video, at the same place whatever the export size, and kept in your
     presets.
+  - **Name**: type a name then **Save** (or **OK**): the logo, with its place, size, opacity and fade, is then found in
+    the list. The same name replaces the old one; **Delete** removes it from the list (the picture is not deleted).
 - On the right, **all the settings**, which can be changed (the preset then becomes **Custom**):
   - **File**: name, folder (remembered for next time) and **format**: MP4, MOV, MKV, WebM, GIF, PNG sequence, or sound
     only (WAV, MP3, FLAC, M4A, Opus, AC3, E-AC3, DTS);
@@ -1113,14 +1185,43 @@ right one.
   size**.
 - **Save…** keeps the settings as a preset of your own (**MY PRESETS** section); **Delete** removes it. The last
   settings used come back the next time.
-- **Add to export queue**: the export runs in the background, in the **EXPORTS** panel (progress, elapsed time, time left). You
+- **Add to export queue**: the export runs in the background, in the **EXPORTS** panel (preset, frame size and rate, progress, elapsed time, time left; a coloured line on the left: accent colour while
+  encoding, green once finished, red on failure). You
   can keep editing meanwhile: the edit is exported as it was when you clicked. Several exports run one after the
   other.
+- **Pause** (button on the line): the encoding stops where it is and frees the computer; **Resume** continues from the
+  same point. **Pause all / Resume all** (top of the panel) does the same for the whole queue. A waiting export that is
+  paused is skipped until it is resumed.
+- **Change** (settings button on the line): reopens the export window with its settings (name, folder, preset, format,
+  quality, size…). Waiting: it starts with the new settings; **in progress**: it starts again from zero; **finished** or
+  failed: it is redone. It is always the edit as it was when the export was added.
+- **Name already taken**: if an export in the queue (not finished yet) already writes the same file, Pixane Video says
+  so before adding: **Rename automatically** (“name (2)”), **Keep this name** or **Change the name myself**.
+- **Save the queue…**: unfinished exports go into a **.pixfile** file (their edits are copied next to it, in a
+  “…-montages” folder); **Open a queue…** puts them back in the queue, even days later (those that were paused stay
+  paused: **Resume all** starts them).
 - In the panel: the **folder** button shows the finished file in Explorer; the **cross** cancels an export (the
   unfinished file is deleted) or removes a finished line.
+- **Shut down the computer when all exports are finished** (box under the list): tick it each time. When the last
+  export is finished, a window counts down one minute (**Do not shut down** stops it), then Pixane Video closes and the
+  computer shuts down. An unsaved sequence is kept by the automatic backup and offered at the next start.
+- A **Windows notification** tells you when an export is finished (click it: the file in Explorer). When the whole
+  queue is finished, a single notification says so (with the number of files) and a **short tune** plays. Turn them
+  off in **Edit > Preferences > Edit > Export**.
+- **The export queue is kept**: after a power cut or a crash, Pixane Video offers at the next start to **resume** the
+  unfinished exports (the one in progress starts again from the beginning; finished exports are not redone). When you
+  quit during an export, **Quit and resume at next start** does the same; **Quit and stop everything** drops the queue.
 - With a **graphics card** (NVIDIA or Intel Quick Sync), H.264 and H.265 are encoded by the card (very fast). Without
   one, H.264 is encoded by the processor (OpenH264) and H.265 is replaced by H.264.
 - The "x264 / x265" encoders are not included (GPL licence, not compatible with the Pixane Licence).
+
+## Toolbar to your liking
+
+**View → Customize the toolbar…** (or right-click the top bar): on the left, all the menu commands; on the right,
+those of the bar, in order. **Add →** (or double-click) puts the chosen command in the bar, **← Remove** takes it
+away, **Move up / Move down** changes its place, **Add a separator** separates groups, **Default** brings back the
+original bar. The choice is kept, even when changing language. Commands with an icon only show the icon (the name is
+in the tooltip).
 
 ## Interface and icon size
 
@@ -1156,6 +1257,12 @@ language is used the next time Pixane Video starts.
   the installer: **Download** opens the page of the version. Nothing else is sent.
 - **Check for updates at startup**: the same check, a few seconds after startup; nothing is shown if Pixane Video
   is up to date (unchecked at first).
+- **Open the logs folder**: the Pixane Suite **log** (`%LOCALAPPDATA%\Pixane\logs`). One file per program and per
+  day (Pixane Video, export, AI): startup (version, Windows, processor, memory, graphics card), opened projects,
+  imports, menu actions, exports (duration, success or failure), warnings and errors of the video engine. If the
+  software **crashes**, or if its window **stops responding** for 10 seconds, it writes there what each of its threads
+  was doing (and a `.dmp` file for deeper analysis). If you have a problem, attach this file to your message. Logs are
+  kept 14 days then deleted; **nothing is sent** anywhere.
 - **About Pixane Video**: version, author and licence, with the buttons **Licence** (full text of the Pixane
   Licence), **Third-party components** (programs and models by other authors, their role and licence) and
   **Guide**.
@@ -1182,12 +1289,15 @@ language is used the next time Pixane Video starts.
 | Add a title | Ctrl+T |
 | Add a transition | Ctrl+D |
 | Unlink picture and sound | Ctrl+L |
+| Link selected clips | Ctrl+Shift+L |
+| Previous / next keyframe | Alt+← / Alt+→ |
 | Freeze frame | Shift+F |
 | Snapping | N |
 | Play / pause | Space |
 | Play backwards / stop / play forwards (faster at each press) | J / K / L |
-| Previous / next frame | ← / → |
-| Start / end of the edit | Home / End |
+| Previous / next frame (held down: faster and faster) | ← / → |
+| One second back / forward | Shift+← / Shift+→ |
+| Start / end of the edit | Home / End, or ↑ / ↓ |
 | Zoom in / out on the timeline | Ctrl++ / Ctrl+-, Alt + wheel |
 | Scroll the timeline (left / right) | Wheel |
 | Go up / down in the tracks | Shift + wheel |
