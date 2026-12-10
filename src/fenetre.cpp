@@ -569,17 +569,43 @@ void Fenetre::toucheLecture(int touche)
         m_moteur->lireOuPause();
         break;
     case Qt::Key_Left:
-        m_moteur->avancer(-1);
+        avancerFleche(-1);
         break;
     case Qt::Key_Right:
-        m_moteur->avancer(1);
+        avancerFleche(1);
         break;
     case Qt::Key_Home:
+    case Qt::Key_Up:
         m_moteur->allerA(0);
+        break;
+    case Qt::Key_End:
+    case Qt::Key_Down:
+        m_moteur->allerA(m_moteur->duree() - 1);
         break;
     default:
         break;
     }
+}
+
+// ← / → : une image ; touche gardée enfoncée : de plus en plus vite (2 images, 1/5 de seconde, 1/2 seconde, 1 seconde
+// par pas) pour parcourir vite une longue vidéo
+void Fenetre::avancerFleche(int sens)
+{
+    const bool suite = m_flecheSens == sens && m_flecheChrono.isValid() && m_flecheChrono.elapsed() < 250;
+    m_flecheRepete = suite ? m_flecheRepete + 1 : 0;
+    m_flecheSens = sens;
+    m_flecheChrono.restart();
+    const int ips = std::max(1, int(std::lround(m_moteur->ips())));
+    int pas = 1;
+    if (m_flecheRepete >= 60)
+        pas = ips;
+    else if (m_flecheRepete >= 30)
+        pas = std::max(1, ips / 2);
+    else if (m_flecheRepete >= 12)
+        pas = std::max(1, ips / 5);
+    else if (m_flecheRepete >= 4)
+        pas = 2;
+    m_moteur->avancer(sens * pas);
 }
 
 void Fenetre::basculerPleinEcran()
@@ -1199,15 +1225,25 @@ void Fenetre::creerActions()
     connect(m_aLecture, &QAction::triggered, m_moteur, &Moteur::lireOuPause);
     m_aPrec = new QAction(tr("Image précédente"), this);
     m_aPrec->setShortcut(Qt::Key_Left);
-    connect(m_aPrec, &QAction::triggered, m_moteur, [this] { m_moteur->avancer(-1); });
+    connect(m_aPrec, &QAction::triggered, m_moteur, [this] { avancerFleche(-1); });
     m_aSuiv = new QAction(tr("Image suivante"), this);
     m_aSuiv->setShortcut(Qt::Key_Right);
-    connect(m_aSuiv, &QAction::triggered, m_moteur, [this] { m_moteur->avancer(1); });
+    connect(m_aSuiv, &QAction::triggered, m_moteur, [this] { avancerFleche(1); });
+    {
+        auto *a = new QAction(tr("Une seconde en arrière"), this);
+        a->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_Left));
+        connect(a, &QAction::triggered, m_moteur, [this] { m_moteur->avancer(-std::max(1, int(std::lround(m_moteur->ips())))); });
+        addAction(a);
+        a = new QAction(tr("Une seconde en avant"), this);
+        a->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_Right));
+        connect(a, &QAction::triggered, m_moteur, [this] { m_moteur->avancer(std::max(1, int(std::lround(m_moteur->ips())))); });
+        addAction(a);
+    }
     m_aDebut = new QAction(tr("Aller au début"), this);
-    m_aDebut->setShortcut(Qt::Key_Home);
+    m_aDebut->setShortcuts({QKeySequence(Qt::Key_Home), QKeySequence(Qt::Key_Up)});
     connect(m_aDebut, &QAction::triggered, m_moteur, [this] { m_moteur->allerA(0); });
     m_aFin = new QAction(tr("Aller à la fin"), this);
-    m_aFin->setShortcut(Qt::Key_End);
+    m_aFin->setShortcuts({QKeySequence(Qt::Key_End), QKeySequence(Qt::Key_Down)});
     connect(m_aFin, &QAction::triggered, m_moteur, [this] { m_moteur->allerA(m_moteur->duree() - 1); });
 
     m_aZoomPlus = new QAction(tr("Zoom avant sur la ligne de temps"), this);

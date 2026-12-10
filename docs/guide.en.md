@@ -176,8 +176,9 @@ shows where they are stored.
 |---|---|
 | Play / pause | Space |
 | Play backwards / stop / play forwards (faster with each press: 2×, 4×, 8×) | J / K / L |
-| Previous / next frame | ← / → |
-| Start / end of the edit | Home / End |
+| Previous / next frame (held down: faster and faster) | ← / → |
+| One second back / forward | Shift+← / Shift+→ |
+| Start / end of the edit | Home / End, or ↑ / ↓ |
 | Zoom the timeline in / out (around the mouse) | Alt + wheel, Ctrl++ / Ctrl+- |
 | Scroll the timeline (left / right) | Wheel |
 | Go up / down in the tracks | Shift + wheel |
@@ -979,6 +980,11 @@ right one.
 
 ## Smooth preview: the lighter copies
 
+**Preview quality** (list under the preview, next to the Crop button): **Full**, **1/2**, **1/4**, **1/8** or
+**1/16**. The preview then computes images 2, 4, 8 or 16 times smaller (in width and height): playback stays smooth with
+heavy effects or 4K videos, at the cost of a blurrier image. The choice is remembered; **export is always at full
+quality**.
+
 - A 4K video is heavy to play: the preview may stutter. So Pixane Video makes, in the background, a **lighter copy**
   (540 lines, without sound) of each big imported video. As soon as it is ready, the preview plays it instead of the
   original **during playback**. **When stopped (paused), the picture is always at full quality**: the preview goes back
@@ -1149,8 +1155,9 @@ language is used the next time Pixane Video starts.
 | Snapping | N |
 | Play / pause | Space |
 | Play backwards / stop / play forwards (faster at each press) | J / K / L |
-| Previous / next frame | ← / → |
-| Start / end of the edit | Home / End |
+| Previous / next frame (held down: faster and faster) | ← / → |
+| One second back / forward | Shift+← / Shift+→ |
+| Start / end of the edit | Home / End, or ↑ / ↓ |
 | Zoom in / out on the timeline | Ctrl++ / Ctrl+-, Alt + wheel |
 | Scroll the timeline (left / right) | Wheel |
 | Go up / down in the tracks | Shift + wheel |

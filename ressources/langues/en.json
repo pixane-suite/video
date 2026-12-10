@@ -1875,5 +1875,9 @@
  "Titre de Pixane Motion posé. Pour changer ses textes et couleurs plus tard : clic droit sur lui dans MÉDIAS > Réglages Pixane Motion.": "Pixane Motion title placed. To change its text and colours later: right-click it in MEDIA > Pixane Motion settings.",
  "Titres de Pixane Motion": "Pixane Motion titles",
  "Titres de Pixane Motion…": "Pixane Motion titles…",
- "Titres enregistrés dans Pixane Motion comme modèles : posés à la tête de lecture": "Titles saved in Pixane Motion as templates: placed at the playhead"
+ "Titres enregistrés dans Pixane Motion comme modèles : posés à la tête de lecture": "Titles saved in Pixane Motion as templates: placed at the playhead",
+ "Pleine": "Full",
+ "Qualité de l'aperçu : 1/2, 1/4… calcule des images plus petites pour une lecture plus fluide (effets lourds, vidéos 4K). L'exportation garde toujours la pleine qualité.": "Preview quality: 1/2, 1/4… computes smaller images for smoother playback (heavy effects, 4K videos). Export always keeps full quality.",
+ "Une seconde en arrière": "One second back",
+ "Une seconde en avant": "One second forward"
 }

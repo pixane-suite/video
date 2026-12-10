@@ -16,6 +16,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QToolButton>
+#include <QComboBox>
 #include <QVBoxLayout>
 #include <QWheelEvent>
 
@@ -301,7 +302,23 @@ Moniteur::Moniteur(Moteur *moteur, QWidget *parent)
     m_recadrer->setCheckable(true);
     connect(m_recadrer, &QToolButton::toggled, m_cadreur, &Cadreur::setRecadrer);
     connect(m_cadreur, &Cadreur::recadrerChange, m_recadrer, &QToolButton::setChecked);
-    barre->addSpacing(std::max(0, m_temps->sizeHint().width() + m_total->sizeHint().width() - m_recadrer->sizeHint().width()));
+    // qualité de l'aperçu : images calculées plus petites, lecture plus fluide (l'exportation garde la pleine qualité)
+    m_qualite = new QComboBox(this);
+    for (const auto &[nom, d] : {std::pair{tr("Pleine"), 1}, {QStringLiteral("1/2"), 2}, {QStringLiteral("1/4"), 4},
+                                 {QStringLiteral("1/8"), 8}, {QStringLiteral("1/16"), 16}})
+        m_qualite->addItem(nom, d);
+    m_qualite->setToolTip(tr("Qualité de l'aperçu : 1/2, 1/4… calcule des images plus petites pour une lecture plus "
+                             "fluide (effets lourds, vidéos 4K). L'exportation garde toujours la pleine qualité."));
+    m_qualite->setCurrentIndex(std::max(0, m_qualite->findData(QSettings().value("apercu/qualite", 1).toInt())));
+    m_moteur->reglerQualiteApercu(m_qualite->currentData().toInt());
+    connect(m_qualite, &QComboBox::activated, this, [this] {
+        const int d = m_qualite->currentData().toInt();
+        QSettings().setValue("apercu/qualite", d);
+        m_moteur->reglerQualiteApercu(d);
+    });
+    barre->addSpacing(std::max(0, m_temps->sizeHint().width() + m_total->sizeHint().width() - m_recadrer->sizeHint().width()
+                                      - m_qualite->sizeHint().width() - barre->spacing()));
+    barre->addWidget(m_qualite);
     barre->addWidget(m_recadrer); // boutons de lecture bien centrés
 
     auto *v = new QVBoxLayout(this);

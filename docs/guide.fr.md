@@ -184,8 +184,9 @@ durée) s'ouvre tout de suite. **Ouvrir le dossier** montre où ils sont rangés
 |---|---|
 | Lecture / pause | Espace |
 | Lire en arrière / arrêter / lire en avant (plus vite à chaque appui : 2×, 4×, 8×) | J / K / L |
-| Image précédente / suivante | ← / → |
-| Début / fin du montage | Début / Fin |
+| Image précédente / suivante (gardée enfoncée : de plus en plus vite) | ← / → |
+| Une seconde en arrière / en avant | Maj+← / Maj+→ |
+| Début / fin du montage | Début / Fin, ou ↑ / ↓ |
 | Zoom avant / arrière sur la ligne de temps (autour de la souris) | Alt + molette, Ctrl++ / Ctrl+- |
 | Faire défiler la ligne de temps (gauche / droite) | Molette |
 | Monter / descendre dans les pistes | Maj + molette |
@@ -1016,6 +1017,11 @@ aident à trouver le bon.
 
 ## Aperçu fluide : les copies allégées
 
+**Qualité de l'aperçu** (liste sous l'aperçu, à côté du bouton Recadrer) : **Pleine**, **1/2**, **1/4**, **1/8** ou
+**1/16**. L'aperçu calcule alors des images 2, 4, 8 ou 16 fois plus petites (en largeur et en hauteur) : la lecture
+reste fluide avec des effets lourds ou des vidéos 4K, au prix d'une image plus floue. Le choix est gardé d'une fois à
+l'autre ; **l'exportation est toujours en pleine qualité**.
+
 - Une vidéo 4K est lourde à lire : l'aperçu peut saccader. Pixane Video fabrique donc en arrière-plan une **copie
   allégée** (540 lignes, sans le son) de chaque grosse vidéo importée. Dès qu'elle est prête, l'aperçu la lit à la
   place de l'original **pendant la lecture**. **À l'arrêt (pause), l'image est toujours en pleine qualité** : l'aperçu
@@ -1192,8 +1198,9 @@ Menu **Aide** (comme dans Pixane Photo) :
 | Magnétisme | N |
 | Lecture / pause | Espace |
 | Lire en arrière / arrêter / lire en avant (plus vite à chaque appui) | J / K / L |
-| Image précédente / suivante | ← / → |
-| Début / fin du montage | Début / Fin |
+| Image précédente / suivante (gardée enfoncée : de plus en plus vite) | ← / → |
+| Une seconde en arrière / en avant | Maj+← / Maj+→ |
+| Début / fin du montage | Début / Fin, ou ↑ / ↓ |
 | Zoom avant / arrière sur la ligne de temps | Ctrl++ / Ctrl+-, Alt + molette |
 | Faire défiler la ligne de temps (gauche / droite) | Molette |
 | Monter / descendre dans les pistes | Maj + molette |

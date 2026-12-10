@@ -183,6 +183,9 @@ int main(int argc, char *argv[])
             tutoscaptures::jouer(fenetre.get());
         QObject::connect(&unique, &InstanceUnique::demande, fenetre.get(), &Fenetre::ouvrirDemande, Qt::QueuedConnection);
         fenetre->demarrerAvec(demandes);
+        // essais : PIXANE_ESSAI_POSER=<vidéo> : posée sur la ligne de temps au lancement
+        if (const QString v = qEnvironmentVariable("PIXANE_ESSAI_POSER"); !v.isEmpty())
+            fenetre->essaiPoser({v});
         if (QSettings r; r.value("moteur_a_installer").toInt() == 1) {
             r.remove("moteur_a_installer");
             // la fenêtre seulement s'il y a vraiment quelque chose à installer (moteur ou Flux Fill déjà là : rien)

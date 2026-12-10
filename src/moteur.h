@@ -538,6 +538,8 @@ public slots:
     void fils(bool lecture); // nombre de fils de calcul de l'aperçu (plusieurs en lecture)
     void allerA(int image);
     void avancer(int images);
+    // qualité de l'aperçu : images calculées à 1 / diviseur de la taille du montage (1, 2, 4, 8 ou 16), plus fluide
+    void reglerQualiteApercu(int diviseur);
 
 signals:
     void imagePrete(const QImage &image, int position);
@@ -629,6 +631,9 @@ private:
     std::vector<std::unique_ptr<Mlt::Transition>> m_melanges;       // superposition et son des pistes
     std::unordered_map<int, std::vector<std::unique_ptr<Mlt::Filter>>> m_filtres; // fondus posés sur les pistes
     std::unique_ptr<Mlt::Consumer> m_sortie;
+    int m_qualite = 1;                     // diviseur de la taille des images de l'aperçu
+    QSize tailleSortie() const;            // taille des images de l'aperçu (montage / m_qualite, paire)
+    void appliquerTailleSortie();          // la donne à la sortie si elle a changé (arrêt et reprise)
     std::unique_ptr<Mlt::Filter> m_mesureNiveau; // niveau du son, posé sur ce qui est lu
     std::unique_ptr<Mlt::Playlist> m_lecture;    // montage + morceaux calculés (nul : le tracteur est lu)
     std::vector<std::unique_ptr<Mlt::Producer>> m_morceaux;

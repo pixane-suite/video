@@ -2364,16 +2364,7 @@ void Moteur::changerFormat(QSize taille)
     m_profil->set_explicit(1);
     m_profilFixe = true;
     m_etatEnregistre = -1; // le projet est à enregistrer
-    if (m_sortie) { // la sortie de l'aperçu a gardé l'ancienne taille d'image : la lui donner, sinon pas de bandes
-        const bool enMarche = !m_sortie->is_stopped();
-        if (enMarche)
-            m_sortie->stop();
-        m_sortie->set("width", l);
-        m_sortie->set("height", h);
-        m_sortie->set("display_ratio", double(l) / h);
-        if (enMarche)
-            m_sortie->start();
-    }
+    appliquerTailleSortie(); // la sortie de l'aperçu a gardé l'ancienne taille d'image : la lui donner, sinon pas de bandes
     reconstruire();
     rafraichir();
     emit montageChange(); // la taille affichée en bas à droite suit (sinon : encore l'ancienne)
@@ -3206,6 +3197,7 @@ std::shared_ptr<Mlt::Producer> Moteur::imageFigee(const Clip &c, int image)
 
 void Moteur::reconstruire()
 {
+    appliquerTailleSortie(); // la taille du montage a peut-être changé (premier clip, projet ouvert)
     // L'aperçu dessine peut-être encore une image prise dans les anciennes pistes : ce qui n'appartenait qu'à
     // elles (morceaux, caches vidés) reste en vie une reconstruction de plus.
     m_anciens = std::move(m_vivants);
@@ -4842,6 +4834,39 @@ void Moteur::allerA(int image)
     rafraichir();
 }
 
+QSize Moteur::tailleSortie() const
+{
+    const int d = std::max(1, m_qualite);
+    return QSize(std::max(16, m_profil->width() / d / 2 * 2), std::max(16, m_profil->height() / d / 2 * 2));
+}
+
+void Moteur::appliquerTailleSortie()
+{
+    if (!m_sortie)
+        return;
+    const QSize t = tailleSortie();
+    if (m_sortie->get_int("width") == t.width() && m_sortie->get_int("height") == t.height())
+        return;
+    const bool enMarche = !m_sortie->is_stopped();
+    if (enMarche)
+        m_sortie->stop();
+    m_sortie->set("width", t.width());
+    m_sortie->set("height", t.height());
+    m_sortie->set("display_ratio", double(m_profil->width()) / std::max(1, m_profil->height()));
+    if (enMarche)
+        m_sortie->start();
+}
+
+void Moteur::reglerQualiteApercu(int diviseur)
+{
+    diviseur = std::clamp(diviseur, 1, 16);
+    if (diviseur == m_qualite)
+        return;
+    m_qualite = diviseur;
+    appliquerTailleSortie();
+    rafraichir();
+}
+
 void Moteur::avancer(int images)
 {
     if (enLecture())
@@ -4853,7 +4878,8 @@ void Moteur::imageDeMlt(void *trame)
 {
     Mlt::Frame f(static_cast<mlt_frame>(trame));
     const int pos = f.get_position();
-    QImage image = imageDeTrame(f, m_profil->width(), m_profil->height());
+    const QSize ts = tailleSortie();
+    QImage image = imageDeTrame(f, ts.width(), ts.height());
     if (image.isNull())
         return;
     if (enLecture())
@@ -4876,6 +4902,8 @@ void Moteur::demarrerSortie()
     m_sortie->set("real_time", 1); // sauter des images plutôt que ralentir ; plusieurs fils en lecture (fils())
     m_sortie->set("terminate_on_pause", 0);
     m_sortie->set("rescale", "bilinear");
+    m_sortie->set("width", tailleSortie().width());
+    m_sortie->set("height", tailleSortie().height());
     m_sortie->set("channels", 2);
     m_sortie->set("frequency", 48000);
     // niveau du son mesuré sur le mélange de toutes les pistes (indicateur de niveau)

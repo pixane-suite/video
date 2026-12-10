@@ -50,6 +50,7 @@ public:
     // Au lancement : sauvegarde automatique à récupérer, projet (.pixvid) ou médias donnés.
     void demarrerAvec(const QStringList &arguments);
     void ouvrirDemande(const QStringList &fichiers); // Pixane Video relancé : passer devant et ouvrir ces fichiers
+    void essaiPoser(const QStringList &chemins) { ajouterALaLigneDeTemps(chemins); } // essais (PIXANE_ESSAI_POSER)
 
 protected:
     void closeEvent(QCloseEvent *e) override;
@@ -67,6 +68,9 @@ private:
     bool supprimerClips(const QVector<int> &ids, bool refermer, int *reste = nullptr); // une seule annulation
     void choisirModeleTitre();
     void choisirTitreMotion();
+    void avancerFleche(int sens);             // ← / → : plus vite si la touche reste enfoncée
+    QElapsedTimer m_flecheChrono;
+    int m_flecheRepete = 0, m_flecheSens = 0;
     void poserTransition(const QString &genre); // sur la coupe la plus proche de la tête de lecture
     // panneau EFFETS : effet (ou « fondu:<genre> ») ajouté à un clip ; debut : fondu d'ouverture (sinon de fin)
     void appliquerEffet(int clip, const QString &effet, bool debut);

@@ -91,6 +91,7 @@ private:
     EcranVideo *m_ecran;
     Cadreur *m_cadreur;
     QToolButton *m_recadrer;
+    class QComboBox *m_qualite = nullptr;
     QLabel *m_temps;
     class QLineEdit *m_saisie = nullptr; // temps tapé au clavier (clic sur le temps)
     void saisirTemps();
