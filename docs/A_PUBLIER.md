@@ -4,13 +4,10 @@ Carnet tenu à chaque modification (même méthode que Pixane Photo) : on ne pub
 plusieurs modifications. Ce jour-là, tout ce qui est listé ici sert à écrire le README, les notes de version, etc. ;
 puis le carnet est vidé (en gardant la « Dernière publication » à jour).
 
-**Dernière publication : 0.21.0** (10/12/2026, pré-version « non finie », signée : pixane-maj.json + .sig).
-Les installateurs gardent le numéro 0.21.0 jusqu'à la prochaine publication.
-En préparation : **0.21.1** (10/12/2026, installateur fait, à signer) : une icône par commande dans la barre d'outils.
+**Dernière publication : 0.21.1** (10/12/2026, pré-version « non finie », signée : pixane-maj.json + .sig).
+Les installateurs gardent le numéro 0.21.1 jusqu'à la prochaine publication.
 
 ## Nouveautés
-
-- Barre d'outils personnalisable : une icône pour chaque commande des menus (117 dessinées) ; la barre ne montre plus que des icônes, le nom s'affiche en passant la souris dessus.
 
 ## Corrections
 
