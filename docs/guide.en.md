@@ -286,6 +286,9 @@ Right-click a clip on the timeline:
   same number (V2 → A2). They move, trim, split and delete together.
 - **Unlink** (Ctrl+L, Sequence menu or right-click on the clip): picture and sound become independent, for example
   to keep the sound of a video and put another picture over it.
+- **Link selected clips** (Ctrl+Shift+L, Sequence menu or right-click): choose several clips with **Ctrl + click**
+  (for example a video and a music, or a picture and its shifted sound), then link them: they are moved, cut, trimmed,
+  copied and deleted together, keeping their offset. Ctrl+L unlinks them.
 - A video or a picture only goes on a video track, a sound (MP3, WAV…) only on an audio track.
 - **Add / delete a track**: right-click on the timeline, or **Sequence > Add a video / audio track**. At least one
   video track and one audio track always remain.
@@ -1166,6 +1169,7 @@ language is used the next time Pixane Video starts.
 | Add a title | Ctrl+T |
 | Add a transition | Ctrl+D |
 | Unlink picture and sound | Ctrl+L |
+| Link selected clips | Ctrl+Shift+L |
 | Freeze frame | Shift+F |
 | Snapping | N |
 | Play / pause | Space |

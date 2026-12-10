@@ -2551,6 +2551,25 @@ bool Moteur::delier(int id)
     return true;
 }
 
+bool Moteur::lier(const QVector<int> &ids)
+{
+    QVector<int> tous;
+    for (int id : ids)
+        for (int m : membres(id))
+            if (!tous.contains(m)) {
+                if (clipVerrouille(m))
+                    return false;
+                tous << m;
+            }
+    if (tous.size() < 2)
+        return false;
+    const int lien = m_prochainId++;
+    for (int m : tous)
+        m_clips[indexDe(m)].lien = lien;
+    memoriser(tr("Lier les clips"));
+    return true;
+}
+
 int Moteur::fonduMaximum(int id) const
 {
     const int i = indexDe(id);

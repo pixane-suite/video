@@ -1915,5 +1915,10 @@
  "Reprendre cette exportation": "Resume this export",
  "Tout en pause": "Pause all",
  "Tout reprendre": "Resume all",
- "Une exportation de la file porte déjà ce nom :\n%1\n\nElles écriraient le même fichier.": "An export in the queue already has this name:\n%1\n\nThey would write the same file."
+ "Une exportation de la file porte déjà ce nom :\n%1\n\nElles écriraient le même fichier.": "An export in the queue already has this name:\n%1\n\nThey would write the same file.",
+ "Choisis au moins deux clips (Ctrl + clic) pour les lier.": "Choose at least two clips (Ctrl + click) to link them.",
+ "Clips liés : ils bougent ensemble (Ctrl+L pour les délier).": "Clips linked: they move together (Ctrl+L to unlink them).",
+ "Lier les clips": "Link clips",
+ "Lier les clips choisis": "Link selected clips",
+ "Relier les clips choisis (Ctrl + clic pour en choisir plusieurs), par exemple une image et un son : ils se déplacent, se coupent et se rognent ensemble (Ctrl+Maj+L)": "Link the selected clips (Ctrl + click to choose several), for example a picture and a sound: they are moved, cut and trimmed together (Ctrl+Shift+L)"
 }

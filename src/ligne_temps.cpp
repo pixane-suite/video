@@ -2033,6 +2033,18 @@ void LigneTemps::menuClip(QMenu &menu, int id, int x)
     actif->setCheckable(true);
     actif->setChecked(c.actif);
     actif->setToolTip(tr("Décoché : le clip reste sur la ligne de temps, mais on ne le voit ni ne l'entend"));
+    {
+        QVector<int> choisis = selectionMultiple();
+        if (!choisis.contains(id))
+            choisis << id;
+        QVector<int> groupe;
+        for (int x : choisis)
+            for (int m : lies(x))
+                if (!groupe.contains(m))
+                    groupe << m;
+        if (groupe.size() > lies(id).size())
+            menu.addAction(tr("Lier les clips choisis"), this, [this, choisis] { m_moteur->lier(choisis); });
+    }
     if (lies(id).size() > 1)
         menu.addAction(tr("Délier l'image et le son"), this, [this, id] { m_moteur->delier(id); });
     auto *mc = menu.addMenu(tr("Couleur"));

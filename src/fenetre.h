@@ -190,7 +190,7 @@ private:
     QAction *m_aCopier, *m_aColler, *m_aCollerEffets;
     void coller();
     QAction *m_aAnnuler, *m_aRetablir, *m_aCouper, *m_aSupprimer, *m_aSupprimerRefermer, *m_aMagnetisme;
-    QAction *m_aTitre, *m_aTransition, *m_aDelier, *m_aFiger, *m_aPisteVideo, *m_aPisteAudio;
+    QAction *m_aTitre, *m_aTransition, *m_aDelier, *m_aLier = nullptr, *m_aFiger, *m_aPisteVideo, *m_aPisteAudio;
     QAction *m_aLecture, *m_aPrec, *m_aSuiv, *m_aDebut, *m_aFin;
     QAction *m_aArriere, *m_aStop, *m_aAvant, *m_aPleinEcran;
     QPointer<PleinEcran> *m_pleinEcran = nullptr;

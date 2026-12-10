@@ -299,6 +299,9 @@ Clic droit sur un clip de la ligne de temps :
   numéro (V2 → A2). Ils se déplacent, se rognent, se coupent et se suppriment ensemble.
 - **Délier** (Ctrl+L, menu Montage ou clic droit sur le clip) : l'image et le son deviennent indépendants, par
   exemple pour garder le son d'une vidéo et mettre une autre image dessus.
+- **Lier les clips choisis** (Ctrl+Maj+L, menu Montage ou clic droit) : choisir plusieurs clips avec **Ctrl + clic**
+  (par exemple une vidéo et une musique, ou une image et son son décalé), puis les lier : ils se déplacent, se coupent,
+  se rognent, se copient et se suppriment ensemble, en gardant leur décalage. Ctrl+L les délie.
 - Une vidéo ou une image ne va que sur une piste vidéo, un son (MP3, WAV…) que sur une piste audio.
 - **Ajouter / supprimer une piste** : clic droit sur la ligne de temps, ou **Montage > Ajouter une piste vidéo /
   audio**. Il reste toujours au moins une piste vidéo et une piste audio.
@@ -1209,6 +1212,7 @@ Menu **Aide** (comme dans Pixane Photo) :
 | Ajouter un titre | Ctrl+T |
 | Ajouter une transition | Ctrl+D |
 | Délier l'image et le son | Ctrl+L |
+| Lier les clips choisis | Ctrl+Maj+L |
 | Figer l'image | Maj+F |
 | Magnétisme | N |
 | Lecture / pause | Espace |

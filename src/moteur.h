@@ -332,6 +332,9 @@ public:
     // écraser (reste : images d'espace qui n'ont pas pu être refermées)
     bool supprimer(int id, bool refermer, int *reste = nullptr);
     bool delier(int id);                                // sépare l'image et le son
+    // relie des clips (image et son, ou plusieurs clips) : ils se déplacent, se coupent et se rognent ensemble ;
+    // les groupes déjà liés de ces clips sont réunis
+    bool lier(const QVector<int> &ids);
     QVector<int> lies(int id) const;                    // le clip et ses clips liés
     // image du fichier d'un clip (sans ses effets) à une position du montage, réduite à « taille »
     QImage imageDuClip(int id, int position, QSize taille) const;

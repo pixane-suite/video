@@ -1227,6 +1227,16 @@ void Fenetre::creerActions()
     m_aDelier->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_L));
     m_aDelier->setToolTip(tr("Séparer l'image et le son du clip choisi, pour les déplacer seuls (Ctrl+L)"));
     connect(m_aDelier, &QAction::triggered, this, [this] { m_moteur->delier(m_ligneTemps->selection()); });
+    m_aLier = new QAction(tr("Lier les clips choisis"), this);
+    m_aLier->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_L));
+    m_aLier->setToolTip(tr("Relier les clips choisis (Ctrl + clic pour en choisir plusieurs), par exemple une image et "
+                           "un son : ils se déplacent, se coupent et se rognent ensemble (Ctrl+Maj+L)"));
+    connect(m_aLier, &QAction::triggered, this, [this] {
+        if (!m_moteur->lier(m_ligneTemps->selectionMultiple()))
+            statusBar()->showMessage(tr("Choisis au moins deux clips (Ctrl + clic) pour les lier."), 4000);
+        else
+            statusBar()->showMessage(tr("Clips liés : ils bougent ensemble (Ctrl+L pour les délier)."), 4000);
+    });
     m_aFiger = new QAction(tr("Figer l'image"), this);
     m_aFiger->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_F));
     m_aFiger->setToolTip(tr("À partir de la tête de lecture, le clip vidéo montre une seule image ; le son continue "
@@ -1489,6 +1499,7 @@ void Fenetre::creerMenus()
     for (const auto &g : transitions::genres())
         connect(mtr->addAction(g.nom), &QAction::triggered, this, [this, cle = g.cle] { poserTransition(cle); });
     m->addSeparator();
+    m->addAction(m_aLier);
     m->addAction(m_aDelier);
     m->addAction(m_aFiger);
     m->addSeparator();

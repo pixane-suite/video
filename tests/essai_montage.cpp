@@ -1632,6 +1632,16 @@ int main(int argc, char *argv[])
         verifier(m.delier(a) && m.lies(a).size() == 1, "délier l'image et le son");
         verifier(m.deplacer(a, 10) && m.clip(a).debut == 10 && m.clipsDe(m.pisteAudio(0)).first().debut == 0,
                  "l'image déplacée seule, le son reste");
+        // relier : l'image et le son (décalés) se déplacent de nouveau ensemble, le décalage gardé
+        {
+            const int son = m.clipsDe(m.pisteAudio(0)).first().id;
+            verifier(m.lier({a, son}) && m.lies(a).size() == 2, "relier l'image et le son");
+            verifier(m.deplacer(son, 40) && m.clip(son).debut == 40 && m.clip(a).debut == 50,
+                     "reliés : déplacer le son déplace aussi l'image (décalage de 10 images gardé)");
+            m.annuler();
+            m.annuler();
+            verifier(m.lies(a).size() == 1 && m.clip(a).debut == 10, "Annuler : de nouveau déliés");
+        }
 
         // poser sur V2 (le son va sur A2), puis rendre image et son
         const int sur2 = m.poser(video, 60, m.pisteVideo(1));
