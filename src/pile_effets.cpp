@@ -423,7 +423,9 @@ void PileEffets::reconstruire()
                 n->setRange(int(g.min), int(g.max));
                 n->setValue(s->value());
                 n->setProperty("reglage", k);
-                n->setFixedWidth(n->fontMetrics().horizontalAdvance(QStringLiteral("-0000")) + 28);
+                n->ensurePolished(); // largeur avec les marges du thème (sinon le nombre est coupé : « 7 » pour 70)
+                n->setFixedWidth(std::max(n->sizeHint().width(),
+                                          n->fontMetrics().horizontalAdvance(QStringLiteral("-0000")) + 28));
                 connect(s, &QSlider::valueChanged, n, &QSpinBox::setValue);
                 connect(n, &QSpinBox::valueChanged, s, &QSlider::setValue);
                 connect(n, &QSpinBox::valueChanged, this, [this, i, k](int x) { changer(i, k, x); });
@@ -439,7 +441,9 @@ void PileEffets::reconstruire()
                 n->setSingleStep((mx - mn) / 100);
                 n->setValue(valeur);
                 n->setProperty("reglage", k);
-                n->setFixedWidth(n->fontMetrics().horizontalAdvance(QStringLiteral("-0000.000")) + 28);
+                n->ensurePolished(); // largeur avec les marges du thème (sinon le nombre est coupé : « 7 » pour 70)
+                n->setFixedWidth(std::max(n->sizeHint().width(),
+                                          n->fontMetrics().horizontalAdvance(QStringLiteral("-0000.000")) + 28));
                 auto versCurseur = [mn, mx](double x) { return int(std::lround((x - mn) / (mx - mn) * PAS_REEL)); };
                 s->setValue(versCurseur(valeur));
                 connect(s, &QSlider::valueChanged, n, [n, mn, mx](int x) { n->setValue(mn + (mx - mn) * x / PAS_REEL); });

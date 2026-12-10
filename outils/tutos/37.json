@@ -1,0 +1,119 @@
+[
+ {
+  "taille": [
+   1400,
+   900
+  ]
+ },
+ {
+  "panneau": "dock_proprietes",
+  "a": 420
+ },
+ {
+  "panneau": "dock_ligne_temps",
+  "a": 330
+ },
+ {
+  "importer": [
+   "bateau.mp4",
+   "voix.mp3"
+  ]
+ },
+ {
+  "pause": 2500
+ },
+ {
+  "poser": "bateau.mp4",
+  "piste": "V1",
+  "debut": 0
+ },
+ {
+  "rogner": "V1:0",
+  "gauche": false,
+  "a": 12
+ },
+ {
+  "zoom": "tout"
+ },
+ {
+  "tete": 1
+ },
+ {
+  "action": "Enregistrer une voix off…"
+ },
+ {
+  "pause": 3000
+ },
+ {
+  "renommer": "Microphone",
+  "n": 0
+ },
+ {
+  "pause": 500
+ },
+ {
+  "capture": "37-1",
+  "marques": [
+   {
+    "cible": "champ:QComboBox:0",
+    "n": "1"
+   },
+   {
+    "cible": "champ:QProgressBar:0",
+    "n": "2"
+   },
+   {
+    "cible": "bouton:Faire défiler le montage pendant l'enregistrement",
+    "n": "3"
+   },
+   {
+    "cible": "bouton:●  Enregistrer",
+    "n": "4"
+   }
+  ]
+ },
+ {
+  "fermer": true
+ },
+ {
+  "pause": 1000
+ },
+ {
+  "poser": "voix.mp3",
+  "piste": "A1",
+  "debut": 1
+ },
+ {
+  "zoom": "tout"
+ },
+ {
+  "choisir": "A1:0"
+ },
+ {
+  "tete": 3
+ },
+ {
+  "pause": 4000
+ },
+ {
+  "ecrire": "Moyennement",
+  "dans": "QComboBox",
+  "n": 1
+ },
+ {
+  "pause": 2000
+ },
+ {
+  "capture": "37-2",
+  "marques": [
+   {
+    "cible": "clip:A1:0",
+    "n": "1"
+   },
+   {
+    "cible": "champ:QComboBox:1",
+    "n": "2"
+   }
+  ]
+ }
+]

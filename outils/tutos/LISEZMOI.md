@@ -34,7 +34,7 @@ Il photographie seulement ses propres fenêtres, jamais l'écran.
 Marques : `{"cible": "action:Ctrl+I", "n": "1"}` ; flèches : `["ligne:Côte", "clip:V1:0"]`.
 
 Cibles : `dock:dock_medias`, `onglet:MÉDIAS`, `action:Ctrl+I` (bouton de la barre), `bouton:Importer…`,
-`ligne:…` (liste ou arbre), `cle:QDoubleSpinBox:10` (losange d'image clé du champ ; commande `{"cle": "QDoubleSpinBox:10"}` pour le cliquer) ; `{"glisser": [x0, y0, x1, y1], "dans": "RoueCouleur", "n": 0}` tire la souris dans un élément (parts de sa taille), `champ:QPlainTextEdit:0`, `classe:EcranVideo`, `objet:affichage_medias`, `clip:V1:0`, `coupe:V1:0` (fin du clip),
+`ligne:…` (liste ou arbre), `cle:QDoubleSpinBox:10` (losange d'image clé du champ ; commande `{"cle": "QDoubleSpinBox:10"}` pour le cliquer) ; `{"glisser": [x0, y0, x1, y1], "dans": "RoueCouleur", "n": 0}` tire la souris dans un élément (parts de sa taille), `{"renommer": "Microphone", "n": 0}` remplace le texte du choix d'une liste (ne jamais montrer le nom d'un appareil de l'ordinateur), `champ:QPlainTextEdit:0`, `classe:EcranVideo`, `objet:affichage_medias`, `clip:V1:0`, `coupe:V1:0` (fin du clip),
 `transition:0`, `tete`, `menu:&Fichier`, `element:Exporter…` (menu ouvert). Textes en français : ils sont traduits.
 
 ## Faire un nouveau tutoriel (style validé sur le n° 1)

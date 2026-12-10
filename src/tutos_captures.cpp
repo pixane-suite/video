@@ -209,6 +209,13 @@ private:
             }
             return 800;
         }
+        if (o.contains("renommer")) { // texte montré à la place du choix d'une liste (nom d'un appareil de l'ordinateur)
+            if (auto *c = qobject_cast<QComboBox *>(champ(o["dans"].toString("QComboBox"), o["n"].toInt())))
+                c->setItemText(c->currentIndex(), trad(o["renommer"].toString()));
+            else
+                erreur(QStringLiteral("liste introuvable"));
+            return 300;
+        }
         if (o.contains("glisser")) { // tirer la souris dans un élément : [x0, y0, x1, y1] (parts), "dans": classe, "n"
             QWidget *w = champ(o["dans"].toString(), o["n"].toInt());
             if (!w) {
