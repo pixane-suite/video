@@ -209,6 +209,10 @@ private:
             }
             return 800;
         }
+        if (o.contains("angle")) { // multicaméra : la touche 1 à 9 (caméra montrée à partir de la tête de lecture)
+            m_moteur->basculerAngle(o["angle"].toInt(), m_moteur->position());
+            return 900;
+        }
         if (o.contains("son_piste")) { // clic droit sur une piste audio > Égaliseur, compresseur et plugins : "A1"
             const int id = piste(o["son_piste"].toString());
             QTimer::singleShot(0, m_ligne, [ligne = m_ligne, id] { emit ligne->sonPisteDemande(id); });
@@ -319,8 +323,11 @@ private:
         }
         if (o.contains("ligne")) { // choisir une ligne dans une liste
             QListWidget *l = nullptr;
-            if (auto *it = ligneListe(o["ligne"].toString(), &l))
+            if (auto *it = ligneListe(o["ligne"].toString(), &l)) {
                 l->setCurrentItem(it);
+                if (o.contains("cocher")) // case de la ligne (prises de la multicaméra…)
+                    it->setCheckState(o["cocher"].toBool() ? Qt::Checked : Qt::Unchecked);
+            }
             else if (QTreeWidget *a = nullptr; auto *n = ligneArbre(o["ligne"].toString(), &a)) {
                 for (QTreeWidgetItem *p = n->parent(); p; p = p->parent())
                     p->setExpanded(true);
@@ -629,6 +636,10 @@ private:
     void capturer(const QJsonObject &o)
     {
         QWidget *r = racine();
+        if (o.contains("fenetre")) // fenêtre d'outil à part (panneau des caméras…), par sa classe
+            for (QWidget *w : QApplication::topLevelWidgets())
+                if (w->isVisible() && w->inherits(o["fenetre"].toString().toLatin1().constData()))
+                    r = w;
         QPixmap pm = r->grab();
         QPainter p(&pm);
         p.setRenderHint(QPainter::Antialiasing);

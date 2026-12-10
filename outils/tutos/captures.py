@@ -105,6 +105,22 @@ def fond_vert(sortie: Path):
                    env=env, check=True, capture_output=True)
 
 
+def prise_camera(sortie: Path, video: str, decalage: float):
+    """Prise fabriquée pour le tutoriel « Multicaméra » : une vidéo de 15 s avec la même musique, décalée de
+    « decalage » secondes (comme une caméra lancée un peu plus tard)."""
+    mlt = Path(r"D:\dev-pixane\mlt")
+    env = dict(os.environ, MLT_REPOSITORY=str(mlt / "lib" / "mlt"), MLT_DATA=str(mlt / "share" / "mlt"),
+               PATH=f"{mlt};D:\\dev-pixane\\deps\\vcpkg_installed\\x64-windows\\bin;{os.environ['PATH']}")
+    debut = int(round(decalage * 24))
+    subprocess.run([str(mlt / "melt.exe"), "-profile", "atsc_1080p_24", str(SOURCES / VIDEOS[video][0]), "out=359",
+                    "-audio-track", str(SOURCES / VIDEOS["musique.mp3"][0]), f"in={debut}", f"out={debut + 359}",
+                    "-consumer", f"avformat:{sortie}", "vcodec=h264_nvenc", "vb=12M", "acodec=aac", "ab=192k"],
+                   env=env, check=True, capture_output=True)
+
+
+PRISES = {"camera1.mp4": ("bateau.mp4", 0.0), "camera2.mp4": ("voilier.mp4", 2.5), "camera3.mp4": ("cote.mp4", 1.2)}
+
+
 def jouer(scenario: Path, langue: str) -> bool:
     videos = TRAVAIL / "videos" / langue
     videos.mkdir(parents=True, exist_ok=True)
@@ -125,6 +141,15 @@ def jouer(scenario: Path, langue: str) -> bool:
         if not (videos / nom).exists():
             video_avec_texte(videos / nom, langue)
         texte = texte.replace('"incruste.mp4"', json.dumps(nom))
+    for cle, (video, decalage) in PRISES.items():
+        if cle in texte:
+            nom = ("Caméra " if langue == "fr" else "Camera ") + cle[6] + ".mp4"
+            if not (videos / nom).exists():
+                provisoire = videos / f"prise-{cle}"  # melt ne lit pas les accents dans un nom de fichier
+                prise_camera(provisoire, video, decalage)
+                provisoire.replace(videos / nom)
+            texte = texte.replace(f'"{cle}"', json.dumps(nom, ensure_ascii=False))
+            texte = texte.replace(f'ligne:{cle[:-4]}"', f'ligne:{nom[:-4]}"').replace(f'"ligne": "{cle[:-4]}"', f'"ligne": "{nom[:-4]}"')
     if "fondvert.mp4" in texte:
         nom = "Fond vert.mp4" if langue == "fr" else "Green screen.mp4"
         if not (videos / nom).exists():

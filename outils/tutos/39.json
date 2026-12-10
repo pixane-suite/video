@@ -1,0 +1,121 @@
+[
+ {
+  "taille": [
+   1400,
+   900
+  ]
+ },
+ {
+  "panneau": "dock_proprietes",
+  "a": 420
+ },
+ {
+  "panneau": "dock_ligne_temps",
+  "a": 330
+ },
+ {
+  "importer": [
+   "camera1.mp4",
+   "camera2.mp4",
+   "camera3.mp4"
+  ]
+ },
+ {
+  "pause": 4000
+ },
+ {
+  "tete": 0
+ },
+ {
+  "action": "Multicaméra (caler par le son)…"
+ },
+ {
+  "pause": 3000
+ },
+ {
+  "ligne": "camera1",
+  "cocher": true
+ },
+ {
+  "ligne": "camera2",
+  "cocher": true
+ },
+ {
+  "ligne": "camera3",
+  "cocher": true
+ },
+ {
+  "pause": 1500
+ },
+ {
+  "capture": "39-1",
+  "marques": [
+   {
+    "cible": "ligne:camera1",
+    "n": "1"
+   },
+   {
+    "cible": "champ:QComboBox:0",
+    "n": "2"
+   },
+   {
+    "cible": "bouton:Caler et poser",
+    "n": "3"
+   }
+  ]
+ },
+ {
+  "clic": "Caler et poser"
+ },
+ {
+  "pause": 30000
+ },
+ {
+  "zoom": "tout"
+ },
+ {
+  "tete": 4
+ },
+ {
+  "angle": 2
+ },
+ {
+  "pause": 1000
+ },
+ {
+  "tete": 8
+ },
+ {
+  "angle": 3
+ },
+ {
+  "pause": 1000
+ },
+ {
+  "tete": 6
+ },
+ {
+  "pause": 5000
+ },
+ {
+  "capture": "39-2",
+  "marques": [
+   {
+    "cible": "clip:V6:1",
+    "n": "1"
+   },
+   {
+    "cible": "clip:V5:0",
+    "n": "2"
+   },
+   {
+    "cible": "clip:V4:0",
+    "n": "3"
+   }
+  ]
+ },
+ {
+  "capture": "39-3",
+  "fenetre": "PanneauAngles"
+ }
+]
