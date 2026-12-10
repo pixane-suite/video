@@ -2,6 +2,7 @@
 #include "pastille_moteur.h"
 #include "fenetre.h"
 #include "projets_motion.h"
+#include <QPainter>
 #include <QDesktopServices>
 #include <QListWidget>
 #include "journal_bord.h"
@@ -1779,6 +1780,7 @@ void Fenetre::creerBarre()
     b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     // barre personnalisable : commandes des menus nommées (identifiant en français, le même dans toutes les langues)
     DialogueBarre::nommer(menuBar(), langue::francais);
+    icones::poserSurCommandes(this);
     for (QAction *a : {m_aTitre, m_aImporter, m_aExporter, m_aTransition}) // hors des menus : identifiant à part
         if (a->objectName().isEmpty())
             a->setObjectName(QStringLiteral("Barre/") + langue::francais(a->text().remove(QLatin1Char('&'))));
@@ -1789,7 +1791,7 @@ void Fenetre::creerBarre()
                                 m_aCouper->objectName(), m_aSupprimer->objectName(), m_aMagnetisme->objectName(), sep,
                                 m_aTitre->objectName(), m_aTransition->objectName(), sep,
                                 m_aZoomMoins->objectName(), m_aZoomPlus->objectName(), m_aAjuster->objectName()};
-    m_barreTexte = QStringList{m_aImporter->objectName(), m_aExporter->objectName(), m_aTitre->objectName()};
+    m_barreTexte.clear(); // icônes seules, le nom dans la bulle (Christophe, 10/12/2026)
     b->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(b, &QToolBar::customContextMenuRequested, this, [this, b](const QPoint &p) {
         QMenu menu(this);
@@ -1819,6 +1821,38 @@ int Fenetre::essaiBarre(const QString &image)
         std::printf("%s  %s\n", ok ? "OK    " : "ERREUR", qUtf8Printable(quoi));
         erreurs += !ok;
     };
+    if (qEnvironmentVariableIsSet("PIXANE_LISTE_IDS")) // toutes les commandes des menus, avec ou sans icône
+        for (QAction *a : findChildren<QAction *>())
+            if (!a->objectName().isEmpty() && !a->menu() && !a->property("pixane_copie").toBool())
+                std::printf("ID %s\t%s\t%s\n", a->icon().isNull() ? "sans" : "avec", qUtf8Printable(a->objectName()),
+                            qUtf8Printable(a->text()));
+    QStringList sansIcone; // chaque commande des menus a son icône (Christophe, 10/12/2026)
+    for (QAction *a : findChildren<QAction *>())
+        if (!a->objectName().isEmpty() && !a->objectName().startsWith(QLatin1String("_q_")) && !a->menu()
+            && !a->property("pixane_copie").toBool() && a->icon().isNull())
+            sansIcone << a->objectName();
+    verifier(sansIcone.isEmpty(), QStringLiteral("commandes sans icône : %1 %2").arg(sansIcone.size())
+                                      .arg(sansIcone.join(QStringLiteral(" ; "))));
+    if (const QString planche = qEnvironmentVariable("PIXANE_PLANCHE"); !planche.isEmpty()) {
+        // planche de toutes les icônes des commandes, pour les vérifier à l'œil
+        QList<QAction *> l;
+        for (QAction *a : findChildren<QAction *>())
+            if (a->property("pixane_icone_cmd").toBool())
+                l << a;
+        const int col = 4, lw = 330, lh = 40;
+        QImage img(col * lw, (int(l.size()) + col - 1) / col * lh, QImage::Format_RGB32);
+        img.fill(palette().color(QPalette::Window));
+        QPainter p(&img);
+        p.setPen(palette().color(QPalette::WindowText));
+        for (int i = 0; i < l.size(); ++i) {
+            const int x = i % col * lw, y = i / col * lh;
+            p.drawPixmap(x + 4, y + 4, l[i]->icon().pixmap(32, 32));
+            p.drawText(QRect(x + 42, y, lw - 44, lh), Qt::AlignVCenter | Qt::TextWordWrap,
+                       l[i]->objectName().section(QLatin1Char('/'), -1));
+        }
+        p.end();
+        img.save(planche);
+    }
     int trouves = 0, attendus = 0;
     for (const QString &id : std::as_const(m_barreDefaut))
         if (id != DialogueBarre::SEPARATEUR) {
@@ -1853,6 +1887,7 @@ int Fenetre::essaiBarre(const QString &image)
 void Fenetre::personnaliserBarre()
 {
     DialogueBarre::nommer(menuBar(), langue::francais); // commandes ajoutées depuis (récents, extensions…)
+    icones::poserSurCommandes(this);
     QSettings r;
     DialogueBarre d(menuBar(), r.value("barre/commandes", m_barreDefaut).toStringList(), m_barreDefaut, this);
     if (d.exec() != QDialog::Accepted)
@@ -2153,6 +2188,9 @@ void Fenetre::majIcones()
     m_aEnregistrer->setIcon(icones::icone("enregistrer"));
     m_aExporter->setIcon(icones::icone("exporter"));
     m_panneauExports->majIcones();
+    icones::poserSurCommandes(this); // icônes des commandes dans les couleurs du thème
+    if (m_barre && !m_barreDefaut.isEmpty())
+        remplirBarre();
     m_aZoomPlus->setIcon(icones::icone("zoom_plus"));
     m_aZoomMoins->setIcon(icones::icone("zoom_moins"));
     m_aAjuster->setIcon(icones::icone("ajuster"));

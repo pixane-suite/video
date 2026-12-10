@@ -1115,8 +1115,8 @@ quality**.
 **View → Customize the toolbar…** (or right-click the top bar): on the left, all the menu commands; on the right,
 those of the bar, in order. **Add →** (or double-click) puts the chosen command in the bar, **← Remove** takes it
 away, **Move up / Move down** changes its place, **Add a separator** separates groups, **Default** brings back the
-original bar. The choice is kept, even when changing language. Commands with an icon only show the icon (the name is
-in the tooltip).
+original bar. The choice is kept, even when changing language. Each command has its own icon:
+the bar only shows icons, the name appears when the mouse goes over it.
 
 ## Interface and icon size
 

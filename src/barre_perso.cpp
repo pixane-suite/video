@@ -8,6 +8,7 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QMenuBar>
+#include <QPainter>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QSet>
@@ -72,9 +73,49 @@ QAction *DialogueBarre::trouver(QMenuBar *menus, const QString &id)
     return menus->parentWidget()->findChild<QAction *>(id);
 }
 
+QIcon DialogueBarre::iconeLettres(const QString &texte, const QColor &couleur)
+{
+    // initiales des deux premiers mots qui comptent (« Lier les clips choisis » -> « LC »)
+    QString lettres;
+    for (const QString &mot : sansEsperluette(texte).split(QRegularExpression(QStringLiteral("[^\\p{L}\\p{N}]+")),
+                                                         Qt::SkipEmptyParts)) {
+        if (mot.size() <= 3 && lettres.size() > 0)
+            continue; // « de », « la », « les »…
+        lettres += mot.at(0).toUpper();
+        if (lettres.size() == 2)
+            break;
+    }
+    if (lettres.isEmpty())
+        lettres = QStringLiteral("?");
+    QIcon icone;
+    for (int t : {16, 24, 32, 48, 64}) {
+        QPixmap px(t, t);
+        px.fill(Qt::transparent);
+        QPainter p(&px);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setRenderHint(QPainter::TextAntialiasing);
+        const qreal e = std::max<qreal>(1.2, t / 16.0);
+        p.setPen(QPen(couleur, e));
+        p.setBrush(Qt::NoBrush);
+        p.drawRoundedRect(QRectF(e / 2 + t * 0.06, e / 2 + t * 0.06, t - e - t * 0.12, t - e - t * 0.12), t * 0.22, t * 0.22);
+        QFont f = p.font();
+        f.setBold(true);
+        f.setPixelSize(std::max(6, int(t * (lettres.size() == 1 ? 0.55 : 0.42))));
+        p.setFont(f);
+        p.drawText(QRectF(0, 0, t, t), Qt::AlignCenter, lettres);
+        p.end();
+        icone.addPixmap(px);
+    }
+    return icone;
+}
+
 void DialogueBarre::remplir(QToolBar *barre, QMenuBar *menus, const QStringList &ids, const QStringList &avecTexte)
 {
+    for (QAction *x : barre->actions()) // copies des commandes sans icône (voir plus bas) : refaites à chaque fois
+        if (x->property("pixane_copie").toBool())
+            x->deleteLater();
     barre->clear();
+    const QColor couleur = barre->palette().color(QPalette::ButtonText);
     bool avant = false; // pas de séparateur en tête ni deux de suite
     for (const QString &id : ids) {
         if (id == SEPARATEUR) {
@@ -86,11 +127,29 @@ void DialogueBarre::remplir(QToolBar *barre, QMenuBar *menus, const QStringList 
         QAction *a = trouver(menus, id);
         if (!a)
             continue;
-        barre->addAction(a);
+        // icône seule, le nom dans la bulle ; une commande sans icône est montrée par une copie dessinée avec ses
+        // initiales (la commande des menus reste sans icône)
+        QAction *montree = a;
+        if (a->icon().isNull()) {
+            auto *c = new QAction(iconeLettres(a->text(), couleur), a->text(), barre);
+            c->setProperty("pixane_copie", true);
+            c->setCheckable(a->isCheckable());
+            c->setChecked(a->isChecked());
+            c->setEnabled(a->isEnabled());
+            c->setToolTip(a->toolTip());
+            connect(c, &QAction::triggered, a, [a] { a->trigger(); });
+            connect(a, &QAction::changed, c, [a, c] {
+                c->setEnabled(a->isEnabled());
+                c->setChecked(a->isChecked());
+                c->setText(a->text());
+                c->setToolTip(a->toolTip());
+            });
+            montree = c;
+        }
+        barre->addAction(montree);
         avant = true;
-        if (!a->icon().isNull() && !avecTexte.contains(id))
-            if (auto *b = qobject_cast<QToolButton *>(barre->widgetForAction(a)))
-                b->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        if (auto *b = qobject_cast<QToolButton *>(barre->widgetForAction(montree)))
+            b->setToolButtonStyle(avecTexte.contains(id) ? Qt::ToolButtonTextBesideIcon : Qt::ToolButtonIconOnly);
     }
 }
 

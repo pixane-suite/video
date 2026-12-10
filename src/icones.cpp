@@ -2,6 +2,8 @@
 
 #include "theme.h"
 
+#include <QAction>
+#include <QMenu>
 #include <QHash>
 #include <QPainter>
 #include <QPixmap>
@@ -68,10 +70,24 @@ const QHash<QString, QString> &dessins()
     return d;
 }
 
+#include "icones_commandes.inc"
+
+QString corpsDe(const QString &nom, int profondeur = 0)
+{
+    QString c = dessins().value(nom);
+    if (c.isEmpty())
+        c = commandes().value(nom);
+    if (c.startsWith(QLatin1Char('=')) && profondeur < 3)
+        return corpsDe(c.mid(1), profondeur + 1);
+    return c;
+}
+
 QByteArray svg(const QString &nom, const QString &couleur, const QString &accent)
 {
-    QString corps = dessins().value(nom);
+    QString corps = corpsDe(nom);
     corps.replace(QStringLiteral("stroke=\"A\""), QStringLiteral("stroke=\"%1\"").arg(accent));
+    corps.replace(QStringLiteral("fill=\"A\""), QStringLiteral("fill=\"%1\"").arg(accent));
+    corps.replace(QStringLiteral("fill=\"C\""), QStringLiteral("fill=\"%1\"").arg(couleur));
     return QStringLiteral("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" "
                           "stroke=\"%1\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\">%2</svg>")
         .arg(couleur, corps)
@@ -99,6 +115,28 @@ QIcon icone(const QString &nom, const QString &couleur, const QString &accent, i
         ic.addPixmap(pm);
     }
     return ic;
+}
+
+bool existe(const QString &nom)
+{
+    return !corpsDe(nom).isEmpty();
+}
+
+int poserSurCommandes(QObject *fenetre)
+{
+    int n = 0;
+    for (QAction *a : fenetre->findChildren<QAction *>()) {
+        const QString id = a->objectName();
+        if (id.isEmpty() || a->menu() || (!a->icon().isNull() && !a->property("pixane_icone_cmd").toBool()))
+            continue;
+        if (!existe(id))
+            continue;
+        a->setIcon(icone(id));
+        a->setIconVisibleInMenu(false); // menus sans icônes, comme avant ; l'icône sert à la barre d'outils
+        a->setProperty("pixane_icone_cmd", true);
+        ++n;
+    }
+    return n;
 }
 
 QIcon icone(const QString &nom, int taille)

@@ -9,6 +9,8 @@ Les installateurs gardent le numéro 0.21.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
+- Barre d'outils personnalisable : une icône pour chaque commande des menus (117 dessinées) ; la barre ne montre plus que des icônes, le nom s'affiche en passant la souris dessus.
+
 ## Corrections
 
 ## Le jour de la publication

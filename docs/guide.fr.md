@@ -1158,8 +1158,8 @@ l'autre ; **l'exportation est toujours en pleine qualité**.
 **Affichage → Personnaliser la barre d'outils…** (ou clic droit sur la barre du haut) : à gauche, toutes les commandes
 des menus ; à droite, celles de la barre, dans l'ordre. **Ajouter →** (ou double-clic) met la commande choisie dans la
 barre, **← Retirer** l'enlève, **Monter / Descendre** change sa place, **Ajouter un séparateur** sépare des groupes,
-**Par défaut** remet la barre d'origine. Le choix est gardé, même en changeant de langue. Les commandes avec une icône
-ne montrent que l'icône (le nom est dans la bulle d'aide).
+**Par défaut** remet la barre d'origine. Le choix est gardé, même en changeant de langue. Chaque commande a sa propre
+icône : la barre ne montre que les icônes, le nom s'affiche en passant la souris dessus.
 
 ## Taille de l'interface et des icônes
 

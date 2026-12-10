@@ -5,6 +5,7 @@
 #pragma once
 
 #include <QDialog>
+#include <QIcon>
 #include <QStringList>
 
 #include <functional>
@@ -27,8 +28,10 @@ public:
     // Commande d'après son identifiant (nullptr si elle n'existe plus)
     static QAction *trouver(QMenuBar *menus, const QString &id);
     // Remplit la barre (vidée d'abord) ; les commandes à icône n'en montrent que l'icône (nom dans la bulle)
+    // (une commande sans icône reçoit une icône dessinée avec ses initiales ; avecTexte : nom à côté de l'icône)
     static void remplir(QToolBar *barre, QMenuBar *menus, const QStringList &ids,
                         const QStringList &avecTexte = {});
+    static QIcon iconeLettres(const QString &texte, const QColor &couleur);
 
     DialogueBarre(QMenuBar *menus, const QStringList &actuels, const QStringList &defaut, QWidget *parent = nullptr);
     QStringList choisis() const;
