@@ -1,0 +1,22 @@
+[
+  {"taille": [1400, 900]},
+  {"panneau": "dock_proprietes", "a": 420},
+  {"panneau": "dock_ligne_temps", "a": 330},
+  {"importer": ["bateau.mp4", "voilier.mp4", "cote.mp4", "musique.mp3"]},
+  {"pause": 3000},
+  {"poser": "bateau.mp4", "piste": "V1", "debut": 0},
+  {"rogner": "V1:0", "gauche": false, "a": 5},
+  {"poser": "voilier.mp4", "piste": "V1", "debut": 5},
+  {"rogner": "V1:1", "gauche": false, "a": 10},
+  {"poser": "cote.mp4", "piste": "V1", "debut": 10},
+  {"rogner": "V1:2", "gauche": false, "a": 15},
+  {"poser": "musique.mp3", "piste": "A1", "debut": 0},
+  {"rogner": "A1:0", "gauche": false, "a": 15},
+  {"zoom": "tout"},
+  {"tete": 7},
+  {"clic": "Rasoir"},
+  {"verrou": "A1"},
+  {"pause": 3000},
+  {"capture": "42-1", "marques": [{"cible": "bouton:Sélection", "n": "1"}, {"cible": "bouton:Rasoir", "n": "2"}, {"cible": "bouton:Rogner et décaler", "n": "3"}, {"cible": "bouton:Texte", "n": "4"}, {"cible": "clip:A1:0", "n": "5"}]},
+  {"clic": "Sélection"}
+]

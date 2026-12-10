@@ -117,7 +117,7 @@ les guides docs/guide.fr.md et docs/guide.en.md).
     [x] 32 effets d'image et modes de fusion ; [x] 33 fond vert et masque ; [x] 34 format vertical / carré et recadrage
     automatique ; [x] 35 placer, agrandir et recadrer à la souris ; [x] 36 capture de l'écran, webcam, micro ; [x] 37 voix off et
     réduction du bruit ; [x] 38 égaliseur et compresseur d'une piste ; [x] 39 multicaméra ; [x] 40 animations Lottie ;
-    [x] 41 particules ; [ ] outils de la souris et pistes verrouillées ; [ ] menu du clic droit d'un clip (couleur,
+    [x] 41 particules ; [x] 42 outils de la souris et pistes verrouillées ; [ ] menu du clic droit d'un clip (couleur,
     activer, vitesse et durée, changements de plan, canaux). À revoir : [ ] 4 (panneaux empilés, PROPRIÉTÉS
     repliables) ; [ ] 5 (barre d'outils, roulette qui fait défiler, Alt + roulette pour le zoom) ; [ ] 11 (aperçu
     calculé) ; [ ] 21 et 28 (volume final à l'exportation) ; [ ] captures où la ligne de temps a changé (en-tête plus

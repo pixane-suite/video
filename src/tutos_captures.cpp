@@ -214,6 +214,10 @@ private:
             m_moteur->basculerAngle(o["angle"].toInt(), m_moteur->position());
             return 900;
         }
+        if (o.contains("verrou")) { // cadenas d'une piste : "A1" (et "ouvrir": true pour l'enlever)
+            m_moteur->verrouillerPiste(piste(o["verrou"].toString()), !o["ouvrir"].toBool());
+            return 600;
+        }
         if (o.contains("son_piste")) { // clic droit sur une piste audio > Égaliseur, compresseur et plugins : "A1"
             const int id = piste(o["son_piste"].toString());
             QTimer::singleShot(0, m_ligne, [ligne = m_ligne, id] { emit ligne->sonPisteDemande(id); });
