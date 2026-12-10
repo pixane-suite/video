@@ -123,6 +123,10 @@ def signer_logiciel(genre, racine):
         with open(os.path.join(racine, "CMakeLists.txt"), encoding="utf-8") as f:
             m = re.search(r"project\(PixaneVideo VERSION ([0-9.]+)", f.read())
         produit, publique, nom = "Pixane Video", os.path.join(racine, "ressources", "cle-publique-maj.pem"), "Video"
+    elif genre == "motion":
+        with open(os.path.join(racine, "CMakeLists.txt"), encoding="utf-8") as f:
+            m = re.search(r"project\(PixaneMotion VERSION ([0-9.]+)", f.read())
+        produit, publique, nom = "Pixane Motion", os.path.join(racine, "ressources", "cle-publique-maj.pem"), "Motion"
     else:
         with open(os.path.join(racine, "pixane", "__init__.py"), encoding="utf-8") as f:
             m = re.search(r'__version__\s*=\s*"([0-9.]+)"', f.read())
@@ -137,7 +141,7 @@ def signer_logiciel(genre, racine):
 def main(args):
     if args[:1] == ["cle"] and len(args) >= 2:
         return creer_cle(args[1:])
-    if args[:1] in (["video"], ["photo"]) and len(args) == 2:
+    if args[:1] in (["video"], ["photo"], ["motion"]) and len(args) == 2:
         return signer_logiciel(args[0], args[1])
     if args[:1] == ["signer"] and len(args) >= 5:
         return signer(args[1], args[2], args[3], args[4:])

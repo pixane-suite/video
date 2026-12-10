@@ -6,6 +6,7 @@ puis le carnet est vidé (en gardant la « Dernière publication » à jour).
 
 **Dernière publication : 0.21.0** (10/12/2026, pré-version « non finie », signée : pixane-maj.json + .sig).
 Les installateurs gardent le numéro 0.21.0 jusqu'à la prochaine publication.
+En préparation : **0.21.1** (10/12/2026, installateur fait, à signer) : une icône par commande dans la barre d'outils.
 
 ## Nouveautés
 
