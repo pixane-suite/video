@@ -9,6 +9,9 @@
 #include "moteur.h"
 #include "ondes.h"
 #include "texte_efface.h"
+#include "separation.h"
+#include "spectres.h"
+#include "vignettes.h"
 
 #include <QAbstractButton>
 #include <QAction>
@@ -107,7 +110,14 @@ public:
             for (QWidget *w : QApplication::topLevelWidgets())
                 if (auto *d = qobject_cast<QDialog *>(w); d && d->isVisible())
                     d->reject();
-            Ondes::instance().arreter(); // comme à la fermeture normale : sinon plantage si un calcul est en cours
+            // comme à la fermeture normale (Fenetre::closeEvent) : sinon plantage si un calcul est en cours
+            Ondes::instance().arreter();
+            Spectres::instance().arreter();
+            Separations::instance().arreter();
+            Vignettes::instance().arreter();
+            if (auto *file = m_f->findChild<FileTextes *>())
+                file->toutArreter();
+            m_moteur->pause();
             QTimer::singleShot(300, qApp, [code] { QCoreApplication::exit(code); });
             return;
         }
