@@ -941,13 +941,17 @@ capitals and punctuation do not matter ("ete" finds "été").
 - A transition goes on a **cut** between two clips touching each other on the same track.
 - **TRANSITIONS** panel (under MEDIA; click its name to expand it): 17 transitions with a preview. **Drag** a transition onto a cut, or
   **double-click** it to put it on the cut nearest the playhead.
-- **Ctrl+D** (or **Sequence > Add a transition**): one-second cross dissolve on the nearest cut.
+- **Ctrl+D** (or **Sequence > Add a transition**): cross dissolve on the nearest cut (one second, or the length chosen
+  for new transitions, see below).
 - Transitions: cross dissolve, dip to black, dip to white, wipes (right, left, down, up, diagonal), circle, diamond,
   doors, clock, blinds, slides (left, right, up), zoom. The sound fades from one clip to the other
   (a sound transition, in green, also goes on the audio track).
 - Click the transition (hatched band on the cut) to change its kind or length in **PROPERTIES**; **Delete** removes
   it; or click the **red ×** that appears at its corner (or right-click > Remove). Dragging one of the **handles** on
   its edges makes it **longer** or **shorter** (it stays centred on the cut).
+- **Type the length**: **double-click** the transition on the timeline, then type the length in seconds (“1.5”), in
+  frames (“12 f” or “12 i”) or as a time (“1:12” = 1 second and 12 frames); or in **PROPERTIES > Duration**. The **For
+  new transitions too** button (PROPERTIES) keeps this length for transitions added afterwards.
 - The transition is always **centred on the cut** (straddling both clips). It uses **extra
   frames** from both files, on either side of the cut. If some are missing (clip used up to the end of its file),
   the last frame of the left clip or the first frame of the right clip is **repeated** (PROPERTIES says so):

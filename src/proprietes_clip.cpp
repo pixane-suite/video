@@ -759,6 +759,16 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     auto *supprimer = new QPushButton(tr("Retirer la transition"), pageTrans);
     ft->addRow(tr("Genre"), m_genreTransition);
     ft->addRow(tr("Durée"), m_dureeTransition);
+    {
+        auto *garder = new QPushButton(tr("Pour les nouvelles transitions aussi"), pageTrans);
+        garder->setToolTip(tr("Les transitions posées ensuite auront cette durée (double-clic sur une transition de la "
+                              "ligne de temps : taper sa durée)"));
+        connect(garder, &QPushButton::clicked, this, [this] {
+            QSettings().setValue("transitions/duree", m_dureeTransition->value());
+            emit message(tr("Nouvelles transitions : %1 s.").arg(QLocale().toString(m_dureeTransition->value(), 'f', 2)));
+        });
+        ft->addRow(QString(), garder);
+    }
     ft->addRow(m_noteTransition);
     ft->addRow(supprimer);
     m_pages->addWidget(defilement(pageTrans, this));

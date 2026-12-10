@@ -1725,6 +1725,11 @@ void LigneTemps::mouseDoubleClickEvent(QMouseEvent *e)
         editerMarqueur(t.id);
         return;
     }
+    if (e->button() == Qt::LeftButton && (t.geste == Geste::Transition || t.geste == Geste::TransitionBord)) {
+        m_geste = Geste::Aucun;
+        emit dureeTransitionDemandee(t.id);
+        return;
+    }
     QWidget::mouseDoubleClickEvent(e);
 }
 

@@ -68,7 +68,9 @@ private:
     bool supprimerClips(const QVector<int> &ids, bool refermer, int *reste = nullptr); // une seule annulation
     void choisirModeleTitre();
     void choisirTitreMotion();
-    void avancerFleche(int sens);             // ← / → : plus vite si la touche reste enfoncée
+    void avancerFleche(int sens);
+    int dureeNouvelleTransition() const;      // en images
+    void taperDureeTransition(int id);             // ← / → : plus vite si la touche reste enfoncée
     QElapsedTimer m_flecheChrono;
     int m_flecheRepete = 0, m_flecheSens = 0;
     void poserTransition(const QString &genre); // sur la coupe la plus proche de la tête de lecture

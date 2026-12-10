@@ -977,13 +977,17 @@ exact**. Les accents, les majuscules et la ponctuation ne comptent pas (« ete �
 - Une transition se pose sur une **coupe** entre deux clips qui se touchent sur la même piste.
 - Panneau **TRANSITIONS** (sous MÉDIAS ; cliquer sur son nom pour le déplier) : 17 transitions avec un aperçu. **Glisser** une transition sur
   une coupe, ou **double-cliquer** dessus pour la poser sur la coupe la plus proche de la tête de lecture.
-- **Ctrl+D** (ou **Montage > Ajouter une transition**) : fondu enchaîné d'une seconde sur la coupe la plus proche.
+- **Ctrl+D** (ou **Montage > Ajouter une transition**) : fondu enchaîné sur la coupe la plus proche (une seconde, ou la
+  durée choisie pour les nouvelles transitions, voir plus bas).
 - Transitions : fondu enchaîné, passage par le noir, passage par le blanc, volets (droite, gauche, bas, haut,
   diagonale), cercle, losange, portes, horloge, stores, glissements (gauche, droite, haut), zoom. Le son passe d'un
   clip à l'autre en fondu (une transition de son, en vert, se pose aussi sur la piste audio).
 - Cliquer sur la transition (bande hachurée sur la coupe) pour changer son genre ou sa durée dans **PROPRIÉTÉS** ;
   pour la retirer, cliquer sur la **croix rouge ×** qui apparaît à son coin (ou **Suppr**, ou clic droit > Retirer).
   Tirer une des **poignées** de ses bords l'**agrandit** ou la **rétrécit** (elle reste centrée sur la coupe).
+- **Taper la durée** : **double-clic** sur la transition dans la ligne de temps, puis taper la durée en secondes
+  (« 1,5 »), en images (« 12 i ») ou en temps (« 1:12 » = 1 seconde et 12 images) ; ou dans **PROPRIÉTÉS > Durée**.
+  Le bouton **Pour les nouvelles transitions aussi** (PROPRIÉTÉS) garde cette durée pour les transitions posées ensuite.
 - La transition est toujours **centrée sur la jonction** (à cheval sur les deux clips). Elle
   utilise des **images en plus** des deux fichiers, de part et d'autre de la coupe. S'il en manque (clip utilisé
   jusqu'au bout du fichier), la dernière image du clip de gauche ou la première du clip de droite est **répétée**

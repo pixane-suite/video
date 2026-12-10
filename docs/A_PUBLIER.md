@@ -38,6 +38,7 @@ Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 - **Polices ajoutées à chaud** : une police installée pendant que Pixane Video est ouvert apparaît tout de suite dans les listes.
 - **Qualité de l'aperçu** (sous l'aperçu) : pleine, 1/2, 1/4, 1/8 ou 1/16, pour une lecture fluide avec des effets lourds ou de la 4K.
 - **Flèches** : ← / → gardées enfoncées vont de plus en plus vite ; Maj+← / → : une seconde ; ↑ : début, ↓ : fin.
+- **Durée des transitions tapée** : double-clic sur une transition (secondes, images ou temps) ; « Pour les nouvelles transitions aussi » garde la durée.
 - **Titres de Pixane Motion** (Montage) : les modèles enregistrés dans Pixane Motion, en vignettes ; posés à la tête de lecture sur une piste libre, leurs textes et couleurs réglés tout de suite.
 
 ## Corrections

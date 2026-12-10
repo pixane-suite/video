@@ -587,6 +587,42 @@ void Fenetre::toucheLecture(int touche)
     }
 }
 
+// durée des nouvelles transitions (réglée dans PROPRIÉTÉS d'une transition : « Pour les nouvelles transitions aussi »)
+int Fenetre::dureeNouvelleTransition() const
+{
+    const double s = QSettings().value("transitions/duree", 1.0).toDouble();
+    return std::max(2, int(std::lround(std::clamp(s, 0.1, 30.0) * m_moteur->ips())));
+}
+
+// double-clic sur une transition : sa durée tapée (secondes, images ou temps)
+void Fenetre::taperDureeTransition(int id)
+{
+    const TransitionPose *t = m_moteur->transition(id);
+    if (!t)
+        return;
+    m_moteur->pause();
+    const QString genre = t->genre;
+    const double ips = m_moteur->ips();
+    QString texte = QLocale().toString(t->duree / ips, 'f', 2);
+    for (;;) {
+        bool ok = false;
+        texte = QInputDialog::getText(this, tr("Durée de la transition"),
+                                      tr("Durée : en secondes (« 1,5 »), en images (« 12 i ») ou en temps (« 1:12 » = "
+                                         "1 seconde et 12 images) :"),
+                                      QLineEdit::Normal, texte, &ok);
+        if (!ok)
+            return;
+        const int images = temps::duree(texte, ips);
+        if (images >= 2) {
+            if (!m_moteur->modifierTransition(id, genre, images))
+                statusBar()->showMessage(tr("Durée trop longue pour ces deux clips : la transition garde sa durée."), 6000);
+            m_ligneTemps->choisirTransition(id);
+            return;
+        }
+        QMessageBox::information(this, tr("Durée de la transition"), tr("Durée illisible ou trop courte (2 images au moins)."));
+    }
+}
+
 // ← / → : une image ; touche gardée enfoncée : de plus en plus vite (2 images, 1/5 de seconde, 1/2 seconde, 1 seconde
 // par pas) pour parcourir vite une longue vidéo
 void Fenetre::avancerFleche(int sens)
@@ -1824,6 +1860,7 @@ void Fenetre::creerPanneaux()
     connect(m_panneauProjet, &PanneauProjet::selection, m_proprietes, &ProprietesClip::montrerMedia);
     connect(m_medias, &Medias::selection, m_proprietes, &ProprietesClip::montrerMedia);
     connect(m_proprietes, &ProprietesClip::supprimerTransitionDemande, m_moteur, &Moteur::supprimerTransition);
+    connect(m_proprietes, &ProprietesClip::message, this, [this](const QString &t) { statusBar()->showMessage(t, 5000); });
     dock = new QDockWidget(tr("PROPRIÉTÉS"), this);
     dock->setObjectName("dock_proprietes");
     dock->setWidget(m_proprietes);
@@ -1924,10 +1961,10 @@ void Fenetre::creerPanneaux()
             montrerProprietes();
     });
     connect(m_ligneTemps, &LigneTemps::effetDepose, this, &Fenetre::appliquerEffet);
+    connect(m_ligneTemps, &LigneTemps::dureeTransitionDemandee, this, &Fenetre::taperDureeTransition);
     connect(m_ligneTemps, &LigneTemps::transitionDeposee, this,
             [this](int gauche, int droite, const QString &genre) {
-                const int id = m_moteur->ajouterTransition(gauche, droite, genre,
-                                                           std::max(2, int(std::lround(m_moteur->ips()))));
+                const int id = m_moteur->ajouterTransition(gauche, droite, genre, dureeNouvelleTransition());
                 if (id)
                     m_ligneTemps->choisirTransition(id);
             });
@@ -2633,7 +2670,7 @@ void Fenetre::poserTransition(const QString &genre)
                                     "coupé un clip avec Ctrl+K)."));
         return;
     }
-    const int id = m_moteur->ajouterTransition(gauche, droite, genre, std::max(2, int(std::lround(m_moteur->ips()))));
+    const int id = m_moteur->ajouterTransition(gauche, droite, genre, dureeNouvelleTransition());
     if (id)
         m_ligneTemps->choisirTransition(id);
 }

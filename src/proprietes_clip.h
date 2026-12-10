@@ -39,6 +39,7 @@ public:
 
 signals:
     void supprimerTransitionDemande(int id);
+    void message(const QString &texte);
 
 private:
     struct ReglageFondu {

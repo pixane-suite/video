@@ -879,6 +879,12 @@ int main(int argc, char *argv[])
         verifier(temps::lire(QStringLiteral("1:20:05"), 30, 0) == (80 * 30 + 5), "temps tapé : 1:20:05");
         verifier(temps::lire(QStringLiteral("1000"), 25, 0) == 250, "temps tapé : 1000 = 10 s");
         verifier(temps::lire(QStringLiteral("+2:00"), 25, 100) == 150, "temps tapé : +2:00 depuis la position");
+        verifier(temps::duree(QStringLiteral("1,5"), 30) == 45 && temps::duree(QStringLiteral("2 s"), 25) == 50,
+                 "durée tapée : secondes (1,5 ; 2 s)");
+        verifier(temps::duree(QStringLiteral("12 i"), 25) == 12 && temps::duree(QStringLiteral("8 images"), 25) == 8,
+                 "durée tapée : images (12 i ; 8 images)");
+        verifier(temps::duree(QStringLiteral("1:12"), 25) == 37 && temps::duree(QStringLiteral("abc"), 25) == -1,
+                 "durée tapée : 1:12 = 1 s 12 images ; illisible refusé");
         verifier(temps::lire(QStringLiteral("abc"), 25, 0) < 0, "temps tapé : texte illisible refusé");
         const QString v30 = QStringLiteral("D:/dev-pixane/essais/essai_30ips.mp4");
         if (QFileInfo::exists(v30)) {

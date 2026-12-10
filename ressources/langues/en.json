@@ -1879,5 +1879,12 @@
  "Pleine": "Full",
  "Qualité de l'aperçu : 1/2, 1/4… calcule des images plus petites pour une lecture plus fluide (effets lourds, vidéos 4K). L'exportation garde toujours la pleine qualité.": "Preview quality: 1/2, 1/4… computes smaller images for smoother playback (heavy effects, 4K videos). Export always keeps full quality.",
  "Une seconde en arrière": "One second back",
- "Une seconde en avant": "One second forward"
+ "Une seconde en avant": "One second forward",
+ "Durée : en secondes (« 1,5 »), en images (« 12 i ») ou en temps (« 1:12 » = 1 seconde et 12 images) :": "Length: in seconds (“1.5”), in frames (“12 f”) or as a time (“1:12” = 1 second and 12 frames):",
+ "Durée de la transition": "Transition length",
+ "Durée illisible ou trop courte (2 images au moins).": "Unreadable or too short length (at least 2 frames).",
+ "Durée trop longue pour ces deux clips : la transition garde sa durée.": "Too long for these two clips: the transition keeps its length.",
+ "Les transitions posées ensuite auront cette durée (double-clic sur une transition de la ligne de temps : taper sa durée)": "Transitions added afterwards will have this length (double-click a transition on the timeline to type its length)",
+ "Nouvelles transitions : %1 s.": "New transitions: %1 s.",
+ "Pour les nouvelles transitions aussi": "For new transitions too"
 }

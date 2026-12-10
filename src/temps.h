@@ -72,4 +72,28 @@ inline int lire(QString texte, double ips, int actuelle)
     return int(std::clamp<long long>(images, 0, 1LL << 30));
 }
 
+// Durée tapée -> images (-1 si illisible) : « 1,5 » ou « 1.5 s » = secondes ; « 12 i » / « 12 images » = images ;
+// « 1:12 » / « 00:00:01:12 » = comme lire() (secondes:image…)
+inline int duree(QString texte, double ips)
+{
+    if (ips <= 0)
+        ips = 25;
+    texte = texte.trimmed().toLower();
+    if (texte.isEmpty())
+        return -1;
+    if (texte.contains(QLatin1Char(':')))
+        return temps::lire(texte, ips, 0);
+    QString n;
+    for (QChar c : texte)
+        if (c.isDigit() || c == QLatin1Char('.') || c == QLatin1Char(','))
+            n += c == QLatin1Char(',') ? QLatin1Char('.') : c;
+    bool ok = false;
+    const double v = n.toDouble(&ok);
+    if (!ok || v < 0)
+        return -1;
+    if (texte.contains(QLatin1Char('i')) || texte.contains(QLatin1Char('f')))   // images (« 12 i », « 12 f » en anglais)
+        return int(std::lround(v));
+    return int(std::lround(v * ips));
+}
+
 } // namespace temps
