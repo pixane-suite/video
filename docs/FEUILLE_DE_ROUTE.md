@@ -24,16 +24,16 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 
 7. [x] Visualiseur audio (pochettes animées pour la musique) : 17/11/2026, à essayer par Christophe.
 8. [x] Karaoké (paroles synchronisées) : 17/11/2026, à essayer par Christophe.
-9. [ ] Projets 9:16 et 1:1 avec recadrage automatique.
+9. [x] Projets 9:16 et 1:1 avec recadrage automatique.
 10. [x] Volume normalisé (EBU R128, libebur128) : 17/11/2026, à essayer par Christophe.
-11. [ ] Capture d'écran (tutoriels).
+11. [x] Capture d'écran (tutoriels).
 12. [ ] Zoom sur la souris et flèches (tutoriels).
-13. [ ] Voix off.
-14. [ ] Réduction du bruit de la voix (RNNoise).
+13. [x] Voix off.
+14. [x] Réduction du bruit de la voix (RNNoise).
 15. [x] Ducking (musique baissée sous la voix) : 17/11/2026, à essayer par Christophe.
-16. [ ] Incrustation (fond vert) et masques.
-17. [ ] LUT et balance des blancs automatique.
-18. [ ] Images clés.
+16. [x] Incrustation (fond vert) et masques.
+17. [x] LUT et balance des blancs automatique.
+18. [x] Images clés.
 19. [ ] « Ouvrir dans Pixane Photo ».
 20. [x] Traduction des sous-titres (02/12/2026 : Opus-MT en ONNX dans pixane-ia, 60 paires, par l'anglais si besoin).
 21. [x] Recherche dans ce qui est dit (02/12/2026).
@@ -48,7 +48,7 @@ les guides docs/guide.fr.md et docs/guide.en.md).
   2. pouvoir éteindre l'ordinateur quand toutes les exportations de la file sont finies : seulement par une case à cocher
      juste au-dessus ou en dessous de la liste des exportations (pas dans les Préférences) ; compte à rebours avec « Annuler ».
   3. (faits le 06/12/2026 : 1, 2, taille/cadence dans la file, mélodie de fin de liste, logos enregistrés)
-  4. **à faire quand il y a le temps : pouvoir éditer une exportation** de la file : rouvrir ses réglages, les changer, et
+  4. ✅ (fait, commit 5d17d88 : bouton Modifier de la file) **pouvoir éditer une exportation** de la file : rouvrir ses réglages, les changer, et
      elle repart de zéro. Seulement si elle n'est pas en cours (en attente, finie, annulée, en échec) : celle en cours, il
      faut la laisser finir ou l'arrêter d'abord.
 - **Liste de Christophe du 05/12/2026 (à faire plus tard, numéros de sa liste ; ses fichiers d'exemple dans « video test »)** :
@@ -80,7 +80,7 @@ les guides docs/guide.fr.md et docs/guide.en.md).
   - **G. IA** : (20) effacement de la personne pas encore assez propre (montage.mkv) (05/12/2026 : partie inventée plus nette, +23 à 27 % de netteté mesurée ; ProPainter et ROSE essayés ou estimés, écartés ; limite restante : ce qui n'est jamais visible est inventé par LaMa en 512) ; (29) couleur du texte des
     sous-titres, et pour le karaoké couleur du texte et du défilement (✅ fait le 05/12/2026 : couleurs dans
     Sous-titres automatiques et Sous-titres > Couleurs des sous-titres…).
-  - **H. Divers** : (21) journal des événements (log) ; (27) expliquer « Calcul de l'aperçu… ».
+  - **H. Divers** (✅ fait : (21) journal de bord, commit 1329702 ; (27) bulle d'aide de la pastille et tutoriel 11, 10/12/2026) : (21) journal des événements (log) ; (27) expliquer « Calcul de l'aperçu… ».
 
 - **Modèles de titres, état au 01/12/2026** : fait : moteur commun (src/modeles_titres.*, descriptions JSON dans
   ressources/modeles, format des calques en tête de modeles_titres.h), fenêtre « Modèles de titres », « Nom et fonction »,

@@ -185,7 +185,9 @@ Fenetre::Fenetre(QWidget *parent)
     m_etatApercu = new QLabel(this);
     m_etatApercu->setObjectName("pastille_etat");
     m_etatApercu->setToolTip(tr("Pixane Video calcule en tâche de fond les passages lourds du montage, pour une lecture "
-                                "fluide (Montage > Calculer l'aperçu des passages chargés)."));
+                                "fluide : trait orange sous la règle = passage à calculer, trait vert = prêt. Rien ne "
+                                "change dans l'exportation. Pour l'arrêter : décocher Montage > Calculer l'aperçu des "
+                                "passages chargés."));
     m_etatApercu->hide();
     statusBar()->insertPermanentWidget(0, m_etatApercu);
     connect(m_cacheApercu, &CacheApercu::avance, this, [this](const QString &t) {
