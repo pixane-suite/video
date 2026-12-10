@@ -25,13 +25,16 @@ QString sansEsperluette(QString t)
 }
 
 // parcourt les commandes d'un menu et de ses sous-menus
-void parcourir(QMenu *menu, const QString &chemin, const std::function<void(QAction *, const QString &)> &f)
+// titre : texte d'un sous-menu dans le chemin (le texte affiché, ou son texte français pour un identifiant)
+void parcourir(QMenu *menu, const QString &chemin, const std::function<void(QAction *, const QString &)> &f,
+               const std::function<QString(const QString &)> &titre = {})
 {
     for (QAction *a : menu->actions()) {
         if (a->isSeparator())
             continue;
         if (a->menu()) {
-            parcourir(a->menu(), chemin + QLatin1Char('/') + sansEsperluette(a->text()), f);
+            const QString t = sansEsperluette(a->text());
+            parcourir(a->menu(), chemin + QLatin1Char('/') + (titre ? titre(t) : t), f, titre);
             continue;
         }
         f(a, chemin);
@@ -58,7 +61,7 @@ void DialogueBarre::nommer(QMenuBar *menus, const std::function<QString(const QS
                 id = base + QStringLiteral("#%1").arg(n);
             a->setObjectName(id);
             pris.insert(id);
-        });
+        }, francais);
     }
 }
 
