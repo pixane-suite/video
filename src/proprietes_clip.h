@@ -30,6 +30,7 @@ class ProprietesClip : public QWidget
 {
     Q_OBJECT
 public:
+    void allerCle(bool suivante); // tête de lecture sur l'image clé suivante / précédente du clip choisi
     explicit ProprietesClip(Moteur *moteur, QWidget *parent = nullptr);
 
     void montrerMedia(const InfosMedia &infos);
@@ -102,7 +103,6 @@ private:
     QComboBox *m_formeCle;
     int imageCle() const;            // image du fichier sous la tête de lecture (dans le clip)
     void basculerCle(const CaseEffet &c);
-    void allerCle(bool suivante);
     void majCles(const struct ClipPose &c);
     // étalonnage
     QWidget *m_blocEtalonnage;

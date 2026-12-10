@@ -672,6 +672,37 @@ int main(int argc, char *argv[])
     QJsonObject projetVolume; // montage avec des points de volume (relu plus bas)
     QMap<int, double> pointsVolume;
     int idSonVolume = 0;
+    { // images clés d'un effet ajouté (pile) : postériser 16 niveaux jusqu'à l'image 100, puis 2
+        Moteur m;
+        const int a = m.ajouterALaFin(video);
+        const QImage net10 = rendre(m, 10), net100 = rendre(m, 100);
+        Effets e = m.clip(a).effets;
+        e.pile << EffetAjoute{QStringLiteral("posteriser"), {16}, true};
+        Cles c;
+        c.insert(m.clip(a).entree, Cle{16, 4}); // garde 16 jusqu'à la clé suivante
+        c.insert(m.clip(a).entree + 100, Cle{2, 1});
+        e.cles.insert(cles::pile(0, 0), c);
+        verifier(m.reglerEffets(a, e), "effet ajouté avec images clés");
+        auto ecart = [](const QImage &x, const QImage &y) {
+            if (x.isNull() || x.size() != y.size())
+                return 999.0;
+            const QImage u = x.convertToFormat(QImage::Format_RGB32), v = y.convertToFormat(QImage::Format_RGB32);
+            double t = 0;
+            for (int j = 0; j < u.height(); j += 2)
+                for (int i = 0; i < u.width(); i += 2) {
+                    const QRgb p = u.pixel(i, j), q = v.pixel(i, j);
+                    t += std::abs(qGray(p) - qGray(q));
+                }
+            return t / ((u.width() / 2) * (u.height() / 2));
+        };
+        const double e10 = ecart(rendre(m, 10), net10), e100 = ecart(rendre(m, 100), net100);
+        std::printf("        écart image 10 : %.2f, image 100 : %.2f%c", e10, e100, 10);
+        verifier(e10 < 3.0 && e100 > e10 + 5.0, "images clés de l'effet ajouté : presque intact à l'image 10, postérisé à l'image 100");
+        const QJsonObject proj = m.versJson(QDir::tempPath());
+        Moteur m2;
+        verifier(m2.depuisJson(proj, QDir::tempPath()) && m2.clips().first().effets.cles.value(cles::pile(0, 0)).size() == 2,
+                 "images clés de l'effet ajouté : relues depuis le projet");
+    }
     { // groupe E : effets du son et forme des fondus du son
         Moteur m;
         const int a = m.ajouterALaFin(video);

@@ -437,17 +437,21 @@ its publisher's licence.
 ### Keyframes: a setting that changes along the clip
 
 Each EFFECTS setting (colours, crop, zoom, position, rotation, opacity, blur, sharpness, vignette, grain, glitch) has
-a small diamond ◇ on its right.
+a small diamond ◇ on its right, and so does each slider setting of the **added effects** (glow, VHS, posterize,
+swirl…).
 
 1. Put the playhead in the clip, set the value, click the diamond: it becomes filled ◆ (a **keyframe**).
 2. Move the playhead, change the value: a new keyframe is added by itself.
 3. Between two keyframes, the value moves from one to the other. The diamond is yellow when the setting is animated;
    keyframes show as small yellow diamonds at the bottom of the clip, on the timeline.
 
-- **◀◆ / ◆▶**: go to the previous / next keyframe.
+- **◀◆ / ◆▶** (or **Alt+←** / **Alt+→**, Sequence menu): go to the previous / next keyframe (volume points
+  included).
 - **Transition**: how the value goes to the next keyframe: **Steady**, **Smooth** (eases in and out), **Speeding
   up**, **Slowing down**, **Jump** (keeps the value, then changes at once).
 - Clicking a filled diamond removes that keyframe; with no keyframe left, the setting becomes fixed again.
+- The keyframes of an added effect follow it when it is moved up or down in the list, and go away with it when it
+  is removed.
 - Zoom and position keyframes replace **Motion (Ken Burns)**. They follow the frames of the file: they stay in place
   when the clip is cut or trimmed.
 
@@ -1173,6 +1177,7 @@ language is used the next time Pixane Video starts.
 | Add a transition | Ctrl+D |
 | Unlink picture and sound | Ctrl+L |
 | Link selected clips | Ctrl+Shift+L |
+| Previous / next keyframe | Alt+← / Alt+→ |
 | Freeze frame | Shift+F |
 | Snapping | N |
 | Play / pause | Space |

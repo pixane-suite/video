@@ -307,15 +307,28 @@ void PileEffets::reconstruire()
     for (const EffetAjoute &a : pile)
         forme << a.id + (a.actif ? "+" : "-");
     if (forme == m_forme && m_liste->count() == pile.size()) {
-        // même pile : seulement les valeurs
+        // même pile : seulement les valeurs (à la tête de lecture pour les réglages animés)
+        const Effets ef = m_moteur->clip(m_clip).effets;
+        const int image = imageCle();
         m_maj = true;
         for (int i = 0; i < pile.size(); ++i) {
             QWidget *w = m_liste->itemAt(i)->widget();
             for (QWidget *x : w->findChildren<QWidget *>()) {
+                if (auto *b = qobject_cast<QToolButton *>(x); b && b->property("cle").isValid()) {
+                    const QString nom = cles::pile(i, b->property("cle").toInt());
+                    const bool anime = ef.aDesCles(nom);
+                    const bool ici = anime && ef.cles.value(nom).contains(image);
+                    b->setChecked(ici);
+                    b->setText(ici ? QStringLiteral("◆") : QStringLiteral("◇"));
+                    b->setStyleSheet(anime ? QStringLiteral("color: #ffb020; font-weight: bold;") : QString());
+                    continue;
+                }
                 const QVariant pr = x->property("reglage");
                 if (!pr.isValid() || pr.toInt() >= pile[i].valeurs.size())
                     continue;
-                const double v = pile[i].valeurs[pr.toInt()];
+                const QString nom = cles::pile(i, pr.toInt());
+                const double v = ef.aDesCles(nom) ? cles::valeur(ef.cles.value(nom), image, pile[i].valeurs[pr.toInt()])
+                                                  : pile[i].valeurs[pr.toInt()];
                 if (auto *n = qobject_cast<QSpinBox *>(x))
                     n->setValue(int(std::lround(v)));
                 else if (auto *d = qobject_cast<QDoubleSpinBox *>(x))
@@ -438,12 +451,76 @@ void PileEffets::reconstruire()
                 h->addWidget(s, 1);
                 h->addWidget(n);
             }
+            // image clé : la valeur à la tête de lecture ; deux ou plus : le réglage change au fil du clip
+            auto *cle = new QToolButton(ligne);
+            cle->setText(QStringLiteral("◇"));
+            cle->setCheckable(true);
+            cle->setAutoRaise(true);
+            cle->setProperty("cle", k);
+            cle->setToolTip(tr("Image clé : la valeur à la tête de lecture. Avec deux images clés ou plus, le réglage "
+                               "change au fil du clip."));
+            connect(cle, &QToolButton::clicked, this, [this, i, k] { basculerCle(i, k); });
+            h->addWidget(cle);
             f->addRow(g.nom, ligne);
         }
         v->addLayout(f);
         m_liste->addWidget(cadre);
     }
     m_maj = false;
+    reconstruire(); // même forme maintenant : valeurs à la tête de lecture et boutons d'images clés
+}
+
+int PileEffets::imageCle() const
+{
+    if (!m_clip)
+        return 0;
+    const ClipPose c = m_moteur->clip(m_clip);
+    return c.entree + std::clamp(m_moteur->position() - c.debut, 0, std::max(0, c.duree() - 1));
+}
+
+void PileEffets::majPosition()
+{
+    if (m_clip && aDesCles())
+        reconstruire();
+}
+
+bool PileEffets::aDesCles() const
+{
+    if (!m_clip)
+        return false;
+    const Effets e = m_moteur->clip(m_clip).effets;
+    for (auto it = e.cles.cbegin(); it != e.cles.cend(); ++it)
+        if (it.key().startsWith(QLatin1String("pile.")) && !it->isEmpty())
+            return true;
+    return false;
+}
+
+void PileEffets::basculerCle(int index, int reglage)
+{
+    if (!m_clip)
+        return;
+    Effets e = m_moteur->clip(m_clip).effets;
+    if (index >= e.pile.size() || reglage >= e.pile[index].valeurs.size())
+        return;
+    const QString nom = cles::pile(index, reglage);
+    const int k = imageCle();
+    double &fixe = e.pile[index].valeurs[reglage];
+    Cles &l = e.cles[nom];
+    if (l.contains(k)) {
+        const double v = cles::valeur(l, k, fixe);
+        l.remove(k);
+        if (l.isEmpty()) { // plus d'images clés : la valeur d'ici devient fixe
+            e.cles.remove(nom);
+            fixe = v;
+        }
+    } else {
+        Cle cle;
+        cle.valeur = cles::valeur(l, k, fixe);
+        if (auto it = l.lowerBound(k); it != l.begin())
+            cle.forme = std::prev(it)->forme;
+        l.insert(k, cle);
+    }
+    m_moteur->reglerEffets(m_clip, e);
 }
 
 void PileEffets::ajouter()
@@ -483,7 +560,19 @@ void PileEffets::changer(int index, int reglage, double valeur)
         a.valeurs << defaut[a.valeurs.size()];
     if (reglage >= a.valeurs.size())
         return;
-    a.valeurs[reglage] = valeur;
+    const QString nom = cles::pile(index, reglage);
+    if (e.aDesCles(nom)) { // réglage animé : la valeur va dans l'image clé de la tête de lecture (créée au besoin)
+        Cles &l = e.cles[nom];
+        const int k = imageCle();
+        Cle cle = l.value(k, Cle{});
+        if (!l.contains(k))
+            if (auto it = l.lowerBound(k); it != l.begin())
+                cle.forme = std::prev(it)->forme;
+        cle.valeur = valeur;
+        l.insert(k, cle);
+    } else {
+        a.valeurs[reglage] = valeur;
+    }
     m_moteur->reglerEffets(m_clip, e);
 }
 
@@ -494,12 +583,33 @@ void PileEffets::deplacer(int index, int sens)
     Effets e = m_moteur->clip(m_clip).effets;
     if (index < 0 || index >= e.pile.size())
         return;
-    if (sens == 0)
+    // les images clés suivent leur effet : nouveau rang de chaque effet (-1 : retiré)
+    QVector<int> rang(e.pile.size());
+    for (int r = 0; r < rang.size(); ++r)
+        rang[r] = r;
+    if (sens == 0) {
         e.pile.removeAt(index);
-    else if (index + sens >= 0 && index + sens < e.pile.size())
+        rang[index] = -1;
+        for (int r = index + 1; r < rang.size(); ++r)
+            rang[r] = r - 1;
+    } else if (index + sens >= 0 && index + sens < e.pile.size()) {
         e.pile.swapItemsAt(index, index + sens);
-    else
+        std::swap(rang[index], rang[index + sens]);
+    } else {
         return;
+    }
+    QMap<QString, Cles> autres;
+    for (auto it = e.cles.cbegin(); it != e.cles.cend(); ++it) {
+        const QStringList p = it.key().split(QLatin1Char('.'));
+        if (p.size() == 3 && p[0] == QLatin1String("pile")) {
+            const int r = p[1].toInt();
+            if (r >= 0 && r < rang.size() && rang[r] >= 0)
+                autres.insert(cles::pile(rang[r], p[2].toInt()), it.value());
+        } else {
+            autres.insert(it.key(), it.value());
+        }
+    }
+    e.cles = autres;
     m_moteur->reglerEffets(m_clip, e);
     reconstruire();
 }

@@ -1506,6 +1506,14 @@ void Fenetre::creerMenus()
     m->addAction(m_aLier);
     m->addAction(m_aDelier);
     m->addAction(m_aFiger);
+    {
+        auto *prec = m->addAction(tr("Image clé précédente"), QKeySequence(Qt::ALT | Qt::Key_Left), this,
+                                  [this] { m_proprietes->allerCle(false); });
+        prec->setToolTip(tr("Tête de lecture sur l'image clé précédente du clip choisi (Alt+←)"));
+        auto *suiv = m->addAction(tr("Image clé suivante"), QKeySequence(Qt::ALT | Qt::Key_Right), this,
+                                  [this] { m_proprietes->allerCle(true); });
+        suiv->setToolTip(tr("Tête de lecture sur l'image clé suivante du clip choisi (Alt+→)"));
+    }
     m->addSeparator();
     {
         // marqueurs : M pose, Maj+M / Ctrl+Maj+M vont au suivant / précédent

@@ -39,9 +39,13 @@ class PileEffets : public QWidget
 public:
     PileEffets(Moteur *moteur, QWidget *parent = nullptr);
     void montrer(int clip); // clip choisi (0 : aucun)
+    void majPosition();     // tête de lecture déplacée : valeurs des réglages animés et boutons d'images clés
+    bool aDesCles() const;  // au moins un réglage d'effet ajouté animé
 
 private:
     void reconstruire();
+    int imageCle() const; // image du fichier sous la tête de lecture
+    void basculerCle(int index, int reglage);
     void ajouter();
     void changer(int index, int reglage, double valeur);
     void deplacer(int index, int sens); // -1 monter, +1 descendre, 0 supprimer

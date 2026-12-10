@@ -458,7 +458,8 @@ pas encore pris en charge. Chaque plugin garde la licence de son éditeur.
 ### Images clés : un réglage qui change au fil du clip
 
 Chaque réglage d'EFFETS (couleurs, recadrage, zoom, position, rotation, opacité, flou, netteté, vignette, grain,
-glitch) a un petit losange ◇ à droite.
+glitch) a un petit losange ◇ à droite, et aussi chaque réglage à curseur des **effets ajoutés** (lueur, VHS,
+postériser, tourbillon…).
 
 1. Placez la tête de lecture dans le clip, réglez la valeur, cliquez sur le losange : il devient plein ◆ (une
    **image clé**).
@@ -466,10 +467,13 @@ glitch) a un petit losange ◇ à droite.
 3. Entre deux images clés, la valeur glisse de l'une à l'autre. Le losange est jaune quand le réglage est animé ; les
    images clés se voient en petits losanges jaunes en bas du clip, sur la ligne de temps.
 
-- **◀◆ / ◆▶** : aller à l'image clé précédente / suivante.
+- **◀◆ / ◆▶** (ou **Alt+←** / **Alt+→**, menu Montage) : aller à l'image clé précédente / suivante (points de volume
+  compris).
 - **Passage** : comment la valeur va vers l'image clé suivante : **Régulière**, **Douce** (part et arrive en
   douceur), **Qui accélère**, **Qui ralentit**, **Par saut** (garde la valeur, puis change d'un coup).
 - Cliquer sur un losange plein retire cette image clé ; sans image clé, le réglage redevient fixe.
+- Les images clés d'un effet ajouté le suivent quand on le monte ou le descend dans la liste, et partent avec lui
+  quand on le retire.
 - Les images clés de zoom et de position remplacent le **Mouvement (Ken Burns)**. Elles suivent les images du
   fichier : elles restent à leur place quand on coupe ou rogne le clip.
 
@@ -1217,6 +1221,7 @@ Menu **Aide** (comme dans Pixane Photo) :
 | Ajouter une transition | Ctrl+D |
 | Délier l'image et le son | Ctrl+L |
 | Lier les clips choisis | Ctrl+Maj+L |
+| Image clé précédente / suivante | Alt+← / Alt+→ |
 | Figer l'image | Maj+F |
 | Magnétisme | N |
 | Lecture / pause | Espace |

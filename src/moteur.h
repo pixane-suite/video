@@ -123,6 +123,8 @@ using Cles = QMap<int, Cle>; // image du fichier (comptée comme ClipPose::entre
 
 namespace cles {
 double valeur(const Cles &c, int image, double sinon); // valeur à cette image (sinon : pas de clé)
+// nom des images clés d'un réglage d'un effet ajouté (rang dans la pile, rang du réglage) : « pile.2.0 »
+inline QString pile(int effet, int reglage) { return QStringLiteral("pile.%1.%2").arg(effet).arg(reglage); }
 QStringList formes();                                  // noms des formes, dans l'ordre des numéros
 }
 

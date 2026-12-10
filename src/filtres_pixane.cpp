@@ -806,7 +806,18 @@ int pileImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *l
     auto filtre = static_cast<mlt_filter>(mlt_frame_pop_service(trame));
     mlt_properties p = MLT_FILTER_PROPERTIES(filtre);
     const char *texte = mlt_properties_get(p, "pile");
-    const std::vector<effets::Element> pile = effets::lirePile(texte ? texte : "");
+    std::vector<effets::Element> pile = effets::lirePile(texte ? texte : "");
+    { // images clés : « cle.<effet>.<réglage> » remplace la valeur fixe
+        const mlt_position pos = mlt_filter_get_position(filtre, trame);
+        const mlt_position longueur = mlt_filter_get_length2(filtre, trame);
+        char nom[48];
+        for (size_t j = 0; j < pile.size(); ++j)
+            for (size_t k = 0; k < pile[j].valeurs.size(); ++k) {
+                std::snprintf(nom, sizeof nom, "cle.%zu.%zu", j, k);
+                if (mlt_properties_get(p, nom))
+                    pile[j].valeurs[k] = mlt_properties_anim_get_double(p, nom, pos, longueur);
+            }
+    }
     if (pile.empty())
         return mlt_frame_get_image(trame, image, format, largeur, hauteur, ecriture);
     *format = mlt_image_rgba;

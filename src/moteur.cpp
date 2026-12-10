@@ -1816,10 +1816,10 @@ void Moteur::appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int d
 {
     // images clés : images du clip (depuis son début) où MLT reçoit une valeur ; entre deux, MLT va en ligne droite,
     // donc les passages qui ne sont pas réguliers reçoivent une valeur à chaque image
-    auto images = [&](std::initializer_list<const char *> noms) {
+    auto images = [&](const QStringList &noms) {
         QSet<int> s;
-        for (const char *n : noms) {
-            const Cles c = e.cles.value(QLatin1String(n));
+        for (const QString &n : noms) {
+            const Cles c = e.cles.value(n);
             for (auto it = c.cbegin(); it != c.cend(); ++it) {
                 const int k = it.key() - entree;
                 s.insert(k);
@@ -1845,7 +1845,7 @@ void Moteur::appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int d
             return;
         }
         QByteArray t;
-        for (int k : images({nom}))
+        for (int k : images({QLatin1String(nom)}))
             t += QByteArray::number(debut + k) + '=' + QByteArray::number(e.a(QLatin1String(nom), entree + k), 'f', 4) + ';';
         t.chop(1);
         f.set(nom, t.constData());
@@ -1908,12 +1908,30 @@ void Moteur::appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int d
     }
     if (e.pileActive()) {
         std::vector<effets::Element> pile;
-        for (const EffetAjoute &a : e.pile)
-            if (a.actif && !effets::estSon(a.id.toStdString())) // effets du son : sur la piste audio
+        QVector<int> rangs; // rang dans e.pile de chaque effet envoyé
+        for (int r = 0; r < e.pile.size(); ++r) {
+            const EffetAjoute &a = e.pile[r];
+            if (a.actif && !effets::estSon(a.id.toStdString())) { // effets du son : sur la piste audio
                 pile.push_back({a.id.toStdString(), std::vector<double>(a.valeurs.cbegin(), a.valeurs.cend())});
+                rangs << r;
+            }
+        }
         if (!pile.empty()) {
             Mlt::Filter f(*m_profil, "pixane_pile");
             f.set("pile", effets::ecrirePile(pile).c_str());
+            // images clés des réglages : « cle.<rang envoyé>.<réglage> » = « image=valeur;… » (images du montage)
+            for (int j = 0; j < rangs.size(); ++j)
+                for (int k = 0; k < e.pile[rangs[j]].valeurs.size(); ++k) {
+                    const QString nom = cles::pile(rangs[j], k);
+                    if (!e.aDesCles(nom))
+                        continue;
+                    QByteArray t;
+                    for (int x : images({nom}))
+                        t += QByteArray::number(debut + x) + '='
+                             + QByteArray::number(cles::valeur(e.cles.value(nom), entree + x, e.pile[rangs[j]].valeurs[k]), 'f', 4) + ';';
+                    t.chop(1);
+                    f.set(QStringLiteral("cle.%1.%2").arg(j).arg(k).toUtf8().constData(), t.constData());
+                }
             p.attach(f);
         }
     }
@@ -3997,6 +4015,18 @@ Effets Effets::depuisJson(const QJsonObject &o)
         }
         if (!c.isEmpty())
             e.cles.insert(nom, c);
+    }
+    for (auto it = co.constBegin(); it != co.constEnd(); ++it) { // réglages des effets ajoutés
+        if (!it.key().startsWith(QLatin1String("pile.")))
+            continue;
+        Cles c;
+        for (const QJsonValue &v : it.value().toArray()) {
+            const QJsonArray a = v.toArray();
+            if (a.size() >= 2)
+                c.insert(a[0].toInt(), Cle{a[1].toDouble(), std::clamp(a.size() > 2 ? a[2].toInt() : 1, 0, 4)});
+        }
+        if (!c.isEmpty())
+            e.cles.insert(it.key(), c);
     }
     for (const QJsonValue &v : o.value("pile").toArray()) {
         const QJsonObject eo = v.toObject();

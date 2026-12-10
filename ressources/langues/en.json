@@ -1922,5 +1922,9 @@
  "Lier les clips choisis": "Link selected clips",
  "Relier les clips choisis (Ctrl + clic pour en choisir plusieurs), par exemple une image et un son : ils se déplacent, se coupent et se rognent ensemble (Ctrl+Maj+L)": "Link the selected clips (Ctrl + click to choose several), for example a picture and a sound: they are moved, cut and trimmed together (Ctrl+Shift+L)",
  "Annuler : rouvrir le projet fermé (%1)": "Undo: reopen the closed project (%1)",
- "Projet fermé rouvert : %1": "Closed project reopened: %1"
+ "Projet fermé rouvert : %1": "Closed project reopened: %1",
+ "Image clé précédente": "Previous keyframe",
+ "Image clé suivante": "Next keyframe",
+ "Tête de lecture sur l'image clé précédente du clip choisi (Alt+←)": "Playhead on the previous keyframe of the selected clip (Alt+←)",
+ "Tête de lecture sur l'image clé suivante du clip choisi (Alt+→)": "Playhead on the next keyframe of the selected clip (Alt+→)"
 }

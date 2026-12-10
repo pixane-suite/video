@@ -967,8 +967,15 @@ void ProprietesClip::majCles(const ClipPose &c)
         }
         aucune = aucune && !anime;
     }
+    if (!ici) // forme de la clé d'un effet ajouté sous la tête de lecture
+        for (auto it = c.effets.cles.cbegin(); it != c.effets.cles.cend() && !ici; ++it)
+            if (it.key().startsWith(QLatin1String("pile.")) && it->contains(k)) {
+                m_formeCle->setCurrentIndex(it->value(k).forme);
+                ici = true;
+            }
     m_formeCle->setEnabled(ici);
-    m_ligneCles->setEnabled(!aucune);
+    m_ligneCles->setEnabled(!aucune || m_pile->aDesCles());
+    m_pile->majPosition();
     m_maj = avant;
 }
 
@@ -1005,15 +1012,19 @@ void ProprietesClip::allerCle(bool suivante)
     const ClipPose c = m_moteur->clip(m_clip);
     const int k = imageCle();
     int but = suivante ? INT_MAX : INT_MIN;
+    auto voir = [&](int image) {
+        if (image < c.entree || image > c.sortie)
+            return;
+        if (suivante && image > k)
+            but = std::min(but, image);
+        if (!suivante && image < k)
+            but = std::max(but, image);
+    };
     for (const Cles &l : c.effets.cles)
-        for (auto it = l.cbegin(); it != l.cend(); ++it) {
-            if (it.key() < c.entree || it.key() > c.sortie)
-                continue;
-            if (suivante && it.key() > k)
-                but = std::min(but, it.key());
-            if (!suivante && it.key() < k)
-                but = std::max(but, it.key());
-        }
+        for (auto it = l.cbegin(); it != l.cend(); ++it)
+            voir(it.key());
+    for (auto it = c.pointsVolume.cbegin(); it != c.pointsVolume.cend(); ++it) // points de volume aussi
+        voir(it.key());
     if (but != INT_MAX && but != INT_MIN)
         m_moteur->allerA(c.debut + but - c.entree);
 }
