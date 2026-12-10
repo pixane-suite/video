@@ -352,11 +352,13 @@ int main(int argc, char *argv[])
         const QString seul = qEnvironmentVariable("PIXANE_ESSAI_FICHIER"); // un fichier seul (décodage)
         Mlt::Producer p(profil, seul.isEmpty() ? "xml" : "avformat", (seul.isEmpty() ? xml : seul).toUtf8().constData());
         if (!seul.isEmpty()) {
-            p.set("video_index", 0);
+            // video_index : choisi par MLT (dans un .mkv, le flux 0 est souvent le son)
             p.set("audio_index", -1);
             if (qEnvironmentVariableIsSet("PIXANE_ESSAI_THREADS"))
                 p.set("threads", qEnvironmentVariableIntValue("PIXANE_ESSAI_THREADS"));
             profil.from_producer(p);
+            std::printf("fichier : %s, %d images, %dx%d, %s\n", p.is_valid() ? "ouvert" : "NON OUVERT", p.get_length(),
+                        profil.width(), profil.height(), p.get("meta.media.0.codec.name"));
         }
         profil.set_explicit(1);
         const int L = e.largeur ? e.largeur : profil.width();

@@ -60,6 +60,10 @@ les guides docs/guide.fr.md et docs/guide.en.md).
     Mind.pixvid », dossier « séquence »), aussi avec effets et sous-titres. Pistes : « affine » lent en 4K, conversion et
     mise à l'échelle MLT sur un seul fil, aperçu à taille réduite, carte graphique ; plusieurs fils aussi à l'arrêt.
     Mesure : `PIXANE_ESSAI_SEUL=vitesse` d'essai_montage.
+    Mesuré le 10/12/2026 (VP9 4K, 23,976 i/s) : ~32 i/s lues, en pleine taille comme en 1080p / 720p, et autant avec
+    le décodage par la carte (MLT_AVFORMAT_HWACCEL=d3d11va ou cuda) : rien à gagner là, pas ajouté au logiciel. La
+    lecture d'un seul clip 4K est donc en temps réel ; les saccades viennent des effets et des pistes superposées
+    (voir « Calculer l'aperçu » et les proxys).
   - **B. Exportation** (✅ fait le 05/12/2026) : (19) GPU peu utilisé, rapide jusqu'à ~50 %, puis très lent, bloquée vers 66-67 % (ProRes, autre
     projet à 0 % CPU / GPU ; voir export.mp4) ; (22) exportation dans un programme à part : comparer avec les autres
     logiciels ; (25) reprendre les réglages du fichier d'origine ; (15) proposer le nom du premier fichier posé ;
