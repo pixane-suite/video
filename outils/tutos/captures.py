@@ -91,6 +91,20 @@ def video_avec_texte(sortie: Path, langue: str) -> None:
     png.unlink()
 
 
+def fond_vert(sortie: Path):
+    """Clip de 10 s fabriqué pour le tutoriel « Fond vert » : le logo de Pixane Video glisse sur un vert de studio."""
+    mlt = Path(r"D:\dev-pixane\mlt")
+    env = dict(os.environ, MLT_REPOSITORY=str(mlt / "lib" / "mlt"), MLT_DATA=str(mlt / "share" / "mlt"),
+               PATH=f"{mlt};D:\\dev-pixane\\deps\\vcpkg_installed\\x64-windows\\bin;{os.environ['PATH']}")
+    logo = Path(__file__).resolve().parents[2] / "ressources" / "pixane-video-256.png"
+    subprocess.run([str(mlt / "melt.exe"), "-profile", "atsc_1080p_24", "color:0x00b140ff", "out=239",
+                    "-track", str(logo), "out=239",
+                    "-transition", "composite", "a_track=0", "b_track=1", "fill=1", "distort=0",
+                    "geometry=0=8%/30%:30%x40%;239=62%/30%:30%x40%",
+                    "-consumer", f"avformat:{sortie}", "vcodec=h264_nvenc", "vb=20M", "an=1"],
+                   env=env, check=True, capture_output=True)
+
+
 def jouer(scenario: Path, langue: str) -> bool:
     videos = TRAVAIL / "videos" / langue
     videos.mkdir(parents=True, exist_ok=True)
@@ -111,6 +125,11 @@ def jouer(scenario: Path, langue: str) -> bool:
         if not (videos / nom).exists():
             video_avec_texte(videos / nom, langue)
         texte = texte.replace('"incruste.mp4"', json.dumps(nom))
+    if "fondvert.mp4" in texte:
+        nom = "Fond vert.mp4" if langue == "fr" else "Green screen.mp4"
+        if not (videos / nom).exists():
+            fond_vert(videos / nom)
+        texte = texte.replace('"fondvert.mp4"', json.dumps(nom))
     texte = texte.replace("@EXPORTS@", (TRAVAIL / "exports").as_posix())
     for d in ("projets", "travail", "exports", "sauvegardes"):
         (TRAVAIL / d).mkdir(parents=True, exist_ok=True)

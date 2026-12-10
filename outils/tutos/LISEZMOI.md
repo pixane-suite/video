@@ -17,7 +17,7 @@ Il photographie seulement ses propres fenêtres, jamais l'écran.
 | `{"choisir": "V1:0"}` | choisit le 1er clip de V1 (`transition:0`, ou `""` pour rien) |
 | `{"rogner": "V1:0", "gauche": false, "a": 6}` / `{"deplacer": "V2:0", "a": 1}` | comme à la souris |
 | `{"points_volume": "A1:0", "points": [[4, 0], [5, -12]]}` | points de volume (seconde du montage, dB) |
-| `{"enlever": "V1:0", "mode": 1}` | fenêtre « Enlever un texte » (`1`) ou « un élément » (`3`) ; vidéo `incruste.mp4` fabriquée |
+| `{"enlever": "V1:0", "mode": 1}` | fenêtre « Enlever un texte » (`1`) ou « un élément » (`3`) ; vidéo `incruste.mp4` fabriquée (et `fondvert.mp4` : le logo qui glisse sur du vert) |
 | `{"tracer": [0.4, 0.3, 0.6, 0.7]}` | rectangle tracé sur l'image de la fenêtre « Enlever » |
 | `{"voix": "A1:0", "mode": "sans_voix"}` | « Voix et musique (IA) » (`sans_voix`, `voix`, ou vide) |
 | `{"action": "Ctrl+K"}` | un raccourci, ou le texte français du menu |

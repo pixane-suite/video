@@ -1,0 +1,153 @@
+[
+ {
+  "taille": [
+   1400,
+   900
+  ]
+ },
+ {
+  "panneau": "dock_proprietes",
+  "a": 420
+ },
+ {
+  "panneau": "dock_ligne_temps",
+  "a": 250
+ },
+ {
+  "importer": [
+   "bateau.mp4",
+   "fondvert.mp4",
+   "ville.mp4",
+   "voilier.mp4"
+  ]
+ },
+ {
+  "pause": 3000
+ },
+ {
+  "poser": "bateau.mp4",
+  "piste": "V1",
+  "debut": 0
+ },
+ {
+  "rogner": "V1:0",
+  "gauche": false,
+  "a": 10
+ },
+ {
+  "poser": "fondvert.mp4",
+  "piste": "V2",
+  "debut": 0
+ },
+ {
+  "poser": "ville.mp4",
+  "piste": "V1",
+  "debut": 10
+ },
+ {
+  "rogner": "V1:1",
+  "gauche": false,
+  "a": 20
+ },
+ {
+  "poser": "voilier.mp4",
+  "piste": "V2",
+  "debut": 10
+ },
+ {
+  "rogner": "V2:1",
+  "gauche": false,
+  "a": 20
+ },
+ {
+  "zoom": "tout"
+ },
+ {
+  "choisir": "V2:0"
+ },
+ {
+  "tete": 4
+ },
+ {
+  "pause": 4000
+ },
+ {
+  "voir": "bouton:Enlever le fond vert (ou d'une autre couleur)",
+  "marge": 40
+ },
+ {
+  "clic": "Enlever le fond vert (ou d'une autre couleur)"
+ },
+ {
+  "pause": 5000
+ },
+ {
+  "voir": "champ:QComboBox:5",
+  "marge": 40
+ },
+ {
+  "pause": 1000
+ },
+ {
+  "capture": "33-1",
+  "marques": [
+   {
+    "cible": "clip:V2:0",
+    "n": "1"
+   },
+   {
+    "cible": "bouton:Enlever le fond vert (ou d'une autre couleur)",
+    "n": "2"
+   },
+   {
+    "cible": "bouton:Trouver",
+    "n": "3"
+   }
+  ]
+ },
+ {
+  "choisir": "V2:1"
+ },
+ {
+  "tete": 14
+ },
+ {
+  "pause": 4000
+ },
+ {
+  "voir": "bouton:Enlever le fond vert (ou d'une autre couleur)",
+  "marge": 40
+ },
+ {
+  "ecrire": "Ellipse",
+  "dans": "QComboBox",
+  "n": 5
+ },
+ {
+  "pause": 3000
+ },
+ {
+  "pause": 4000
+ },
+ {
+  "voir": "bouton:Inverser (garder l'extérieur)",
+  "marge": 40
+ },
+ {
+  "capture": "33-2",
+  "marques": [
+   {
+    "cible": "clip:V2:1",
+    "n": "1"
+   },
+   {
+    "cible": "champ:QComboBox:5",
+    "n": "2"
+   },
+   {
+    "cible": "bouton:Inverser (garder l'extérieur)",
+    "n": "3"
+   }
+  ]
+ }
+]
