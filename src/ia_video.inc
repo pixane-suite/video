@@ -180,7 +180,7 @@ static std::vector<cv::Mat> calculer(const Reglage &r, const std::string &contro
         + "\"2\":{\"class_type\":\"CLIPLoader\",\"inputs\":{\"clip_name\":\"" + echapper(r.texte) + "\",\"type\":\"wan\"}},"
         + "\"3\":{\"class_type\":\"VAELoader\",\"inputs\":{\"vae_name\":\"" + echapper(r.vae) + "\"}},"
         + "\"4\":{\"class_type\":\"CLIPTextEncode\",\"inputs\":{\"clip\":[\"2\",0],\"text\":\"clean natural background, seamless, consistent, sharp, detailed\"}},"
-        + "\"5\":{\"class_type\":\"CLIPTextEncode\",\"inputs\":{\"clip\":[\"2\",0],\"text\":\"text, letters, words, title, caption, watermark, logo, blurry, smudge, artifacts, low quality\"}},"
+        + "\"5\":{\"class_type\":\"CLIPTextEncode\",\"inputs\":{\"clip\":[\"2\",0],\"text\":\"text, letters, words, title, caption, watermark, logo, boat, ship, sail, person, people, animal, vehicle, object, blurry, smudge, artifacts, low quality\"}},"
         + "\"6\":{\"class_type\":\"LoadVideo\",\"inputs\":{\"file\":\"" + echapper(controle) + "\"}},"
         + "\"7\":{\"class_type\":\"GetVideoComponents\",\"inputs\":{\"video\":[\"6\",0]}},"
         + "\"8\":{\"class_type\":\"LoadVideo\",\"inputs\":{\"file\":\"" + echapper(masques) + "\"}},"
@@ -315,6 +315,27 @@ struct Mesure {
 };
 
 // rendu : images recollées (cadre) ; premier : premier passage recollé ; zones : masque de la zone (cadre)
+// écart moyen (0 à 255) entre le rendu de l'IA vidéo et le premier passage, dans la zone refaite : un grand écart veut
+// dire que l'IA a dessiné quelque chose (souvent un nouvel objet de la forme du trou) au lieu de refaire le décor
+static double ecartPremier(const std::vector<cv::Mat> &rendu, const std::vector<cv::Mat> &premier, const std::vector<cv::Mat> &zones)
+{
+    double somme = 0;
+    long long n = 0;
+    for (size_t k = 0; k < rendu.size() && k < premier.size() && k < zones.size(); k += 2) {
+        const int c = cv::countNonZero(zones[k]);
+        if (c == 0)
+            continue;
+        cv::Mat a, b, d;
+        cv::GaussianBlur(rendu[k], a, cv::Size(), 2); // le grain et les petits détails ne comptent pas
+        cv::GaussianBlur(premier[k], b, cv::Size(), 2);
+        cv::absdiff(a, b, d);
+        const cv::Scalar m = cv::mean(d, zones[k]);
+        somme += (m[0] + m[1] + m[2]) / 3 * c;
+        n += c;
+    }
+    return n ? somme / double(n) : 0;
+}
+
 static Mesure mesurer(const std::vector<cv::Mat> &rendu, const std::vector<cv::Mat> &zones)
 {
     Mesure m;
@@ -450,6 +471,9 @@ static void reposerGrain(const cv::Mat &avant, cv::Mat &apres, const cv::Mat &zo
 }
 
 // ---------- la finition
+
+// au-delà, le rendu de l'IA vidéo est refusé (voir ecartPremier ; réglé sur un voilier redessiné et des textes effacés)
+constexpr double ECART_MAX = 24.0;
 
 // v : vidéo (couches d'avant déjà recollées) ; premier : premier passage (.texte), réécrit si la finition réussit.
 // progres(x) : 0 à 1. Rend false si rien n'a été changé (premier passage gardé).
@@ -664,7 +688,27 @@ bool finir(Lecteur &v, const std::filesystem::path &premier, const Reglage &r, c
                 }
             }
         }
-        if (res.empty()) { // moteur en erreur : premier passage gardé pour ces images
+        if (!res.empty()) { // contrôle : l'IA vidéo ne doit pas redessiner un objet à la place du décor
+            std::vector<cv::Mat> prem, zc;
+            for (int i = 0; i < nbv; ++i) {
+                prem.push_back(refaites[size_t(i)](cadre));
+                zc.push_back(zones[size_t(i)](cadre));
+            }
+            const double ecart = ecartPremier(rendus, prem, zc);
+            const bool objet = ecart > ECART_MAX;
+            std::printf("controle images %d-%d ecart avec le premier passage %.1f%s\n", mo.a, mo.b, ecart,
+                        objet ? " : premier passage garde" : "");
+            std::fflush(stdout);
+            if (const char *j = std::getenv("PIXANE_JOURNAL_FINITION")) {
+                if (FILE *f = std::fopen(j, "a")) {
+                    std::fprintf(f, "images %d-%d ecart %.1f%s\n", mo.a, mo.b, ecart, objet ? " : premier passage garde" : "");
+                    std::fclose(f);
+                }
+            }
+            if (objet)
+                res.clear();
+        }
+        if (res.empty()) { // moteur en erreur, ou objet redessiné : premier passage gardé pour ces images
             ++rates;
             for (int n = mo.a; n <= mo.b; ++n)
                 if (!ecrites.count(n) && !pieces.count(n))

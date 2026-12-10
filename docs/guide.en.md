@@ -720,7 +720,9 @@ then choose the **start** and the **end**.
   (TV snow, film, video noise) is taken around the area and put back inside. Count about 2 more minutes per 2 seconds.
   Setting: **Preferences > Artificial intelligence > Remove a text or an object**; the **fast mode** (about 4 times
   faster) sometimes makes up objects (letters, smudges): Pixane Video then redoes the piece in normal mode when it sees
-  it, but not always.
+  it, but not always. In both modes, each redone piece is **compared with the first erasing**: if the video AI has
+  drawn something other than the background there (an object, a face…), that piece is rejected and the first erasing
+  is kept.
 - At the bottom left, the **AI engine** badge shows its state: ready (green), on standby (installed, it starts on its
   own when needed), starting…, not installed or without Flux Fill (red: a click opens the installation).
 - A very large object, or one in front of a moving background (crowd, water), shows more after the computing.

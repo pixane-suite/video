@@ -19,7 +19,7 @@
   {"pause": 2000},
   {"capture": "26-2", "marques": [{"cible": "bouton:Suivre l'élément qui bouge (IA)", "n": "1"}, {"cible": "bouton:Voir le suivi", "n": "2"}]},
   {"clic": "Voir le suivi"},
-  {"pause": 90000},
+  {"pause": 240000},
   {"capture": "26-3", "marques": [{"cible": "bouton:Enlever l'élément", "n": "1"}]},
   {"clic": "Enlever l'élément"},
   {"pause": 400000},

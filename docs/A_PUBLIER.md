@@ -13,6 +13,11 @@ Les installateurs gardent le numéro 0.21.1 jusqu'à la prochaine publication.
 
 ## Corrections
 
+- **Enlever un texte ou un élément** : la finition par l'IA vidéo (Wan VACE) inventait parfois un objet à la place de
+  ce qu'on enlevait (voilier redessiné en jaune, carte blanche ou tête de bébé à la place d'une lettre, boule rouge à la
+  place d'un logo). Chaque morceau refait est maintenant comparé au premier effacement et refusé s'il s'en écarte trop
+  (le premier effacement est alors gardé) ; l'IA vidéo reçoit aussi « bateau, personne, objet… » parmi les choses à
+  ne pas dessiner. Défaut présent dans la 0.21.1.
 - Effets ajoutés : la case de valeur des réglages était trop étroite (« 7 » affiché pour 70).
 
 ## Le jour de la publication

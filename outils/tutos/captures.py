@@ -212,7 +212,7 @@ def jouer(scenario: Path, langue: str) -> bool:
     env = dict(os.environ, PIXANE_REGLAGES=REGLAGES, PIXANE_TUTO=str(joue), PIXANE_TUTO_SORTIE=str(sortie),
                PIXANE_TUTO_VIDEOS=str(videos), QT_SCALE_FACTOR="1")
     try:
-        r = subprocess.run([str(RACINE / "build" / "Pixane Video.exe")], env=env, cwd=RACINE / "build", timeout=600,
+        r = subprocess.run([str(RACINE / "build" / "Pixane Video.exe")], env=env, cwd=RACINE / "build", timeout=3000,
                            capture_output=True, encoding="utf-8", errors="replace")
         print(f"--- {scenario.stem} {langue} : code {r.returncode}\n{r.stdout}{r.stderr[-3000:]}")
         return r.returncode == 0

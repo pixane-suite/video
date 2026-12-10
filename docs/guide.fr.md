@@ -745,7 +745,9 @@ choisissez le **début** et la **fin**.
   d'origine (neige d'une télé, pellicule, bruit vidéo) est repris autour de la zone et reposé dedans. Compter environ
   2 minutes de plus par tranche de 2 secondes. Réglage : **Préférences > Intelligence artificielle > Enlever un texte ou
   un élément** ; le **mode rapide** (environ 4 fois plus vite) invente parfois des objets (lettres, taches) : Pixane
-  Video refait alors le morceau en mode normal quand il le voit, mais pas toujours.
+  Video refait alors le morceau en mode normal quand il le voit, mais pas toujours. Dans les deux modes, chaque morceau
+  refait est **comparé au premier effacement** : si l'IA vidéo y a dessiné autre chose que le décor (un objet, un
+  visage…), ce morceau est refusé et le premier effacement est gardé.
 - En bas à gauche, la pastille **Moteur IA** montre son état : prêt (vert), en veille (installé, il démarre tout seul
   quand il faut), démarrage…, pas installé ou sans Flux Fill (rouge : un clic ouvre l'installation).
 - Un élément très grand, ou devant un décor qui bouge (foule, eau), se voit davantage après le calcul.
