@@ -1,0 +1,156 @@
+[
+ {
+  "taille": [
+   1400,
+   900
+  ]
+ },
+ {
+  "panneau": "dock_proprietes",
+  "a": 420
+ },
+ {
+  "panneau": "dock_ligne_temps",
+  "a": 250
+ },
+ {
+  "importer": [
+   "ville.mp4",
+   "bateau.mp4"
+  ]
+ },
+ {
+  "pause": 2500
+ },
+ {
+  "poser": "ville.mp4",
+  "piste": "V1",
+  "debut": 0
+ },
+ {
+  "poser": "bateau.mp4",
+  "piste": "V2",
+  "debut": 0
+ },
+ {
+  "rogner": "V1:0",
+  "gauche": false,
+  "a": 10
+ },
+ {
+  "rogner": "V2:0",
+  "gauche": false,
+  "a": 10
+ },
+ {
+  "zoom": "tout"
+ },
+ {
+  "choisir": "V2:0"
+ },
+ {
+  "tete": 3
+ },
+ {
+  "pause": 5000
+ },
+ {
+  "voir": "champ:QComboBox:3",
+  "marge": 100
+ },
+ {
+  "ecrire": "Écran (éclaircit, enlève le noir)",
+  "dans": "QComboBox",
+  "n": 3
+ },
+ {
+  "pause": 4000
+ },
+ {
+  "capture": "32-1",
+  "marques": [
+   {
+    "cible": "clip:V2:0",
+    "n": "1"
+   },
+   {
+    "cible": "champ:QComboBox:3",
+    "n": "2"
+   }
+  ]
+ },
+ {
+  "voir": "bouton:Ajouter un effet…",
+  "marge": 200
+ },
+ {
+  "pause": 800
+ },
+ {
+  "clic": "Ajouter un effet…"
+ },
+ {
+  "pause": 6000
+ },
+ {
+  "ecrire": "VHS",
+  "dans": "QLineEdit",
+  "n": 0
+ },
+ {
+  "pause": 3000
+ },
+ {
+  "ligne": "Cassette VHS"
+ },
+ {
+  "pause": 2000
+ },
+ {
+  "capture": "32-2",
+  "marques": [
+   {
+    "cible": "champ:QLineEdit:0",
+    "n": "1"
+   },
+   {
+    "cible": "ligne:Cassette VHS",
+    "n": "2"
+   },
+   {
+    "cible": "bouton:Ajouter",
+    "n": "3"
+   }
+  ]
+ },
+ {
+  "clic": "Ajouter"
+ },
+ {
+  "pause": 4000
+ },
+ {
+  "voir": "bouton:Ajouter un effet…",
+  "marge": 40
+ },
+ {
+  "pause": 4000
+ },
+ {
+  "capture": "32-3",
+  "marques": [
+   {
+    "cible": "bouton:Ajouter un effet…",
+    "n": "1"
+   },
+   {
+    "cible": "bouton:Cassette VHS",
+    "n": "2"
+   },
+   {
+    "cible": "bouton:▲",
+    "n": "3"
+   }
+  ]
+ }
+]

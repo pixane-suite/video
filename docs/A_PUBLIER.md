@@ -9,7 +9,7 @@ Les installateurs gardent le numéro 0.21.1 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
-- Tutoriels 29 « Modèles de titres », 30 « Images clés » et 31 « Étalonnage » (français et anglais).
+- Tutoriels 29 « Modèles de titres », 30 « Images clés », 31 « Étalonnage », 32 « Effets d'image et modes de fusion » (français et anglais).
 
 ## Corrections
 

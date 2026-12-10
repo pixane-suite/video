@@ -114,7 +114,7 @@ les guides docs/guide.fr.md et docs/guide.en.md).
   - **À FAIRE PLUS TARD** (Christophe, 02/12/2026 : « il ne faudra pas oublier plus tard les tutos ») : les fonctions
     ajoutées depuis les 28 tutoriels. Nouveaux tutoriels : [x] 29 modèles de titres (galerie, bandeaux, arrivées et effets
     du texte et du logo, mes modèles) ; [x] 30 images clés ; [x] 31 étalonnage (roues, courbes, LUT, histogramme) ;
-    [ ] effets d'image et modes de fusion ; [ ] fond vert et masque ; [ ] format vertical / carré et recadrage
+    [x] 32 effets d'image et modes de fusion ; [ ] fond vert et masque ; [ ] format vertical / carré et recadrage
     automatique ; [ ] placer, agrandir et recadrer à la souris ; [ ] capture de l'écran, webcam, micro ; [ ] voix off et
     réduction du bruit ; [ ] égaliseur et compresseur d'une piste ; [ ] multicaméra ; [ ] animations Lottie ;
     [ ] particules ; [ ] outils de la souris et pistes verrouillées ; [ ] menu du clic droit d'un clip (couleur,
