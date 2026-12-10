@@ -209,6 +209,11 @@ private:
             }
             return 800;
         }
+        if (o.contains("son_piste")) { // clic droit sur une piste audio > Égaliseur, compresseur et plugins : "A1"
+            const int id = piste(o["son_piste"].toString());
+            QTimer::singleShot(0, m_ligne, [ligne = m_ligne, id] { emit ligne->sonPisteDemande(id); });
+            return 900;
+        }
         if (o.contains("renommer")) { // texte montré à la place du choix d'une liste (nom d'un appareil de l'ordinateur)
             if (auto *c = qobject_cast<QComboBox *>(champ(o["dans"].toString("QComboBox"), o["n"].toInt())))
                 c->setItemText(c->currentIndex(), trad(o["renommer"].toString()));

@@ -1,0 +1,20 @@
+[
+  {"taille": [1400, 900]},
+  {"panneau": "dock_proprietes", "a": 420},
+  {"panneau": "dock_ligne_temps", "a": 330},
+  {"importer": ["bateau.mp4", "voix.mp3"]},
+  {"pause": 2500},
+  {"poser": "bateau.mp4", "piste": "V1", "debut": 0},
+  {"rogner": "V1:0", "gauche": false, "a": 12},
+  {"poser": "voix.mp3", "piste": "A1", "debut": 1},
+  {"zoom": "tout"},
+  {"tete": 3},
+  {"pause": 2000},
+  {"son_piste": "A1"},
+  {"pause": 3000},
+  {"ecrire": "Voix plus claire", "dans": "QComboBox", "n": 0},
+  {"pause": 800},
+  {"ecrire": "Moyen", "dans": "QComboBox", "n": 1},
+  {"pause": 1500},
+  {"capture": "38-1", "marques": [{"cible": "champ:QComboBox:0", "n": "1"}, {"cible": "champ:QSlider:0", "n": "2"}, {"cible": "champ:QComboBox:1", "n": "3"}, {"cible": "bouton:Ajouter…", "n": "4"}]}
+]
