@@ -740,6 +740,15 @@ int main(int argc, char *argv[])
                         bouton(DialogueTexte::tr("Tout le clip"));
                         note("tout le clip");
                     }
+                // titres de Pixane Motion : PIXANE_TITRES_MOTION=<png> (voir Fenetre::choisirTitreMotion)
+                if (!qEnvironmentVariableIsEmpty("PIXANE_TITRES_MOTION"))
+                    for (QAction *a : f->findChildren<QAction *>())
+                        if (a->text() == Fenetre::tr("Titres de Pixane Motion…")) {
+                            a->trigger();
+                            QApplication::processEvents();
+                            f->grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-titre-motion-pose.png")));
+                            break;
+                        }
                 // suivi d'un élément : PIXANE_SUIVI=<vidéo>|x0,y0,x1,y1|seconde|fin : -suivi-<n>.png
                 if (const QStringList s = qEnvironmentVariable("PIXANE_SUIVI").split(QLatin1Char('|')); s.size() == 4) {
                     const QStringList z = s[1].split(QLatin1Char(','));

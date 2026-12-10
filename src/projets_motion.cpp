@@ -1,4 +1,5 @@
 #include "projets_motion.h"
+#include <QStandardPaths>
 
 #include "dossiers.h"
 #include "journal_bord.h"
@@ -234,6 +235,23 @@ bool ouvrirDansMotion(const QString &pixmot)
     return !motion.isEmpty() &&
            QProcess::startDetached(QDir(motion).filePath(QStringLiteral("Pixane Motion.exe")),
                                    {QDir::toNativeSeparators(pixmot)}, motion);
+}
+
+QString dossierModeles()
+{
+    const QString essai = qEnvironmentVariable("PIXANE_MODELES_TITRES");
+    if (!essai.isEmpty())
+        return essai;
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/Pixane/modeles-titres");
+}
+
+QStringList modeles()
+{
+    QStringList r;
+    const QDir d(dossierModeles());
+    for (const QFileInfo &f : d.entryInfoList({QStringLiteral("*.pixmot")}, QDir::Files, QDir::Name | QDir::IgnoreCase))
+        r << f.absoluteFilePath();
+    return r;
 }
 
 } // namespace projets_motion

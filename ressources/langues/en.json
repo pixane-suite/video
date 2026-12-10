@@ -1868,5 +1868,12 @@
   "Projet Pixane Motion recalculé avec ces réglages (%n clip(s) du montage).": "Pixane Motion project rendered again with these settings (%n clip(s) of the edit).",
   "Réglages Pixane Motion": "Pixane Motion settings",
   "Réglages Pixane Motion (texte, couleurs, durée)…": "Pixane Motion settings (text, colours, duration)…",
-  "Valeurs d'origine": "Original values"
+  "Valeurs d'origine": "Original values",
+ "Aucun titre pour l'instant. Dans Pixane Motion : Fichier > Enregistrer comme modèle de titre pour Pixane Video. Les valeurs publiées (texte, couleurs…) se règlent ensuite ici, dans MÉDIAS > Réglages Pixane Motion.": "No titles yet. In Pixane Motion: File > Save as title template for Pixane Video. Published values (text, colours…) are then adjusted here, in MEDIA > Pixane Motion settings.",
+ "Double-cliquez sur un titre pour le poser à la tête de lecture.": "Double-click a title to place it at the playhead.",
+ "Poser à la tête de lecture": "Place at the playhead",
+ "Titre de Pixane Motion posé. Pour changer ses textes et couleurs plus tard : clic droit sur lui dans MÉDIAS > Réglages Pixane Motion.": "Pixane Motion title placed. To change its text and colours later: right-click it in MEDIA > Pixane Motion settings.",
+ "Titres de Pixane Motion": "Pixane Motion titles",
+ "Titres de Pixane Motion…": "Pixane Motion titles…",
+ "Titres enregistrés dans Pixane Motion comme modèles : posés à la tête de lecture": "Titles saved in Pixane Motion as templates: placed at the playhead"
 }

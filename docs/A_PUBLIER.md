@@ -36,6 +36,7 @@ Les installateurs gardent le numéro 0.20.0 jusqu'à la prochaine publication.
 - **Informations sur le fichier** (clic droit sur un clip, dans MÉDIAS ou PROJET) : format, codecs, taille, images par seconde, couleurs et HDR, pistes de son, sous-titres, chapitres, appareil ; à copier ou enregistrer en .txt.
 - **Dupliquer un clip par Alt + glisser** : une copie posée où l'on lâche, l'original reste.
 - **Polices ajoutées à chaud** : une police installée pendant que Pixane Video est ouvert apparaît tout de suite dans les listes.
+- **Titres de Pixane Motion** (Montage) : les modèles enregistrés dans Pixane Motion, en vignettes ; posés à la tête de lecture sur une piste libre, leurs textes et couleurs réglés tout de suite.
 
 ## Corrections
 - Enlever un texte avec la finition par l'IA vidéo : la barre restait plusieurs minutes au même pourcentage (par exemple 80 %) pendant chaque morceau ; elle avance maintenant pendant le calcul.

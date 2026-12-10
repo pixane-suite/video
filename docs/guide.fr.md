@@ -154,6 +154,11 @@ ouvrir Pixane Motion, ainsi que sa **durée** : un même titre animé resservira
 début et une fin protégés, l'entrée et la sortie gardent leur vitesse et seul le milieu s'étire ; sinon, plus long,
 il reste sur sa dernière image. **Valeurs d'origine** reprend celles du projet.
 
+**Montage > Titres de Pixane Motion…** : les titres enregistrés dans Pixane Motion comme modèles (Fichier > Enregistrer
+comme modèle de titre pour Pixane Video), en vignettes. Un double-clic pose le titre choisi à la tête de lecture, sur
+une piste vidéo libre au-dessus de la vidéo ; s'il publie des valeurs, la fenêtre de ses réglages (texte, couleurs,
+durée) s'ouvre tout de suite. **Ouvrir le dossier** montre où ils sont rangés.
+
 ## Poser un média sur la ligne de temps
 
 - **Glisser** le média depuis MÉDIAS sur la ligne de temps : il se pose sur la piste et à l'endroit visés (sa

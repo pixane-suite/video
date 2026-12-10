@@ -7,6 +7,7 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QString>
+#include <QStringList>
 
 class QWidget;
 
@@ -35,5 +36,9 @@ Choix choixDe(const QString &fichier);              // choix avec lesquels un fi
 // à l'utilisateur, ou annulé). Déjà à jour : renvoyé tout de suite.
 QString calculer(const QString &pixmot, QWidget *parent, const Choix &choix = {});
 bool ouvrirDansMotion(const QString &pixmot);
+// Modèles de titres enregistrés par Pixane Motion (Fichier > Enregistrer comme modèle de titre pour Pixane Video) :
+// %LOCALAPPDATA%\Pixane\modeles-titres\<nom>.pixmot (+ vignette <nom>.png) ; PIXANE_MODELES_TITRES pour les essais.
+QString dossierModeles();
+QStringList modeles();                               // .pixmot du dossier, par nom
 
 } // namespace projets_motion

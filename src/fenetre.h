@@ -66,6 +66,7 @@ private:
     void ajouterTitre(const QString &modele);
     bool supprimerClips(const QVector<int> &ids, bool refermer, int *reste = nullptr); // une seule annulation
     void choisirModeleTitre();
+    void choisirTitreMotion();
     void poserTransition(const QString &genre); // sur la coupe la plus proche de la tête de lecture
     // panneau EFFETS : effet (ou « fondu:<genre> ») ajouté à un clip ; debut : fondu d'ouverture (sinon de fin)
     void appliquerEffet(int clip, const QString &effet, bool debut);

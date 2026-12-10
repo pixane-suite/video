@@ -146,6 +146,11 @@ Pixane Motion, and its **duration**: the same animated title can be reused for e
 protected start and end, the intro and outro keep their speed and only the middle stretches; otherwise, when longer,
 it stays on its last image. **Original values** goes back to the project's own.
 
+**Sequence > Pixane Motion titles…**: titles saved in Pixane Motion as templates (File > Save as title template for
+Pixane Video), as thumbnails. A double-click places the chosen title at the playhead, on a free video track above the
+video; if it publishes values, its settings window (text, colours, duration) opens right away. **Open the folder**
+shows where they are stored.
+
 ## Putting media on the timeline
 
 - **Drag** the media from MEDIA onto the timeline: it goes on the track and at the place aimed at (its place is

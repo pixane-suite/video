@@ -1,6 +1,9 @@
 #include "dialogue_moteur.h"
 #include "pastille_moteur.h"
 #include "fenetre.h"
+#include "projets_motion.h"
+#include <QDesktopServices>
+#include <QListWidget>
 #include "journal_bord.h"
 #include "journal_bord_qt.h"
 #include <QFrame>
@@ -1296,6 +1299,9 @@ void Fenetre::creerMenus()
         auto *a = m->addAction(tr("Modèles de titres…"));
         a->setToolTip(tr("Titres animés prêts à remplir : votre logo, vos couleurs, vos textes"));
         connect(a, &QAction::triggered, this, &Fenetre::choisirModeleTitre);
+        a = m->addAction(tr("Titres de Pixane Motion…"));
+        a->setToolTip(tr("Titres enregistrés dans Pixane Motion comme modèles : posés à la tête de lecture"));
+        connect(a, &QAction::triggered, this, &Fenetre::choisirTitreMotion);
     }
     auto *mt = m->addMenu(tr("Ajouter un titre"));
     for (const auto &modele : titres::modeles())
@@ -2379,6 +2385,93 @@ void Fenetre::choisirModeleTitre()
         return;
     m_ligneTemps->choisir(id);
     statusBar()->showMessage(tr("Titre ajouté sur la piste %1 ; ses réglages sont dans le panneau PROPRIÉTÉS.").arg(m_moteur->piste(m_moteur->clip(id).piste).nom), 6000);
+}
+
+// Titres de Pixane Motion : les modèles enregistrés par Motion (dossier commun de la Suite), en vignettes ; celui choisi est
+// calculé par Pixane Motion et posé à la tête de lecture (ses valeurs publiées : MÉDIAS > Réglages Pixane Motion).
+void Fenetre::choisirTitreMotion()
+{
+    m_moteur->pause();
+    QDialog d(this);
+    d.setWindowTitle(tr("Titres de Pixane Motion"));
+    auto *v = new QVBoxLayout(&d);
+    auto *liste = new QListWidget;
+    liste->setViewMode(QListView::IconMode);
+    liste->setResizeMode(QListView::Adjust);
+    liste->setMovement(QListView::Static);
+    const int l = fontMetrics().horizontalAdvance(QLatin1Char('M')) * 14;
+    liste->setIconSize(QSize(l, l * 9 / 16));
+    liste->setGridSize(QSize(l + 16, l * 9 / 16 + fontMetrics().height() * 2 + 8));
+    liste->setWordWrap(true);
+    liste->setMinimumSize(l * 3 + 60, l + 40);
+    for (const QString &f : projets_motion::modeles()) {
+        const QFileInfo fi(f);
+        auto *it = new QListWidgetItem(QIcon(QPixmap(fi.absolutePath() + QLatin1Char('/') + fi.completeBaseName() + QStringLiteral(".png"))),
+                                       fi.completeBaseName(), liste);
+        it->setData(Qt::UserRole, f);
+        it->setToolTip(QDir::toNativeSeparators(f));
+    }
+    auto *aide = new QLabel(liste->count() ? tr("Double-cliquez sur un titre pour le poser à la tête de lecture.")
+                                           : tr("Aucun titre pour l'instant. Dans Pixane Motion : Fichier > Enregistrer comme "
+                                                "modèle de titre pour Pixane Video. Les valeurs publiées (texte, couleurs…) se "
+                                                "règlent ensuite ici, dans MÉDIAS > Réglages Pixane Motion."));
+    aide->setWordWrap(true);
+    v->addWidget(aide);
+    v->addWidget(liste, 1);
+    auto *boutons = new QDialogButtonBox;
+    QPushButton *poser = boutons->addButton(tr("Poser à la tête de lecture"), QDialogButtonBox::AcceptRole);
+    QPushButton *dossier = boutons->addButton(tr("Ouvrir le dossier"), QDialogButtonBox::ActionRole);
+    boutons->addButton(QDialogButtonBox::Close);
+    poser->setEnabled(false);
+    v->addWidget(boutons);
+    connect(liste, &QListWidget::currentItemChanged, &d, [poser](QListWidgetItem *it) { poser->setEnabled(it); });
+    connect(liste, &QListWidget::itemDoubleClicked, &d, &QDialog::accept);
+    connect(boutons, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+    connect(boutons, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    connect(dossier, &QPushButton::clicked, &d, [] {
+        QDir().mkpath(projets_motion::dossierModeles());
+        QDesktopServices::openUrl(QUrl::fromLocalFile(projets_motion::dossierModeles()));
+    });
+    // essai : PIXANE_TITRES_MOTION=<png> : image de la fenêtre, puis le premier titre posé (sans ses réglages)
+    const QString essai = qEnvironmentVariable("PIXANE_TITRES_MOTION");
+    if (!essai.isEmpty())
+        QTimer::singleShot(800, &d, [&d, liste, essai] {
+            liste->setCurrentRow(0);
+            d.grab().save(essai);
+            d.accept();
+        });
+    if (d.exec() != QDialog::Accepted || !liste->currentItem())
+        return;
+    const QString pixmot = liste->currentItem()->data(Qt::UserRole).toString();
+    const QString f = projets_motion::calculer(pixmot, this);
+    if (f.isEmpty())
+        return;
+    m_medias->importer({f});
+    // piste : celle choisie si c'est une piste vidéo, sinon V2 ; on monte jusqu'à une piste libre à cet endroit (le titre
+    // ne recouvre pas un clip déjà posé) ; aucune : la plus haute
+    const int debut = m_moteur->position();
+    const int fin = debut + std::max(1, int(std::lround(projets_motion::reglables(pixmot).duree * m_moteur->ips())));
+    QVector<int> video;
+    for (int r = 0; m_moteur->pisteVideo(r); ++r)
+        video << m_moteur->pisteVideo(r);
+    int depart = video.indexOf(m_ligneTemps->pisteChoisie());
+    if (depart < 0)
+        depart = std::min<int>(1, int(video.size()) - 1);
+    int piste = video.value(int(video.size()) - 1);
+    for (int k = std::max(0, depart); k < video.size(); ++k) {
+        bool libre = !m_moteur->pisteVerrouillee(video[k]);
+        for (const ClipPose &c : m_moteur->clips())
+            libre = libre && !(c.piste == video[k] && c.debut < fin && c.fin() > debut);
+        if (libre) {
+            piste = video[k];
+            break;
+        }
+    }
+    poserMedia(f, debut, piste);
+    // valeurs publiées (texte, couleurs…) : réglées tout de suite (le titre posé est recalculé et remplacé)
+    if (!projets_motion::reglables(pixmot).publiees.isEmpty() && essai.isEmpty())
+        m_medias->reglerMotion(f, pixmot);
+    statusBar()->showMessage(tr("Titre de Pixane Motion posé. Pour changer ses textes et couleurs plus tard : clic droit sur lui dans MÉDIAS > Réglages Pixane Motion."), 8000);
 }
 
 void Fenetre::appliquerEffet(int clip, const QString &effet, bool debut)
