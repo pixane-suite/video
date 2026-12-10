@@ -1,0 +1,95 @@
+[
+ {
+  "taille": [
+   1400,
+   900
+  ]
+ },
+ {
+  "panneau": "dock_proprietes",
+  "a": 420
+ },
+ {
+  "panneau": "dock_ligne_temps",
+  "a": 250
+ },
+ {
+  "importer": [
+   "bateau.mp4"
+  ]
+ },
+ {
+  "pause": 2000
+ },
+ {
+  "poser": "bateau.mp4",
+  "piste": "V1",
+  "debut": 0
+ },
+ {
+  "rogner": "V1:0",
+  "gauche": false,
+  "a": 10
+ },
+ {
+  "zoom": "tout"
+ },
+ {
+  "tete": 10
+ },
+ {
+  "menu": [
+   "&Montage"
+  ]
+ },
+ {
+  "capture": "36-1",
+  "marques": [
+   {
+    "cible": "element:Capturer l'écran ou la webcam…",
+    "n": "1"
+   }
+  ]
+ },
+ {
+  "menu": []
+ },
+ {
+  "action": "Capturer l'écran ou la webcam…"
+ },
+ {
+  "pause": 4000
+ },
+ {
+  "ecrire": "Aucun",
+  "dans": "QComboBox",
+  "n": 3
+ },
+ {
+  "pause": 800
+ },
+ {
+  "capture": "36-2",
+  "marques": [
+   {
+    "cible": "champ:QComboBox:0",
+    "n": "1"
+   },
+   {
+    "cible": "champ:QComboBox:2",
+    "n": "2"
+   },
+   {
+    "cible": "champ:QComboBox:3",
+    "n": "3"
+   },
+   {
+    "cible": "bouton:●  Enregistrer",
+    "n": "4"
+   }
+  ]
+ },
+ {
+  "fermer": true
+ }
+]

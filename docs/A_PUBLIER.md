@@ -9,7 +9,7 @@ Les installateurs gardent le numéro 0.21.1 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
-- Tutoriels 29 « Modèles de titres », 30 « Images clés », 31 « Étalonnage », 32 « Effets d'image et modes de fusion », 33 « Fond vert et masque », 34 « Format vertical ou carré », 35 « Placer, agrandir et recadrer à la souris » (français et anglais).
+- Tutoriels 29 « Modèles de titres », 30 « Images clés », 31 « Étalonnage », 32 « Effets d'image et modes de fusion », 33 « Fond vert et masque », 34 « Format vertical ou carré », 35 « Placer, agrandir et recadrer à la souris », 36 « Capturer l'écran, la webcam et le micro » (français et anglais).
 
 ## Corrections
 

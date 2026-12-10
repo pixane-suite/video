@@ -115,7 +115,7 @@ les guides docs/guide.fr.md et docs/guide.en.md).
     ajoutées depuis les 28 tutoriels. Nouveaux tutoriels : [x] 29 modèles de titres (galerie, bandeaux, arrivées et effets
     du texte et du logo, mes modèles) ; [x] 30 images clés ; [x] 31 étalonnage (roues, courbes, LUT, histogramme) ;
     [x] 32 effets d'image et modes de fusion ; [x] 33 fond vert et masque ; [x] 34 format vertical / carré et recadrage
-    automatique ; [x] 35 placer, agrandir et recadrer à la souris ; [ ] capture de l'écran, webcam, micro ; [ ] voix off et
+    automatique ; [x] 35 placer, agrandir et recadrer à la souris ; [x] 36 capture de l'écran, webcam, micro ; [ ] voix off et
     réduction du bruit ; [ ] égaliseur et compresseur d'une piste ; [ ] multicaméra ; [ ] animations Lottie ;
     [ ] particules ; [ ] outils de la souris et pistes verrouillées ; [ ] menu du clic droit d'un clip (couleur,
     activer, vitesse et durée, changements de plan, canaux). À revoir : [ ] 4 (panneaux empilés, PROPRIÉTÉS
