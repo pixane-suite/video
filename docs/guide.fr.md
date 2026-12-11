@@ -1,6 +1,6 @@
 # Guide de Pixane Video
 
-*Version 0.21.0 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
+*Version 0.22.0 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
 
 ## La fenêtre
 
