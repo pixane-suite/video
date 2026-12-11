@@ -1137,8 +1137,9 @@ right one.
 
 **Preview quality** (list under the preview, next to the Crop button): **Full**, **1/2**, **1/4**, **1/8** or
 **1/16**. The preview then computes images 2, 4, 8 or 16 times smaller (in width and height): playback stays smooth with
-heavy effects or 4K videos, at the cost of a blurrier image. The choice is remembered; **export is always at full
-quality**.
+heavy effects or 4K videos, at the cost of a blurrier image **during playback**: as soon as you stop, the image is sharp again.
+While playing a video that has its lighter copy (see below, 540 lines), Full, 1/2 and 1/4 look alike: the copy is
+already small; 1/8 and 1/16 make it lighter still. The choice is remembered; **export is always at full quality**.
 
 - A 4K video is heavy to play: the preview may stutter. So Pixane Video makes, in the background, a **lighter copy**
   (540 lines, without sound) of each big imported video. As soon as it is ready, the preview plays it instead of the

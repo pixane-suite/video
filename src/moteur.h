@@ -648,6 +648,7 @@ private:
     std::unordered_map<int, std::vector<std::unique_ptr<Mlt::Filter>>> m_filtres; // fondus posés sur les pistes
     std::unique_ptr<Mlt::Consumer> m_sortie;
     int m_qualite = 1;                     // diviseur de la taille des images de l'aperçu
+    std::unique_ptr<Mlt::Profile> m_profilSortie; // profil de la sortie de l'aperçu (sa taille seule diffère)
     QSize tailleSortie() const;            // taille des images de l'aperçu (montage / m_qualite, paire)
     void appliquerTailleSortie();          // la donne à la sortie si elle a changé (arrêt et reprise)
     std::unique_ptr<Mlt::Filter> m_mesureNiveau; // niveau du son, posé sur ce qui est lu

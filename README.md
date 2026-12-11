@@ -1176,8 +1176,10 @@ aident à trouver le bon.
 
 **Qualité de l'aperçu** (liste sous l'aperçu, à côté du bouton Recadrer) : **Pleine**, **1/2**, **1/4**, **1/8** ou
 **1/16**. L'aperçu calcule alors des images 2, 4, 8 ou 16 fois plus petites (en largeur et en hauteur) : la lecture
-reste fluide avec des effets lourds ou des vidéos 4K, au prix d'une image plus floue. Le choix est gardé d'une fois à
-l'autre ; **l'exportation est toujours en pleine qualité**.
+reste fluide avec des effets lourds ou des vidéos 4K, au prix d'une image plus floue **pendant la lecture** : dès qu'on
+arrête, l'image redevient nette. Pendant la lecture d'une vidéo qui a sa copie allégée (voir ci-dessous, 540 lignes),
+Pleine, 1/2 et 1/4 se ressemblent : la copie est déjà petite ; 1/8 et 1/16 allègent encore. Le choix est gardé d'une fois
+à l'autre ; **l'exportation est toujours en pleine qualité**.
 
 - Une vidéo 4K est lourde à lire : l'aperçu peut saccader. Pixane Video fabrique donc en arrière-plan une **copie
   allégée** (540 lignes, sans le son) de chaque grosse vidéo importée. Dès qu'elle est prête, l'aperçu la lit à la

@@ -11,6 +11,10 @@ Les installateurs gardent le numéro 0.22.0 jusqu'à la prochaine publication.
 
 ## Corrections
 
+- **Qualité de l'aperçu** (Pleine, 1/2… 1/16) : changer la qualité réduisait la taille de tout le montage (pas
+  seulement de l'aperçu) et l'aperçu ne revenait plus à la pleine taille ; l'image restait floue à l'arrêt. Maintenant,
+  la qualité choisie ne sert qu'en lecture (plus fluide) et l'image redevient nette dès l'arrêt.
+
 ## Le jour de la publication
 
 - [ ] Numéro de version (`CMakeLists.txt` et ligne en tête des guides) selon la règle A.B.C.

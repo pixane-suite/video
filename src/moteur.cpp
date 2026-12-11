@@ -172,6 +172,7 @@ Moteur::~Moteur()
         m_ecoute.reset();
         m_sortie->stop();
     }
+    m_sortie.reset(); // avant son profil (m_profilSortie, déclaré après elle)
 }
 
 InfosMedia Moteur::analyser(const QString &chemin, QSize tailleVignette)
@@ -3624,6 +3625,8 @@ void Moteur::qualiteArret(bool arret)
     if (m_finGlisse)
         m_finGlisse->stop();
     basculerProxys(avant);
+    if (m_qualite > 1)
+        appliquerTailleSortie(); // lecture : qualité choisie ; arrêt : image nette
 }
 
 void Moteur::basculerProxys(bool avant)
@@ -4900,20 +4903,35 @@ void Moteur::allerA(int image)
 
 QSize Moteur::tailleSortie() const
 {
-    const int d = std::max(1, m_qualite);
+    // à l'arrêt, image nette (pleine taille) ; la qualité réduite ne sert qu'en lecture, pour la fluidité
+    const int d = m_arret ? 1 : std::max(1, m_qualite);
     return QSize(std::max(16, m_profil->width() / d / 2 * 2), std::max(16, m_profil->height() / d / 2 * 2));
 }
 
+// La sortie a son propre profil : régler sa taille (« width », « height ») change le profil qu'elle a reçu. Avec le
+// profil du montage, la qualité 1/16 rétrécissait tout le montage (3840 → 240 → 16 de large) et l'aperçu ne
+// revenait jamais à la pleine taille. Ici, le profil de la sortie suit le montage (cadence, proportions) et seule sa
+// taille change.
 void Moteur::appliquerTailleSortie()
 {
-    if (!m_sortie)
+    if (!m_sortie || !m_profilSortie)
         return;
+    Mlt::Profile &ps = *m_profilSortie;
+    const bool cadence = ps.frame_rate_num() != m_profil->frame_rate_num() || ps.frame_rate_den() != m_profil->frame_rate_den();
+    ps.set_frame_rate(m_profil->frame_rate_num(), m_profil->frame_rate_den());
+    ps.set_sample_aspect(m_profil->sample_aspect_num(), m_profil->sample_aspect_den());
+    ps.set_display_aspect(m_profil->display_aspect_num(), m_profil->display_aspect_den());
+    ps.set_progressive(m_profil->progressive());
+    ps.set_colorspace(m_profil->colorspace());
     const QSize t = tailleSortie();
-    if (m_sortie->get_int("width") == t.width() && m_sortie->get_int("height") == t.height())
+    if (!cadence && m_sortie->get_int("width") == t.width() && m_sortie->get_int("height") == t.height())
         return;
     const bool enMarche = !m_sortie->is_stopped();
     if (enMarche)
         m_sortie->stop();
+    // le profil (à nous) d'abord : MLT ne recopie pas toujours « width » / « height » dans le profil de la sortie
+    ps.set_width(t.width());
+    ps.set_height(t.height());
     m_sortie->set("width", t.width());
     m_sortie->set("height", t.height());
     m_sortie->set("display_ratio", double(m_profil->width()) / std::max(1, m_profil->height()));
@@ -4959,9 +4977,11 @@ void Moteur::imageDeMlt(void *trame)
 void Moteur::demarrerSortie()
 {
     // sortie son + images : RtAudio (comme Shotcut sous Windows), SDL2 en secours
-    m_sortie = std::make_unique<Mlt::Consumer>(*m_profil, "rtaudio");
+    // profil à part (copie de celui du montage) : voir appliquerTailleSortie
+    m_profilSortie = std::make_unique<Mlt::Profile>(mlt_profile_clone(m_profil->get_profile()));
+    m_sortie = std::make_unique<Mlt::Consumer>(*m_profilSortie, "rtaudio");
     if (!m_sortie->is_valid())
-        m_sortie = std::make_unique<Mlt::Consumer>(*m_profil, "sdl2_audio");
+        m_sortie = std::make_unique<Mlt::Consumer>(*m_profilSortie, "sdl2_audio");
     m_sortie->set("mlt_image_format", "rgba");
     m_sortie->set("real_time", 1); // sauter des images plutôt que ralentir ; plusieurs fils en lecture (fils())
     m_sortie->set("terminate_on_pause", 0);
