@@ -211,13 +211,24 @@ def jouer(scenario: Path, langue: str) -> bool:
             winreg.SetValueEx(k, "recents", 0, winreg.REG_MULTI_SZ, [f.as_posix() for f in noms])
     env = dict(os.environ, PIXANE_REGLAGES=REGLAGES, PIXANE_TUTO=str(joue), PIXANE_TUTO_SORTIE=str(sortie),
                PIXANE_TUTO_VIDEOS=str(videos), QT_SCALE_FACTOR="1")
+    # délai : 50 min par défaut ; plus pour un long calcul IA (PIXANE_TUTO_DELAI, en secondes)
+    delai = int(os.environ.get("PIXANE_TUTO_DELAI", "3000"))
+    p = subprocess.Popen([str(RACINE / "build" / "Pixane Video.exe")], env=env, cwd=RACINE / "build",
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", errors="replace")
     try:
-        r = subprocess.run([str(RACINE / "build" / "Pixane Video.exe")], env=env, cwd=RACINE / "build", timeout=3000,
-                           capture_output=True, encoding="utf-8", errors="replace")
-        print(f"--- {scenario.stem} {langue} : code {r.returncode}\n{r.stdout}{r.stderr[-3000:]}")
-        return r.returncode == 0
-    except subprocess.TimeoutExpired as e:
-        print(f"--- {scenario.stem} {langue} : trop long\n{e.stdout}\n{e.stderr}")
+        sortie_std, erreurs = p.communicate(timeout=delai)
+        print(f"--- {scenario.stem} {langue} : code {p.returncode}\n{sortie_std}{erreurs[-3000:]}")
+        return p.returncode == 0
+    except subprocess.TimeoutExpired:
+        # trop long : fermé proprement (comme la croix de la fenêtre), pour que Pixane Video arrête ses calculs et son
+        # moteur IA ; coupé seulement s'il ne se ferme pas en 2 minutes
+        subprocess.run(["taskkill", "/PID", str(p.pid)], capture_output=True)
+        try:
+            sortie_std, erreurs = p.communicate(timeout=120)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            sortie_std, erreurs = p.communicate()
+        print(f"--- {scenario.stem} {langue} : trop long (plus de {delai} s), fermé\n{sortie_std}\n{erreurs[-3000:]}")
         return False
     finally:
         effacer_reglages()

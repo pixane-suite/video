@@ -17,14 +17,101 @@
 #include <QTimer>
 
 #include <functional>
+#include <iterator>
+#include <vector>
 
 #include <windows.h>
+#include <iphlpapi.h>
+#include <tlhelp32.h>
+#pragma comment(lib, "iphlpapi.lib")
 
 namespace moteuria {
 
 namespace {
 
 constexpr int PORT_DESKTOP = 8188, PORT_PHOTO = 8189, PORT_VIDEO = 8190;
+
+// « Travail » Windows : un moteur qui y est attaché s'arrête avec Pixane Video, même si Video plante ou est coupé
+// (sinon il resterait ouvert, à occuper la mémoire, jusqu'au redémarrage du PC)
+HANDLE travail()
+{
+    static HANDLE j = [] {
+        HANDLE h = CreateJobObjectW(nullptr, nullptr);
+        if (h) {
+            JOBOBJECT_EXTENDED_LIMIT_INFORMATION i{};
+            i.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            SetInformationJobObject(h, JobObjectExtendedLimitInformation, &i, sizeof i);
+        }
+        return h;
+    }();
+    return j;
+}
+
+bool attacher(DWORD pid)
+{
+    HANDLE p = OpenProcess(PROCESS_SET_QUOTA | PROCESS_TERMINATE, FALSE, pid);
+    if (!p)
+        return false;
+    const bool ok = travail() && AssignProcessToJobObject(travail(), p);
+    CloseHandle(p);
+    return ok;
+}
+
+// programme qui écoute sur ce port (127.0.0.1), 0 si aucun
+DWORD programmeDuPort(int port)
+{
+    ULONG taille = 0;
+    GetExtendedTcpTable(nullptr, &taille, FALSE, AF_INET, TCP_TABLE_OWNER_PID_LISTENER, 0);
+    std::vector<char> tampon(taille);
+    auto *t = reinterpret_cast<MIB_TCPTABLE_OWNER_PID *>(tampon.data());
+    if (taille == 0 || GetExtendedTcpTable(t, &taille, FALSE, AF_INET, TCP_TABLE_OWNER_PID_LISTENER, 0) != NO_ERROR)
+        return 0;
+    for (DWORD i = 0; i < t->dwNumEntries; ++i)
+        if (ntohs(u_short(t->table[i].dwLocalPort)) == port)
+            return t->table[i].dwOwningPid;
+    return 0;
+}
+
+// programme qui a lancé celui-ci (0 si inconnu) ; vivant : il tourne encore (et c'est bien lui, pas un numéro réutilisé)
+DWORD parentDe(DWORD pid, bool *vivant = nullptr)
+{
+    if (vivant)
+        *vivant = false;
+    HANDLE instantane = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (instantane == INVALID_HANDLE_VALUE)
+        return 0;
+    PROCESSENTRY32W e{};
+    e.dwSize = sizeof e;
+    DWORD parent = 0;
+    for (BOOL ok = Process32FirstW(instantane, &e); ok; ok = Process32NextW(instantane, &e))
+        if (e.th32ProcessID == pid)
+            parent = e.th32ParentProcessID;
+    CloseHandle(instantane);
+    if (!parent || !vivant)
+        return parent;
+    HANDLE hp = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, parent), h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    FILETIME creeParent{}, cree{}, x, y;
+    DWORD code = 0;
+    *vivant = hp && h && GetProcessTimes(hp, &creeParent, &x, &y, &y) && GetProcessTimes(h, &cree, &x, &y, &y)
+              && CompareFileTime(&creeParent, &cree) <= 0 && GetExitCodeProcess(hp, &code) && code == STILL_ACTIVE;
+    if (hp)
+        CloseHandle(hp);
+    if (h)
+        CloseHandle(h);
+    return parent;
+}
+
+QString cheminDuProgramme(DWORD pid)
+{
+    HANDLE p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!p)
+        return {};
+    wchar_t nom[MAX_PATH * 2];
+    DWORD n = DWORD(std::size(nom));
+    const bool ok = QueryFullProcessImageNameW(p, 0, nom, &n);
+    CloseHandle(p);
+    return ok ? QString::fromWCharArray(nom, int(n)) : QString();
+}
 constexpr double FORCE = 0.6; // comme « Effacer » de Pixane Photo : à 1, Flux invente parfois un nouveau personnage
 // finition vidéo de l'effacement (voir ia_video.inc)
 constexpr const char *VACE = "wan2.1_vace_1.3B_fp16.safetensors";
@@ -320,6 +407,7 @@ void Moteur::preparerVideo(QObject *contexte, const std::function<void(const QSt
         rendre({});
         return;
     }
+    adopterOrphelin();
     for (int port : {PORT_DESKTOP, PORT_PHOTO, PORT_VIDEO})
         if (const QString a = chercherVideo(port); !a.isEmpty()) {
             rendre(a);
@@ -342,6 +430,7 @@ void Moteur::joindre(QObject *contexte, const std::function<void(int port)> &sui
                 suite(p);
         });
     };
+    adopterOrphelin();
     for (int port : {PORT_DESKTOP, PORT_PHOTO, PORT_VIDEO})
         if (repond(port)) {
             rendre(port);
@@ -369,6 +458,8 @@ void Moteur::joindre(QObject *contexte, const std::function<void(int port)> &sui
         if (const QString y = cheminsModeles(); !y.isEmpty())
             args << QStringLiteral("--extra-model-paths-config") << y;
         m_processus->start(pythonDe(dossier), args);
+        if (m_processus->waitForStarted(10000) && !attacher(DWORD(m_processus->processId())))
+            qWarning("moteur IA : pas attaché au programme (il resterait ouvert si Pixane Video était coupé)");
     }
     auto *minuterie = new QTimer(this);
     auto debut = std::make_shared<QElapsedTimer>();
@@ -376,6 +467,9 @@ void Moteur::joindre(QObject *contexte, const std::function<void(int port)> &sui
     connect(minuterie, &QTimer::timeout, this, [this, minuterie, debut, rendre] {
         const bool mort = !m_processus || m_processus->state() == QProcess::NotRunning;
         const bool pret = !mort && repond(PORT_VIDEO);
+        if (pret) // le vrai Python (lancé par celui de .venv) peut être né avant le rattachement : rattaché aussi
+            if (const DWORD ecoute = programmeDuPort(PORT_VIDEO))
+                attacher(ecoute);
         if (pret || mort || debut->elapsed() > 240000) {
             minuterie->deleteLater();
             if (!pret)
@@ -413,6 +507,7 @@ void Moteur::preparer(QObject *contexte, const std::function<void(const QString 
         return;
     }
     m_argument.clear();
+    adopterOrphelin();
     for (int port : {PORT_DESKTOP, PORT_PHOTO, PORT_VIDEO})
         if (const QString a = chercher(port); !a.isEmpty()) {
             m_argument = a;
@@ -435,8 +530,47 @@ void Moteur::preparer(QObject *contexte, const std::function<void(const QString 
     });
 }
 
+// Moteur sur le port de Pixane Video sans être le nôtre : laissé par une session coupée (plantage, fin forcée). Il est
+// repris (réutilisé, puis arrêté avec nous) s'il s'agit bien du ComfyUI de la Suite ; jamais un autre programme.
+void Moteur::adopterOrphelin()
+{
+    if (m_adopte || (m_processus && m_processus->state() != QProcess::NotRunning))
+        return;
+    const DWORD ecoute = programmeDuPort(PORT_VIDEO);
+    const QString dossier = dossierComfyUi();
+    if (!ecoute || dossier.isEmpty())
+        return;
+    // le ComfyUI de la Suite : son Python (ou celui qu'il lance, dans le dossier d'installation) ; jamais un autre programme
+    const QString racine = QDir::cleanPath(QFileInfo(dossier).absolutePath()) + QLatin1Char('/');
+    auto deComfy = [&](DWORD pid) {
+        return QDir::cleanPath(cheminDuProgramme(pid)).startsWith(racine, Qt::CaseInsensitive);
+    };
+    if (!deComfy(ecoute))
+        return;
+    DWORD tete = ecoute; // le lanceur (Python de .venv) au-dessus du vrai Python
+    if (const DWORD p = parentDe(ecoute); p && deComfy(p))
+        tete = p;
+    bool vivant = false;
+    parentDe(tete, &vivant);
+    if (vivant) // lancé par une autre fenêtre de Pixane Video encore ouverte : c'est le sien
+        return;
+    attacher(tete);
+    if (tete != ecoute)
+        attacher(ecoute);
+    m_adopte = tete;
+    m_adopteEcoute = ecoute;
+}
+
 void Moteur::arreter()
 {
+    if (m_adopte) {
+        for (const unsigned long pid : {m_adopteEcoute, m_adopte})
+            if (HANDLE p = pid ? OpenProcess(PROCESS_TERMINATE, FALSE, DWORD(pid)) : nullptr) {
+                TerminateProcess(p, 0);
+                CloseHandle(p);
+            }
+        m_adopte = m_adopteEcoute = 0;
+    }
     if (m_processus) {
         m_processus->kill();
         m_processus->waitForFinished(5000);

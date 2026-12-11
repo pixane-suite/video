@@ -28,6 +28,9 @@ Les installateurs gardent le numéro 0.21.1 jusqu'à la prochaine publication.
   (le premier effacement est alors gardé) ; l'IA vidéo reçoit aussi « bateau, personne, objet… » parmi les choses à
   ne pas dessiner. Défaut présent dans la 0.21.1.
 - Effets ajoutés : la case de valeur des réglages était trop étroite (« 7 » affiché pour 70).
+- **Moteur IA** : si Pixane Video plantait ou était fermé de force, le moteur IA qu'il avait démarré restait ouvert (plusieurs
+  Go de mémoire occupés jusqu'au redémarrage du PC). Il est maintenant arrêté par Windows en même temps que Pixane Video,
+  et un moteur resté d'une session coupée est repris puis arrêté à la fermeture.
 
 ## Le jour de la publication
 

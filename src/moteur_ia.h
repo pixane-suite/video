@@ -85,6 +85,8 @@ private:
     QPointer<QProcess> m_processus;
     QString m_argument;
     bool m_sansModele = false;
+    unsigned long m_adopte = 0, m_adopteEcoute = 0; // moteur du port 8190 resté d'une session coupée : repris, arrêté avec nous
+    void adopterOrphelin();
     QString m_etat = QStringLiteral("veille");
     bool m_demarrage = false, m_enVerification = false;
     int m_portOuvert = -1;
