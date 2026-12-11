@@ -4,16 +4,12 @@ Carnet tenu à chaque modification (même méthode que Pixane Photo) : on ne pub
 plusieurs modifications. Ce jour-là, tout ce qui est listé ici sert à écrire le README, les notes de version, etc. ;
 puis le carnet est vidé (en gardant la « Dernière publication » à jour).
 
-**Dernière publication : 0.22.0** (11/12/2026, pré-version « non finie », signée : pixane-maj.json + .sig).
-Les installateurs gardent le numéro 0.22.0 jusqu'à la prochaine publication.
+**Dernière publication : 0.22.1** (11/12/2026, pré-version « non finie », signée : pixane-maj.json + .sig).
+Les installateurs gardent le numéro 0.22.1 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
 ## Corrections
-
-- **Qualité de l'aperçu** (Pleine, 1/2… 1/16) : changer la qualité réduisait la taille de tout le montage (pas
-  seulement de l'aperçu) et l'aperçu ne revenait plus à la pleine taille ; l'image restait floue à l'arrêt. Maintenant,
-  la qualité choisie ne sert qu'en lecture (plus fluide) et l'image redevient nette dès l'arrêt.
 
 ## Le jour de la publication
 
