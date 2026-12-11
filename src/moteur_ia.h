@@ -1,9 +1,10 @@
 // Moteur IA de la Suite Pixane (ComfyUI, installé avec Pixane Photo) : Pixane Video s'en sert pour redessiner à pleine
 // définition ce que LaMa invente quand on enlève un élément (Flux Fill, voir ia_affinage.h).
 //
-// Un moteur déjà ouvert est réutilisé (ComfyUI Desktop : port 8188 ; celui de Pixane Photo : 8189) ; sinon Pixane Video
-// démarre le sien, caché (port 8190), et l'arrête en se fermant. Rien n'est installé ni téléchargé ici : sans ComfyUI ou
-// sans le modèle Flux Fill, l'effacement garde LaMa seul.
+// ComfyUI Desktop ouvert (port 8188) : réutilisé. Sinon le moteur commun de la Suite (port 8189), tenu par le gardien
+// (ressources/gardien_moteur.py, le même que celui de Pixane Photo) : Video s'y inscrit, le gardien le démarre au besoin
+// et ne l'arrête que lorsque plus aucun logiciel Pixane ne s'en sert (un logiciel qui se ferme ne le coupe pas aux
+// autres). Rien n'est installé ni téléchargé ici : sans ComfyUI ou sans le modèle Flux Fill, l'effacement garde LaMa seul.
 #pragma once
 
 #include <QObject>
@@ -87,6 +88,10 @@ private:
     bool m_sansModele = false;
     unsigned long m_adopte = 0, m_adopteEcoute = 0; // moteur du port 8190 resté d'une session coupée : repris, arrêté avec nous
     void adopterOrphelin();
+    bool m_inscrit = false; // inscrit auprès du gardien du moteur commun
+    void inscrire();
+    void desinscrire();
+    bool lancerGardien(const QString &dossierComfy);
     QString m_etat = QStringLiteral("veille");
     bool m_demarrage = false, m_enVerification = false;
     int m_portOuvert = -1;

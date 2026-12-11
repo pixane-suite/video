@@ -28,9 +28,10 @@ Les installateurs gardent le numéro 0.21.1 jusqu'à la prochaine publication.
   (le premier effacement est alors gardé) ; l'IA vidéo reçoit aussi « bateau, personne, objet… » parmi les choses à
   ne pas dessiner. Défaut présent dans la 0.21.1.
 - Effets ajoutés : la case de valeur des réglages était trop étroite (« 7 » affiché pour 70).
-- **Moteur IA** : si Pixane Video plantait ou était fermé de force, le moteur IA qu'il avait démarré restait ouvert (plusieurs
-  Go de mémoire occupés jusqu'au redémarrage du PC). Il est maintenant arrêté par Windows en même temps que Pixane Video,
-  et un moteur resté d'une session coupée est repris puis arrêté à la fermeture.
+- **Moteur IA commun à la Suite** : Pixane Photo et Pixane Video partagent un seul moteur IA, tenu par un petit gardien.
+  Fermer l'un des logiciels ne coupe plus le moteur à l'autre ; le moteur s'arrête quand le dernier logiciel Pixane se
+  ferme, même s'il plante (avant, un moteur pouvait rester ouvert et occuper plusieurs Go de mémoire jusqu'au
+  redémarrage du PC).
 
 ## Le jour de la publication
 

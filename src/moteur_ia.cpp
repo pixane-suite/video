@@ -101,6 +101,15 @@ DWORD parentDe(DWORD pid, bool *vivant = nullptr)
     return parent;
 }
 
+bool gardienEnMarche()
+{
+    HANDLE h = OpenMutexW(SYNCHRONIZE, FALSE, L"Local\\PixaneGardienMoteur");
+    if (!h)
+        return false;
+    CloseHandle(h);
+    return true;
+}
+
 QString cheminDuProgramme(DWORD pid)
 {
     HANDLE p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
@@ -410,15 +419,17 @@ void Moteur::preparerVideo(QObject *contexte, const std::function<void(const QSt
     adopterOrphelin();
     for (int port : {PORT_DESKTOP, PORT_PHOTO, PORT_VIDEO})
         if (const QString a = chercherVideo(port); !a.isEmpty()) {
+            if (port == PORT_PHOTO)
+                inscrire(); // moteur commun : gardé allumé tant que Video s'en sert
             rendre(a);
             return;
         }
-    // pas de moteur ouvert avec les modèles vidéo : le nôtre
-    if (m_processus && m_processus->state() != QProcess::NotRunning) {
+    // pas de moteur ouvert avec les modèles vidéo : le moteur commun (démarré au besoin)
+    if (m_demarrage || repond(PORT_PHOTO)) {
         rendre({});
         return;
     }
-    joindre(this, [this, rendre](int port) { rendre(port == PORT_VIDEO ? chercherVideo(port) : QString()); });
+    joindre(this, [this, rendre](int port) { rendre(port > 0 ? chercherVideo(port) : QString()); });
 }
 
 void Moteur::joindre(QObject *contexte, const std::function<void(int port)> &suite)
@@ -433,59 +444,132 @@ void Moteur::joindre(QObject *contexte, const std::function<void(int port)> &sui
     adopterOrphelin();
     for (int port : {PORT_DESKTOP, PORT_PHOTO, PORT_VIDEO})
         if (repond(port)) {
+            if (port == PORT_PHOTO)
+                inscrire();
             rendre(port);
             return;
         }
-    // pas de moteur ouvert : le nôtre, caché
+    // pas de moteur ouvert : le moteur commun de la Suite, démarré par le gardien
     const QString dossier = dossierComfyUi();
     if (dossier.isEmpty()) {
         rendre(-1);
         return;
     }
-    if (!m_processus || m_processus->state() == QProcess::NotRunning) {
+    inscrire();
+    if (!lancerGardien(dossier)) {
+        rendre(-1);
+        return;
+    }
+    if (!m_demarrage) {
         emit etat(tr("Démarrage du moteur IA…"));
         m_demarrage = true;
         poser(QStringLiteral("demarrage"));
-        m_processus = new QProcess(this);
-        m_processus->setWorkingDirectory(dossier);
-        const QString journal = localAppData() + QStringLiteral("/Pixane/moteur-video.log");
-        QDir().mkpath(QFileInfo(journal).path());
-        m_processus->setStandardOutputFile(journal);
-        m_processus->setProcessChannelMode(QProcess::MergedChannels);
-        m_processus->setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments *a) { a->flags |= CREATE_NO_WINDOW; });
-        QStringList args{QStringLiteral("main.py"), QStringLiteral("--listen"), QStringLiteral("127.0.0.1"), QStringLiteral("--port"),
-                         QString::number(PORT_VIDEO), QStringLiteral("--disable-auto-launch")};
-        if (const QString y = cheminsModeles(); !y.isEmpty())
-            args << QStringLiteral("--extra-model-paths-config") << y;
-        m_processus->start(pythonDe(dossier), args);
-        if (m_processus->waitForStarted(10000) && !attacher(DWORD(m_processus->processId())))
-            qWarning("moteur IA : pas attaché au programme (il resterait ouvert si Pixane Video était coupé)");
     }
     auto *minuterie = new QTimer(this);
     auto debut = std::make_shared<QElapsedTimer>();
     debut->start();
-    connect(minuterie, &QTimer::timeout, this, [this, minuterie, debut, rendre] {
-        const bool mort = !m_processus || m_processus->state() == QProcess::NotRunning;
-        const bool pret = !mort && repond(PORT_VIDEO);
-        if (pret) // le vrai Python (lancé par celui de .venv) peut être né avant le rattachement : rattaché aussi
-            if (const DWORD ecoute = programmeDuPort(PORT_VIDEO))
-                attacher(ecoute);
-        if (pret || mort || debut->elapsed() > 240000) {
+    const QString fichierEtat = localAppData() + QStringLiteral("/Pixane/moteur/etat");
+    connect(minuterie, &QTimer::timeout, this, [this, minuterie, debut, rendre, fichierEtat] {
+        const bool pret = repond(PORT_PHOTO);
+        QFile f(fichierEtat);
+        const bool erreur = f.open(QIODevice::ReadOnly) && f.readAll().startsWith("erreur");
+        if (pret || erreur || debut->elapsed() > 240000) {
             minuterie->deleteLater();
-            if (!pret)
-                arreter();
             m_demarrage = false;
             verifier();
             emit etat(QString());
-            rendre(pret ? PORT_VIDEO : -1);
+            rendre(pret ? PORT_PHOTO : -1);
         }
     });
     minuterie->start(2000);
 }
 
+// Inscrit auprès du gardien : le moteur commun reste allumé tant que Pixane Video (ce programme) est inscrit
+void Moteur::inscrire()
+{
+    const QString d = localAppData() + QStringLiteral("/Pixane/moteur/clients");
+    QDir().mkpath(d);
+    FILETIME cree{}, x, y, z;
+    GetProcessTimes(GetCurrentProcess(), &cree, &x, &y, &z);
+    const quint64 heure = (quint64(cree.dwHighDateTime) << 32) | cree.dwLowDateTime;
+    const quint64 pid = GetCurrentProcessId();
+    QFile f(d + QLatin1Char('/') + QString::number(pid));
+    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        f.write(QStringLiteral("%1 %2 Pixane Video").arg(pid).arg(heure).toUtf8());
+    m_inscrit = true;
+}
+
+void Moteur::desinscrire()
+{
+    if (!m_inscrit)
+        return;
+    QFile::remove(localAppData() + QStringLiteral("/Pixane/moteur/clients/") + QString::number(GetCurrentProcessId()));
+    m_inscrit = false;
+}
+
+// Démarre le gardien s'il ne tourne pas (avec le Python du moteur ; script écrit depuis les ressources). La commande du
+// moteur n'est écrite que si aucun logiciel ne l'a fait (celle de Pixane Photo garde ses options de mémoire).
+bool Moteur::lancerGardien(const QString &dossierComfy)
+{
+    const QString d = localAppData() + QStringLiteral("/Pixane/moteur");
+    QDir().mkpath(d);
+    const QString commande = d + QStringLiteral("/commande.json");
+    if (!QFileInfo::exists(commande)) {
+        QJsonArray args{QStringLiteral("main.py"), QStringLiteral("--listen"), QStringLiteral("127.0.0.1"), QStringLiteral("--port"),
+                        QString::number(PORT_PHOTO), QStringLiteral("--disable-auto-launch")};
+        if (const QString y = cheminsModeles(); !y.isEmpty()) {
+            args.append(QStringLiteral("--extra-model-paths-config"));
+            args.append(y);
+        }
+        const QJsonObject o{{QStringLiteral("python"), QDir::toNativeSeparators(pythonDe(dossierComfy))},
+                            {QStringLiteral("dossier"), QDir::toNativeSeparators(dossierComfy)},
+                            {QStringLiteral("arguments"), args},
+                            {QStringLiteral("journal"), QDir::toNativeSeparators(localAppData() + QStringLiteral("/Pixane/moteur.log"))},
+                            {QStringLiteral("par"), QStringLiteral("Pixane Video")}};
+        QFile f(commande + QStringLiteral(".tmp"));
+        if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            f.write(QJsonDocument(o).toJson());
+            f.close();
+            QFile::remove(commande);
+            f.rename(commande);
+        }
+    }
+    if (gardienEnMarche())
+        return true;
+    const QString script = d + QStringLiteral("/gardien_moteur.py");
+    {
+        QFile r(QStringLiteral(":/gardien_moteur.py"));
+        QFile w(script);
+        if (r.open(QIODevice::ReadOnly)) {
+            const QByteArray contenu = r.readAll();
+            QFile actuel(script);
+            if (!(actuel.open(QIODevice::ReadOnly) && actuel.readAll() == contenu)) {
+                actuel.close();
+                if (w.open(QIODevice::WriteOnly | QIODevice::Truncate))
+                    w.write(contenu);
+            }
+        }
+    }
+    // indépendant de Pixane Video : il survit à sa fermeture tant qu'un autre logiciel Pixane utilise le moteur
+    for (const bool hors : {true, false}) {
+        QProcess p;
+        p.setProgram(pythonDe(dossierComfy));
+        p.setArguments({QDir::toNativeSeparators(script), QDir::toNativeSeparators(d)});
+        p.setWorkingDirectory(d);
+        p.setCreateProcessArgumentsModifier([hors](QProcess::CreateProcessArguments *a) {
+            a->flags |= CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP | (hors ? CREATE_BREAKAWAY_FROM_JOB : 0);
+        });
+        if (p.startDetached())
+            break;
+    }
+    for (int i = 0; i < 50 && !gardienEnMarche(); ++i)
+        Sleep(100);
+    return gardienEnMarche();
+}
+
 bool Moteur::estLeNotre(int port) const
 {
-    return port == PORT_VIDEO && m_processus && m_processus->state() != QProcess::NotRunning;
+    return port == PORT_PHOTO && m_inscrit; // le moteur commun, que Video utilise
 }
 
 void Moteur::preparer(QObject *contexte, const std::function<void(const QString &)> &suite)
@@ -510,21 +594,21 @@ void Moteur::preparer(QObject *contexte, const std::function<void(const QString 
     adopterOrphelin();
     for (int port : {PORT_DESKTOP, PORT_PHOTO, PORT_VIDEO})
         if (const QString a = chercher(port); !a.isEmpty()) {
+            if (port == PORT_PHOTO)
+                inscrire();
             m_argument = a;
             rendre(a);
             return;
         }
     // pas de moteur ouvert avec Flux Fill : le nôtre (pas deux fois si Flux Fill n'y était pas)
-    if (m_sansModele || dossierComfyUi().isEmpty() || (m_processus && m_processus->state() != QProcess::NotRunning)) {
+    if (m_sansModele || dossierComfyUi().isEmpty() || m_demarrage || repond(PORT_PHOTO)) {
         rendre({});
         return;
     }
     joindre(this, [this, rendre](int port) {
-        const QString a = port == PORT_VIDEO ? chercher(port) : QString();
-        if (a.isEmpty()) { // ne répond pas, ou sans Flux Fill : LaMa seul jusqu'à l'installation de ce qui manque
-            m_sansModele = port == PORT_VIDEO;
-            arreter();
-        }
+        const QString a = port > 0 ? chercher(port) : QString();
+        if (a.isEmpty()) // ne répond pas, ou sans Flux Fill : LaMa seul jusqu'à l'installation de ce qui manque
+            m_sansModele = port == PORT_PHOTO;
         m_argument = a;
         rendre(a);
     });
@@ -534,7 +618,7 @@ void Moteur::preparer(QObject *contexte, const std::function<void(const QString 
 // repris (réutilisé, puis arrêté avec nous) s'il s'agit bien du ComfyUI de la Suite ; jamais un autre programme.
 void Moteur::adopterOrphelin()
 {
-    if (m_adopte || (m_processus && m_processus->state() != QProcess::NotRunning))
+    if (m_adopte)
         return;
     const DWORD ecoute = programmeDuPort(PORT_VIDEO);
     const QString dossier = dossierComfyUi();
@@ -571,13 +655,8 @@ void Moteur::arreter()
             }
         m_adopte = m_adopteEcoute = 0;
     }
-    if (m_processus) {
-        m_processus->kill();
-        m_processus->waitForFinished(5000);
-        delete m_processus;
-    }
-    if (m_argument.startsWith(QString::number(PORT_VIDEO)))
-        m_argument.clear();
+    // le moteur commun n'est pas arrêté ici : le gardien l'arrête quand plus aucun logiciel Pixane ne s'en sert
+    desinscrire();
 }
 
 void Moteur::poser(const QString &e)
@@ -664,7 +743,12 @@ void Moteur::oublier()
     m_sansModele = false;
     m_argument.clear();
     m_portOuvert = -1; // Flux Fill recherché à nouveau
-    arreter(); // le nôtre redémarrera avec les nouvelles extensions et les nouveaux modèles
+    // le moteur commun redémarre avec les nouvelles extensions et les nouveaux modèles (pour tous les logiciels)
+    if (gardienEnMarche()) {
+        QFile f(localAppData() + QStringLiteral("/Pixane/moteur/demande"));
+        if (f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+            f.write("redemarrer");
+    }
 }
 
 } // namespace moteuria

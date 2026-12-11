@@ -2,6 +2,7 @@
 <RCC version="1.0">
     <qresource prefix="/">
         <file>pixane-video.svg</file>
+        <file>gardien_moteur.py</file>
         <file>pixane-video-256.png</file>
         <file>langues/en.json</file>
         <file>licence-pixane.png</file>
