@@ -198,6 +198,7 @@ static std::vector<cv::Mat> calculer(const Reglage &r, const std::string &contro
         g += ",\"17\":{\"class_type\":\"LoraLoaderModelOnly\",\"inputs\":{\"model\":[\"1\",0],\"lora_name\":\"" + echapper(r.lora)
              + "\",\"strength_model\":0.7}}";
     g += "}}";
+    affinage::preparer(r.a, 14.0); // Wan VACE 1.3B + lecteur de texte umt5 : environ 14 Go
     const std::string lance = affinage::requete(r.a, L"POST", L"/prompt", g, L"Content-Type: application/json");
     affinage::servi = r.a;
     const std::string id = affinage::valeur(lance, "prompt_id");

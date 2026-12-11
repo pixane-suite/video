@@ -743,6 +743,10 @@ then choose the **start** and the **end**.
   Hugging Face, NVIDIA card needed; non-commercial FLUX.1 [dev] licence to accept). If it is already there (installed by
   Pixane Photo or ComfyUI), Pixane Video only adds what it is missing. You can stop: the installation resumes later where
   it stopped. Without this engine, LaMa works alone.
+- **Pixane Photo and Pixane Video open at the same time**: since the engine is shared, Pixane Video waits for the engine
+  to finish a Pixane Photo calculation before starting its own. It also checks that enough memory is free; if not, it
+  first empties the engine and pauses briefly. The large models of the two programs are never loaded together and the
+  computer does not run out of memory.
 - **Finishing with the video AI** (text or object): with the video models of the AI engine (Wan 2.1 VACE, about 11 GB,
   ticked by default in **Install the AI engine…**), the erased area is then **redone over a whole run of frames at
   once**: no more blurrier rectangle, smudge or background jumping from one frame to the next. The original **grain**

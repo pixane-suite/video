@@ -11,6 +11,9 @@ Les installateurs gardent le numéro 0.22.1 jusqu'à la prochaine publication.
 
 ## Corrections
 
+- **Moteur IA commun avec Pixane Photo** : avant un gros calcul (Flux, IA vidéo), Pixane Video attend que le moteur ait
+  fini le travail de Photo, puis vérifie la mémoire libre (moteur vidé et courte pause si elle manque).
+
 ## Le jour de la publication
 
 - [ ] Numéro de version (`CMakeLists.txt` et ligne en tête des guides) selon la règle A.B.C.

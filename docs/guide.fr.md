@@ -769,6 +769,10 @@ choisissez le **début** et la **fin**.
   Hugging Face, carte NVIDIA demandée ; licence FLUX.1 [dev] non commerciale à accepter). S'il est déjà là (installé par
   Pixane Photo ou ComfyUI), Pixane Video n'y ajoute que ce qui lui manque. On peut arrêter : l'installation reprend plus
   tard où elle s'est arrêtée. Sans ce moteur, LaMa travaille seul.
+- **Pixane Photo et Pixane Video ouverts en même temps** : le moteur étant commun, Pixane Video attend que le moteur
+  ait fini un calcul de Pixane Photo avant de lancer le sien. Il vérifie aussi qu'il reste assez de mémoire libre ; sinon,
+  il vide d'abord le moteur et fait une courte pause. Les gros modèles des deux logiciels ne sont jamais chargés
+  ensemble et l'ordinateur ne se retrouve pas à court de mémoire.
 - **Finition par l'IA vidéo** (texte ou élément) : avec les modèles vidéo du moteur IA (Wan 2.1 VACE, environ 11 Go,
   case cochée d'origine dans **Installer le moteur IA…**), la zone effacée est ensuite **refaite sur toute une suite
   d'images d'un coup** : plus de rectangle plus flou, de tache ni de décor qui saute d'une image à l'autre. Le **grain**

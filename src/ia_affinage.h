@@ -38,4 +38,10 @@ std::wstring large(const std::string &s);
 cv::Mat dePng(const std::string &data);
 extern Adresse servi; // moteur qui a reçu un travail (libéré par liberer())
 
+// Moteur commun à la Suite (Pixane Photo peut être ouvert en même temps) : avant un gros calcul, attendre que le moteur
+// ait fini le travail d'un autre logiciel, puis faire de la place en mémoire vive si besoin (voir ia_affinage.cpp).
+void preparer(const Adresse &a, double besoinGo);
+bool occupe(const Adresse &a);
+double placeManquante(double besoinGo, double carteGo, double libre);
+
 } // namespace affinage

@@ -170,6 +170,7 @@ cv::Mat affiner(const Adresse &a, const cv::Mat &bgr, const cv::Mat &trous, uint
         + "\"30\":{\"class_type\":\"VAEDecode\",\"inputs\":{\"samples\":[\"29\",0],\"vae\":[\"22\",0]}},"
         + "\"31\":{\"class_type\":\"PreviewImage\",\"inputs\":{\"images\":[\"30\",0]}}"
         + "}}";
+    preparer(a, 20.0); // Flux Fill + lecteurs de texte : environ 20 Go
     const std::string lance = requete(a, L"POST", L"/prompt", recette, L"Content-Type: application/json");
     servi = a;
     const std::string id = valeur(lance, "prompt_id");
@@ -233,6 +234,90 @@ Adresse lire(const std::string &texte)
     if (p.size() > 3)
         a.force = std::clamp(std::atof(p[3].c_str()), 0.2, 0.9);
     return a;
+}
+
+// ---- moteur commun à la Suite : attendre l'autre logiciel, faire de la place (11/12/2026) ----
+// Pixane Photo et Pixane Video peuvent être ouverts en même temps et envoyer chacun un gros calcul au même moteur : leurs
+// gros modèles (Qwen + Flux…) seraient chargés ensemble et la mémoire vive déborderait. Avant un gros calcul : attendre
+// que le moteur ait fini (file vide), puis vérifier la mémoire libre ; si elle manque, tout décharger (/free, fait par
+// le moteur entre deux calculs, jamais au milieu) et faire une courte pause le temps que Windows rende la mémoire.
+
+static double libreGo()
+{
+    MEMORYSTATUSEX m{};
+    m.dwLength = sizeof(m);
+    if (const char *e = std::getenv("PIXANE_ESSAI_LIBRE"))
+        return std::atof(e);
+    return GlobalMemoryStatusEx(&m) ? double(m.ullAvailPhys) / (1024.0 * 1024.0 * 1024.0) : 0.0;
+}
+
+// Go qui manquent (0 : assez) ; une partie des modèles va sur la carte graphique ; 3 Go gardés pour Windows
+double placeManquante(double besoinGo, double carteGo, double libre)
+{
+    if (libre <= 0 || besoinGo <= 0)
+        return 0;
+    return (std::max)(0.0, (std::max)(2.0, besoinGo - 0.6 * (std::max)(carteGo, 0.0)) + 3.0 - libre);
+}
+
+// "cle": [ ... ] non vide dans la réponse de /queue
+static bool listePleine(const std::string &json, const char *cle)
+{
+    const size_t p = json.find(std::string("\"") + cle + "\"");
+    if (p == std::string::npos)
+        return false;
+    const size_t c = json.find('[', p);
+    if (c == std::string::npos)
+        return false;
+    const size_t n = json.find_first_not_of(" \t\r\n", c + 1);
+    return n != std::string::npos && json[n] != ']';
+}
+
+bool occupe(const Adresse &a)
+{
+    int statut = 0;
+    const std::string q = requete(a, L"GET", L"/queue", {}, {}, &statut);
+    return statut == 200 && (listePleine(q, "queue_running") || listePleine(q, "queue_pending"));
+}
+
+void preparer(const Adresse &a, double besoinGo)
+{
+    bool dit = false;
+    while (occupe(a)) {
+        if (!dit)
+            std::printf("moteur occupe par un autre logiciel de la Suite : attente\n");
+        dit = true;
+        std::fflush(stdout);
+        Sleep(1000);
+    }
+    static bool place = false; // une fois par travail : ensuite les modèles sont ceux de Pixane Video
+    if (place)
+        return;
+    place = true;
+    double carte = 0;
+    const std::string st = requete(a, L"GET", L"/system_stats");
+    const size_t v = st.find("\"vram_total\"");
+    if (v != std::string::npos)
+        carte = std::atof(st.c_str() + st.find(':', v) + 1) / (1024.0 * 1024.0 * 1024.0);
+    if (placeManquante(besoinGo, carte, libreGo()) <= 0)
+        return;
+    std::printf("memoire libre insuffisante : moteur vide, pause\n");
+    std::fflush(stdout);
+    requete(a, L"POST", L"/free", "{\"unload_models\":true,\"free_memory\":true}", L"Content-Type: application/json");
+    const ULONGLONG debut = GetTickCount64();
+    double meilleur = libreGo();
+    ULONGLONG depuis = debut;
+    while (GetTickCount64() - debut < 20000) {
+        Sleep(500);
+        const double l = libreGo();
+        if (placeManquante(besoinGo, carte, l) <= 0)
+            break;
+        if (l > meilleur + 0.2) {
+            meilleur = l;
+            depuis = GetTickCount64();
+        } else if (GetTickCount64() - depuis > 3000) {
+            break; // la mémoire ne remonte plus : petit PC, inutile d'attendre
+        }
+    }
 }
 
 Adresse adresse;
