@@ -324,7 +324,9 @@ Adresse adresse;
 
 void liberer()
 {
-    if (servi.actif())
+    // pas pendant un calcul de Pixane Photo (moteur commun) : ses modèles lui resservent ; Photo vide lui-même le
+    // moteur après son dernier calcul quand la mémoire manque
+    if (servi.actif() && !occupe(servi))
         requete(servi, L"POST", L"/free", "{\"unload_models\":true,\"free_memory\":true}", L"Content-Type: application/json");
     servi = {};
 }

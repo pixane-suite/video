@@ -11,6 +11,8 @@ Les installateurs gardent le numéro 0.22.1 jusqu'à la prochaine publication.
 
 ## Corrections
 
+- Fin d'un calcul IA : le moteur commun n'est plus vidé pendant un calcul de Pixane Photo (ses modèles lui resservent).
+
 - **Moteur IA commun avec Pixane Photo** : avant un gros calcul (Flux, IA vidéo), Pixane Video attend que le moteur ait
   fini le travail de Photo, puis vérifie la mémoire libre (moteur vidé et courte pause si elle manque).
 
