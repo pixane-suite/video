@@ -132,7 +132,7 @@ void DialogueMoteur::analyser()
         if (port < 0) {
             m_intro->setText(tr("Le moteur IA ne démarre pas. Détails : %1")
                                  .arg(QDir::toNativeSeparators(QString::fromLocal8Bit(qgetenv("LOCALAPPDATA"))
-                                                               + QStringLiteral("/Pixane/moteur-video.log"))));
+                                                               + QStringLiteral("/Pixane/moteur.log"))));
             return;
         }
         QStringList notes;

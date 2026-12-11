@@ -550,17 +550,21 @@ bool Moteur::lancerGardien(const QString &dossierComfy)
             }
         }
     }
-    // indépendant de Pixane Video : il survit à sa fermeture tant qu'un autre logiciel Pixane utilise le moteur
-    for (const bool hors : {true, false}) {
-        QProcess p;
-        p.setProgram(pythonDe(dossierComfy));
-        p.setArguments({QDir::toNativeSeparators(script), QDir::toNativeSeparators(d)});
-        p.setWorkingDirectory(d);
-        p.setCreateProcessArgumentsModifier([hors](QProcess::CreateProcessArguments *a) {
-            a->flags |= CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP | (hors ? CREATE_BREAKAWAY_FROM_JOB : 0);
-        });
-        if (p.startDetached())
+    // indépendant de Pixane Video : il survit à sa fermeture tant qu'un autre logiciel Pixane utilise le moteur ; aucune
+    // poignée héritée (sinon un programme qui lit la sortie de Video attendrait la fin du gardien)
+    QString ligne = QStringLiteral("\"%1\" \"%2\" \"%3\"").arg(QDir::toNativeSeparators(pythonDe(dossierComfy)),
+                                                                   QDir::toNativeSeparators(script), QDir::toNativeSeparators(d));
+    std::wstring l = ligne.toStdWString(), rep = QDir::toNativeSeparators(d).toStdWString();
+    for (const DWORD hors : {DWORD(CREATE_BREAKAWAY_FROM_JOB), DWORD(0)}) {
+        STARTUPINFOW si{};
+        si.cb = sizeof si;
+        PROCESS_INFORMATION pi{};
+        if (CreateProcessW(nullptr, l.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP | hors,
+                           nullptr, rep.c_str(), &si, &pi)) {
+            CloseHandle(pi.hThread);
+            CloseHandle(pi.hProcess);
             break;
+        }
     }
     for (int i = 0; i < 50 && !gardienEnMarche(); ++i)
         Sleep(100);
