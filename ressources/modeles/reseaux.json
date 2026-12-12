@@ -26,8 +26,8 @@
   "calques": [
     {"id": "t_appel", "type": "texte", "si": ["appel"], "texte": "{appel}", "apres": "logo", "ecart": 28, "y": 6, "taille": 30, "graisse": "normal", "couleur": "{c_appel}", "sans_dessin": true},
     {"id": "t_pseudo", "type": "texte", "si": ["pseudo"], "texte": "{pseudo}", "apres": "logo", "ecart": 26, "y": 44, "taille": 52, "graisse": "titre", "couleur": "{c_pseudo}", "sans_dessin": true},
-    {"id": "t_bouton", "type": "texte", "si": ["bouton"], "texte": "{bouton}", "apres": "t_pseudo", "ecart": 70, "y": 34, "taille": 34, "graisse": "gras", "couleur": "{c_bouton}", "sans_dessin": true},
-    {"id": "t_fait", "type": "texte", "si": ["bouton"], "texte": "{fait}", "apres": "t_pseudo", "ecart": 70, "y": 34, "taille": 34, "graisse": "gras", "couleur": "{c_bouton}", "sans_dessin": true},
+    {"id": "t_bouton", "type": "texte", "si": ["bouton"], "texte": "{bouton}", "apres": ["t_pseudo", "t_appel"], "ecart": 70, "y": 34, "taille": 34, "graisse": "gras", "couleur": "{c_bouton}", "sans_dessin": true},
+    {"id": "t_fait", "type": "texte", "si": ["bouton"], "texte": "{fait}", "apres": ["t_pseudo", "t_appel"], "ecart": 70, "y": 34, "taille": 34, "graisse": "gras", "couleur": "{c_bouton}", "sans_dessin": true},
     {"id": "plaque", "type": "rect", "si": ["pseudo", "appel", "bouton", "logo"], "suit": ["logo", "t_appel", "t_pseudo", "t_bouton", "t_fait"], "marge": [22, 14, 46, 14], "rayon": 70,
      "couleur": "{plaque}", "pivot": [0, 0.5], "ex": {"e": [[4, 0], [24, 1, "doux"]], "s": [[28, 1], [48, 0, "accel"]]}},
     {"id": "halo", "type": "rect", "si": ["bouton"], "suit": ["t_bouton", "t_fait"], "marge": [28, 12, 28, 12], "rayon": 40, "couleur": "#ffffff", "pivot": [0.5, 0.5],

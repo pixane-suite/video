@@ -1013,6 +1013,30 @@ int main(int argc, char *argv[])
                         for (const auto &c : modeles::champs(e.titre))
                             if (c.genre == modeles::Champ::Logo)
                                 std::printf("modele %s : logo %s\n", qPrintable(e.id), modeles::logo(e.titre, c.cle).isEmpty() ? "vide" : "present");
+                    { // tous les modèles : tel quel, texte principal 200 %, second texte 200 %, 50 et 150 %
+                        const int parts[4][2] = {{100, 100}, {200, 100}, {100, 200}, {50, 150}};
+                        QVector<Titre> l;
+                        for (const auto &e : modeles::tous())
+                            if (!e.amoi && e.titre.estModele())
+                                l << e.titre;
+                        for (int debut = 0, page = 0; debut < l.size(); debut += 11, ++page) {
+                            QImage planche(480 * 4, 150 * 11, QImage::Format_RGB32);
+                            planche.fill(QColor(0x60, 0x68, 0x76));
+                            QPainter pp(&planche);
+                            for (int i = 0; i < 44 && debut + i / 4 < l.size(); ++i) {
+                                Titre tb = l[debut + i / 4];
+                                tb.position = 6;
+                                modeles::reglerTexte(tb, QStringLiteral("part_titre"), QString::number(parts[i % 4][0]));
+                                modeles::reglerTexte(tb, QStringLiteral("part_sous"), QString::number(parts[i % 4][1]));
+                                const int d = titres::dureeConseillee(tb, QSize(1920, 1080), 25);
+                                pp.setRenderHint(QPainter::SmoothPixmapTransform);
+                                pp.drawImage(QRectF((i % 4) * 480, (i / 4) * 150, 476, 146), titres::apercu(tb, QSize(1920, 1080), 25, d, d / 2),
+                                             QRectF(0, 1080 - 368, 1200, 368));
+                            }
+                            pp.end();
+                            planche.save(nommer(QStringLiteral("modeles-%1").arg(page)));
+                        }
+                    }
                     DialogueModeles dm(QString(), QSize(1920, 1080), 25, f);
                     dm.show();
                     for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < 2500;)

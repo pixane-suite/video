@@ -3,7 +3,8 @@
 // être déplacé sans la perdre. Mesures pour une image de 1080 lignes, temps en 25es de seconde.
 //
 // Calques (dans l'ordre du dessin) : texte, rect, ellipse, logo, logo3d, copie (dessine un calque « sans_dessin »).
-//   place   : x, y, l, h ; « apres » + « ecart » (à droite d'un autre calque) ; « suit » + « marge » (autour de calques)
+//   place   : x, y, l, h ; « apres » + « ecart » (à droite d'un autre calque, ou de plusieurs : ["a", "b"]) ; « suit » + « marge » (autour de calques)
+//   points  : forme libre, en parts de la zone : [x, y] ou [x, y, décalage de x en pixels]
 //   centre  : id d'un calque : centré horizontalement sur lui
 //   si      : champs dont l'un au moins doit être rempli
 //   cache   : le calque n'est visible que dans un autre calque, tel qu'il est à cet instant

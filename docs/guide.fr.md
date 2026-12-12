@@ -897,7 +897,8 @@ voix.
   lumière trace une onde et découvre les textes ; l'onde bouge d'elle-même, elle ne suit pas la musique) et **Barres** (celui
   décrit ci-dessus). Les trois premiers ont deux couleurs au choix et leurs propres arrivées ; un logo foncé est posé sur un
   fond clair. « Vinyle » reste ouvert 3 secondes de plus. **Taille** : le titre (avec l'année) et l'artiste se règlent chacun à part, de 50 à
-  200 %, dans les quatre styles ; le reste du bandeau s'adapte. Le style « Barres » a été refait d'après un modèle d'[Envato Elements](https://elements.envato.com).
+  200 %, dans les quatre styles ; le reste du bandeau s'adapte. Les autres modèles de titres ont le même réglage : **Taille du texte
+  principal** et **Taille du second texte**. Le style « Barres » a été refait d'après un modèle d'[Envato Elements](https://elements.envato.com).
 - **Logo d'exemple** : les modèles avec un logo montrent celui de Pixane Photo. **Choisir** met le vôtre, gardé pour la
   prochaine fois ; **Enlever** l'enlève.
 - **Polices** : toutes les polices installées sur l'ordinateur sont proposées. Une police installée pendant que Pixane

@@ -142,6 +142,140 @@ bool present(const Titre &t, const QJsonObject &c)
     return std::any_of(si.begin(), si.end(), [&](const QJsonValue &v) { return rempli(t, v.toString()); });
 }
 
+// Tailles réglées à part (en %, gardées dans « valeurs ») : « part_titre » = textes de graisse « titre », « part_sous » =
+// textes de graisse « normal ».
+double part(const Titre &t, bool titre)
+{
+    return std::clamp(t.valeurs.value(titre ? QLatin1String("part_titre") : QLatin1String("part_sous")).toString(QStringLiteral("100")).toInt(),
+                      Titre::PART_MIN, Titre::PART_MAX) / 100.0;
+}
+
+bool aTexte(const QJsonObject &definition, const QString &graisse)
+{
+    const QJsonArray l = definition.value("calques").toArray();
+    return std::any_of(l.begin(), l.end(), [&](const QJsonValue &v) {
+        const QJsonObject c = v.toObject();
+        return c.value("type").toString() == QLatin1String("texte") && c.value("graisse").toString(QStringLiteral("titre")) == graisse;
+    });
+}
+
+// Les calques avec ces tailles : chaque ligne de texte prend plus ou moins de hauteur, ce qui est dessous se décale, les
+// barres verticales s'allongent, les autres formes et les logos gardent leur taille. Les plaques suivent leurs textes.
+QJsonArray ajuster(const Titre &t, const QJsonArray &calques)
+{
+    const double ft = part(t, true), fs = part(t, false);
+    if (ft == 1 && fs == 1)
+        return calques;
+    struct Bande { double y, h, plus; };
+    QVector<Bande> bandes;
+    auto texteDe = [](const QJsonObject &c) { return c.value("type").toString() == QLatin1String("texte"); };
+    auto graisse = [](const QJsonObject &c) { return c.value("graisse").toString(QStringLiteral("titre")); };
+    for (const QJsonValue &v : calques) {
+        const QJsonObject c = v.toObject();
+        if (!texteDe(c) || graisse(c) == QLatin1String("gras") || !present(t, c))
+            continue;
+        const double h = c.value("taille").toDouble(40) * 1.25;
+        bandes << Bande{c.value("y").toDouble(), h, h * ((graisse(c) == QLatin1String("titre") ? ft : fs) - 1)};
+    }
+    auto place = [&](double y) {
+        double r = y;
+        for (const Bande &b : bandes)
+            r += b.plus * std::clamp((y - b.y) / b.h, 0.0, 1.0);
+        return r;
+    };
+    auto facteur = [&](const QJsonObject &c) {
+        if (graisse(c) != QLatin1String("gras"))
+            return graisse(c) == QLatin1String("titre") ? ft : fs;
+        for (const QJsonValue &v : calques) // sur la même ligne que le second texte : comme lui
+            if (const QJsonObject o = v.toObject(); texteDe(o) && graisse(o) == QLatin1String("normal") && o.value("y") == c.value("y"))
+                return fs;
+        return 1.0;
+    };
+    // formes en face du milieu des textes (cercles, logo…), et celles posées dessus : toutes déplacées pareil
+    double debut = 1e9, fin = -1e9;
+    for (const Bande &b : bandes) {
+        debut = std::min(debut, b.y);
+        fin = std::max(fin, b.y + b.h);
+    }
+    const double decale = (place(debut) + place(fin) - debut - fin) / 2;
+    auto hauteur = [&](const QJsonObject &c) { // avec ses répétitions
+        const QJsonObject cp = c.value("copies").toObject();
+        return texteDe(c) ? c.value("taille").toDouble(40) * 1.25
+                          : c.value("h").toDouble() + cp.value("dy").toDouble() * std::max(0, cp.value("n").toInt(1) - 1);
+    };
+    QVector<std::pair<double, double>> centrales;
+    for (const QJsonValue &v : calques)
+        if (const QJsonObject c = v.toObject(); !bandes.isEmpty() && c.contains("y") && !c.contains("suit")
+                                                && (!texteDe(c) || graisse(c) == QLatin1String("gras"))) {
+            const double y = c.value("y").toDouble(), h = hauteur(c);
+            if (std::abs(y + h / 2 - (debut + fin) / 2) < 12)
+                centrales << std::pair{y, y + h};
+        }
+    auto glisse = [&](const QJsonObject &c) { // déplacement d'une forme qui garde sa taille
+        const double y = c.value("y").toDouble(), h = hauteur(c);
+        for (const auto &z : centrales)
+            if (y >= z.first && y + h <= z.second)
+                return decale;
+        return (place(y) + place(y + h)) / 2 - y - h / 2;
+    };
+    QHash<QString, QJsonObject> parId;
+    for (const QJsonValue &v : calques)
+        parId.insert(v.toObject().value("id").toString(), v.toObject());
+    QJsonArray l;
+    for (const QJsonValue &v : calques) {
+        QJsonObject c = v.toObject();
+        const double y = c.value("y").toDouble();
+        if (c.value("type").toString() == QLatin1String("copie")) {
+            // rien : elle suit son modèle
+        } else if (const QJsonArray suit = c.value("suit").toArray(); !suit.isEmpty()) {
+            // marge vers l'intérieur ou au-delà d'un texte (surlignage, rayures) : mesurée sur les hauteurs d'origine
+            double haut = 1e9, bas = -1e9;
+            for (const QJsonValue &s : suit)
+                if (const QJsonObject o = parId.value(s.toString()); texteDe(o) && present(t, o)) {
+                    haut = std::min(haut, o.value("y").toDouble());
+                    bas = std::max(bas, o.value("y").toDouble() + o.value("taille").toDouble(40) * 1.25);
+                }
+            QJsonArray m = c.value("marge").toArray();
+            if (haut < bas && m.size() == 4) {
+                const double t0 = haut - m[1].toDouble(), b0 = bas + m[3].toDouble();
+                if (m[1].toDouble() < 0)
+                    m[1] = place(haut) - place(haut - m[1].toDouble());
+                if (m[3].toDouble() < 0)
+                    m[3] = place(bas + m[3].toDouble()) - place(bas);
+                c.insert("marge", m);
+                const double t1 = place(haut) - m[1].toDouble(), b1 = place(bas) + m[3].toDouble();
+                if (b0 - t0 > 1 && b1 - t1 > 1) {
+                    QJsonArray pts = c.value("points").toArray(); // chaque point reste à côté des mêmes lignes
+                    for (int i = 0; i < pts.size(); ++i) {
+                        QJsonArray q = pts[i].toArray();
+                        q[1] = (place(t0 + q.at(1).toDouble() * (b0 - t0)) - t1) / (b1 - t1);
+                        pts[i] = q;
+                    }
+                    if (!pts.isEmpty())
+                        c.insert("points", pts);
+                    if (c.contains("biais")) // la pente garde sa largeur
+                        c.insert("biais", c.value("biais").toDouble() * (b0 - t0) / (b1 - t1));
+                }
+            }
+        } else if (texteDe(c)) {
+            const double taille = c.value("taille").toDouble(40), f = facteur(c), h = taille * 1.25;
+            c.insert("taille", taille * f);
+            c.insert("y", graisse(c) == QLatin1String("gras") ? y + glisse(c) + h * (1 - f) / 2 : place(y));
+        } else {
+            const double h = c.value("h").toDouble(), a = place(y), b = place(y + h);
+            const bool barre = c.value("type").toString() == QLatin1String("rect") && h > 4 * c.value("l").toDouble();
+            c.insert("y", barre ? a : y + glisse(c));
+            if (barre) {
+                c.insert("h", b - a);
+                if (c.contains("biais") && b - a > 1)
+                    c.insert("biais", c.value("biais").toDouble() * h / (b - a));
+            }
+        }
+        l << c;
+    }
+    return l;
+}
+
 // Calques mis en place (sans les animations).
 struct Scene {
     const Titre &t;
@@ -190,8 +324,12 @@ struct Scene {
         } else {
             double x = c.value("x").toDouble();
             const double y = c.value("y").toDouble();
-            if (const QString a = c.value("apres").toString(); !a.isEmpty()) {
-                const QRectF avant = place(a, parId.value(a));
+            const QJsonValue apres = c.value("apres"); // un calque, ou plusieurs : le plus à droite
+            if (const QJsonArray l = apres.isArray() ? apres.toArray() : apres.isString() ? QJsonArray{apres} : QJsonArray(); !l.isEmpty()) {
+                QRectF avant;
+                for (const QJsonValue &a : l)
+                    if (const QRectF ra = place(a.toString(), parId.value(a.toString())); !ra.isEmpty() && (avant.isEmpty() || ra.right() > avant.right()))
+                        avant = ra;
                 if (!avant.isEmpty())
                     x = avant.right() + c.value("ecart").toDouble();
             }
@@ -243,7 +381,7 @@ QPainterPath forme(const QJsonObject &c, const QRectF &r)
     if (const QJsonArray pts = c.value("points").toArray(); !pts.isEmpty()) { // forme libre, en parts de la zone
         QPolygonF poly;
         for (const QJsonValue &v : pts)
-            poly << QPointF(r.left() + r.width() * v.toArray().at(0).toDouble(), r.top() + r.height() * v.toArray().at(1).toDouble());
+            poly << QPointF(r.left() + r.width() * v.toArray().at(0).toDouble() + v.toArray().at(2).toDouble(), r.top() + r.height() * v.toArray().at(1).toDouble());
         p.addPolygon(poly);
         if (!c.value("ouvert").toBool())
             p.closeSubpath();
@@ -367,7 +505,8 @@ void peindre(QPainter &p, Scene &sc, const QJsonArray &calques, const Cadre &d, 
             const double f = f0 - retard, s = s0 < 0 ? s0 : s0 - cp.value("retard").toDouble() * (copies - 1 - q);
             const QPointF dq(cp.value("dx").toDouble() * q, cp.value("dy").toDouble() * q);
             const double opacite = anime_ ? 1 : std::clamp(anime(c, "opacite", 1, f, s), 0.0, 1.0);
-            if (r.isEmpty() || opacite <= 0.001)
+            const bool aplati = !anime_ && (std::abs(anime(c, "ex", 1, f, s)) < 0.001 || std::abs(anime(c, "ey", 1, f, s)) < 0.001);
+            if (r.isEmpty() || opacite <= 0.001 || aplati) // aplati : un trait fin resterait
                 continue;
             p.save();
             p.translate(d.origine);
@@ -559,6 +698,14 @@ QVector<Champ> champs(const Titre &t)
         }
         l << c;
     }
+    int i = 0; // tailles à part, après les textes
+    while (i < l.size() && l[i].genre == Champ::Texte)
+        ++i;
+    const bool titre = aTexte(t.definition, QStringLiteral("titre")), sous = aTexte(t.definition, QStringLiteral("normal"));
+    if (sous)
+        l.insert(i, Champ{"part_sous", tr("Taille du second texte"), Champ::Part, {}});
+    if (titre)
+        l.insert(i, Champ{"part_titre", sous ? tr("Taille du texte principal") : tr("Taille du texte"), Champ::Part, {}});
     ajouterChoix(l);
     return l;
 }
@@ -575,6 +722,8 @@ QString texte(const Titre &t, const QString &cle)
         return t.arriveeLogo;
     if (cle == QLatin1String("effet_logo"))
         return t.effetLogo;
+    if (t.estModele() && (cle == QLatin1String("part_titre") || cle == QLatin1String("part_sous")))
+        return QString::number(std::lround(part(t, cle == QLatin1String("part_titre")) * 100));
     if (t.estClip() && cle.startsWith(QLatin1String("taille_")))
         return QString::number(cle == QLatin1String("taille_titre") ? t.partTitre : t.partArtiste);
     if (t.estClip())
@@ -629,6 +778,10 @@ void reglerTexte(Titre &t, const QString &cle, const QString &s)
     }
     if (t.estClip()) {
         (cle == QLatin1String("artiste") ? t.sousTexte : cle == QLatin1String("annee") ? t.annee : t.texte) = s;
+        return;
+    }
+    if ((cle == QLatin1String("part_titre") || cle == QLatin1String("part_sous")) && s.toInt() == 100) { // rien à garder
+        t.valeurs.remove(cle);
         return;
     }
     t.valeurs.insert(cle, s);
@@ -807,7 +960,7 @@ QImage dessiner(const Titre &t0, QSize taille, double f, double s, double phase,
     const Titre &t = horloge.isEmpty() ? t0 : copie;
     QImage image(taille, QImage::Format_ARGB32_Premultiplied);
     image.fill(Qt::transparent);
-    const QJsonArray calques = t.definition.value("calques").toArray();
+    const QJsonArray calques = ajuster(t, t.definition.value("calques").toArray());
     Scene sc{t, taille.width() * 0.88 / std::max(0.001, echelle(t, taille)), {}, {}, {}, 0};
     for (const QJsonValue &v : calques)
         if (const QString id = v.toObject().value("id").toString(); !id.isEmpty())

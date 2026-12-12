@@ -1998,5 +1998,8 @@
   "Taille du titre et de l'année": "Size of the title and year",
   "Taille de l'artiste": "Artist size",
   "Titre et année": "Title and year",
-  "100 % : la taille prévue par le style. L'autre ligne garde la sienne ; un texte trop long est réduit pour tenir.": "100%: the size planned by the style. The other line keeps its own; a text that is too long is made smaller to fit."
+  "100 % : la taille prévue par le style. L'autre ligne garde la sienne ; un texte trop long est réduit pour tenir.": "100%: the size planned by the style. The other line keeps its own; a text that is too long is made smaller to fit.",
+  "Taille du texte principal": "Main text size",
+  "Taille du second texte": "Second text size",
+  "Taille du texte": "Text size"
 }

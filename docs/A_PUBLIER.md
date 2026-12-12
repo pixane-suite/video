@@ -15,7 +15,7 @@ Les installateurs gardent le numéro 0.22.1 jusqu'à la prochaine publication.
   Photo, change tout de suite.
 - **Bandeau artiste et titre** : trois nouveaux styles (Pixels, Vinyle, Onde sonore), aperçu animé ; le style d'origine
   (« Barres ») reste, avec la mention « d'après un modèle d'Envato Elements ». Taille du titre (avec l'année) et de
-  l'artiste réglables séparément.
+  l'artiste réglables séparément ; de même pour les deux textes de tous les modèles de titres.
 - **Logo d'exemple** (Pixane Photo) dans tous les modèles de titres avec un logo.
 
 ## Corrections

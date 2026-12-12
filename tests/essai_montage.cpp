@@ -1379,6 +1379,28 @@ int main(int argc, char *argv[])
                     verifier(p0 == 0 && pFin == 0 && pMilieu > 500,
                              qPrintable(QStringLiteral("modèle %1 : vide au début et à la fin (%2, %3 ; milieu %4)")
                                             .arg(e.id).arg(p0).arg(pFin).arg(pMilieu)));
+                    if (avecLogo) {
+                        const Titre q0 = q;
+                        const QImage im0 = titres::apercu(q, s, 25, d, d / 2);
+                        bool bon = true;
+                        for (const QString cle : {QStringLiteral("part_titre"), QStringLiteral("part_sous")}) {
+                            bool a = false;
+                            for (const auto &c : modeles::champs(q0))
+                                a = a || c.cle == cle;
+                            if (!a)
+                                continue;
+                            for (const QString v : {QStringLiteral("50"), QStringLiteral("200")}) {
+                                q = q0;
+                                modeles::reglerTexte(q, cle, v);
+                                bon = bon && plein(0) == 0 && plein(d - 1) == 0 && titres::apercu(q, s, 25, d, d / 2) != im0
+                                      && Titre::depuisJson(q.versJson()) == q;
+                                modeles::reglerTexte(q, cle, QStringLiteral("100"));
+                                bon = bon && q == q0;
+                            }
+                        }
+                        q = q0;
+                        verifier(bon, qPrintable(QStringLiteral("modèle %1 : tailles des textes à part").arg(e.id)));
+                    }
                     if (!sortie.isEmpty() && avecLogo)
                         for (int i : {6, 14, 22, 32, std::min(d / 2, int(modeles::dureeEntree(q)) + 6), d - 22, d - 10})
                             titres::apercu(q, QSize(1920, 1080), 25, d, i)
