@@ -76,6 +76,7 @@
 #include "recadrage_auto.h"
 #include "capture.h"
 #include "cache_apercu.h"
+#include "fenetres_travail.h"
 #include "zoom_souris.h"
 #include "multicam.h"
 #include "dialogue_multicam.h"
@@ -300,8 +301,10 @@ Fenetre::Fenetre(QWidget *parent)
 Fenetre::~Fenetre()
 {
     // les files en arrière-plan s'arrêtent en étant détruites et préviennent encore : plus personne ici pour écouter
-    if (m_proxys)
+    if (m_proxys) {
         m_proxys->disconnect(this);
+        m_proxys->disconnect(m_cacheApercu); // (la file des exportations, lue en réponse, est déjà détruite : plantage)
+    }
     if (m_detourage)
         m_detourage->disconnect(this);
     if (m_textes)
@@ -1308,6 +1311,8 @@ void Fenetre::creerActions()
     m_aZoomPlus->setShortcuts({QKeySequence(Qt::CTRL | Qt::Key_Plus), QKeySequence(Qt::CTRL | Qt::Key_Equal)});
     m_aZoomMoins = new QAction(tr("Zoom arrière sur la ligne de temps"), this);
     m_aZoomMoins->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Minus));
+    for (QAction *a : {m_aZoomPlus, m_aZoomMoins}) // permis aussi pendant un calcul
+        a->setProperty(FenetresTravail::LIBRE, true);
     m_aAjuster = new QAction(tr("Voir tout le montage"), this);
     m_aAjuster->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_0));
 
@@ -3266,7 +3271,7 @@ void Fenetre::ameliorerVideo(int id, bool ralentir, int facteur)
         QElapsedTimer depuis;
         depuis.start();
         while (p.state() != QProcess::NotRunning) {
-            p.waitForReadyRead(100);
+            p.waitForReadyRead(15); // court : l'aperçu reste consultable pendant le calcul
             QCoreApplication::processEvents();
             reste += p.readAllStandardOutput();
             int n;

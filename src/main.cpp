@@ -48,6 +48,8 @@
 #include "preferences.h"
 #include <QTabWidget>
 #include "fenetre.h"
+#include "fenetres_travail.h"
+#include "puissance.h"
 #include "journal_bord.h"
 #include "journal_bord_qt.h"
 #include "capture.h"
@@ -155,6 +157,8 @@ int main(int argc, char *argv[])
         }
     }
 
+    FenetresTravail::installer();
+    puissance::demarrer();      // niveau choisi dans les Préférences, pour pixane-ia
     cartesia::appliquer();      // carte graphique de l'IA (Préférences), pour pixane-ia
     dossiers::reglerPluginsOfx(); // plugins OpenFX : dossier des Préférences (aussi pour pixane-export)
     if (!Moteur::demarrer()) {
@@ -183,6 +187,9 @@ int main(int argc, char *argv[])
             tutoscaptures::jouer(fenetre.get());
         QObject::connect(&unique, &InstanceUnique::demande, fenetre.get(), &Fenetre::ouvrirDemande, Qt::QueuedConnection);
         fenetre->demarrerAvec(demandes);
+        // essais : PIXANE_ESSAI_FENETRES=<fichier> : attente consultable, boutons des fenêtres (voir fenetres_travail.cpp)
+        if (const QString e = qEnvironmentVariable("PIXANE_ESSAI_FENETRES"); !e.isEmpty())
+            QTimer::singleShot(2500, fenetre.get(), [f = fenetre.get(), e] { FenetresTravail::essayer(f, e); });
         // essais : PIXANE_ESSAI_POSER=<vidéo> : posée sur la ligne de temps au lancement
         if (const QString v = qEnvironmentVariable("PIXANE_ESSAI_POSER"); !v.isEmpty())
             fenetre->essaiPoser({v});

@@ -83,7 +83,10 @@ Chaque panneau peut être caché ou remis par le menu **Affichage**.
   de la séparation voix / musique (166 Mo) ; **carte graphique pour l'IA** : sur un ordinateur à plusieurs cartes
   (portable avec la carte du processeur et une carte séparée, ou deux cartes), celle qui fait les calculs de l'IA
   (sous-titres, détourage, enlever un texte, suivi, cadrage). **Automatique** prend celle qui a le plus de mémoire
-  vidéo ; **Processeur seulement** sert si une carte pose problème (plus lent). Le choix vaut pour les calculs lancés
+  vidéo ; **Processeur seulement** sert si une carte pose problème (plus lent). **Puissance de l'IA** : *Minimum*
+  (processeur et carte graphique limités, environ deux fois plus lent, l'ordinateur reste utilisable), *Normal* (pleine
+  vitesse, les autres logiciels passent d'abord) ou *Maximum* (le plus rapide, les autres logiciels peuvent ramer) ; ce
+  choix vaut aussi pour Pixane Photo et change tout de suite, même pendant un calcul. Le choix vaut pour les calculs lancés
   ensuite.
 
 ## Importer des médias
@@ -671,6 +674,11 @@ la voix et la musique) ; les lignes sont grisées si le clip choisi ne convient 
 - **Réglages de l'IA…** : ouvre les Préférences sur l'onglet Intelligence artificielle (carte graphique, langue).
 
 Ces fonctions restent aussi dans le clic droit d'un clip et dans PROPRIÉTÉS.
+
+**Pendant un calcul** qui affiche une fenêtre d'attente, le montage reste consultable : roulette pour zoomer dans l'aperçu,
+glisser pour déplacer l'image agrandie, défiler et zoomer dans la ligne de temps (roulette, Ctrl++ / Ctrl+-). Ce qui
+modifie le montage attend la fin. Les fenêtres de travail ont des boutons réduire / agrandir / fermer ; réduire l'une
+d'elles réduit tout Pixane Video.
 
 ## Détourer une personne (IA)
 

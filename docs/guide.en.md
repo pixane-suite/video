@@ -79,6 +79,9 @@ Each panel can be hidden or shown again from the **View** menu.
   separate card, or two cards), the one that does the AI computations (subtitles, cutout, removing a text, tracking,
   reframing). **Automatic** takes the one with the most video memory; **Processor only** helps if a card causes
   trouble (slower). The choice applies to the computations started afterwards.
+  **AI power**: *Minimum* (processor and graphics card limited, about twice as slow, the computer stays usable), *Normal*
+  (full speed, other programs go first) or *Maximum* (the fastest, other programs may slow down); this choice also
+  applies to Pixane Photo and changes at once, even during a calculation.
 
 ## Importing media
 
@@ -647,6 +650,10 @@ lines are greyed out if the chosen clip does not fit.
 - **AI settings…**: opens Preferences on the Artificial intelligence tab (graphics card, language).
 
 These features also stay in a clip's right-click menu and in PROPERTIES.
+
+**During a calculation** that shows a waiting window, you can still look at your edit: wheel to zoom in the preview, drag
+to move the enlarged picture, scroll and zoom the timeline (wheel, Ctrl++ / Ctrl+-). Anything that changes the edit waits
+until the end. Working windows have minimize / maximize / close buttons; minimizing one minimizes all of Pixane Video.
 
 ## Cutting out a person (AI)
 

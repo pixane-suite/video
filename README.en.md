@@ -186,6 +186,9 @@ Each panel can be hidden or shown again from the **View** menu.
   separate card, or two cards), the one that does the AI computations (subtitles, cutout, removing a text, tracking,
   reframing). **Automatic** takes the one with the most video memory; **Processor only** helps if a card causes
   trouble (slower). The choice applies to the computations started afterwards.
+  **AI power**: *Minimum* (processor and graphics card limited, about twice as slow, the computer stays usable), *Normal*
+  (full speed, other programs go first) or *Maximum* (the fastest, other programs may slow down); this choice also
+  applies to Pixane Photo and changes at once, even during a calculation.
 
 ## Importing media
 
@@ -755,6 +758,10 @@ lines are greyed out if the chosen clip does not fit.
 
 These features also stay in a clip's right-click menu and in PROPERTIES.
 
+**During a calculation** that shows a waiting window, you can still look at your edit: wheel to zoom in the preview, drag
+to move the enlarged picture, scroll and zoom the timeline (wheel, Ctrl++ / Ctrl+-). Anything that changes the edit waits
+until the end. Working windows have minimize / maximize / close buttons; minimizing one minimizes all of Pixane Video.
+
 ## Cutting out a person (AI)
 
 In **PROPERTIES > EFFECTS** of a video clip or photo, tick **Cut out the person (AI)**: the person or people are
@@ -850,6 +857,10 @@ then choose the **start** and the **end**.
   Hugging Face, NVIDIA card needed; non-commercial FLUX.1 [dev] licence to accept). If it is already there (installed by
   Pixane Photo or ComfyUI), Pixane Video only adds what it is missing. You can stop: the installation resumes later where
   it stopped. Without this engine, LaMa works alone.
+- **Pixane Photo and Pixane Video open at the same time**: since the engine is shared, Pixane Video waits for the engine
+  to finish a Pixane Photo calculation before starting its own. It also checks that enough memory is free; if not, it
+  first empties the engine and pauses briefly. The large models of the two programs are never loaded together and the
+  computer does not run out of memory.
 - **Finishing with the video AI** (text or object): with the video models of the AI engine (Wan 2.1 VACE, about 11 GB,
   ticked by default in **Install the AI engine…**), the erased area is then **redone over a whole run of frames at
   once**: no more blurrier rectangle, smudge or background jumping from one frame to the next. The original **grain**

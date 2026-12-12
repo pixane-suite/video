@@ -22,10 +22,13 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QLocale>
+#include "puissance.h"
+
 #include <QMessageBox>
 #include <QFile>
 #include <QGuiApplication>
 #include <QScreen>
+#include <QScrollArea>
 #include <QTabWidget>
 #include <QPushButton>
 #include <QSettings>
@@ -53,12 +56,23 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
     v->addWidget(onglets, 1);
     // une page d'onglet : formulaire en haut, le reste vide
     auto page = [&](const QString &nom) {
-        auto *w = new QWidget(onglets);
+        auto *w = new QWidget;
+        w->setObjectName("page_preferences");
+        w->setStyleSheet("#page_preferences { background: transparent; }");
         auto *l = new QVBoxLayout(w);
         auto *f = new QFormLayout;
         l->addLayout(f);
         l->addStretch();
-        onglets->addTab(w, nom);
+        // petit écran : la page défile au lieu de dépasser en bas
+        auto *zone = new QScrollArea(onglets);
+        zone->setFrameShape(QFrame::NoFrame);
+        zone->setWidgetResizable(true);
+        zone->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        zone->viewport()->setAutoFillBackground(false);
+        zone->setObjectName("zone_preferences");
+        zone->setStyleSheet("#zone_preferences { background: transparent; }");
+        zone->setWidget(w);
+        onglets->addTab(zone, nom);
         return f;
     };
     auto note = [this](const QString &texte) {
@@ -275,6 +289,35 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
         f->addRow(tr("Carte graphique pour l'IA"), m_carte);
         f->addRow(QString(), note(tr("Carte qui fait les calculs de l'IA (sous-titres, détourage, enlever un texte, "
                                      "suivi…). En automatique : celle qui a le plus de mémoire vidéo.")));
+        // puissance : un seul choix pour toute la Suite
+        m_puissance = new QComboBox(this);
+        const QString minimum = tr("Minimum"), normal = tr("Normal"), maximum = tr("Maximum");
+        m_puissance->addItem(tr("Automatique (ce PC → %1)").arg(puissance::conseille() == QLatin1String("minimum") ? minimum : normal),
+                             QStringLiteral("auto"));
+        m_puissance->addItem(minimum, QStringLiteral("minimum"));
+        m_puissance->addItem(normal, QStringLiteral("normal"));
+        m_puissance->addItem(maximum, QStringLiteral("maximum"));
+        m_puissance->setCurrentIndex(std::max(0, m_puissance->findData(puissance::choix())));
+        m_puissance->setToolTip(tr("Le même choix vaut pour Pixane Photo et Pixane Video. Il change tout de suite, même pendant un "
+                                   "calcul. La mémoire vive utilisée reste presque la même."));
+        f->addRow(tr("Puissance de l'IA"), m_puissance);
+        auto *notePuissance = note(QString());
+        auto expliquer = [this, notePuissance] {
+            QString n = m_puissance->currentData().toString();
+            if (n == QLatin1String("auto"))
+                n = puissance::conseille();
+            notePuissance->setText(
+                n == QLatin1String("minimum")
+                    ? tr("⚠ Les calculs prennent environ deux fois plus de temps, parfois plus. Le processeur et la carte "
+                         "graphique sont limités : le PC reste utilisable, chauffe moins et fait moins de bruit.")
+                : n == QLatin1String("maximum")
+                    ? tr("⚠ Le plus rapide, mais les autres logiciels peuvent ramer pendant un calcul. Le PC chauffe et ses "
+                         "ventilateurs s'entendent.")
+                    : tr("Les calculs vont à pleine vitesse, mais laissent passer les autres logiciels d'abord."));
+        };
+        connect(m_puissance, &QComboBox::currentIndexChanged, this, expliquer);
+        expliquer();
+        f->addRow(QString(), notePuissance);
         f->addRow(tr("Sous-titres automatiques"),
                    ligneModele({modelesia::whisper()}, QStringLiteral("Whisper large-v3-turbo (OpenAI, MIT)")));
         f->addRow(tr("Détourage des personnes"), ligneModele({modelesia::modnet()}, QStringLiteral("MODNet (Apache-2.0)")));
@@ -341,6 +384,18 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
         note4->setWordWrap(true);
         f->addRow(QString(), note4);
     }
+    // assez haute pour la plus longue page, sans dépasser l'écran
+    ensurePolished();
+    int haut = 0;
+    const int large = std::max(minimumWidth(), fontMetrics().horizontalAdvance(QLatin1Char('M')) * 75);
+    for (int i = 0; i < onglets->count(); ++i)
+        if (auto *z = qobject_cast<QScrollArea *>(onglets->widget(i))) {
+            z->widget()->ensurePolished();
+            QLayout *l = z->widget()->layout();
+            haut = std::max(haut, l->hasHeightForWidth() ? l->totalHeightForWidth(large - 40) : l->totalSizeHint().height());
+        }
+    const QScreen *s = parent ? parent->screen() : QGuiApplication::primaryScreen();
+    resize(large, std::min({haut + fontMetrics().height() * 7, fontMetrics().height() * 56, s->availableGeometry().height() - fontMetrics().height() * 4}));
     onglets->setCurrentIndex(std::clamp(reglages.value("preferences/onglet", 0).toInt(), 0, onglets->count() - 1));
     connect(onglets, &QTabWidget::currentChanged, this, [](int i) { QSettings().setValue("preferences/onglet", i); });
 
@@ -507,6 +562,7 @@ void DialoguePreferences::appliquer()
     r.setValue("apercu/ecran", m_ecran->currentData());
     r.setValue("ia/langue_parlee", m_langueParlee->currentData());
     r.setValue("ia/carte", m_carte->currentData());
+    puissance::regler(m_puissance->currentData().toString());
     r.setValue("export/notification", m_notification->isChecked());
     r.setValue("export/melodie", m_melodie->isChecked());
     if (m_affinerFlux->isEnabled())

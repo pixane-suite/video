@@ -9,7 +9,15 @@ Les installateurs gardent le numéro 0.22.1 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
+- **Regarder le montage pendant un calcul** : zoom et déplacement dans l'aperçu et la ligne de temps.
+- **Réduire / agrandir / fermer** sur les fenêtres de travail.
+- **Puissance de l'IA** (Préférences) : minimum, normal ou maximum, au choix, avec avertissement ; commune avec Pixane
+  Photo, change tout de suite.
+
 ## Corrections
+
+- Plantage possible à la fermeture pendant le calcul des copies allégées.
+- Préférences : la page défile sur un petit écran au lieu de dépasser.
 
 - Fin d'un calcul IA : le moteur commun n'est plus vidé pendant un calcul de Pixane Photo (ses modèles lui resservent).
 

@@ -190,7 +190,10 @@ Chaque panneau peut être caché ou remis par le menu **Affichage**.
   de la séparation voix / musique (166 Mo) ; **carte graphique pour l'IA** : sur un ordinateur à plusieurs cartes
   (portable avec la carte du processeur et une carte séparée, ou deux cartes), celle qui fait les calculs de l'IA
   (sous-titres, détourage, enlever un texte, suivi, cadrage). **Automatique** prend celle qui a le plus de mémoire
-  vidéo ; **Processeur seulement** sert si une carte pose problème (plus lent). Le choix vaut pour les calculs lancés
+  vidéo ; **Processeur seulement** sert si une carte pose problème (plus lent). **Puissance de l'IA** : *Minimum*
+  (processeur et carte graphique limités, environ deux fois plus lent, l'ordinateur reste utilisable), *Normal* (pleine
+  vitesse, les autres logiciels passent d'abord) ou *Maximum* (le plus rapide, les autres logiciels peuvent ramer) ; ce
+  choix vaut aussi pour Pixane Photo et change tout de suite, même pendant un calcul. Le choix vaut pour les calculs lancés
   ensuite.
 
 ## Importer des médias
@@ -779,6 +782,11 @@ la voix et la musique) ; les lignes sont grisées si le clip choisi ne convient 
 
 Ces fonctions restent aussi dans le clic droit d'un clip et dans PROPRIÉTÉS.
 
+**Pendant un calcul** qui affiche une fenêtre d'attente, le montage reste consultable : roulette pour zoomer dans l'aperçu,
+glisser pour déplacer l'image agrandie, défiler et zoomer dans la ligne de temps (roulette, Ctrl++ / Ctrl+-). Ce qui
+modifie le montage attend la fin. Les fenêtres de travail ont des boutons réduire / agrandir / fermer ; réduire l'une
+d'elles réduit tout Pixane Video.
+
 ## Détourer une personne (IA)
 
 Dans **PROPRIÉTÉS > EFFETS** d'un clip vidéo ou d'une photo, cochez **Détourer la personne (IA)** : la ou les
@@ -876,6 +884,10 @@ choisissez le **début** et la **fin**.
   Hugging Face, carte NVIDIA demandée ; licence FLUX.1 [dev] non commerciale à accepter). S'il est déjà là (installé par
   Pixane Photo ou ComfyUI), Pixane Video n'y ajoute que ce qui lui manque. On peut arrêter : l'installation reprend plus
   tard où elle s'est arrêtée. Sans ce moteur, LaMa travaille seul.
+- **Pixane Photo et Pixane Video ouverts en même temps** : le moteur étant commun, Pixane Video attend que le moteur
+  ait fini un calcul de Pixane Photo avant de lancer le sien. Il vérifie aussi qu'il reste assez de mémoire libre ; sinon,
+  il vide d'abord le moteur et fait une courte pause. Les gros modèles des deux logiciels ne sont jamais chargés
+  ensemble et l'ordinateur ne se retrouve pas à court de mémoire.
 - **Finition par l'IA vidéo** (texte ou élément) : avec les modèles vidéo du moteur IA (Wan 2.1 VACE, environ 11 Go,
   case cochée d'origine dans **Installer le moteur IA…**), la zone effacée est ensuite **refaite sur toute une suite
   d'images d'un coup** : plus de rectangle plus flou, de tache ni de décor qui saute d'une image à l'autre. Le **grain**

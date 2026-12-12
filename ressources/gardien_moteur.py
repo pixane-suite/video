@@ -10,6 +10,8 @@ Le même fichier est livré par chaque logiciel (Photo : pixane/gardien_moteur.p
 - Demandes (fichier <dossier>/demande) : « redemarrer » (nouvelle commande, extensions ajoutées) ou « arreter »
   (ComfyUI remplacé : le moteur reste arrêté jusqu'à « redemarrer »).
 - Commande du moteur : <dossier>/commande.json (python, dossier, arguments, journal), écrite par les logiciels.
+- Puissance : <dossier>/puissance (« auto », « minimum », « normal », « maximum »), écrit par les logiciels, appliqué
+  tout de suite, même pendant un calcul (voir NIVEAUX).
 - État : <dossier>/etat (« demarrage », « pret », « arrete », « erreur <texte> », « externe »).
 
 Usage : <python de ComfyUI> gardien_moteur.py <dossier d'échange> [<nom d'essai>]
@@ -24,12 +26,20 @@ import socket
 import struct
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
 from ctypes import wintypes
 from pathlib import Path
 
-VERSION = 1
+VERSION = 2
+# Puissance laissée au moteur : part du processeur au plus (%), priorité Windows, (marche, pause) de la carte graphique en
+# secondes. Les pauses arrêtent le moteur quelques centièmes de seconde, sans droits d'administrateur : essai du
+# 12/12/2026 sur une RTX 3060 Ti, carte de 99 à 40 %, 177 à 118 W, deux fois plus lent.
+NIVEAUX = {"minimum": (40, 0x4000, (0.06, 0.14)),          # BELOW_NORMAL_PRIORITY_CLASS
+           "normal": (0, 0x4000, None),
+           "maximum": (0, 0x0020, None)}                    # NORMAL_PRIORITY_CLASS
+RESERVE_MINIMUM = "1.5"        # Go de mémoire graphique laissés aux autres logiciels en « minimum »
 PORT = 8189
 ATTENTE_SANS_CLIENT = 5.0      # secondes sans logiciel inscrit avant d'arrêter le moteur
 k32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -37,6 +47,7 @@ k32.CreateMutexW.restype = wintypes.HANDLE
 k32.CreateJobObjectW.restype = wintypes.HANDLE
 k32.OpenProcess.restype = wintypes.HANDLE
 k32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+k32.SetPriorityClass.argtypes = [wintypes.HANDLE, wintypes.DWORD]
 k32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
 k32.CloseHandle.argtypes = [wintypes.HANDLE]
 k32.TerminateProcess.argtypes = [wintypes.HANDLE, ctypes.c_uint]
@@ -151,6 +162,74 @@ def arreter_programme(pid: int) -> None:
         k32.CloseHandle(h)
 
 
+def niveau_puissance(dossier: Path) -> str:
+    """Niveau choisi ; « auto » (ou rien) : minimum sur un petit processeur (4 cœurs logiques ou moins), sinon normal."""
+    try:
+        v = (dossier / "puissance").read_text(encoding="utf-8").strip()
+    except OSError:
+        v = "auto"
+    return v if v in NIVEAUX else ("minimum" if (os.cpu_count() or 8) <= 4 else "normal")
+
+
+class Cadence(ctypes.Structure):      # JOBOBJECT_CPU_RATE_CONTROL_INFORMATION
+    _fields_ = [("drapeaux", wintypes.DWORD), ("part", wintypes.DWORD)]
+
+
+def temps_processeur(pid: int) -> float:
+    """Secondes de processeur utilisées par un programme depuis son départ."""
+    h = k32.OpenProcess(0x1000, False, pid)
+    if not h:
+        return 0.0
+    try:
+        t = [wintypes.FILETIME() for _ in range(4)]
+        if not k32.GetProcessTimes(h, *[ctypes.byref(x) for x in t]):
+            return 0.0
+        return sum((x.dwHighDateTime << 32) | x.dwLowDateTime for x in t[2:]) / 1e7
+    finally:
+        k32.CloseHandle(h)
+
+
+class Frein(threading.Thread):
+    """Courtes pauses du moteur pendant ses calculs (niveau minimum) : la carte graphique souffle entre deux."""
+
+    def __init__(self):
+        super().__init__(daemon=True)
+        self.pid, self.rythme = 0, None
+        self.nt = ctypes.WinDLL("ntdll")
+        for f in (self.nt.NtSuspendProcess, self.nt.NtResumeProcess):
+            f.argtypes = [wintypes.HANDLE]
+
+    def run(self):
+        vu, temps, actif, controle = 0, 0.0, False, 0.0
+        while True:
+            pid, rythme = self.pid, self.rythme
+            if not pid or rythme is None:
+                vu = 0
+                time.sleep(0.5)
+                continue
+            t = time.time()
+            if pid != vu or t - controle > 1.0:              # au repos : pas de pause pour rien
+                n = temps_processeur(pid)
+                actif = pid == vu and (n - temps) > 0.05 * (t - controle)
+                vu, temps, controle = pid, n, t
+            if not actif:
+                time.sleep(0.2)
+                continue
+            time.sleep(rythme[0])
+            h = k32.OpenProcess(0x0800, False, pid)           # PROCESS_SUSPEND_RESUME
+            if not h:
+                time.sleep(0.5)
+                continue
+            try:
+                if self.nt.NtSuspendProcess(h) == 0:
+                    try:
+                        time.sleep(rythme[1])
+                    finally:
+                        self.nt.NtResumeProcess(h)
+            finally:
+                k32.CloseHandle(h)
+
+
 class Gardien:
     def __init__(self, dossier: Path):
         self.dossier = dossier
@@ -165,6 +244,9 @@ class Gardien:
         self.departs: list[float] = []   # heures des derniers démarrages (moteur qui s'arrête sans cesse)
         self.pret = False
         self.etat_ecrit = ""
+        self.applique: tuple = ()        # (niveau, programmes) déjà réglés
+        self.frein = Frein()
+        self.frein.start()
 
     def journal(self, texte: str) -> None:
         try:
@@ -193,6 +275,28 @@ class Gardien:
                 self.journal(f"logiciel disparu : {pid}")
         return n
 
+    def appliquer_puissance(self) -> None:
+        """Processeur, priorité et pauses du niveau choisi, dès qu'il change ou que le moteur redémarre."""
+        pids = [self.processus.pid] if self.en_marche() else []
+        ecoute = programme_du_port(PORT) if pids and self.pret else 0
+        if ecoute and ecoute not in pids:
+            pids.append(ecoute)
+        niveau = niveau_puissance(self.dossier)
+        if (niveau, pids) == self.applique:
+            return
+        self.applique = (niveau, pids)
+        part, priorite, rythme = NIVEAUX[niveau]
+        for pid in pids:
+            h = k32.OpenProcess(0x0200, False, pid)           # PROCESS_SET_INFORMATION
+            if h:
+                k32.SetPriorityClass(h, priorite)
+                k32.CloseHandle(h)
+        cadence = Cadence(0x5 if part else 0, part * 100)     # ENABLE | HARD_CAP ; 0 : plus de limite
+        k32.SetInformationJobObject(self.travail, 15, ctypes.byref(cadence), ctypes.sizeof(cadence))
+        self.frein.pid, self.frein.rythme = ecoute, rythme
+        if pids:
+            self.journal(f"puissance : {niveau} {pids}")
+
     def lire_demande(self) -> str:
         f = self.dossier / "demande"
         try:
@@ -206,6 +310,7 @@ class Gardien:
         return self.processus is not None and self.processus.poll() is None
 
     def arreter_moteur(self) -> None:
+        self.frein.pid = 0
         if self.en_marche():
             ecoute = programme_du_port(PORT)
             self.processus.terminate()
@@ -222,7 +327,12 @@ class Gardien:
         try:
             c = json.loads((self.dossier / "commande.json").read_text(encoding="utf-8"))
             journal = open(c.get("journal") or self.dossier / "moteur.log", "w", encoding="utf-8", errors="replace")
-            self.processus = subprocess.Popen([c["python"], *c["arguments"]], cwd=c["dossier"], stdout=journal,
+            arguments = list(c["arguments"])
+            if niveau_puissance(self.dossier) == "minimum" and "--reserve-vram" not in arguments:
+                connues = Path(c["dossier"]) / "comfy" / "cli_args.py"
+                if connues.is_file() and '"--reserve-vram"' in connues.read_text(encoding="utf-8", errors="replace"):
+                    arguments += ["--reserve-vram", RESERVE_MINIMUM]
+            self.processus = subprocess.Popen([c["python"], *arguments], cwd=c["dossier"], stdout=journal,
                                               stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                               creationflags=subprocess.CREATE_NO_WINDOW)
         except Exception as e:            # commande absente ou illisible
@@ -296,6 +406,7 @@ class Gardien:
                     self.pret = True
                     self.departs = []
                     self.etat("pret")
+            self.appliquer_puissance()
             time.sleep(1)
 
 

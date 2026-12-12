@@ -67,7 +67,7 @@ bool analyser(const QString &source, QString *erreur, const std::function<bool(i
     }
     QByteArray reste;
     while (p.state() != QProcess::NotRunning) {
-        p.waitForReadyRead(100);
+        p.waitForReadyRead(15); // court : l'aperçu reste consultable pendant le calcul
         reste += p.readAllStandardOutput();
         int n;
         while ((n = int(reste.indexOf('\n'))) >= 0) {
