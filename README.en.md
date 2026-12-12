@@ -966,7 +966,8 @@ For a song: remove the voice (keep the music, for karaoke or background music) o
   up facing you with particles and a line running around it; two bars rise and reveal the texts, and everything leaves before the end of
   the clip (7 seconds at first; make it longer, the animation adapts). The logo is kept in the project. Use a logo with a **transparent
   background**: with a solid one (JPEG), a plate comes in. Everything can be
-  changed afterwards in **PROPERTIES**.
+  changed afterwards in **PROPERTIES**. This lower third was recreated after a
+  [Motion Array](https://motionarray.com) template.
 - **Fonts**: all the fonts installed on the computer are offered. A font installed while Pixane Video is open appears
   in the lists right away, without restarting (a message at the bottom of the window says so).
 - The chosen title is set in **PROPERTIES**: text (several lines), subtitle, font, size, bold, italic, colour,

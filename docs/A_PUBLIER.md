@@ -13,6 +13,7 @@ Les installateurs gardent le numéro 0.22.1 jusqu'à la prochaine publication.
 - **Réduire / agrandir / fermer** sur les fenêtres de travail.
 - **Puissance de l'IA** (Préférences) : minimum, normal ou maximum, au choix, avec avertissement ; commune avec Pixane
   Photo, change tout de suite.
+- **Bandeau artiste et titre** : mention « d'après un modèle de Motion Array » (fenêtre, Éléments tiers, guide).
 
 ## Corrections
 

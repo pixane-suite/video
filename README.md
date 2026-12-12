@@ -998,6 +998,7 @@ voix.
   relief**, posé à plat, se redresse de face avec des particules et un trait qui en fait le tour ; deux barres montent et
   découvrent les textes, et tout repart avant la fin du clip (7 secondes au départ ; rallongez-le, l'animation s'adapte). Le logo est gardé dans
   le projet. Prenez un logo à **fond transparent** : avec un fond plein (JPEG), c'est une plaque qui arrive. Tout se change ensuite dans **PROPRIÉTÉS**.
+  Ce bandeau a été refait d'après un modèle de [Motion Array](https://motionarray.com).
 - **Polices** : toutes les polices installées sur l'ordinateur sont proposées. Une police installée pendant que Pixane
   Video est ouvert apparaît tout de suite dans les listes, sans redémarrer (un message l'annonce en bas de la fenêtre).
 - Le titre choisi se règle dans **PROPRIÉTÉS** : texte (plusieurs lignes), sous-titre, police, taille, gras,

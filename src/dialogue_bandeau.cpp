@@ -124,6 +124,9 @@ DialogueBandeau::DialogueBandeau(const QString &nomVideo, QSize taille, QWidget 
     m_apercu->setAlignment(Qt::AlignCenter);
     m_apercu->setFixedSize(em * 44, em * 13);
     v->addWidget(m_apercu, 0, Qt::AlignHCenter);
+    auto *origine = new QLabel(tr("Bandeau refait d'après un modèle de Motion Array"), this);
+    origine->setObjectName("discret");
+    v->addWidget(origine, 0, Qt::AlignHCenter);
 
     QString artiste, nom, annee;
     titres::lireNomClip(nomVideo, artiste, nom, annee);
