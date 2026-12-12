@@ -1,4 +1,5 @@
 #include "moteur.h"
+#include "projets_motion.h"
 #include "effets_image.h"
 
 #include "separation.h"
@@ -965,7 +966,7 @@ bool Moteur::reglerCanaux(int id, int canaux)
     return true;
 }
 
-int Moteur::remplacerFichier(const QString &ancien, const QString &nouveau)
+int Moteur::remplacerFichier(const QString &ancien, const QString &nouveau, int id)
 {
     const QString a = QFileInfo(ancien).absoluteFilePath();
     Mlt::Producer essai(*m_profil, nouveau.toUtf8().constData());
@@ -973,9 +974,11 @@ int Moteur::remplacerFichier(const QString &ancien, const QString &nouveau)
         return 0;
     const int longueur = std::max(1, essai.get_length());
     int n = 0;
+    const QVector<int> seulement = id ? membres(id) : QVector<int>();
     for (Clip &c : m_clips) {
-        if (c.estTitre || c.chemin.isEmpty() || QFileInfo(c.chemin).absoluteFilePath() != a)
+        if (c.estTitre || c.chemin.isEmpty() || QFileInfo(c.chemin).absoluteFilePath() != a || (id && !seulement.contains(c.id)))
             continue;
+        const bool entier = c.entree == 0 && c.sortie >= c.dureeSource - 1;
         if (c.nom == QFileInfo(ancien).fileName())
             c.nom = QFileInfo(nouveau).fileName();
         c.chemin = nouveau;
@@ -985,7 +988,9 @@ int Moteur::remplacerFichier(const QString &ancien, const QString &nouveau)
             c.dureeFichier = longueur;
             c.dureeSource = std::max(1, int(std::floor(longueur / (vitesse ? c.vitesse : 1.0))));
             c.entree = std::min(c.entree, c.dureeSource - 1);
-            c.sortie = std::clamp(c.sortie, c.entree, c.dureeSource - 1);
+            c.sortie = std::clamp(entier ? c.dureeSource - 1 : c.sortie, c.entree, c.dureeSource - 1);
+            if (const Clip *suivant = entier ? voisinApres(c.piste, c.id, c.debut) : nullptr)
+                c.sortie = std::min(c.sortie, c.entree + std::max(1, suivant->debut - c.debut) - 1);
             c.ouverture.duree = std::min(c.ouverture.duree, c.duree());
             c.fermeture.duree = std::min(c.fermeture.duree, c.duree());
         }
@@ -1239,6 +1244,15 @@ void Moteur::trier()
         const int pa = indexPiste(a.piste), pb = indexPiste(b.piste);
         return pa != pb ? pa < pb : a.debut < b.debut;
     });
+}
+
+const Moteur::Clip *Moteur::voisinApres(int piste, int sauf, int debut) const
+{
+    const Clip *meilleur = nullptr;
+    for (const Clip &x : m_clips)
+        if (x.piste == piste && x.id != sauf && x.debut > debut && (!meilleur || x.debut < meilleur->debut))
+            meilleur = &x;
+    return meilleur;
 }
 
 const Moteur::Clip *Moteur::voisin(const Clip &c, bool gauche) const
@@ -4506,6 +4520,9 @@ QJsonObject Moteur::versJson(const QString &dossier) const
             o.insert("chemin", QDir::fromNativeSeparators(c.chemin));
             if (!dossier.isEmpty())
                 o.insert("relatif", d.relativeFilePath(c.chemin));
+            if (!c.estSon)
+                if (const QJsonObject m = projets_motion::versJson(c.chemin); !m.isEmpty())
+                    o.insert("motion", m); // pour le refaire si le dossier de travail est vidé
         }
         clips.append(o);
     }

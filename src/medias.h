@@ -32,7 +32,8 @@ public:
 
     static QString filtreFichiers();
 
-    void reglerMotion(const QString &chemin, const QString &motion); // valeurs publiées et durée du projet
+    // textes, logo, couleurs… du titre ; « clip » : seulement lui (0 : tous ceux qui montrent ce fichier)
+    void reglerMotion(const QString &chemin, const QString &motion, int clip = 0);
 
 signals:
     void ajouterDemande(const QStringList &chemins);

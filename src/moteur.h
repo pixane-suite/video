@@ -431,7 +431,9 @@ public:
     bool renommer(int id, const QString &nom);
     bool reglerCanaux(int id, int canaux);      // le son du clip (ou son son lié)
     // Les clips de « ancien » lisent désormais « nouveau » (projet Pixane Motion recalculé) ; renvoie leur nombre.
-    int remplacerFichier(const QString &ancien, const QString &nouveau);
+    // « id » : seulement ce clip et ceux qui lui sont liés. Un clip qui montrait tout le fichier montre tout le nouveau,
+    // sans passer sur le clip suivant.
+    int remplacerFichier(const QString &ancien, const QString &nouveau, int id = 0);
     // Sortie son de la lecture coupée (enregistrement d'une voix off sans écho) ; rien n'est changé dans le montage.
     void couperSonLecture(bool coupe);
     QStringList sonsASeparer() const; // fichiers dont un clip attend sa séparation
@@ -625,6 +627,7 @@ private:
     void liberer(int piste, int debut, int fin, const QVector<int> &sauf); // écrase [debut, fin[ sur une piste
     void trier();
     const Clip *voisin(const Clip &c, bool gauche) const;
+    const Clip *voisinApres(int piste, int sauf, int debut) const; // le premier clip de la piste qui commence après
     int rognageSeul(const Clip &c, bool gauche, int position) const;
     QVector<int> membres(int id) const;          // le clip et ses liés (ids)
     std::shared_ptr<Mlt::Producer> producteurTitre(const Clip &c, int avant, int apres);

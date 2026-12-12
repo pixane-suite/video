@@ -1,7 +1,9 @@
 #include "dialogue_moteur.h"
 #include "pastille_moteur.h"
 #include "fenetre.h"
+#include "dialogue_titre_motion.h"
 #include "projets_motion.h"
+#include <QSaveFile>
 #include <QPainter>
 #include <QDesktopServices>
 #include <QListWidget>
@@ -2102,6 +2104,8 @@ void Fenetre::creerPanneaux()
     });
     connect(m_ligneTemps, &LigneTemps::effetDepose, this, &Fenetre::appliquerEffet);
     connect(m_ligneTemps, &LigneTemps::dureeTransitionDemandee, this, &Fenetre::taperDureeTransition);
+    connect(m_ligneTemps, &LigneTemps::clipOuvert, this, &Fenetre::reglerTitreMotion, Qt::QueuedConnection);
+    connect(m_proprietes, &ProprietesClip::titreMotionDemande, this, &Fenetre::reglerTitreMotion);
     connect(m_ligneTemps, &LigneTemps::transitionDeposee, this,
             [this](int gauche, int droite, const QString &genre) {
                 const int id = m_moteur->ajouterTransition(gauche, droite, genre, dureeNouvelleTransition());
@@ -2611,8 +2615,8 @@ void Fenetre::choisirModeleTitre()
     statusBar()->showMessage(tr("Titre ajouté sur la piste %1 ; ses réglages sont dans le panneau PROPRIÉTÉS.").arg(m_moteur->piste(m_moteur->clip(id).piste).nom), 6000);
 }
 
-// Titres de Pixane Motion : les modèles enregistrés par Motion (dossier commun de la Suite), en vignettes ; celui choisi est
-// calculé par Pixane Motion et posé à la tête de lecture (ses valeurs publiées : MÉDIAS > Réglages Pixane Motion).
+// Titres de Pixane Motion : les modèles (dossier commun de la Suite), en vignettes ; celui choisi est réglé (textes, logo,
+// couleurs, aperçu), calculé par Pixane Motion et posé à la tête de lecture.
 void Fenetre::choisirTitreMotion()
 {
     m_moteur->pause();
@@ -2628,33 +2632,85 @@ void Fenetre::choisirTitreMotion()
     liste->setGridSize(QSize(l + 16, l * 9 / 16 + fontMetrics().height() * 2 + 8));
     liste->setWordWrap(true);
     liste->setMinimumSize(l * 3 + 60, l + 40);
-    for (const QString &f : projets_motion::modeles()) {
-        const QFileInfo fi(f);
-        auto *it = new QListWidgetItem(QIcon(QPixmap(fi.absolutePath() + QLatin1Char('/') + fi.completeBaseName() + QStringLiteral(".png"))),
-                                       fi.completeBaseName(), liste);
-        it->setData(Qt::UserRole, f);
-        it->setToolTip(QDir::toNativeSeparators(f));
-    }
-    auto *aide = new QLabel(liste->count() ? tr("Double-cliquez sur un titre pour le poser à la tête de lecture.")
-                                           : tr("Aucun titre pour l'instant. Dans Pixane Motion : Fichier > Enregistrer comme "
-                                                "modèle de titre pour Pixane Video. Les valeurs publiées (texte, couleurs…) se "
-                                                "règlent ensuite ici, dans MÉDIAS > Réglages Pixane Motion."));
+    auto *aide = new QLabel;
     aide->setWordWrap(true);
+    auto remplir = [liste, aide](const QString &choisi) {
+        liste->clear();
+        for (const QString &f : projets_motion::modeles()) {
+            auto *it = new QListWidgetItem(QIcon(projets_motion::vignette(f)), QFileInfo(f).completeBaseName(), liste);
+            it->setData(Qt::UserRole, f);
+            it->setToolTip(QDir::toNativeSeparators(f));
+            if (f == choisi)
+                liste->setCurrentItem(it);
+        }
+        aide->setText(liste->count() ? tr("Double-cliquez sur un titre pour le régler et le poser à la tête de lecture.")
+                                     : tr("Aucun titre pour l'instant. « Ajouter un modèle… » prend un fichier .pixmot reçu ou "
+                                          "téléchargé ; dans Pixane Motion : Fichier > Enregistrer comme modèle de titre pour "
+                                          "Pixane Video."));
+    };
+    remplir({});
     v->addWidget(aide);
     v->addWidget(liste, 1);
+    auto *gestion = new QHBoxLayout;
+    auto *ajouter = new QPushButton(tr("Ajouter un modèle…"));
+    auto *copie = new QPushButton(tr("Enregistrer une copie…"));
+    copie->setToolTip(tr("Un seul fichier, avec ses images dedans : à donner à quelqu'un ou à garder"));
+    auto *enlever = new QPushButton(tr("Enlever"));
+    for (auto *b : {ajouter, copie, enlever})
+        gestion->addWidget(b);
+    gestion->addStretch();
+    v->addLayout(gestion);
     auto *boutons = new QDialogButtonBox;
-    QPushButton *poser = boutons->addButton(tr("Poser à la tête de lecture"), QDialogButtonBox::AcceptRole);
+    QPushButton *poser = boutons->addButton(tr("Régler et poser…"), QDialogButtonBox::AcceptRole);
     QPushButton *dossier = boutons->addButton(tr("Ouvrir le dossier"), QDialogButtonBox::ActionRole);
     boutons->addButton(QDialogButtonBox::Close);
-    poser->setEnabled(false);
     v->addWidget(boutons);
-    connect(liste, &QListWidget::currentItemChanged, &d, [poser](QListWidgetItem *it) { poser->setEnabled(it); });
+    auto maj = [liste, poser, copie, enlever] {
+        for (auto *b : {poser, copie, enlever})
+            b->setEnabled(liste->currentItem());
+    };
+    maj();
+    connect(liste, &QListWidget::currentItemChanged, &d, maj);
     connect(liste, &QListWidget::itemDoubleClicked, &d, &QDialog::accept);
     connect(boutons, &QDialogButtonBox::accepted, &d, &QDialog::accept);
     connect(boutons, &QDialogButtonBox::rejected, &d, &QDialog::reject);
     connect(dossier, &QPushButton::clicked, &d, [] {
         QDir().mkpath(projets_motion::dossierModeles());
         QDesktopServices::openUrl(QUrl::fromLocalFile(projets_motion::dossierModeles()));
+    });
+    connect(ajouter, &QPushButton::clicked, &d, [&d, remplir] {
+        const QString f = QFileDialog::getOpenFileName(&d, tr("Ajouter un modèle de titre"), QString(), tr("Modèles Pixane Motion (*.pixmot)"));
+        if (f.isEmpty())
+            return;
+        const QString cible = QDir(projets_motion::dossierModeles()).filePath(QFileInfo(f).fileName());
+        if (QFileInfo::exists(cible) && QFileInfo(cible) != QFileInfo(f)
+            && QMessageBox::question(&d, tr("Ajouter un modèle de titre"), tr("« %1 » existe déjà. Le remplacer ?").arg(QFileInfo(f).completeBaseName()))
+                   != QMessageBox::Yes)
+            return;
+        const QString n = projets_motion::ajouterModele(f);
+        if (n.isEmpty())
+            QMessageBox::warning(&d, tr("Ajouter un modèle de titre"), tr("Ce fichier n'est pas un projet Pixane Motion, ou il ne se lit pas."));
+        else
+            remplir(n);
+    });
+    connect(copie, &QPushButton::clicked, &d, [&d, liste] {
+        const QString f = liste->currentItem()->data(Qt::UserRole).toString();
+        const QString n = QFileDialog::getSaveFileName(&d, tr("Enregistrer une copie"), QFileInfo(f).fileName(), tr("Modèles Pixane Motion (*.pixmot)"));
+        if (n.isEmpty() || QFileInfo(n) == QFileInfo(f))
+            return;
+        QFile s(f);
+        QSaveFile c(n);
+        if (!s.open(QIODevice::ReadOnly) || !c.open(QIODevice::WriteOnly) || c.write(s.readAll()) != s.size() || !c.commit())
+            QMessageBox::warning(&d, tr("Enregistrer une copie"), tr("Impossible d'écrire « %1 ».").arg(QDir::toNativeSeparators(n)));
+    });
+    connect(enlever, &QPushButton::clicked, &d, [&d, liste, remplir] {
+        const QString f = liste->currentItem()->data(Qt::UserRole).toString();
+        if (QMessageBox::question(&d, tr("Enlever le modèle"),
+                                  tr("Enlever « %1 » de cet ordinateur ? Les titres déjà posés restent dans les montages, mais ne "
+                                     "pourront plus être modifiés.").arg(QFileInfo(f).completeBaseName()))
+                == QMessageBox::Yes
+            && projets_motion::enleverModele(f))
+            remplir({});
     });
     // essai : PIXANE_TITRES_MOTION=<png> : image de la fenêtre, puis le premier titre posé (sans ses réglages)
     const QString essai = qEnvironmentVariable("PIXANE_TITRES_MOTION");
@@ -2667,14 +2723,25 @@ void Fenetre::choisirTitreMotion()
     if (d.exec() != QDialog::Accepted || !liste->currentItem())
         return;
     const QString pixmot = liste->currentItem()->data(Qt::UserRole).toString();
-    const QString f = projets_motion::calculer(pixmot, this);
+    QString nom;
+    for (const ClipPose &c : m_moteur->clips()) // vidéo sous la tête de lecture : son nom remplit l'artiste, le titre, l'année
+        if (!c.estTitre && projets_motion::source(c.chemin).isEmpty() && c.debut <= m_moteur->position() && m_moteur->position() <= c.fin())
+            nom = QFileInfo(c.chemin).completeBaseName();
+    projets_motion::Choix choix = projets_motion::choixNeuf(pixmot, nom);
+    if (essai.isEmpty()) {
+        DialogueTitreMotion reglages(pixmot, choix, true, this);
+        if (reglages.exec() != QDialog::Accepted)
+            return;
+        choix = reglages.choix();
+    }
+    const QString f = projets_motion::calculer(pixmot, this, choix);
     if (f.isEmpty())
         return;
     m_medias->importer({f});
     // piste : celle choisie si c'est une piste vidéo, sinon V2 ; on monte jusqu'à une piste libre à cet endroit (le titre
     // ne recouvre pas un clip déjà posé) ; aucune : la plus haute
     const int debut = m_moteur->position();
-    const int fin = debut + std::max(1, int(std::lround(projets_motion::reglables(pixmot).duree * m_moteur->ips())));
+    const int fin = debut + std::max(1, int(std::lround((choix.duree > 0 ? choix.duree : projets_motion::reglables(pixmot).duree) * m_moteur->ips())));
     QVector<int> video;
     for (int r = 0; m_moteur->pisteVideo(r); ++r)
         video << m_moteur->pisteVideo(r);
@@ -2692,10 +2759,19 @@ void Fenetre::choisirTitreMotion()
         }
     }
     poserMedia(f, debut, piste);
-    // valeurs publiées (texte, couleurs…) : réglées tout de suite (le titre posé est recalculé et remplacé)
-    if (!projets_motion::reglables(pixmot).publiees.isEmpty() && essai.isEmpty())
-        m_medias->reglerMotion(f, pixmot);
-    statusBar()->showMessage(tr("Titre de Pixane Motion posé. Pour changer ses textes et couleurs plus tard : clic droit sur lui dans MÉDIAS > Réglages Pixane Motion."), 8000);
+    statusBar()->showMessage(tr("Titre de Pixane Motion posé. Pour changer ses textes et ses couleurs : double-clic sur lui."), 8000);
+}
+
+void Fenetre::reglerTitreMotion(int id)
+{
+    const QString chemin = m_moteur->clip(id).chemin, motion = projets_motion::source(chemin);
+    if (motion.isEmpty())
+        return;
+    m_moteur->pause();
+    if (!QFileInfo::exists(motion))
+        statusBar()->showMessage(tr("Le modèle de ce titre n'est plus sur cet ordinateur."), 6000);
+    else
+        m_medias->reglerMotion(chemin, motion, id);
 }
 
 void Fenetre::appliquerEffet(int clip, const QString &effet, bool debut)

@@ -1,6 +1,7 @@
 // Fenêtre principale : projets (Nouveau, Ouvrir, Enregistrer, récents) et sauvegarde automatique.
 // Un projet est un fichier « .pixvid » en JSON : le montage (moteur), la liste des médias, la tête de lecture.
 #include "fenetre.h"
+#include "projets_motion.h"
 #include <cstdio>
 #include "journal_bord.h"
 
@@ -362,9 +363,11 @@ bool Fenetre::chargerProjet(const QString &chemin, bool recuperation)
     for (const QJsonValue &v : o.value("medias").toArray())
         if (QFileInfo::exists(v.toString()))
             medias << v.toString();
+    QJsonObject montage = o.value("montage").toObject();
+    projets_motion::retrouver(montage, this); // titres de Pixane Motion dont le fichier calculé a été effacé
     QApplication::setOverrideCursor(Qt::WaitCursor);
     QStringList manquants;
-    const bool ok = m_moteur->depuisJson(o.value("montage").toObject(), dossier, &manquants);
+    const bool ok = m_moteur->depuisJson(montage, dossier, &manquants);
     QApplication::restoreOverrideCursor();
     if (!ok) {
         QMessageBox::warning(this, tr("Ouvrir un projet"), tr("Le projet est abîmé : impossible de le lire."));

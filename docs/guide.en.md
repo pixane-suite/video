@@ -150,9 +150,20 @@ protected start and end, the intro and outro keep their speed and only the middl
 it stays on its last image. **Original values** goes back to the project's own.
 
 **Sequence > Pixane Motion titles…**: titles saved in Pixane Motion as templates (File > Save as title template for
-Pixane Video), as thumbnails. A double-click places the chosen title at the playhead, on a free video track above the
-video; if it publishes values, its settings window (text, colours, duration) opens right away. **Open the folder**
-shows where they are stored.
+Pixane Video), as thumbnails. A double-click opens the title's settings window, then **Add** places it at the playhead,
+on a free video track above the video.
+
+- **Animated preview**: click it to play the animation again.
+- **Texts**: if the template has fields named “Artist”, “Title” or “Year”, they are filled in from the name of the video
+  under the playhead (“Artist - Title (2015)”).
+- **Options**, kept for next time: **logo** or picture, font, colours, sizes… depending on what the template publishes.
+- **Changing a title already placed**: double-click it in the timeline, or **Change the text, colours…** in PROPERTIES.
+  Only that title changes; Ctrl+Z undoes it.
+- **Add a template…** takes a .pixmot file you received or downloaded; **Save a copy…** makes a single file to give away,
+  pictures included; **Remove** takes it off the list. **Open the folder** shows where they are stored.
+
+The project remembers the settings: if the work folder has been emptied, the titles are rendered again when it opens
+(Pixane Motion and the template must be there).
 
 ## Putting media on the timeline
 

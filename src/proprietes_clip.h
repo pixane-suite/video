@@ -40,6 +40,7 @@ public:
 
 signals:
     void supprimerTransitionDemande(int id);
+    void titreMotionDemande(int id); // régler le titre Pixane Motion de ce clip
     void message(const QString &texte);
 
 private:
@@ -62,6 +63,8 @@ private:
     // page clip
     QLabel *m_titreClip;
     EditeurTitre *m_editeur;
+    QWidget *m_blocMotion;    // clip calculé par Pixane Motion
+    QPushButton *m_modifierMotion;
     QWidget *m_blocTitre;
     EditeurVisualiseur *m_editeurVisu;
     QWidget *m_blocVisu;

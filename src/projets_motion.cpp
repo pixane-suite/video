@@ -3,6 +3,7 @@
 
 #include "dossiers.h"
 #include "journal_bord.h"
+#include "titres.h"
 
 #include <QApplication>
 #include <QCoreApplication>
@@ -17,6 +18,7 @@
 #include <QMessageBox>
 #include <QProcess>
 #include <QProgressDialog>
+#include <QSaveFile>
 #include <QSettings>
 
 #include <memory>
@@ -87,6 +89,8 @@ Reglables reglables(const QString &pixmot)
             r.duree = c["duree"].toDouble();
             r.protege_debut = c["protege_debut"].toDouble();
             r.protege_fin = c["protege_fin"].toDouble();
+            r.ips = c["ips"].toDouble(30);
+            r.largeur = c["largeur"].toInt(1920);
             break;
         }
     }
@@ -252,6 +256,148 @@ QStringList modeles()
     for (const QFileInfo &f : d.entryInfoList({QStringLiteral("*.pixmot")}, QDir::Files, QDir::Name | QDir::IgnoreCase))
         r << f.absoluteFilePath();
     return r;
+}
+
+Genre genre(const QString &chemin)
+{
+    if (chemin == QLatin1String("texte") || chemin.startsWith(QLatin1String("champ:")))
+        return Genre::Texte;
+    if (chemin == QLatin1String("image"))
+        return Genre::Image;
+    if (chemin == QLatin1String("police"))
+        return Genre::Police;
+    if (chemin == QLatin1String("couleur") || chemin == QLatin1String("couleur2") || chemin == QLatin1String("couleur_contour"))
+        return Genre::Couleur;
+    return Genre::Nombres;
+}
+
+static QString fichierOptions(const QString &pixmot)
+{
+    return QDir(dossierModeles()).filePath(QFileInfo(pixmot).completeBaseName() + QStringLiteral(".options"));
+}
+
+void garderOptions(const QString &pixmot, const Choix &choix)
+{
+    if (QFileInfo(pixmot).absolutePath().compare(QFileInfo(fichierOptions(pixmot)).absolutePath(), Qt::CaseInsensitive) != 0)
+        return; // un projet, pas un modèle
+    QJsonObject o = choix.reglages;
+    for (const QJsonValue &v : reglables(pixmot).publiees)
+        if (genre(v.toObject()["chemin"].toString()) == Genre::Texte)
+            o.remove(v.toObject()["nom"].toString());
+    QSaveFile f(fichierOptions(pixmot));
+    if (f.open(QIODevice::WriteOnly)) {
+        f.write(QJsonDocument(o).toJson());
+        f.commit();
+    }
+}
+
+Choix choixNeuf(const QString &pixmot, const QString &nomVideo)
+{
+    Choix c;
+    const QJsonArray publiees = reglables(pixmot).publiees;
+    QFile f(fichierOptions(pixmot));
+    if (f.open(QIODevice::ReadOnly)) {
+        const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
+        for (const QJsonValue &v : publiees) // le modèle a pu changer : seulement ce qu'il publie encore
+            if (const QString nom = v.toObject()["nom"].toString(); o.contains(nom))
+                c.reglages[nom] = o[nom];
+    }
+    QString artiste, titre, annee;
+    titres::lireNomClip(nomVideo, artiste, titre, annee);
+    if (artiste.isEmpty() && titre.isEmpty())
+        return c;
+    for (const QJsonValue &v : publiees) {
+        if (genre(v.toObject()["chemin"].toString()) != Genre::Texte)
+            continue;
+        const QString nom = v.toObject()["nom"].toString();
+        auto parle = [&](std::initializer_list<const char *> mots) {
+            return std::any_of(mots.begin(), mots.end(), [&](const char *m) { return nom.contains(QString::fromUtf8(m), Qt::CaseInsensitive); });
+        };
+        if (parle({"artist"})) // artiste, artist
+            c.reglages[nom] = artiste;
+        else if (parle({"année", "annee", "year"}))
+            c.reglages[nom] = annee;
+        else if (parle({"titre", "title", "morceau", "chanson", "song"}) && !parle({"sous", "sub"}))
+            c.reglages[nom] = titre;
+    }
+    return c;
+}
+
+QPixmap vignette(const QString &pixmot)
+{
+    QPixmap p;
+    QFile f(pixmot);
+    if (f.open(QIODevice::ReadOnly))
+        p.loadFromData(QByteArray::fromBase64(QJsonDocument::fromJson(f.readAll()).object()["vignette"].toString().toLatin1()));
+    if (p.isNull())
+        p.load(QFileInfo(pixmot).absoluteDir().filePath(QFileInfo(pixmot).completeBaseName() + QStringLiteral(".png")));
+    return p;
+}
+
+QString ajouterModele(const QString &fichier)
+{
+    QFile f(fichier);
+    if (!estProjet(fichier) || !f.open(QIODevice::ReadOnly))
+        return {};
+    const QByteArray contenu = f.readAll();
+    if (QJsonDocument::fromJson(contenu).object()["compositions"].toArray().isEmpty())
+        return {};
+    QDir().mkpath(dossierModeles());
+    const QString cible = QDir(dossierModeles()).filePath(QFileInfo(fichier).fileName());
+    if (QFileInfo(cible) == QFileInfo(fichier))
+        return cible;
+    QSaveFile s(cible);
+    if (!s.open(QIODevice::WriteOnly) || s.write(contenu) != contenu.size() || !s.commit())
+        return {};
+    return cible;
+}
+
+bool enleverModele(const QString &pixmot)
+{
+    const QString base = QFileInfo(pixmot).absoluteDir().filePath(QFileInfo(pixmot).completeBaseName());
+    if (QFileInfo(pixmot).absolutePath().compare(QFileInfo(fichierOptions(pixmot)).absolutePath(), Qt::CaseInsensitive) != 0
+        || !QFile::remove(pixmot))
+        return false;
+    QFile::remove(base + QStringLiteral(".png"));
+    QFile::remove(fichierOptions(pixmot));
+    return true;
+}
+
+QJsonObject versJson(const QString &fichier)
+{
+    const QString s = source(fichier);
+    if (s.isEmpty())
+        return {};
+    const Choix c = choixDe(fichier);
+    return {{"source", s}, {"reglages", c.reglages}, {"duree", c.duree}};
+}
+
+void retrouver(QJsonObject &montage, QWidget *parent)
+{
+    QHash<QString, QString> refaits; // ancien chemin -> nouveau (vide : impossible)
+    const QJsonArray clips = montage["clips"].toArray();
+    for (const QJsonValue &v : clips) {
+        const QJsonObject c = v.toObject(), m = c["motion"].toObject();
+        const QString chemin = c["chemin"].toString();
+        if (m.isEmpty() || refaits.contains(chemin) || QFileInfo::exists(chemin))
+            continue;
+        Choix choix;
+        choix.reglages = m["reglages"].toObject();
+        choix.duree = m["duree"].toDouble();
+        const QString s = m["source"].toString();
+        refaits[chemin] = QFileInfo::exists(s) && !dossierMotion().isEmpty() ? calculer(s, parent, choix) : QString();
+    }
+    QJsonArray l;
+    for (const QJsonValue &v : clips) {
+        QJsonObject c = v.toObject();
+        if (const QString n = refaits.value(c["chemin"].toString()); !n.isEmpty()) {
+            c["chemin"] = n;
+            c.remove("relatif");
+        }
+        l.append(c);
+    }
+    if (!refaits.isEmpty())
+        montage["clips"] = l;
 }
 
 } // namespace projets_motion

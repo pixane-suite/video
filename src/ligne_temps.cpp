@@ -1735,6 +1735,11 @@ void LigneTemps::mouseDoubleClickEvent(QMouseEvent *e)
         emit dureeTransitionDemandee(t.id);
         return;
     }
+    if (e->button() == Qt::LeftButton && m_outil == Outil::Selection && t.id && t.geste == Geste::Deplacer) {
+        m_geste = Geste::Aucun;
+        emit clipOuvert(t.id);
+        return;
+    }
     QWidget::mouseDoubleClickEvent(e);
 }
 

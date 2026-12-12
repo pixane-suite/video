@@ -12,6 +12,8 @@
 #include "dossiers.h"
 #include "cadrage.h"
 #include "dialogue_bandeau.h"
+#include "projets_motion.h"
+#include "dialogue_titre_motion.h"
 #include "dialogue_modeles.h"
 #include "proprietes_clip.h"
 #include "etalonnage.h"
@@ -914,6 +916,16 @@ int main(int argc, char *argv[])
                         peintre.end();
                         fond.save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-bandeau-%1.png").arg(n)));
                     }
+                }
+                // réglage d'un titre de Pixane Motion : PIXANE_TITRE_MOTION=<pixmot>|<nom de la vidéo> (-titre-motion.png)
+                if (const QStringList s = qEnvironmentVariable("PIXANE_TITRE_MOTION").split(QLatin1Char('|')); s.size() == 2) {
+                    DialogueTitreMotion dm(s[0], projets_motion::choixNeuf(s[0], s[1]), true);
+                    dm.show();
+                    QElapsedTimer depuis;
+                    depuis.start();
+                    while (depuis.elapsed() < 8000)
+                        qApp->processEvents(QEventLoop::AllEvents, 50);
+                    dm.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-titre-motion.png")));
                 }
                 // nos styles de bandeau : PIXANE_BANDEAUX=1 : la fenêtre d'ajout et une planche par style et par cas
                 if (!qEnvironmentVariableIsEmpty("PIXANE_BANDEAUX")) {

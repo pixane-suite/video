@@ -57,6 +57,7 @@ signals:
     void transitionChangee(int id);
     void transitionDeposee(int gauche, int droite, const QString &genre);
     void dureeTransitionDemandee(int id);      // double-clic sur une transition : taper sa durée
+    void clipOuvert(int id);                   // double-clic sur un clip
     void effetDepose(int clip, const QString &effet, bool debut); // panneau EFFETS ; debut : moitié gauche du clip
     void message(const QString &texte);
     void rythmeDemande(int id); // marqueurs sur le rythme de la musique du clip

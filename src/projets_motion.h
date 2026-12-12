@@ -6,6 +6,7 @@
 
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QPixmap>
 #include <QString>
 #include <QStringList>
 
@@ -26,8 +27,16 @@ struct Choix {
 struct Reglables {
     QJsonArray publiees;
     double duree = 0, protege_debut = 0, protege_fin = 0;
+    double ips = 30;
+    int largeur = 1920;
 };
 Reglables reglables(const QString &pixmot);
+enum class Genre { Texte, Image, Police, Couleur, Nombres };
+Genre genre(const QString &chemin);                 // d'après le chemin d'une valeur publiée
+// Choix pour un titre neuf : options gardées de la dernière fois (garderOptions), et l'artiste, le titre et l'année lus
+// dans le nom de la vidéo quand le modèle publie des textes qui portent ces noms
+Choix choixNeuf(const QString &pixmot, const QString &nomVideo);
+void garderOptions(const QString &pixmot, const Choix &choix); // tout sauf les textes et la durée (<modèle>.options)
 // fichier calculé pour cette version du projet et ces choix (existe ou non)
 QString rendu(const QString &pixmot, const Choix &choix = {});
 QString source(const QString &fichier);             // .pixmot d'origine d'un fichier calculé (vide sinon)
@@ -40,5 +49,13 @@ bool ouvrirDansMotion(const QString &pixmot);
 // %LOCALAPPDATA%\Pixane\modeles-titres\<nom>.pixmot (+ vignette <nom>.png) ; PIXANE_MODELES_TITRES pour les essais.
 QString dossierModeles();
 QStringList modeles();                               // .pixmot du dossier, par nom
+QPixmap vignette(const QString &pixmot);             // rangée dans le modèle, sinon <nom>.png
+QString ajouterModele(const QString &fichier);       // copié dans le dossier (remplace le même nom) ; vide : pas un projet Motion
+bool enleverModele(const QString &pixmot);           // avec sa vignette et ses options
+
+// Projet Pixane Video : ce qu'il faut pour refaire un fichier calculé (modèle et choix) ; vide si ce n'en est pas un
+QJsonObject versJson(const QString &fichier);
+// Montage relu : les fichiers calculés qui manquent (dossier de travail vidé) sont refaits, leurs chemins remis
+void retrouver(QJsonObject &montage, QWidget *parent);
 
 } // namespace projets_motion

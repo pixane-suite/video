@@ -16,6 +16,9 @@ Les installateurs gardent le numéro 0.22.1 jusqu'à la prochaine publication.
 - **Bandeau artiste et titre** : trois nouveaux styles (Pixels, Vinyle, Onde sonore), aperçu animé ; le style d'origine
   (« Barres ») reste, avec la mention « d'après un modèle d'Envato Elements ». Taille du titre (avec l'année) et de
   l'artiste réglables séparément ; de même pour les deux textes de tous les modèles de titres.
+- **Titres de Pixane Motion** : fenêtre de réglage avec aperçu animé, logo, police, couleurs et tailles ; artiste, titre et
+  année lus dans le nom de la vidéo ; options gardées ; modifiables d'un double-clic sur la ligne de temps ou dans
+  PROPRIÉTÉS ; ajouter, copier (un seul fichier) ou enlever un modèle ; recalculés à l'ouverture d'un projet s'ils manquent.
 - **Logo d'exemple** (Pixane Photo) dans tous les modèles de titres avec un logo.
 
 ## Corrections

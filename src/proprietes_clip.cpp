@@ -1,5 +1,7 @@
 #include "proprietes_clip.h"
 
+#include "projets_motion.h"
+
 #include "packs.h"
 #include "pile_effets.h"
 #include <functional>
@@ -165,6 +167,26 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     vt->addWidget(m_editeur);
     vc->addWidget(m_blocTitre);
     // visualiseur audio
+    m_blocMotion = new QWidget(pageClip);
+    {
+        auto *vm = new QVBoxLayout(m_blocMotion);
+        vm->setContentsMargins(0, 4, 0, 4);
+        vm->addWidget(titreSection(tr("TITRE PIXANE MOTION"), m_blocMotion));
+        m_modifierMotion = new QPushButton(tr("Modifier le texte, les couleurs…"), m_blocMotion);
+        auto *ouvrir = new QPushButton(tr("Ouvrir dans Pixane Motion"), m_blocMotion);
+        vm->addWidget(m_modifierMotion);
+        vm->addWidget(ouvrir);
+        connect(m_modifierMotion, &QPushButton::clicked, this, [this] { emit titreMotionDemande(m_clip); });
+        connect(ouvrir, &QPushButton::clicked, this, [this] {
+            const QString s = projets_motion::source(m_moteur->clip(m_clip).chemin);
+            if (!QFileInfo::exists(s))
+                emit message(tr("Le modèle de ce titre n'est plus sur cet ordinateur."));
+            else if (!projets_motion::ouvrirDansMotion(s))
+                emit message(tr("Pixane Motion est introuvable."));
+        });
+    }
+    vc->addWidget(m_blocMotion);
+
     m_blocVisu = new QWidget(pageClip);
     auto *vz = new QVBoxLayout(m_blocVisu);
     vz->setContentsMargins(0, 4, 0, 4);
@@ -1122,6 +1144,7 @@ void ProprietesClip::majClip()
                              .arg(c.nom.toHtmlEscaped(), m_moteur->piste(c.piste).nom,
                                   temps::code(c.duree(), ips)));
     m_blocTitre->setVisible(c.estTitre && !c.titre.estVisualiseur() && !c.titre.estParticules());
+    m_blocMotion->setVisible(!c.estTitre && !c.estSon && !projets_motion::source(c.chemin).isEmpty());
     m_blocVisu->setVisible(c.estTitre && c.titre.estVisualiseur());
     m_blocParticules->setVisible(c.estTitre && c.titre.estParticules());
     m_blocVolume->setVisible(c.estSon);

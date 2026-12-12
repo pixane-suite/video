@@ -72,6 +72,7 @@ private:
     bool supprimerClips(const QVector<int> &ids, bool refermer, int *reste = nullptr); // une seule annulation
     void choisirModeleTitre();
     void choisirTitreMotion();
+    void reglerTitreMotion(int id); // clip calculé par Pixane Motion : sa fenêtre de réglage
     void avancerFleche(int sens);
     int dureeNouvelleTransition() const;      // en images
     void taperDureeTransition(int id);

@@ -86,6 +86,7 @@ set(PIXANE_MOTEUR
     src/transitions.cpp src/transitions.h
     src/filtres_pixane.cpp src/filtres_pixane.h src/lottie_mlt.cpp src/lottie_mlt.h src/couleurs_calcul.cpp src/couleurs_calcul.h src/son_calcul.cpp src/son_calcul.h src/image_calcul.cpp src/image_calcul.h src/effets_image.cpp src/effets_image.h src/particules.cpp src/particules.h
     src/dossiers.cpp src/dossiers.h
+    src/projets_motion.cpp src/projets_motion.h
     src/packs.cpp src/packs.h
     src/plugins_audio.cpp src/plugins_audio.h
     src/infos_fichier.cpp src/infos_fichier.h
@@ -116,7 +117,6 @@ add_executable(PixaneVideo WIN32
     ${PIXANE_MOTEUR}
     src/moniteur.cpp src/moniteur.h
     src/medias.cpp src/medias.h
-    src/projets_motion.cpp src/projets_motion.h
     src/pixane_photo.cpp src/pixane_photo.h
     src/zoom_souris.cpp src/zoom_souris.h
     src/panneau_projet.cpp src/panneau_projet.h
@@ -136,6 +136,7 @@ add_executable(PixaneVideo WIN32
     src/panneau_exports.cpp src/panneau_exports.h
     src/editeur_titre.cpp src/editeur_titre.h
     src/dialogue_bandeau.cpp src/dialogue_bandeau.h
+    src/dialogue_titre_motion.cpp src/dialogue_titre_motion.h
     src/dialogue_modeles.cpp src/dialogue_modeles.h src/champs_modele.cpp src/champs_modele.h
     src/panneau_transitions.cpp src/panneau_transitions.h
     src/panneau_effets.cpp src/panneau_effets.h
@@ -179,7 +180,7 @@ add_custom_command(TARGET PixaneVideo POST_BUILD
 
 # Essai automatique du moteur de montage (sans fenêtre) : build\essai_montage.exe <vidéo de test>
 add_executable(essai_montage tests/essai_montage.cpp ${PIXANE_MOTEUR} src/ondes.cpp src/ondes.h src/vignettes.cpp src/vignettes.h
-    src/exportation.cpp src/exportation.h src/projets_motion.cpp src/projets_motion.h src/zoom_souris.cpp src/zoom_souris.h)
+    src/exportation.cpp src/exportation.h src/zoom_souris.cpp src/zoom_souris.h)
 target_compile_definitions(essai_montage PRIVATE NOMINMAX UNICODE _UNICODE)
 if(MSVC)
     target_compile_options(essai_montage PRIVATE /utf-8)
@@ -225,7 +226,7 @@ if(MSVC)
     target_compile_options(essai_export PRIVATE /utf-8)
 endif()
 target_include_directories(essai_export PRIVATE "${PIXANE_VCPKG}/include")
-target_link_libraries(essai_export PRIVATE Qt6::Gui Qt6::Network Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" "${PIXANE_VCPKG}/lib/ebur128.lib")
+target_link_libraries(essai_export PRIVATE Qt6::Gui Qt6::Widgets Qt6::Network Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" "${PIXANE_VCPKG}/lib/ebur128.lib")
 add_dependencies(essai_export PixaneVideo)
 
 # Essai des copies allégées (proxys) : build\essai_proxys.exe <vidéo plus haute que 1080 lignes>
@@ -236,7 +237,7 @@ if(MSVC)
     target_compile_options(essai_proxys PRIVATE /utf-8)
 endif()
 target_include_directories(essai_proxys PRIVATE "${PIXANE_VCPKG}/include")
-target_link_libraries(essai_proxys PRIVATE Qt6::Gui Qt6::Network Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" "${PIXANE_VCPKG}/lib/ebur128.lib")
+target_link_libraries(essai_proxys PRIVATE Qt6::Gui Qt6::Widgets Qt6::Network Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" "${PIXANE_VCPKG}/lib/ebur128.lib")
 add_dependencies(essai_proxys PixaneVideo)
 
 # Programme d'intelligence artificielle (sous-titres automatiques), lancé dans un processus séparé.

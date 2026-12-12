@@ -265,9 +265,20 @@ début et une fin protégés, l'entrée et la sortie gardent leur vitesse et seu
 il reste sur sa dernière image. **Valeurs d'origine** reprend celles du projet.
 
 **Montage > Titres de Pixane Motion…** : les titres enregistrés dans Pixane Motion comme modèles (Fichier > Enregistrer
-comme modèle de titre pour Pixane Video), en vignettes. Un double-clic pose le titre choisi à la tête de lecture, sur
-une piste vidéo libre au-dessus de la vidéo ; s'il publie des valeurs, la fenêtre de ses réglages (texte, couleurs,
-durée) s'ouvre tout de suite. **Ouvrir le dossier** montre où ils sont rangés.
+comme modèle de titre pour Pixane Video), en vignettes. Un double-clic ouvre la fenêtre de réglage du titre, puis
+**Ajouter** le pose à la tête de lecture, sur une piste vidéo libre au-dessus de la vidéo.
+
+- **Aperçu animé** : cliquez dessus pour revoir l'animation.
+- **Textes** : si le modèle a des champs « Artiste », « Titre » ou « Année », ils sont remplis d'après le nom de la vidéo
+  sous la tête de lecture (« Artiste - Titre (2015) »).
+- **Options**, gardées pour la prochaine fois : **logo** ou image, police, couleurs, tailles… selon ce que publie le modèle.
+- **Modifier un titre déjà posé** : double-clic sur lui dans la ligne de temps, ou **Modifier le texte, les couleurs…**
+  dans PROPRIÉTÉS. Seul ce titre change ; Ctrl+Z l'annule.
+- **Ajouter un modèle…** prend un fichier .pixmot reçu ou téléchargé ; **Enregistrer une copie…** en fait un seul fichier à
+  donner, images comprises ; **Enlever** le retire de la liste. **Ouvrir le dossier** montre où ils sont rangés.
+
+Le projet retient les réglages : si le dossier de travail a été vidé, les titres sont recalculés à l'ouverture (Pixane
+Motion et le modèle doivent être là).
 
 ## Poser un média sur la ligne de temps
 

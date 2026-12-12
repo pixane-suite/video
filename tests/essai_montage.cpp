@@ -4759,6 +4759,38 @@ int main(int argc, char *argv[])
                      && !signature::fichierDuManifeste(m, "Pixane Video", "1.2.4", "Pixane-Video-Setup-1.2.3-64bits.exe", &e, &t),
                  "manifeste d'un autre produit ou d'une autre version : refusé");
     }
+    // --- modèle de titre Pixane Motion modifié dans le montage : PIXANE_ESSAI_MODELE=<modèle qui publie « Artiste »>
+    if (const QString pm = qEnvironmentVariable("PIXANE_ESSAI_MODELE"); !pm.isEmpty() && !projets_motion::dossierMotion().isEmpty()) {
+        using namespace projets_motion;
+        const Choix c0 = choixNeuf(pm, QStringLiteral("Corona - Baby Baby (1995) 1080p"));
+        Choix c1 = c0;
+        c1.reglages["Artiste"] = QStringLiteral("Essai");
+        c1.duree = 9;
+        verifier(c0.reglages["Artiste"].toString() == QStringLiteral("Corona") && c0.reglages["Titre"].toString() == QStringLiteral("Baby Baby")
+                     && c0.reglages["Année"].toString() == QStringLiteral("1995"),
+                 "titre Motion : artiste, titre et année lus dans le nom de la vidéo");
+        const QString f0 = calculer(pm, nullptr, c0), f1 = calculer(pm, nullptr, c1);
+        verifier(!f0.isEmpty() && !f1.isEmpty() && f0 != f1, "titre Motion : deux réglages, deux fichiers");
+        Moteur mt;
+        const int v = mt.pisteVideo(1) ? mt.pisteVideo(1) : mt.ajouterPiste(true);
+        const int a = mt.poser(f0, 0, v), b = mt.poser(f0, mt.clip(a).fin() + 1, v);
+        const int bDebut = mt.clip(b).debut, bDuree = mt.clip(b).duree();
+        verifier(a && b && mt.remplacerFichier(f0, f1, b) >= 1, "titre Motion : modifié");
+        verifier(mt.clip(b).chemin == f1 && mt.clip(a).chemin == f0, "titre Motion : seulement le clip choisi");
+        verifier(mt.clip(b).debut == bDebut && mt.clip(b).duree() > bDuree, "titre Motion : la nouvelle durée est montrée en entier");
+        verifier(mt.remplacerFichier(f0, f1, a) >= 1 && mt.clip(a).debut + mt.clip(a).duree() <= bDebut,
+                 "titre Motion : allongé sans recouvrir le clip suivant");
+        verifier(mt.annuler() && mt.clip(a).chemin == f0, "titre Motion : modification annulable");
+        QJsonObject projet = mt.versJson(QDir::tempPath());
+        verifier(QFile::remove(f1) && !QFileInfo::exists(f1), "titre Motion : fichier calculé effacé");
+        retrouver(projet, nullptr);
+        Moteur mr;
+        QStringList manquants;
+        verifier(QFileInfo::exists(f1) && mr.depuisJson(projet, QDir::tempPath(), &manquants) && manquants.isEmpty(),
+                 "titre Motion : refait à l'ouverture du projet");
+        verifier(choixDe(f1).reglages["Artiste"].toString() == QStringLiteral("Essai") && std::abs(choixDe(f1).duree - 9) < 1e-6,
+                 "titre Motion : réglages retrouvés");
+    }
     Moteur::arreter();
     std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);
     std::fflush(stdout);
