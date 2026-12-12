@@ -23,7 +23,7 @@ namespace modeles {
 constexpr int FORMAT = 1;
 
 struct Champ {
-    enum Genre { Texte, Couleur, Logo, Choix };
+    enum Genre { Texte, Couleur, Logo, Choix, Part }; // Part : une taille en %
     QString cle, nom;
     Genre genre = Texte;
     QVector<titres::Modele> choix; // genre Choix : clé, nom montré

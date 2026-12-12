@@ -1491,6 +1491,20 @@ int main(int argc, char *argv[])
                 verifier(somme == duree && tous, "bandeau : images de l'animation");
             }
             verifier(!b.versJson().value("clip").toObject().contains("style"), "bandeau : ancien projet (barres) inchangé");
+            {
+                const QImage avant = titres::apercu(b, QSize(960, 540), 25, 180, 95);
+                Titre q = b;
+                q.partTitre = q.partArtiste = 200;
+                verifier(titres::apercu(q, QSize(960, 540), 25, 180, 95) != avant && vide(titres::apercu(q, QSize(960, 540), 25, 180, 179)),
+                         "bandeau, barres : taille du titre et de l'artiste");
+                Moteur mv;
+                Titre v = b;
+                const int id = mv.ajouterTitre(v, 0);
+                const int court = mv.clip(id).duree();
+                titres::reglerStyleClip(v, QStringLiteral("vinyle"));
+                mv.modifierTitre(id, v);
+                verifier(mv.clip(id).duree() == court + int(std::lround(3 * mv.ips())), "bandeau : vinyle choisi ensuite, 3 secondes de plus");
+            }
             QVector<QImage> milieux;
             for (const titres::Modele &st : titres::stylesClip()) {
                 if (st.cle.isEmpty())
@@ -1518,6 +1532,13 @@ int main(int argc, char *argv[])
                             somme += x.duree, tous = tous && QFileInfo::exists(x.fichier);
                         verifier(somme == duree && tous, "bandeau, style : images de l'animation : " + nom);
                     }
+                Titre grandi = q, petit = q;
+                grandi.partTitre = 200;
+                petit.partArtiste = 50;
+                verifier(Titre::depuisJson(grandi.versJson()) == grandi && titres::apercu(grandi, QSize(960, 540), 25, 180, 95) != mi
+                             && titres::apercu(petit, QSize(960, 540), 25, 180, 95) != mi
+                             && vide(titres::apercu(grandi, QSize(960, 540), 25, 180, 0)) && vide(titres::apercu(grandi, QSize(960, 540), 25, 180, 179)),
+                         "bandeau, style : taille du titre et de l'artiste : " + nom);
                 titres::reglerStyleClip(q, QString());
                 verifier(q.couleur == b.couleur && q.couleurArtiste == b.couleurArtiste, "bandeau, style : retour aux barres : " + nom);
                 q.couleur = Qt::red;

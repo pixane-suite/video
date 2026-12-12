@@ -21,6 +21,7 @@
 #include <QPainter>
 #include <QPushButton>
 #include <QSettings>
+#include <QSpinBox>
 #include <QSvgRenderer>
 #include <QVBoxLayout>
 
@@ -271,6 +272,18 @@ DialogueBandeau::DialogueBandeau(const QString &nomVideo, QSize taille, QWidget 
     lp->addWidget(m_gras);
     lp->addWidget(m_ombre);
     o->addRow(tr("Police"), lp);
+    m_partTitre = EditeurTitre::casePart(this);
+    m_partTitre->setValue(m_titre.partTitre);
+    m_partArtiste = EditeurTitre::casePart(this);
+    m_partArtiste->setValue(m_titre.partArtiste);
+    auto *lt = new QHBoxLayout;
+    lt->setSpacing(8);
+    lt->addWidget(new QLabel(tr("Titre et année"), this));
+    lt->addWidget(m_partTitre, 1);
+    lt->addSpacing(em);
+    lt->addWidget(new QLabel(tr("Artiste"), this));
+    lt->addWidget(m_partArtiste, 1);
+    o->addRow(tr("Taille"), lt);
     v->addLayout(o);
 
     auto *boutons = new QDialogButtonBox(this);
@@ -286,6 +299,8 @@ DialogueBandeau::DialogueBandeau(const QString &nomVideo, QSize taille, QWidget 
     for (auto *e : {m_artiste, m_nom, m_annee})
         connect(e, &QLineEdit::textChanged, this, &DialogueBandeau::lire);
     connect(m_police, &QFontComboBox::currentFontChanged, this, &DialogueBandeau::lire);
+    for (auto *q : {m_partTitre, m_partArtiste})
+        connect(q, &QSpinBox::valueChanged, this, &DialogueBandeau::lire);
     for (auto *c : {m_gras, m_ombre})
         connect(c, &QCheckBox::toggled, this, &DialogueBandeau::lire);
     for (auto *c : {m_arrivee, m_effet, m_arriveeTexte, m_effetTexte})
@@ -313,6 +328,8 @@ void DialogueBandeau::lire()
     m_titre.police = m_police->currentFont().family();
     m_titre.gras = m_gras->isChecked();
     m_titre.ombre = m_ombre->isChecked();
+    m_titre.partTitre = m_partTitre->value();
+    m_titre.partArtiste = m_partArtiste->value();
     m_titre.arriveeLogo = m_arrivee->currentData().toString();
     m_titre.effetLogo = m_effet->currentData().toString();
     m_titre.arriveeTexte = m_arriveeTexte->currentData().toString();

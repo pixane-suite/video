@@ -11,6 +11,7 @@ class QComboBox;
 class QFormLayout;
 class QLineEdit;
 class QPushButton;
+class QSpinBox;
 
 class ChampsModele : public QWidget
 {
@@ -31,5 +32,6 @@ private:
     QFormLayout *m_formulaire;
     QHash<QString, QLineEdit *> m_textes;
     QHash<QString, QComboBox *> m_choix;
+    QHash<QString, QSpinBox *> m_parts;
     QHash<QString, QPushButton *> m_couleurs, m_enlever;
 };

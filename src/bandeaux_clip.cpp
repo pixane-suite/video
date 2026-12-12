@@ -111,14 +111,18 @@ void ecrire(QPainter &p, const Texte &t, const QString &s, QPointF place, const 
     p.fillPath(ch, fondu(c, a));
 }
 
-double largeurPastille(const Texte &t) { return t.s.isEmpty() ? 0 : t.largeur + 34; }
-void pastille(QPainter &p, const Titre &t, const Texte &annee, double x, double y, double a)
+// (elle suit la taille du titre : « f » = 1 pour celle du style ; « base » : ligne de base du texte à côté)
+double largeurPastille(const Texte &t, double f) { return t.s.isEmpty() ? 0 : (t.largeur + 34) * f; }
+void pastille(QPainter &p, const Titre &t, const Texte &annee, double x0, double base, double f, double a)
 {
-    const double l = largeurPastille(annee);
+    constexpr double x = 0, y = -32;
+    const double l = largeurPastille(annee, 1);
     if (l <= 0 || a <= 0)
         return;
     p.save();
     p.setOpacity(p.opacity() * a);
+    p.translate(x0, base);
+    p.scale(f, f);
     p.setClipRect(QRectF(x, y, l * a, 42));
     p.setPen(Qt::NoPen);
     p.setBrush(degrade(t, x, x + l));
@@ -243,7 +247,7 @@ void vinyle(QPainter &p, const Titre &t, double k, double largeur, double f, dou
     p.rotate(360 * phase);
     p.setBrush(degrade(t, -r * 0.4, r * 0.4));
     p.drawEllipse(QPointF(0, 0), r * 0.4, r * 0.4);
-    const Texte an = texte(t, t.annee, 19, false, r * 0.66);
+    const Texte an = texte(t, t.annee, std::max(1, 19 * t.partTitre / 100), false, r * 0.66);
     ecrire(p, an, an.s, {-an.largeur / 2, -r * 0.17}, surCouleur(t), 1, false);
     p.setPen(Qt::NoPen);
     p.setBrush(fondu(surCouleur(t), 0.6));
@@ -295,8 +299,10 @@ void vinyle(QPainter &p, const Titre &t, double k, double largeur, double f, dou
             ecrire(p, m, ls[i].s, {bx + ls[i].x, by + haut * (1 - en) + haut * so}, col, en * (1 - so), t.ombre);
         }
     };
-    monter(texte(t, t.texte, 76, false, place), tx, 862, t.couleur, 26, 3, 1.1, 34);
-    monter(texte(t, t.sousTexte, 35, true, place), tx + 3, 922, t.couleurArtiste, 26, 0, 0.8, 22);
+    // mêmes proportions que les barres : l'artiste (44) plus grand que le titre (34)
+    const double ft = t.partTitre / 100.0, fa = t.partArtiste / 100.0, base = 871.7 + (34.56 * ft + 66 * fa) / 2; // en face de la pochette
+    monter(texte(t, t.texte, int(std::lround(48 * ft)), false, place), tx, base - 66 * fa, t.couleur, 26, 3, 1.1, 34);
+    monter(texte(t, t.sousTexte, int(std::lround(62 * fa)), false, place), tx, base, t.couleurArtiste, 26, 0, 0.8, 28);
 }
 
 // ---- 2. onde sonore -------------------------------------------------------------------------------------------
@@ -305,9 +311,10 @@ void onde(QPainter &p, const Titre &t, double k, double largeur, double f, doubl
     constexpr double x = 120, y = 946;
     const Logo &lg = logo(t, int(std::ceil(124 * k)));
     const double place = largeur - x - 60 - (lg.image.isNull() ? 0 : 210);
-    const Texte annee = texte(t, t.annee, 27, false, 400), titre = texte(t, t.texte, 78, false, place);
-    const double lp = largeurPastille(annee);
-    const Texte artiste = texte(t, t.sousTexte, 35, true, place - (lp > 0 ? lp + 22 : 0));
+    const double ft = t.partTitre / 100.0, fa = t.partArtiste / 100.0, haut = 808 - 59 * (ft - 1); // l'artiste, au-dessus du titre
+    const Texte annee = texte(t, t.annee, 27, false, 400), titre = texte(t, t.texte, int(std::lround(78 * ft)), false, place);
+    const double lp = largeurPastille(annee, ft);
+    const Texte artiste = texte(t, t.sousTexte, int(std::lround(35 * fa)), true, place - (lp > 0 ? lp + 22 : 0));
     const double l = std::min(place, std::max({titre.largeur, artiste.largeur + (lp > 0 ? lp + 22 : 0), 560.0}) + 40);
     const double tete = milieu(va(f, 4, 34)), fin = milieu(va(s, 8, 30));
 
@@ -359,8 +366,8 @@ void onde(QPainter &p, const Titre &t, double k, double largeur, double f, doubl
         }
     };
     passer(titre, 894, t.couleur, 2);
-    passer(artiste, 808, t.couleurArtiste, 5);
-    pastille(p, t, annee, x + artiste.largeur + (artiste.s.isEmpty() ? 0 : 22), 776, doux(va(f, 38, 54)) * (1 - accel(va(s, 0, 10))));
+    passer(artiste, haut, t.couleurArtiste, 5);
+    pastille(p, t, annee, x + artiste.largeur + (artiste.s.isEmpty() ? 0 : 22), haut, ft, doux(va(f, 38, 54)) * (1 - accel(va(s, 0, 10))));
 
     // le logo, au bout de l'onde, bat avec elle
     const double a = va(f, 32, 40) * (1 - accel(va(s, 10, 26)));
@@ -383,12 +390,17 @@ void onde(QPainter &p, const Titre &t, double k, double largeur, double f, doubl
 // ---- 3. pixels ------------------------------------------------------------------------------------------------
 void pixels(QPainter &p, const Titre &t, QSize taille, double k, double largeur, double f, double s)
 {
-    constexpr double x = 110, y = 786, h = 162;
+    constexpr double x = 110;
     const Logo &lg = logo(t, int(std::ceil(128 * k)));
     const double gauche = lg.image.isNull() ? 36 : 176, place = largeur - x - gauche - 50 - 60;
-    const Texte annee = texte(t, t.annee, 27, false, 400), titre = texte(t, t.texte, 76, false, place);
-    const double lp = largeurPastille(annee);
-    const Texte artiste = texte(t, t.sousTexte, 35, true, place - (lp > 0 ? lp + 18 : 0));
+    // hauteur du bandeau selon les deux tailles (162 pour celles du style) ; il grandit vers le haut
+    const double ft = t.partTitre / 100.0, fa = t.partArtiste / 100.0;
+    const double ligne1 = 22 + 56 * ft, ligne2 = ligne1 + std::max(26 * fa + 17 * ft + 10, t.annee.simplified().isEmpty() ? 0 : 4 + 49 * ft);
+    const double contenu = ligne2 + 21 + 10 * std::max(ft, fa), h = std::max(lg.image.isNull() ? 0.0 : 162.0, contenu), y = 948 - h;
+    const double descend = y + (h - contenu) / 2;
+    const Texte annee = texte(t, t.annee, 27, false, 400), titre = texte(t, t.texte, int(std::lround(76 * ft)), false, place);
+    const double lp = largeurPastille(annee, ft);
+    const Texte artiste = texte(t, t.sousTexte, int(std::lround(35 * fa)), true, place - (lp > 0 ? lp + 18 : 0));
     const double l = gauche + std::max({titre.largeur, artiste.largeur + (lp > 0 ? lp + 18 : 0), 150.0}) + 46;
 
     // Le bandeau terminé, dessiné une fois (en vrais points de l'image : les pixels s'y emboîtent sans couture).
@@ -411,10 +423,10 @@ void pixels(QPainter &p, const Titre &t, QSize taille, double k, double largeur,
         ombreBoite(q, boite, 18, 24);
         q.setBrush(clair ? QColor(248, 249, 253, 235) : QColor(14, 17, 26, 225));
         q.drawRoundedRect(boite, 18, 18);
-        poserLogo(q, lg, QRectF(x + 20, y + 17, 128, 128), !clair);
-        ecrire(q, titre, titre.s, {x + gauche, y + 78}, t.couleur, 1, t.ombre && !clair);
-        ecrire(q, artiste, artiste.s, {x + gauche + 3, y + 131}, t.couleurArtiste, 1, t.ombre && !clair);
-        pastille(q, t, annee, x + gauche + 3 + artiste.largeur + (artiste.s.isEmpty() ? 0 : 18), y + 99, 1);
+        poserLogo(q, lg, QRectF(x + 20, y + (h - 128) / 2, 128, 128), !clair);
+        ecrire(q, titre, titre.s, {x + gauche, descend + ligne1}, t.couleur, 1, t.ombre && !clair);
+        ecrire(q, artiste, artiste.s, {x + gauche + 3, descend + ligne2}, t.couleurArtiste, 1, t.ombre && !clair);
+        pastille(q, t, annee, x + gauche + 3 + artiste.largeur + (artiste.s.isEmpty() ? 0 : 18), descend + ligne2, ft, 1);
     }
 
     p.setRenderHint(QPainter::SmoothPixmapTransform);

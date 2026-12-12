@@ -15,6 +15,7 @@ class QFormLayout;
 class QLabel;
 class QLineEdit;
 class QPushButton;
+class QSpinBox;
 class QWidget;
 
 namespace logo {
@@ -52,6 +53,7 @@ private:
     QPushButton *m_couleurs[6];
     QLabel *m_nomsCouleurs[6];
     QComboBox *m_style;
+    QSpinBox *m_partTitre, *m_partArtiste;
     QLabel *m_origine;
     QWidget *m_ligneArriveeLogo, *m_ligneArriveeTexte;
     QFormLayout *m_options;

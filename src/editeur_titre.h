@@ -27,6 +27,7 @@ public:
     Titre titre() const { return m_titre; }
     // pastille de couleur sur un bouton (aussi pour l'éditeur du visualiseur audio)
     static void peindreBouton(QPushButton *bouton, const QColor &couleur);
+    static QSpinBox *casePart(QWidget *parent); // taille en % du titre ou de l'artiste d'un bandeau
 
 signals:
     void titreModifie(const Titre &titre);
@@ -75,5 +76,6 @@ private:
     QPushButton *m_enleverLogo;
     QComboBox *m_styleClip;
     QPushButton *m_couleurClip2;
+    QSpinBox *m_partTitre, *m_partArtiste;
     QPushButton *m_couleurArtiste, *m_couleurBarre, *m_couleurTranche, *m_couleurLisere;
 };

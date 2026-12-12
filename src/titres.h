@@ -69,6 +69,9 @@ struct Titre {
     QColor couleurLisere = Qt::white;                 // contour du logo
     QString styleClip;                                // vide : les deux barres ; vinyle, onde, pixels (bandeaux_clip.h)
     QColor couleurClip2 = QColor(0xA7, 0x8B, 0xFA);   // deuxième couleur de ces styles (la première : couleurBarre)
+    // taille du titre (et de l'année) et de l'artiste, chacune à part, en % de celle du style
+    static constexpr int PART_MIN = 50, PART_MAX = 200;
+    int partTitre = 100, partArtiste = 100;
     bool estClip() const { return modele == QLatin1String("clip"); }
 
     // arrivée du logo et effet autour de lui (vide : ceux du modèle), voir logo3d.h

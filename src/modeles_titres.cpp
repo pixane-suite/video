@@ -533,11 +533,13 @@ QVector<Champ> champs(const Titre &t)
         const Champ style{"style_clip", tr("Style"), Champ::Choix, titres::stylesClip()};
         if (!t.styleClip.isEmpty()) // nos styles ont leurs propres arrivées
             return {style, {"artiste", tr("Artiste"), Champ::Texte},      {"titre", tr("Titre"), Champ::Texte},
-                    {"annee", tr("Année"), Champ::Texte},          {"logo", tr("Logo"), Champ::Logo},
+                    {"annee", tr("Année"), Champ::Texte},          {"taille_titre", tr("Taille du titre et de l'année"), Champ::Part},
+                    {"taille_artiste", tr("Taille de l'artiste"), Champ::Part}, {"logo", tr("Logo"), Champ::Logo},
                     {"barre", tr("Première couleur"), Champ::Couleur}, {"couleur2", tr("Deuxième couleur"), Champ::Couleur},
                     {"c_titre", tr("Titre"), Champ::Couleur},      {"c_artiste", tr("Artiste"), Champ::Couleur}};
         QVector<Champ> l{style, {"artiste", tr("Artiste"), Champ::Texte},     {"titre", tr("Titre"), Champ::Texte},
-                {"annee", tr("Année"), Champ::Texte},         {"logo", tr("Logo"), Champ::Logo},
+                {"annee", tr("Année"), Champ::Texte},         {"taille_titre", tr("Taille du titre et de l'année"), Champ::Part},
+                {"taille_artiste", tr("Taille de l'artiste"), Champ::Part}, {"logo", tr("Logo"), Champ::Logo},
                 {"barre", tr("Barres"), Champ::Couleur},      {"c_titre", tr("Titre"), Champ::Couleur},
                 {"c_artiste", tr("Artiste"), Champ::Couleur}, {"tranche", tr("Épaisseur du logo"), Champ::Couleur},
                 {"lisere", tr("Contour du logo"), Champ::Couleur}};
@@ -573,6 +575,8 @@ QString texte(const Titre &t, const QString &cle)
         return t.arriveeLogo;
     if (cle == QLatin1String("effet_logo"))
         return t.effetLogo;
+    if (t.estClip() && cle.startsWith(QLatin1String("taille_")))
+        return QString::number(cle == QLatin1String("taille_titre") ? t.partTitre : t.partArtiste);
     if (t.estClip())
         return cle == QLatin1String("artiste") ? t.sousTexte : cle == QLatin1String("annee") ? t.annee : t.texte;
     return t.valeurs.value(cle).toString();
@@ -617,6 +621,10 @@ void reglerTexte(Titre &t, const QString &cle, const QString &s)
     }
     if (cle == QLatin1String("arrivee_logo") || cle == QLatin1String("effet_logo")) {
         (cle == QLatin1String("effet_logo") ? t.effetLogo : t.arriveeLogo) = s;
+        return;
+    }
+    if (t.estClip() && cle.startsWith(QLatin1String("taille_"))) {
+        (cle == QLatin1String("taille_titre") ? t.partTitre : t.partArtiste) = std::clamp(s.toInt(), Titre::PART_MIN, Titre::PART_MAX);
         return;
     }
     if (t.estClip()) {

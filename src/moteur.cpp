@@ -1190,9 +1190,10 @@ bool Moteur::modifierTitre(int id, const Titre &titre)
         return false;
     const Titre ancien = m_clips[i].titre;
     const bool nouveauModele = ancien.modele != titre.modele || ancien.definition != titre.definition;
+    const bool nouveauStyle = titre.estClip() && ancien.estClip() && ancien.styleClip != titre.styleClip; // vinyle : plus long
     m_clips[i].titre = titre;
     m_clips[i].nom = titres::nomTitre(titre);
-    if (titres::defile(titre)
+    if ((titres::defile(titre) || nouveauStyle)
         && (nouveauModele || m_clips[i].duree() == titres::dureeConseillee(ancien, tailleImage(), m_profil->fps()))) {
         // générique, texte défilant : assez long pour tout faire défiler (la durée suit le texte tant qu'elle n'a pas
         // été changée à la main), sans passer sur le clip suivant

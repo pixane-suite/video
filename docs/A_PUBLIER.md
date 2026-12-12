@@ -14,7 +14,8 @@ Les installateurs gardent le numéro 0.22.1 jusqu'à la prochaine publication.
 - **Puissance de l'IA** (Préférences) : minimum, normal ou maximum, au choix, avec avertissement ; commune avec Pixane
   Photo, change tout de suite.
 - **Bandeau artiste et titre** : trois nouveaux styles (Pixels, Vinyle, Onde sonore), aperçu animé ; le style d'origine
-  (« Barres ») reste, avec la mention « d'après un modèle d'Envato Elements ».
+  (« Barres ») reste, avec la mention « d'après un modèle d'Envato Elements ». Taille du titre (avec l'année) et de
+  l'artiste réglables séparément.
 - **Logo d'exemple** (Pixane Photo) dans tous les modèles de titres avec un logo.
 
 ## Corrections

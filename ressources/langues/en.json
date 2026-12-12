@@ -1994,5 +1994,9 @@
  "⚠ Le plus rapide, mais les autres logiciels peuvent ramer pendant un calcul. Le PC chauffe et ses ventilateurs s'entendent.": "⚠ The fastest, but other programs may slow down during a calculation. The PC gets hot and its fans are audible.",
  "Les calculs vont à pleine vitesse, mais laissent passer les autres logiciels d'abord.": "Calculations run at full speed, but let other programs go first.",
  "Automatique (ce PC → %1)": "Automatic (this PC → %1)",
- "Le même choix vaut pour Pixane Photo et Pixane Video. Il change tout de suite, même pendant un calcul. La mémoire vive utilisée reste presque la même.": "The same choice applies to Pixane Photo and Pixane Video. It changes at once, even during a calculation. Memory use stays almost the same."
+ "Le même choix vaut pour Pixane Photo et Pixane Video. Il change tout de suite, même pendant un calcul. La mémoire vive utilisée reste presque la même.": "The same choice applies to Pixane Photo and Pixane Video. It changes at once, even during a calculation. Memory use stays almost the same.",
+  "Taille du titre et de l'année": "Size of the title and year",
+  "Taille de l'artiste": "Artist size",
+  "Titre et année": "Title and year",
+  "100 % : la taille prévue par le style. L'autre ligne garde la sienne ; un texte trop long est réduit pour tenir.": "100%: the size planned by the style. The other line keeps its own; a text that is too long is made smaller to fit."
 }

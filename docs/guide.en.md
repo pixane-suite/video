@@ -865,7 +865,8 @@ For a song: remove the voice (keep the music, for karaoke or background music) o
   sleeve lands, a record slides out and spins, with the year on it; without a logo, a music note), **Sound wave** (a point of
   light draws a wave and reveals the texts; the wave moves by itself, it does not follow the music) and **Bars** (the one
   described above). The first three have two colours to choose and their own entrances; a dark logo is put on a light
-  background. The “Bars” style was recreated after an [Envato Elements](https://elements.envato.com) template.
+  background. “Vinyl” stays open 3 seconds longer. **Size**: the title (with the year) and the artist are set separately, from 50 to
+  200%, in all four styles; the rest of the lower third adapts. The “Bars” style was recreated after an [Envato Elements](https://elements.envato.com) template.
 - **Sample logo**: templates with a logo show the Pixane Photo one. **Choose** puts yours, kept for next time; **Remove**
   takes it away.
 - **Fonts**: all the fonts installed on the computer are offered. A font installed while Pixane Video is open appears

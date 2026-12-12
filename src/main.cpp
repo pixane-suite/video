@@ -971,6 +971,23 @@ int main(int argc, char *argv[])
                             pp.end();
                             planche.save(nommer(nom + QString::number(cas)));
                         }
+                        {   // tailles du titre et de l'artiste, séparées
+                            QImage planche(760 * 3, 260 * 4, QImage::Format_RGB32);
+                            QPainter pp(&planche);
+                            const int parts[6][2] = {{100, 100}, {200, 100}, {100, 200}, {200, 200}, {50, 150}, {50, 50}};
+                            for (int i = 0; i < 12; ++i) {
+                                Titre tb = base;
+                                tb.partTitre = parts[i % 6][0];
+                                tb.partArtiste = parts[i % 6][1];
+                                const QImage im = titres::apercu(tb, QSize(1920, 1080), 25, 180, i < 6 ? 90 : 18);
+                                const QRect r((i % 3) * 760, (i / 3) * 260, 760, 260);
+                                pp.fillRect(r, i % 2 ? QColor(0x50, 0x58, 0x66) : QColor(0x70, 0x78, 0x86));
+                                pp.setRenderHint(QPainter::SmoothPixmapTransform);
+                                pp.drawImage(QRectF(r), im, QRectF(0, 1080 - 410, 1200, 410));
+                            }
+                            pp.end();
+                            planche.save(nommer(nom + QStringLiteral("-tailles")));
+                        }
                         for (const QSize t : {QSize(1920, 1080), QSize(3840, 2160)}) {
                             QElapsedTimer ch;
                             ch.start();

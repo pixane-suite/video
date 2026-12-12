@@ -115,6 +115,8 @@ EditeurTitre::EditeurTitre(QWidget *parent)
     m_couleurBarre = new QPushButton(this);
     m_couleurClip2 = new QPushButton(this);
     m_styleClip = new QComboBox(this);
+    m_partTitre = casePart(this);
+    m_partArtiste = casePart(this);
     for (const auto &s : titres::stylesClip())
         m_styleClip->addItem(s.nom, s.cle);
     m_couleurTranche = new QPushButton(this);
@@ -199,6 +201,8 @@ EditeurTitre::EditeurTitre(QWidget *parent)
     f->addRow(tr("Effet du logo"), m_effet);
     f->addRow(tr("Police"), m_police);
     f->addRow(tr("Taille"), ligneTaille);
+    f->addRow(tr("Taille du titre et de l'année"), m_partTitre);
+    f->addRow(tr("Taille de l'artiste"), m_partArtiste);
     f->addRow(tr("Couleur"), m_couleur);
     f->addRow(tr("Couleur de l'artiste"), m_couleurArtiste);
     f->addRow(tr("Couleur des barres"), m_couleurBarre);
@@ -276,7 +280,8 @@ EditeurTitre::EditeurTitre(QWidget *parent)
     connect(m_couleurLisere, &QPushButton::clicked, this,
             [this] { choisirCouleur(m_couleurLisere, m_titre.couleurLisere, true); });
     connect(m_police, &QFontComboBox::currentFontChanged, this, &EditeurTitre::lire);
-    connect(m_taille, &QSpinBox::valueChanged, this, &EditeurTitre::lire);
+    for (auto *q : {m_taille, m_partTitre, m_partArtiste})
+        connect(q, &QSpinBox::valueChanged, this, &EditeurTitre::lire);
     connect(m_epaisseur, &QSpinBox::valueChanged, this, &EditeurTitre::lire);
     connect(m_vitesse, &QSpinBox::valueChanged, this, &EditeurTitre::lire);
     for (auto *c : {m_contour, m_ombre, m_fond, m_karaoke})
@@ -377,6 +382,10 @@ void EditeurTitre::majChamps()
                        static_cast<QWidget *>(m_couleurLisere)})
         m_formulaire->setRowVisible(w, clip && !aNous);
     m_formulaire->setRowVisible(m_styleClip, clip);
+    m_formulaire->setRowVisible(m_partTitre, clip);
+    m_formulaire->setRowVisible(m_partArtiste, clip);
+    m_partTitre->setValue(m_titre.partTitre);
+    m_partArtiste->setValue(m_titre.partArtiste);
     m_formulaire->setRowVisible(m_couleurClip2, aNous);
     m_styleClip->setCurrentIndex(std::max(0, m_styleClip->findData(m_titre.styleClip)));
     peindreBouton(m_couleurClip2, m_titre.couleurClip2);
@@ -429,6 +438,17 @@ void EditeurTitre::majChamps()
     m_maj = false;
 }
 
+QSpinBox *EditeurTitre::casePart(QWidget *parent)
+{
+    auto *q = new QSpinBox(parent);
+    q->setRange(Titre::PART_MIN, Titre::PART_MAX);
+    q->setSingleStep(5);
+    q->setSuffix(QStringLiteral(" %"));
+    q->setValue(100);
+    q->setToolTip(tr("100 % : la taille prévue par le style. L'autre ligne garde la sienne ; un texte trop long est réduit pour tenir."));
+    return q;
+}
+
 void EditeurTitre::lire()
 {
     if (m_maj)
@@ -441,6 +461,8 @@ void EditeurTitre::lire()
     if (m_titre.estClip()) {
         m_titre.arriveeLogo = m_arrivee->currentData().toString();
         m_titre.effetLogo = m_effet->currentData().toString();
+        m_titre.partTitre = m_partTitre->value();
+        m_titre.partArtiste = m_partArtiste->value();
     }
     m_titre.police = m_police->currentFont().family();
     m_titre.taille = m_taille->value();

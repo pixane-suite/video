@@ -12,6 +12,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QSpinBox>
 #include <QTimer>
 
 using modeles::Champ;
@@ -42,6 +43,10 @@ void ChampsModele::montrer(const Titre &titre)
         }
     for (auto it = m_choix.cbegin(); it != m_choix.cend(); ++it)
         it.value()->setCurrentIndex(std::max(0, it.value()->findData(modeles::texte(m_titre, it.key()))));
+    for (auto it = m_parts.cbegin(); it != m_parts.cend(); ++it) {
+        QSignalBlocker b(it.value());
+        it.value()->setValue(modeles::texte(m_titre, it.key()).toInt());
+    }
     for (auto it = m_couleurs.cbegin(); it != m_couleurs.cend(); ++it)
         EditeurTitre::peindreBouton(it.value(), modeles::couleur(m_titre, it.key()));
     for (auto it = m_enlever.cbegin(); it != m_enlever.cend(); ++it)
@@ -52,6 +57,7 @@ void ChampsModele::construire()
 {
     m_textes.clear();
     m_choix.clear();
+    m_parts.clear();
     m_couleurs.clear();
     m_enlever.clear();
     while (m_formulaire->rowCount() > 0)
@@ -87,6 +93,13 @@ void ChampsModele::construire()
                     return;
                 }
                 modeles::reglerTexte(m_titre, cle, s);
+                emit modifie();
+            });
+        } else if (c.genre == Champ::Part) {
+            auto *q = m_parts[cle] = EditeurTitre::casePart(this);
+            m_formulaire->addRow(c.nom, q);
+            connect(q, &QSpinBox::valueChanged, this, [this, cle](int v) {
+                modeles::reglerTexte(m_titre, cle, QString::number(v));
                 emit modifie();
             });
         } else if (c.genre == Champ::Logo) {
