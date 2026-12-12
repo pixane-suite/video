@@ -44,6 +44,7 @@
 #include <QMouseEvent>
 #include <QAbstractButton>
 #include <QPainter>
+#include <QSet>
 #include <QFile>
 #include "preferences.h"
 #include <QTabWidget>
@@ -913,6 +914,94 @@ int main(int argc, char *argv[])
                         peintre.end();
                         fond.save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-bandeau-%1.png").arg(n)));
                     }
+                }
+                // nos styles de bandeau : PIXANE_BANDEAUX=1 : la fenêtre d'ajout et une planche par style et par cas
+                if (!qEnvironmentVariableIsEmpty("PIXANE_BANDEAUX")) {
+                    auto nommer = [&](const QString &n) { return QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-bx-%1.png").arg(n)); };
+                    QImage fonce(300, 200, QImage::Format_ARGB32);
+                    fonce.fill(Qt::transparent);
+                    {
+                        QPainter pf(&fonce);
+                        pf.setBrush(QColor(12, 14, 20));
+                        pf.drawEllipse(60, 10, 180, 180);
+                    }
+                    for (const auto &st : titres::stylesClip()) {
+                        Titre base = titres::parDefaut(QStringLiteral("clip"));
+                        titres::reglerStyleClip(base, st.cle);
+                        base.texte = QStringLiteral("Baby Baby");
+                        base.sousTexte = QStringLiteral("Corona");
+                        base.annee = QStringLiteral("1995");
+                        titres::garderOptionsClip(base);
+                        const QString nom = st.cle.isEmpty() ? QStringLiteral("barres") : st.cle;
+                        DialogueBandeau db(QStringLiteral("Corona - Baby Baby (1995)"), QSize(1920, 1080));
+                        db.show();
+                        qApp->processEvents();
+                        db.grab().save(nommer(nom + QStringLiteral("-fenetre")));
+                        et.montrer(db.titre());
+                        image(&et, st.cle.isEmpty() ? 20 : 21);
+                        for (int cas = 0; cas < 5; ++cas) {
+                            Titre tb = base;
+                            if (cas == 1 || cas == 2)
+                                tb.texte = QStringLiteral("Can't Get You Out Of My Head (Extended Club Remix)");
+                            if (cas == 2)
+                                tb.logo.clear();
+                            if (cas == 3)
+                                tb.logo = titres::logoPng(fonce);
+                            if (cas == 4) {
+                                tb.texte = QStringLiteral("مرحبا بالعالم");
+                                tb.annee.clear();
+                                tb.sousTexte.clear();
+                            }
+                            const QSize t(cas == 1 ? 1080 : 1920, cas == 1 ? 1920 : 1080);
+                            const int larg = 760, haut = cas == 1 ? 300 : 214;
+                            QImage planche(larg * 3, haut * 4, QImage::Format_RGB32);
+                            QPainter pp(&planche);
+                            QElapsedTimer ch;
+                            ch.start();
+                            const int n[12] = {6, 12, 20, 28, 38, 56, 80, 120, 140, 150, 158, 168};
+                            for (int i = 0; i < 12; ++i) {
+                                const QImage im = titres::apercu(tb, t, 25, 180, n[i]);
+                                const QRect r((i % 3) * larg, (i / 3) * haut, larg, haut);
+                                pp.fillRect(r, i % 2 ? QColor(0x50, 0x58, 0x66) : QColor(0xd8, 0xdc, 0xe4));
+                                pp.setRenderHint(QPainter::SmoothPixmapTransform);
+                                const double z = t.width() / (cas == 1 ? 1.0 : 1.35);
+                                pp.drawImage(QRectF(r), im, QRectF(0, t.height() - z * haut / larg, z, z * haut / larg));
+                            }
+                            std::printf("bandeau %s cas %d : %.1f ms par image\n", qPrintable(nom), cas, ch.elapsed() / 12.0);
+                            pp.end();
+                            planche.save(nommer(nom + QString::number(cas)));
+                        }
+                        for (const QSize t : {QSize(1920, 1080), QSize(3840, 2160)}) {
+                            QElapsedTimer ch;
+                            ch.start();
+                            const auto m = titres::preparer(base, t, 25, 180);
+                            int total = 0;
+                            QSet<QString> fichiers;
+                            for (const auto &x : m) {
+                                total += x.duree;
+                                fichiers << x.fichier;
+                            }
+                            std::printf("bandeau %s %d : %d morceaux, %d fichiers, %d images, %lld ms\n", qPrintable(nom), t.width(), int(m.size()),
+                                        int(fichiers.size()), total, ch.elapsed());
+                        }
+                        const Titre relu = Titre::depuisJson(base.versJson());
+                        std::printf("bandeau %s relu : %s\n", qPrintable(nom), relu == base ? "identique" : "DIFFERENT");
+                    }
+                    Titre sans = titres::parDefaut(QStringLiteral("clip"));
+                    std::printf("logo d'exemple : %s\n", sans.logo == titres::logoExemple() && !sans.logo.isEmpty() ? "oui" : "NON");
+                    sans.logo.clear();
+                    titres::garderOptionsClip(sans);
+                    std::printf("logo enleve, pas revenu : %s\n", titres::parDefaut(QStringLiteral("clip")).logo.isEmpty() ? "oui" : "NON");
+                    for (const auto &e : modeles::tous())
+                        for (const auto &c : modeles::champs(e.titre))
+                            if (c.genre == modeles::Champ::Logo)
+                                std::printf("modele %s : logo %s\n", qPrintable(e.id), modeles::logo(e.titre, c.cle).isEmpty() ? "vide" : "present");
+                    DialogueModeles dm(QString(), QSize(1920, 1080), 25, f);
+                    dm.show();
+                    for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < 2500;)
+                        QApplication::processEvents(QEventLoop::AllEvents, 10);
+                    dm.grab().save(nommer(QStringLiteral("galerie")));
+                    std::fflush(stdout);
                 }
                 // modèles de titres : PIXANE_MODELES=<id>|<logo>|<champ=valeur>|… : la fenêtre, l'éditeur et l'animation
                 if (const QStringList s = qEnvironmentVariable("PIXANE_MODELES").split(QLatin1Char('|')); s.size() >= 2) {

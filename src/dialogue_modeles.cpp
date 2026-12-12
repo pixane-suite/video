@@ -254,7 +254,7 @@ void DialogueModeles::remplirListe(const QString &choix)
 {
     QSignalBlocker b(m_arbre);
     m_arbre->clear();
-    m_animations = m_arriveesLogo = m_effetsLogo = nullptr; // détruits par clear()
+    m_animations = m_arriveesLogo = m_effetsLogo = m_arriveesTexte = m_effetsTexte = nullptr; // détruits par clear()
     m_entrees = m_edition ? QVector<modeles::Entree>() : modeles::tous();
     QHash<QString, QTreeWidgetItem *> categories;
     auto categorie = [&](const QString &nom) {
@@ -297,6 +297,8 @@ void DialogueModeles::remplirListe(const QString &choix)
     majCategories();
     options(tr("Arrivées du texte"), "arrivee_texte", titres::arriveesTexte());
     options(tr("Effets du texte"), "effet_texte", titres::effetsTexte());
+    m_arriveesTexte = categories.value(tr("Arrivées du texte"));
+    m_effetsTexte = categories.value(tr("Effets du texte"));
     bool logo = !m_edition || m_titre.estClip();
     for (const auto &c : modeles::champs(m_titre))
         logo = logo || c.genre == modeles::Champ::Logo;
@@ -395,9 +397,13 @@ void DialogueModeles::majCategories()
     bool logo = m_titre.estClip();
     for (const auto &c : modeles::champs(m_titre))
         logo = logo || c.genre == modeles::Champ::Logo;
+    const bool aNous = m_titre.estClip() && !m_titre.styleClip.isEmpty(); // ces styles ont leurs propres arrivées
     for (QTreeWidgetItem *c : {m_arriveesLogo, m_effetsLogo})
         if (c)
-            c->setHidden(!logo);
+            c->setHidden(!logo || aNous);
+    for (QTreeWidgetItem *c : {m_arriveesTexte, m_effetsTexte})
+        if (c)
+            c->setHidden(aNous);
 }
 
 void DialogueModeles::montrer()

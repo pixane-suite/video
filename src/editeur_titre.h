@@ -73,5 +73,7 @@ private:
     QWidget *m_ligneEffet;
     QWidget *m_ligneLogo;
     QPushButton *m_enleverLogo;
+    QComboBox *m_styleClip;
+    QPushButton *m_couleurClip2;
     QPushButton *m_couleurArtiste, *m_couleurBarre, *m_couleurTranche, *m_couleurLisere;
 };

@@ -71,10 +71,10 @@ Pixane Video uses the following libraries, unmodified except MLT (see below). Th
 
 MODÈLE DE TITRE / TITLE TEMPLATE
 --------------------------------
-Le « Bandeau artiste et titre » a été refait pour Pixane Video d'après un modèle de Motion Array
-(https://motionarray.com).
-The “Artist and title lower third” was recreated for Pixane Video after a Motion Array template
-(https://motionarray.com).
+Le style « Barres » du « Bandeau artiste et titre » a été refait pour Pixane Video d'après un modèle d'Envato Elements
+(https://elements.envato.com). Les styles « Pixels », « Vinyle » et « Onde sonore » sont des créations de Pixane.
+The “Bars” style of the “Artist and title lower third” was recreated for Pixane Video after an Envato Elements template
+(https://elements.envato.com). The “Pixels”, “Vinyl” and “Sound wave” styles are Pixane creations.
 
 Aucun composant sous GPL n'est livré (pas de x264 ni x265 : l'export H.264 / H.265 passe par la carte graphique
 NVIDIA (NVENC) ou par OpenH264).

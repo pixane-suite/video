@@ -113,6 +113,10 @@ EditeurTitre::EditeurTitre(QWidget *parent)
     le->addWidget(m_couleurEffet);
     m_couleurArtiste = new QPushButton(this);
     m_couleurBarre = new QPushButton(this);
+    m_couleurClip2 = new QPushButton(this);
+    m_styleClip = new QComboBox(this);
+    for (const auto &s : titres::stylesClip())
+        m_styleClip->addItem(s.nom, s.cle);
     m_couleurTranche = new QPushButton(this);
     m_couleurLisere = new QPushButton(this);
     ligneFond->addWidget(m_ombre);
@@ -121,7 +125,7 @@ EditeurTitre::EditeurTitre(QWidget *parent)
     ligneFond->addWidget(m_couleurFond);
     ligneFond->addStretch();
     for (auto *b : {m_couleur, m_couleurContour, m_couleurFond, m_couleurArtiste, m_couleurBarre, m_couleurTranche,
-                    m_couleurLisere, m_couleurEffet}) {
+                    m_couleurLisere, m_couleurEffet, m_couleurClip2}) {
         b->setFixedSize(ligne * 2 + 12, ligne + 12);
         b->setToolTip(tr("Choisir la couleur"));
     }
@@ -173,7 +177,7 @@ EditeurTitre::EditeurTitre(QWidget *parent)
     lk->addStretch();
 
     // listes déroulantes étroites : le panneau PROPRIÉTÉS peut être étroit
-    for (QComboBox *c : {static_cast<QComboBox *>(m_modele), static_cast<QComboBox *>(m_police), m_entree, m_sortie, m_arrivee, m_effet, m_arriveeTexte, m_effetTexte}) {
+    for (QComboBox *c : {static_cast<QComboBox *>(m_modele), static_cast<QComboBox *>(m_police), m_entree, m_sortie, m_arrivee, m_effet, m_arriveeTexte, m_effetTexte, m_styleClip}) {
         c->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
         c->setMinimumContentsLength(8);
     }
@@ -184,6 +188,7 @@ EditeurTitre::EditeurTitre(QWidget *parent)
     f->setContentsMargins(0, 0, 0, 0);
     f->setVerticalSpacing(8);
     f->addRow(tr("Modèle"), m_modele);
+    f->addRow(tr("Style"), m_styleClip);
     m_champs = new ChampsModele(this);
     f->addRow(m_champs);
     f->addRow(m_etiquetteTexte, m_texte);
@@ -197,6 +202,7 @@ EditeurTitre::EditeurTitre(QWidget *parent)
     f->addRow(tr("Couleur"), m_couleur);
     f->addRow(tr("Couleur de l'artiste"), m_couleurArtiste);
     f->addRow(tr("Couleur des barres"), m_couleurBarre);
+    f->addRow(tr("Deuxième couleur"), m_couleurClip2);
     f->addRow(tr("Épaisseur du logo"), m_couleurTranche);
     f->addRow(tr("Contour du logo"), m_couleurLisere);
     f->addRow(QString(), m_ligneContour);
@@ -259,6 +265,12 @@ EditeurTitre::EditeurTitre(QWidget *parent)
             [this] { choisirCouleur(m_couleurArtiste, m_titre.couleurArtiste, false); });
     connect(m_couleurBarre, &QPushButton::clicked, this,
             [this] { choisirCouleur(m_couleurBarre, m_titre.couleurBarre, false); });
+    connect(m_couleurClip2, &QPushButton::clicked, this, [this] { choisirCouleur(m_couleurClip2, m_titre.couleurClip2, false); });
+    connect(m_styleClip, &QComboBox::activated, this, [this] {
+        titres::reglerStyleClip(m_titre, m_styleClip->currentData().toString());
+        majChamps();
+        emit titreModifie(m_titre);
+    });
     connect(m_couleurTranche, &QPushButton::clicked, this,
             [this] { choisirCouleur(m_couleurTranche, m_titre.couleurTranche, false); });
     connect(m_couleurLisere, &QPushButton::clicked, this,
@@ -359,11 +371,22 @@ void EditeurTitre::majChamps()
                        static_cast<QWidget *>(m_couleurBarre), static_cast<QWidget *>(m_couleurTranche),
                        static_cast<QWidget *>(m_couleurLisere)})
         m_formulaire->setRowVisible(w, clip);
+    // nos styles de bandeau : deux couleurs, et leurs propres arrivées
+    const bool aNous = clip && !m_titre.styleClip.isEmpty();
+    for (QWidget *w : {static_cast<QWidget *>(m_arrivee), static_cast<QWidget *>(m_effet), static_cast<QWidget *>(m_couleurTranche),
+                       static_cast<QWidget *>(m_couleurLisere)})
+        m_formulaire->setRowVisible(w, clip && !aNous);
+    m_formulaire->setRowVisible(m_styleClip, clip);
+    m_formulaire->setRowVisible(m_couleurClip2, aNous);
+    m_styleClip->setCurrentIndex(std::max(0, m_styleClip->findData(m_titre.styleClip)));
+    peindreBouton(m_couleurClip2, m_titre.couleurClip2);
+    if (auto *e = qobject_cast<QLabel *>(m_formulaire->labelForField(m_couleurBarre)))
+        e->setText(aNous ? tr("Première couleur") : tr("Couleur des barres"));
     for (QWidget *w : {m_ligneContour, static_cast<QWidget *>(m_entree), static_cast<QWidget *>(m_sortie)})
         m_formulaire->setRowVisible(w, !clip && !modele);
     m_formulaire->setRowVisible(m_grillePositions, !clip);
-    m_formulaire->setRowVisible(m_arriveeTexte, clip);
-    m_formulaire->setRowVisible(m_ligneEffet, !modele && !generique && !defilant && !m_titre.karaoke);
+    m_formulaire->setRowVisible(m_arriveeTexte, clip && !aNous);
+    m_formulaire->setRowVisible(m_ligneEffet, !aNous && !modele && !generique && !defilant && !m_titre.karaoke);
     m_couleurEffet->setEnabled(!m_titre.effetTexte.isEmpty());
     m_arriveeTexte->setCurrentIndex(std::max(0, m_arriveeTexte->findData(m_titre.arriveeTexte)));
     m_effetTexte->setCurrentIndex(std::max(0, m_effetTexte->findData(m_titre.effetTexte)));

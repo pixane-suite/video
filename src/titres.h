@@ -67,6 +67,8 @@ struct Titre {
     QColor couleurBarre = QColor(0x4F, 0x7C, 0xFF);
     QColor couleurTranche = QColor(0xC6, 0xC3, 0xC6); // épaisseur du logo
     QColor couleurLisere = Qt::white;                 // contour du logo
+    QString styleClip;                                // vide : les deux barres ; vinyle, onde, pixels (bandeaux_clip.h)
+    QColor couleurClip2 = QColor(0xA7, 0x8B, 0xFA);   // deuxième couleur de ces styles (la première : couleurBarre)
     bool estClip() const { return modele == QLatin1String("clip"); }
 
     // arrivée du logo et effet autour de lui (vide : ceux du modèle), voir logo3d.h
@@ -100,6 +102,12 @@ QString nomTitre(const Titre &t); // nom montré sur le clip
 
 // Bandeau artiste et titre : logo, couleurs, police et taille gardés pour le prochain bandeau.
 void garderOptionsClip(const Titre &t);
+// Styles du bandeau artiste et titre (clé, nom montré). Changer de style garde les couleurs choisies par l'utilisateur ;
+// celles du style d'avant, jamais touchées, deviennent celles du nouveau.
+QVector<Modele> stylesClip();
+void reglerStyleClip(Titre &t, const QString &style);
+// Logo d'exemple des titres (celui de Pixane Photo), tant que l'utilisateur n'a pas mis le sien ou enlevé celui-ci.
+QByteArray logoExemple();
 // Logo réduit et enregistré en PNG, prêt à mettre dans un titre (vide si l'image est vide).
 QByteArray logoPng(const QImage &image);
 // « Artiste - Titre (2015) o 1080p » : artiste, titre et année lus dans le nom d'une vidéo.

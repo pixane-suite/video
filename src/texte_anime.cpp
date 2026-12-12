@@ -884,6 +884,11 @@ void peindre(QPainter &p, const QVector<Lettre> &lettres, const Style &st, const
 
 } // namespace
 
+bool separable(const QString &texte)
+{
+    return decoupable(texte);
+}
+
 bool estArrivee(const QString &g)
 {
     static const QStringList l{"monte", "tombe", "pivote", "lettres", "vague", "machine", "flou", "eparpille", "decode", "mots", "contour"};

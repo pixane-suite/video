@@ -35,6 +35,7 @@ struct Anim {
     double force = 1;  // l'effet s'en va à la sortie (1 à 0)
 };
 
+bool separable(const QString &texte); // les lettres peuvent être dessinées une par une (pas l'arabe, l'hindi…)
 bool estArrivee(const QString &genre); // une arrivée lettre par lettre (et pas une animation du bloc entier)
 
 constexpr double SECONDES_ARRIVEE = 1.3, SECONDES_SORTIE = 1.0;

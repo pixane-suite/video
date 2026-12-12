@@ -966,8 +966,15 @@ For a song: remove the voice (keep the music, for karaoke or background music) o
   up facing you with particles and a line running around it; two bars rise and reveal the texts, and everything leaves before the end of
   the clip (7 seconds at first; make it longer, the animation adapts). The logo is kept in the project. Use a logo with a **transparent
   background**: with a solid one (JPEG), a plate comes in. Everything can be
-  changed afterwards in **PROPERTIES**. This lower third was recreated after a
-  [Motion Array](https://motionarray.com) template.
+  changed afterwards in **PROPERTIES**.
+  Four **styles** to choose from, in the window that opens when adding it (animated preview: click it to play it again) then in
+  PROPERTIES: **Pixels** (coloured pixels come together to form the lower third, then it leaves as pixels), **Vinyl** (the
+  sleeve lands, a record slides out and spins, with the year on it; without a logo, a music note), **Sound wave** (a point of
+  light draws a wave and reveals the texts; the wave moves by itself, it does not follow the music) and **Bars** (the one
+  described above). The first three have two colours to choose and their own entrances; a dark logo is put on a light
+  background. The “Bars” style was recreated after an [Envato Elements](https://elements.envato.com) template.
+- **Sample logo**: templates with a logo show the Pixane Photo one. **Choose** puts yours, kept for next time; **Remove**
+  takes it away.
 - **Fonts**: all the fonts installed on the computer are offered. A font installed while Pixane Video is open appears
   in the lists right away, without restarting (a message at the bottom of the window says so).
 - The chosen title is set in **PROPERTIES**: text (several lines), subtitle, font, size, bold, italic, colour,

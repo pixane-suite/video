@@ -565,11 +565,11 @@ FenetreTiers::FenetreTiers(QWidget *parent)
                       "graphique (NVENC) ou par OpenH264. MLT est livré avec une petite correction (fichier "
                       "licences\\mlt-pixane.patch). Textes des licences : dossier « licences » de Pixane Video.")
                        .toHtmlEscaped());
-    const QString origine = QStringLiteral("<div style='color:%1'>%2<p>%3 <a href='https://motionarray.com' "
-                                           "style='color:%4'>motionarray.com</a></p></div>")
+    const QString origine = QStringLiteral("<div style='color:%1'>%2<p>%3 <a href='https://elements.envato.com' "
+                                           "style='color:%4'>elements.envato.com</a></p></div>")
                                 .arg(c.texte, titre.arg(tr("Modèles de titres").toHtmlEscaped()),
-                                     tr("Le « Bandeau artiste et titre » a été refait pour Pixane Video d'après un modèle "
-                                        "de Motion Array.").toHtmlEscaped(), c.accent);
+                                     tr("Le style « Barres » du « Bandeau artiste et titre » a été refait pour Pixane Video "
+                                        "d'après un modèle d'Envato Elements.").toHtmlEscaped(), c.accent);
     auto *lay = new QVBoxLayout(this);
     auto *page = pageDeTexte(c, this, 14);
     page->setHtml(texte + origine);

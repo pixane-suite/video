@@ -67,6 +67,7 @@ private:
 
     QTreeWidget *m_arbre;
     QTreeWidgetItem *m_arriveesLogo = nullptr, *m_effetsLogo = nullptr; // seulement s'il y a un logo
+    QTreeWidgetItem *m_arriveesTexte = nullptr, *m_effetsTexte = nullptr; // pas pour nos styles de bandeau
     QTreeWidgetItem *m_animations = nullptr; // « Arrivées et sorties » : titres simples seulement
     void majCategories();
     bool m_edition = false;

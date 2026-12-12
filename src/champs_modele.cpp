@@ -12,6 +12,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QTimer>
 
 using modeles::Champ;
 
@@ -76,7 +77,16 @@ void ChampsModele::construire()
                 q->addItem(o.nom, o.cle);
             m_formulaire->addRow(c.nom, q);
             connect(q, &QComboBox::activated, this, [this, cle, q] {
-                modeles::reglerTexte(m_titre, cle, q->currentData().toString());
+                const QString s = q->currentData().toString();
+                if (cle == QLatin1String("style_clip")) { // d'autres champs : cette liste va être refaite, donc après le clic
+                    QTimer::singleShot(0, this, [this, cle, s] {
+                        modeles::reglerTexte(m_titre, cle, s);
+                        montrer(m_titre);
+                        emit modifie();
+                    });
+                    return;
+                }
+                modeles::reglerTexte(m_titre, cle, s);
                 emit modifie();
             });
         } else if (c.genre == Champ::Logo) {

@@ -1,5 +1,6 @@
 #include "titres.h"
 
+#include "bandeaux_clip.h"
 #include "logo3d.h"
 #include "modeles_titres.h"
 #include "texte_anime.h"
@@ -137,11 +138,24 @@ double valeur(std::initializer_list<CleAnim> cles, double t)
     return p->v;
 }
 
+// Nos styles (vinyle, onde, pixels) ; sinon les deux barres.
+bool styleNous(const Titre &t)
+{
+    return t.estClip() && bandeaux::connu(t.styleClip);
+}
+double dureeEntree(const Titre &t)
+{
+    return t.estModele() ? modeles::dureeEntree(t) : styleNous(t) ? bandeaux::dureeEntree(t.styleClip) : CLIP_ENTREE;
+}
+double dureeSortie(const Titre &t)
+{
+    return t.estModele() ? modeles::dureeSortie(t) : styleNous(t) ? bandeaux::dureeSortie(t.styleClip) : CLIP_SORTIE;
+}
+
 // Temps du bandeau à l'image « i » d'un clip de « duree » images (clips courts : animations accélérées).
 Etat etatClip(const Titre &t0, double i, double duree, double ips)
 {
-    const double entree = t0.estModele() ? modeles::dureeEntree(t0) : CLIP_ENTREE;
-    const double sortie = t0.estModele() ? modeles::dureeSortie(t0) : CLIP_SORTIE;
+    const double entree = dureeEntree(t0), sortie = dureeSortie(t0);
     const double total = duree * 25 / ips, t = i * 25 / ips;
     const double q = std::clamp(total / (entree + sortie), 0.001, 1.0);
     Etat e;
@@ -153,10 +167,13 @@ Etat etatClip(const Titre &t0, double i, double duree, double ips)
 // Effet sur le texte d'un bandeau ou d'un modèle : où il en est à l'image « i ».
 double phaseClip(const Titre &t, int i, int duree, double ips)
 {
+    if (styleNous(t)) { // le disque tourne, l'onde bat : les images reviennent à chaque période
+        const int n = int(std::lround(bandeaux::periode(t.styleClip) * ips));
+        return n > 0 ? double(i % n) / n : 0;
+    }
     if (t.effetTexte.isEmpty())
         return 0;
-    const double entree = t.estModele() ? modeles::dureeEntree(t) : CLIP_ENTREE;
-    const double sortie = t.estModele() ? modeles::dureeSortie(t) : CLIP_SORTIE;
+    const double entree = dureeEntree(t), sortie = dureeSortie(t);
     const double q = std::clamp(duree * 25 / ips / (entree + sortie), 0.001, 1.0);
     return texteanime::phase(t.effetTexte, i, int(std::ceil(entree * q * ips / 25)), ips);
 }
@@ -403,6 +420,8 @@ QImage dessinerClip(const Titre &t, QSize taille, double f, double s, double pha
 
 QImage dessiner(const Titre &t, QSize taille, const Etat &e)
 {
+    if (styleNous(t))
+        return bandeaux::dessiner(t, taille, e.clip, e.clipSortie, e.phase);
     if (t.estClip())
         return dessinerClip(t, taille, e.clip, e.clipSortie, e.phase);
     if (t.estModele())
@@ -732,13 +751,19 @@ QJsonObject Titre::versJson() const
             m.append(QJsonArray{p.x(), p.y()});
         o.insert("karaoke", QJsonObject{{"actif", karaoke}, {"couleur", couleurChantee.name(QColor::HexRgb)}, {"mots", m}});
     }
-    if (estClip())
-        o.insert("clip", QJsonObject{{"annee", annee},
+    if (estClip()) {
+        QJsonObject b{{"annee", annee},
                                      {"logo", QString::fromLatin1(logo.toBase64())},
                                      {"couleur_artiste", couleurArtiste.name(QColor::HexArgb)},
                                      {"couleur_barre", couleurBarre.name(QColor::HexArgb)},
                                      {"couleur_tranche", couleurTranche.name(QColor::HexArgb)},
-                                     {"couleur_lisere", couleurLisere.name(QColor::HexArgb)}});
+                                     {"couleur_lisere", couleurLisere.name(QColor::HexArgb)}};
+        if (!styleClip.isEmpty()) {
+            b.insert("style", styleClip);
+            b.insert("couleur2", couleurClip2.name(QColor::HexArgb));
+        }
+        o.insert("clip", b);
+    }
     if (!arriveeTexte.isEmpty())
         o.insert("arrivee_texte", arriveeTexte);
     if (!effetTexte.isEmpty()) {
@@ -811,6 +836,8 @@ Titre Titre::depuisJson(const QJsonObject &o)
     t.couleurBarre = QColor(b.value("couleur_barre").toString(t.couleurBarre.name(QColor::HexArgb)));
     t.couleurTranche = QColor(b.value("couleur_tranche").toString(t.couleurTranche.name(QColor::HexArgb)));
     t.couleurLisere = QColor(b.value("couleur_lisere").toString(t.couleurLisere.name(QColor::HexArgb)));
+    t.styleClip = b.value("style").toString();
+    t.couleurClip2 = QColor(b.value("couleur2").toString(t.couleurClip2.name(QColor::HexArgb)));
     t.arriveeTexte = o.value("arrivee_texte").toString();
     t.effetTexte = o.value("effet_texte").toString();
     t.couleurEffet = QColor(o.value("couleur_effet").toString(t.couleurEffet.name(QColor::HexArgb)));
@@ -982,7 +1009,11 @@ Titre parDefaut(const QString &modele)
         if (!o.isEmpty()) {
             t = Titre::depuisJson(o);
             t.modele = modele;
+        } else {
+            reglerStyleClip(t, QStringLiteral("pixels"));
         }
+        if (t.logo.isEmpty() && !o.value("sans_logo").toBool())
+            t.logo = logoExemple();
         t.texte = tr("Titre du morceau");
         t.sousTexte = tr("Artiste");
         t.annee.clear();
@@ -1038,7 +1069,31 @@ void garderOptionsClip(const Titre &t)
     o.texte.clear();
     o.sousTexte.clear();
     o.annee.clear();
-    QSettings().setValue("titres/bandeau_clip", QJsonDocument(o.versJson()).toJson(QJsonDocument::Compact));
+    QJsonObject j = o.versJson();
+    j.insert("sans_logo", o.logo.isEmpty()); // enlevé par l'utilisateur : le logo d'exemple ne revient pas
+    QSettings().setValue("titres/bandeau_clip", QJsonDocument(j).toJson(QJsonDocument::Compact));
+}
+
+QVector<Modele> stylesClip()
+{
+    return {{"pixels", tr("Pixels")}, {"vinyle", tr("Vinyle")}, {"onde", tr("Onde sonore")}, {"", tr("Barres")}};
+}
+
+void reglerStyleClip(Titre &t, const QString &style)
+{
+    const QColor bleu(0x4F, 0x7C, 0xFF), blanc(Qt::white), pale(0xC9, 0xD2, 0xFF);
+    const bool avant = bandeaux::connu(t.styleClip), apres = bandeaux::connu(style);
+    if (avant != apres && t.couleur == (avant ? blanc : bleu) && t.couleurArtiste == (avant ? pale : blanc)) {
+        t.couleur = apres ? blanc : bleu;
+        t.couleurArtiste = apres ? pale : blanc;
+    }
+    t.styleClip = style;
+}
+
+QByteArray logoExemple()
+{
+    static const QByteArray o = logoPng(QImage(QStringLiteral(":/logo-exemple.png")));
+    return o;
 }
 
 QByteArray logoPng(const QImage &source)
@@ -1300,7 +1355,7 @@ QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree, i
     if (t.estClip() || t.estModele()) {
         // entrée, image fixe, sortie ; les images qui manquent sont dessinées sur plusieurs cœurs
         QVector<Etat> etats;
-        const double entree = t.estModele() ? modeles::dureeEntree(t) : CLIP_ENTREE;
+        const double entree = dureeEntree(t);
         for (int i = 0; i < duree;) {
             Etat e = etatClip(t, i + 0.5, duree, ips);
             const bool fixe = e.clip >= entree && e.clipSortie < 0;
@@ -1323,7 +1378,7 @@ QVector<Morceau> preparer(const Titre &t, QSize taille, double ips, int duree, i
             const Etat &e = etats.at(i);
             m[i].fichier = fichierImage(t, taille, (t.estModele() ? "m2 " : "c2 ") + QByteArray::number(e.clip, 'f', 3) + ' '
                                                        + QByteArray::number(e.clipSortie, 'f', 3)
-                                                       + (t.effetTexte.isEmpty() ? QByteArray() : " r" + QByteArray::number(e.phase, 'f', 4))
+                                                       + (t.effetTexte.isEmpty() && !styleNous(t) ? QByteArray() : " r" + QByteArray::number(e.phase, 'f', 5))
                                                        + (e.horloge.isEmpty() ? QByteArray() : " h" + e.horloge.toUtf8()),
                                         e, reste);
         }

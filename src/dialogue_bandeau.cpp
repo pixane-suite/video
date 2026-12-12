@@ -8,6 +8,7 @@
 #include <QCoreApplication>
 #include <QDialogButtonBox>
 #include <QDir>
+#include <QEvent>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFontComboBox>
@@ -124,9 +125,30 @@ DialogueBandeau::DialogueBandeau(const QString &nomVideo, QSize taille, QWidget 
     m_apercu->setAlignment(Qt::AlignCenter);
     m_apercu->setFixedSize(em * 44, em * 13);
     v->addWidget(m_apercu, 0, Qt::AlignHCenter);
-    auto *origine = new QLabel(tr("Bandeau refait d'après un modèle de Motion Array"), this);
-    origine->setObjectName("discret");
-    v->addWidget(origine, 0, Qt::AlignHCenter);
+    m_apercu->setToolTip(tr("Cliquer pour revoir l'animation"));
+    m_apercu->setCursor(Qt::PointingHandCursor);
+    m_apercu->installEventFilter(this);
+    m_origine = new QLabel(tr("Style refait d'après un modèle d'Envato Elements"), this);
+    m_origine->setObjectName("discret");
+    v->addWidget(m_origine, 0, Qt::AlignHCenter);
+    m_style = new QComboBox(this);
+    for (const auto &s : titres::stylesClip())
+        m_style->addItem(s.nom, s.cle);
+    m_style->setCurrentIndex(std::max(0, m_style->findData(m_titre.styleClip)));
+    connect(m_style, &QComboBox::activated, this, [this] {
+        titres::reglerStyleClip(m_titre, m_style->currentData().toString());
+        majStyle();
+        majApercu();
+        jouer();
+    });
+    m_lecture.setInterval(40);
+    m_lecture.setTimerType(Qt::PreciseTimer);
+    connect(&m_lecture, &QTimer::timeout, this, [this] { // une machine lente saute des images
+        const int i = int(m_depuis.elapsed() / 40);
+        if (i >= 180)
+            m_lecture.stop();
+        dessinerApercu(i >= 180 ? 90 : i);
+    });
 
     QString artiste, nom, annee;
     titres::lireNomClip(nomVideo, artiste, nom, annee);
@@ -137,6 +159,7 @@ DialogueBandeau::DialogueBandeau(const QString &nomVideo, QSize taille, QWidget 
     m_annee->setPlaceholderText(tr("facultatif"));
     auto *f = new QFormLayout;
     f->setVerticalSpacing(8);
+    f->addRow(tr("Style"), m_style);
     f->addRow(tr("Artiste"), m_artiste);
     f->addRow(tr("Titre"), m_nom);
     f->addRow(tr("Année"), m_annee);
@@ -146,7 +169,7 @@ DialogueBandeau::DialogueBandeau(const QString &nomVideo, QSize taille, QWidget 
     auto *section = new QLabel(tr("OPTIONS (gardées pour la prochaine fois)"), this);
     section->setObjectName("titre_section");
     v->addWidget(section);
-    auto *o = new QFormLayout;
+    auto *o = m_options = new QFormLayout;
     o->setVerticalSpacing(8);
     m_choisirLogo = new QPushButton(tr("Choisir le logo…"), this);
     m_choisirLogo->setToolTip(tr("PNG, SVG, JPEG, WebP, AI ou PDF. Quelle que soit sa taille, le logo est ramené dans sa "
@@ -186,7 +209,9 @@ DialogueBandeau::DialogueBandeau(const QString &nomVideo, QSize taille, QWidget 
     });
     // arrivée et effet sur une même ligne
     auto cote = [&](QWidget *a, QWidget *b, QWidget *c) {
-        auto *q = new QHBoxLayout;
+        auto *boite = new QWidget(this);
+        auto *q = new QHBoxLayout(boite);
+        q->setContentsMargins(0, 0, 0, 0);
         q->setSpacing(8);
         q->addWidget(a, 1);
         auto *e = new QLabel(tr("Effet"), this);
@@ -194,25 +219,26 @@ DialogueBandeau::DialogueBandeau(const QString &nomVideo, QSize taille, QWidget 
         q->addWidget(b, 1);
         if (c)
             q->addWidget(c);
-        return q;
+        return boite;
     };
     for (auto *c : {m_arrivee, m_effet, m_arriveeTexte, m_effetTexte}) {
         c->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
         c->setMinimumContentsLength(10);
     }
-    o->addRow(tr("Arrivée du logo"), cote(m_arrivee, m_effet, nullptr));
-    o->addRow(tr("Arrivée du texte"), cote(m_arriveeTexte, m_effetTexte, m_couleurEffet));
+    o->addRow(tr("Arrivée du logo"), m_ligneArriveeLogo = cote(m_arrivee, m_effet, nullptr));
+    o->addRow(tr("Arrivée du texte"), m_ligneArriveeTexte = cote(m_arriveeTexte, m_effetTexte, m_couleurEffet));
     auto *lc = new QHBoxLayout;
     lc->setSpacing(8);
-    const QString noms[5] = {tr("Barres"), tr("Titre"), tr("Artiste"), tr("Épaisseur du logo"), tr("Contour du logo")};
+    const QString noms[6] = {tr("Barres"), tr("Titre"), tr("Artiste"), tr("Épaisseur du logo"), tr("Contour du logo"),
+                             tr("Deuxième couleur")};
     auto *ll2 = new QHBoxLayout;
     ll2->setSpacing(8);
-    for (int i = 0; i < 5; ++i) {
+    for (int i : {0, 1, 2, 5, 3, 4}) {
         QHBoxLayout *rangee = i < 3 ? lc : ll2;
         auto *b = m_couleurs[i] = new QPushButton(this);
         b->setFixedSize(ligne * 2 + 12, ligne + 12);
         b->setToolTip(tr("Choisir la couleur"));
-        rangee->addWidget(new QLabel(noms[i], this));
+        rangee->addWidget(m_nomsCouleurs[i] = new QLabel(noms[i], this));
         rangee->addWidget(b);
         rangee->addSpacing(em);
         connect(b, &QPushButton::clicked, this, [this, i] {
@@ -220,7 +246,8 @@ DialogueBandeau::DialogueBandeau(const QString &nomVideo, QSize taille, QWidget 
                         : i == 1 ? m_titre.couleur
                         : i == 2 ? m_titre.couleurArtiste
                         : i == 3 ? m_titre.couleurTranche
-                                 : m_titre.couleurLisere;
+                        : i == 4 ? m_titre.couleurLisere
+                                 : m_titre.couleurClip2;
             const QColor n = QColorDialog::getColor(c, this, tr("Choisir la couleur"),
                                                     i == 4 ? QColorDialog::ShowAlphaChannel : QColorDialog::ColorDialogOptions());
             if (n.isValid())
@@ -273,6 +300,7 @@ DialogueBandeau::DialogueBandeau(const QString &nomVideo, QSize taille, QWidget 
         m_titre.logo.clear();
         majApercu();
     });
+    majStyle();
     lire();
     m_artiste->setFocus();
 }
@@ -292,17 +320,58 @@ void DialogueBandeau::lire()
     majApercu();
 }
 
+void DialogueBandeau::majStyle()
+{
+    const bool aNous = !m_titre.styleClip.isEmpty(); // deux couleurs, et leurs propres arrivées
+    m_origine->setText(aNous ? QString() : tr("Style refait d'après un modèle d'Envato Elements"));
+    m_options->setRowVisible(m_ligneArriveeLogo, !aNous);
+    m_options->setRowVisible(m_ligneArriveeTexte, !aNous);
+    m_nomsCouleurs[0]->setText(aNous ? tr("Première couleur") : tr("Barres"));
+    for (int i : {3, 4, 5}) {
+        m_nomsCouleurs[i]->setVisible(aNous == (i == 5));
+        m_couleurs[i]->setVisible(aNous == (i == 5));
+    }
+}
+
+void DialogueBandeau::jouer()
+{
+    if (!qEnvironmentVariableIsEmpty("PIXANE_CAPTURE")) // captures : toujours la même image
+        return;
+    m_depuis.start();
+    m_lecture.start();
+}
+
+void DialogueBandeau::showEvent(QShowEvent *e)
+{
+    QDialog::showEvent(e);
+    jouer();
+}
+
+bool DialogueBandeau::eventFilter(QObject *o, QEvent *e)
+{
+    if (o == m_apercu && e->type() == QEvent::MouseButtonPress)
+        jouer();
+    return QDialog::eventFilter(o, e);
+}
+
 void DialogueBandeau::majApercu()
 {
-    const QColor couleurs[5] = {m_titre.couleurBarre, m_titre.couleur, m_titre.couleurArtiste, m_titre.couleurTranche,
-                                m_titre.couleurLisere};
-    for (int i = 0; i < 5; ++i)
+    const QColor couleurs[6] = {m_titre.couleurBarre, m_titre.couleur, m_titre.couleurArtiste, m_titre.couleurTranche,
+                                m_titre.couleurLisere, m_titre.couleurClip2};
+    for (int i = 0; i < 6; ++i)
         EditeurTitre::peindreBouton(m_couleurs[i], couleurs[i]);
     EditeurTitre::peindreBouton(m_couleurEffet, m_titre.couleurEffet);
     m_couleurEffet->setEnabled(!m_titre.effetTexte.isEmpty());
     m_enleverLogo->setEnabled(!m_titre.logo.isEmpty());
-    m_etatLogo->setText(m_titre.logo.isEmpty() ? tr("aucun") : QString());
+    m_etatLogo->setText(m_titre.logo.isEmpty()                        ? tr("aucun")
+                        : m_titre.logo == titres::logoExemple() ? tr("logo d'exemple")
+                                                                : QString());
+    if (!m_lecture.isActive())
+        dessinerApercu(90);
+}
 
+void DialogueBandeau::dessinerApercu(int numero)
+{
     // le bas de l'image, au milieu du bandeau, sur un fond de vidéo neutre
     Titre t = m_titre;
     if (t.texte.isEmpty() && t.sousTexte.isEmpty()) {
@@ -312,7 +381,7 @@ void DialogueBandeau::majApercu()
     const double dpr = devicePixelRatioF();
     const QSize s = m_apercu->size() * dpr;
     const QSize image(s.width() * 2, int(s.width() * 2 * 9 / 16.0));
-    const QImage im = titres::apercu(t, image, 25, 180, 90);
+    const QImage im = titres::apercu(t, image, 25, 180, numero);
     QPixmap pm(s);
     QLinearGradient g(0, 0, s.width(), s.height());
     g.setColorAt(0, QColor(0x4a, 0x51, 0x60));

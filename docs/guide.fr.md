@@ -891,7 +891,14 @@ voix.
   relief**, posé à plat, se redresse de face avec des particules et un trait qui en fait le tour ; deux barres montent et
   découvrent les textes, et tout repart avant la fin du clip (7 secondes au départ ; rallongez-le, l'animation s'adapte). Le logo est gardé dans
   le projet. Prenez un logo à **fond transparent** : avec un fond plein (JPEG), c'est une plaque qui arrive. Tout se change ensuite dans **PROPRIÉTÉS**.
-  Ce bandeau a été refait d'après un modèle de [Motion Array](https://motionarray.com).
+  Quatre **styles** au choix, dans la fenêtre d'ajout (aperçu animé : cliquez dessus pour le revoir) puis dans PROPRIÉTÉS :
+  **Pixels** (des pixels colorés s'assemblent pour former le bandeau, puis il repart en pixels), **Vinyle** (la pochette se
+  pose, un disque en sort et tourne, l'année est écrite dessus ; sans logo, une note de musique), **Onde sonore** (un point de
+  lumière trace une onde et découvre les textes ; l'onde bouge d'elle-même, elle ne suit pas la musique) et **Barres** (celui
+  décrit ci-dessus). Les trois premiers ont deux couleurs au choix et leurs propres arrivées ; un logo foncé est posé sur un
+  fond clair. Le style « Barres » a été refait d'après un modèle d'[Envato Elements](https://elements.envato.com).
+- **Logo d'exemple** : les modèles avec un logo montrent celui de Pixane Photo. **Choisir** met le vôtre, gardé pour la
+  prochaine fois ; **Enlever** l'enlève.
 - **Polices** : toutes les polices installées sur l'ordinateur sont proposées. Une police installée pendant que Pixane
   Video est ouvert apparaît tout de suite dans les listes, sans redémarrer (un message l'annonce en bas de la fenêtre).
 - Le titre choisi se règle dans **PROPRIÉTÉS** : texte (plusieurs lignes), sous-titre, police, taille, gras,

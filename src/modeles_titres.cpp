@@ -478,6 +478,8 @@ Titre nouveau(const QJsonObject &definition)
     for (const Champ &c : champs(t))
         if (c.genre == Champ::Texte)
             reglerTexte(t, c.cle, local(champ(definition, c.cle).value("valeur")));
+        else if (c.genre == Champ::Logo && logo(t, c.cle).isEmpty() && !o.value("sans_logo").toBool())
+            reglerLogo(t, c.cle, titres::logoExemple());
     return t;
 }
 
@@ -489,11 +491,16 @@ void garderOptions(const Titre &t)
     }
     Titre o = t;
     o.texte.clear();
+    bool sansLogo = false; // enlevé par l'utilisateur : le logo d'exemple ne revient pas
     for (const Champ &c : champs(t))
         if (c.genre == Champ::Texte)
             o.valeurs.remove(c.cle);
+        else if (c.genre == Champ::Logo && logo(t, c.cle).isEmpty())
+            sansLogo = true;
     o.definition = QJsonObject();
-    QSettings().setValue(cleOptions(t.definition), QJsonDocument(o.versJson()).toJson(QJsonDocument::Compact));
+    QJsonObject j = o.versJson();
+    j.insert("sans_logo", sansLogo);
+    QSettings().setValue(cleOptions(t.definition), QJsonDocument(j).toJson(QJsonDocument::Compact));
 }
 
 static QString tr(const char *s)
@@ -523,7 +530,13 @@ QVector<Champ> champs(const Titre &t)
 {
     if (t.estClip())
     {
-        QVector<Champ> l{{"artiste", tr("Artiste"), Champ::Texte},     {"titre", tr("Titre"), Champ::Texte},
+        const Champ style{"style_clip", tr("Style"), Champ::Choix, titres::stylesClip()};
+        if (!t.styleClip.isEmpty()) // nos styles ont leurs propres arrivées
+            return {style, {"artiste", tr("Artiste"), Champ::Texte},      {"titre", tr("Titre"), Champ::Texte},
+                    {"annee", tr("Année"), Champ::Texte},          {"logo", tr("Logo"), Champ::Logo},
+                    {"barre", tr("Première couleur"), Champ::Couleur}, {"couleur2", tr("Deuxième couleur"), Champ::Couleur},
+                    {"c_titre", tr("Titre"), Champ::Couleur},      {"c_artiste", tr("Artiste"), Champ::Couleur}};
+        QVector<Champ> l{style, {"artiste", tr("Artiste"), Champ::Texte},     {"titre", tr("Titre"), Champ::Texte},
                 {"annee", tr("Année"), Champ::Texte},         {"logo", tr("Logo"), Champ::Logo},
                 {"barre", tr("Barres"), Champ::Couleur},      {"c_titre", tr("Titre"), Champ::Couleur},
                 {"c_artiste", tr("Artiste"), Champ::Couleur}, {"tranche", tr("Épaisseur du logo"), Champ::Couleur},
@@ -550,6 +563,8 @@ QVector<Champ> champs(const Titre &t)
 
 QString texte(const Titre &t, const QString &cle)
 {
+    if (cle == QLatin1String("style_clip"))
+        return t.styleClip;
     if (cle == QLatin1String("arrivee_texte"))
         return t.arriveeTexte;
     if (cle == QLatin1String("effet_texte"))
@@ -569,6 +584,7 @@ static QColor *couleurClip(Titre &t, const QString &cle)
            : cle == QLatin1String("c_titre")   ? &t.couleur
            : cle == QLatin1String("c_artiste") ? &t.couleurArtiste
            : cle == QLatin1String("tranche")   ? &t.couleurTranche
+           : cle == QLatin1String("couleur2")  ? &t.couleurClip2
                                                : &t.couleurLisere;
 }
 
@@ -591,6 +607,10 @@ QByteArray logo(const Titre &t, const QString &cle)
 
 void reglerTexte(Titre &t, const QString &cle, const QString &s)
 {
+    if (cle == QLatin1String("style_clip")) {
+        titres::reglerStyleClip(t, s);
+        return;
+    }
     if (cle == QLatin1String("arrivee_texte") || cle == QLatin1String("effet_texte")) {
         (cle == QLatin1String("effet_texte") ? t.effetTexte : t.arriveeTexte) = s;
         return;
@@ -654,8 +674,12 @@ static QVector<Entree> lesMiens()
 QVector<Entree> tous()
 {
     QVector<Entree> l;
-    l << Entree{QStringLiteral("clip"), titres::nomModele(QStringLiteral("clip")), false, titres::parDefaut(QStringLiteral("clip")),
-                tr("Présentation")};
+    for (const titres::Modele &s : titres::stylesClip()) { // bandeau artiste et titre : un modèle par style
+        Titre t = titres::parDefaut(QStringLiteral("clip"));
+        titres::reglerStyleClip(t, s.cle);
+        l << Entree{s.cle.isEmpty() ? QStringLiteral("clip") : QStringLiteral("clip-") + s.cle, tr("%1 : artiste et titre").arg(s.nom), false, t,
+                    tr("Présentation")};
+    }
     static const QVector<QJsonObject> livres = [] { // lus une seule fois
         QVector<QJsonObject> v;
         for (const QString &n : QDir(QStringLiteral(":/modeles")).entryList({QStringLiteral("*.json")}, QDir::Files, QDir::Name))

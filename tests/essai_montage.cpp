@@ -580,6 +580,7 @@ int main(int argc, char *argv[])
             if (ch.genre == modeles::Champ::Logo)
                 modeles::reglerLogo(nomFonction, ch.cle, png);
         Titre bandeau = titres::parDefaut(QStringLiteral("clip"));
+        titres::reglerStyleClip(bandeau, QString());
         bandeau.texte = QStringLiteral("Belle soirée");
         bandeau.sousTexte = QStringLiteral("Les Voisins");
         bandeau.logo = png;
@@ -1457,6 +1458,7 @@ int main(int argc, char *argv[])
             titres::lireNomClip(QStringLiteral("IMG_0042"), a, n, an);
             verifier(a.isEmpty() && n.isEmpty() && an.isEmpty(), "bandeau : rien d'inventé pour un autre nom");
             Titre b = titres::parDefaut(QStringLiteral("clip"));
+            titres::reglerStyleClip(b, QString()); // les deux barres
             b.annee = QStringLiteral("2015");
             QImage grand(3000, 900, QImage::Format_ARGB32);
             grand.fill(Qt::red);
@@ -1487,6 +1489,40 @@ int main(int argc, char *argv[])
                 for (const auto &x : m)
                     somme += x.duree, tous = tous && QFileInfo::exists(x.fichier);
                 verifier(somme == duree && tous, "bandeau : images de l'animation");
+            }
+            verifier(!b.versJson().value("clip").toObject().contains("style"), "bandeau : ancien projet (barres) inchangé");
+            QVector<QImage> milieux;
+            for (const titres::Modele &st : titres::stylesClip()) {
+                if (st.cle.isEmpty())
+                    continue;
+                Titre q = b;
+                titres::reglerStyleClip(q, st.cle);
+                const QByteArray nom = st.cle.toUtf8();
+                verifier(q.couleur == QColor(Qt::white) && Titre::depuisJson(q.versJson()) == q, "bandeau, style : couleurs et projet : " + nom);
+                verifier(vide(titres::apercu(q, QSize(960, 540), 25, 180, 0)) && vide(titres::apercu(q, QSize(960, 540), 25, 180, 179)),
+                         "bandeau, style : rien à la première ni à la dernière image : " + nom);
+                const QImage mi = titres::apercu(q, QSize(960, 540), 25, 180, 95);
+                verifier(!vide(mi) && !milieux.contains(mi), "bandeau, style : différent des autres : " + nom);
+                milieux << mi;
+                Titre sans = q;
+                sans.logo.clear();
+                sans.texte.clear();
+                sans.sousTexte.clear();
+                sans.annee.clear();
+                titres::apercu(sans, QSize(960, 540), 25, 180, 95); // tout vide : ne plante pas
+                for (const double ips : {25.0, 60.0})
+                    for (const int duree : {400, 60, 5, 1}) {
+                        int somme = 0;
+                        bool tous = true;
+                        for (const auto &x : titres::preparer(q, QSize(320, 180), ips, duree))
+                            somme += x.duree, tous = tous && QFileInfo::exists(x.fichier);
+                        verifier(somme == duree && tous, "bandeau, style : images de l'animation : " + nom);
+                    }
+                titres::reglerStyleClip(q, QString());
+                verifier(q.couleur == b.couleur && q.couleurArtiste == b.couleurArtiste, "bandeau, style : retour aux barres : " + nom);
+                q.couleur = Qt::red;
+                titres::reglerStyleClip(q, st.cle);
+                verifier(q.couleur == QColor(Qt::red), "bandeau, style : couleur choisie gardée : " + nom);
             }
         }
         Titre ti = titres::parDefaut(QStringLiteral("centre"));
@@ -4493,7 +4529,7 @@ int main(int argc, char *argv[])
             }
         }
         for (const modeles::Entree &e : tous) {
-            if (e.amoi || verifies >= 3)
+            if (e.amoi || verifies >= 3 || !e.titre.styleClip.isEmpty()) // (vinyle, onde, pixels : leurs propres arrivées)
                 continue;
             ++verifies;
             for (const char *genre : {"arrivee_texte", "effet_texte"}) {
