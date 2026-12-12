@@ -972,18 +972,16 @@ For a song: remove the voice (keep the music, for karaoke or background music) o
 - **Artist and title lower third** (music videos): when adding it, a window asks for the **artist**, the **title** and the
   **year** (optional), with a preview. If the video under the playhead is named “Artist - Title (2015)”, the fields are
   already filled in. In the **options**, kept for next time: the **logo** (PNG, SVG, JPEG, WebP, AI or PDF; a logo that is
-  too large is fitted into its area, without distortion), the **colors** (bars, title, artist, logo thickness
-  and outline) and the **font**. The animation runs by itself, with any logo: it arrives **in 3D**, lying flat, then stands
-  up facing you with particles and a line running around it; two bars rise and reveal the texts, and everything leaves before the end of
+  too large is fitted into its area, without distortion), the **colors** (first and second
+  colours, title, artist) and the **font**. The animation runs by itself, with any logo, and everything leaves before the end of
   the clip (7 seconds at first; make it longer, the animation adapts). The logo is kept in the project. Use a logo with a **transparent
-  background**: with a solid one (JPEG), a plate comes in. Everything can be
+  background**: with a solid one (JPEG), a plate shows. Everything can be
   changed afterwards in **PROPERTIES**.
-  Four **styles** to choose from, in the window that opens when adding it (animated preview: click it to play it again) then in
+  Three **styles** to choose from, in the window that opens when adding it (animated preview: click it to play it again) then in
   PROPERTIES: **Pixels** (coloured pixels come together to form the lower third, then it leaves as pixels), **Vinyl** (the
-  sleeve lands, a record slides out and spins, with the year on it; without a logo, a music note), **Sound wave** (a point of
-  light draws a wave and reveals the texts; the wave moves by itself, it does not follow the music) and **Bars** (the one
-  described above). The first three have two colours to choose and their own entrances; a dark logo is put on a light
-  background. The “Bars” style was recreated after an [Envato Elements](https://elements.envato.com) template.
+  sleeve lands, a record slides out and spins, with the year on it; without a logo, a music note) and **Sound wave** (a point of
+  light draws a wave and reveals the texts; the wave moves by itself, it does not follow the music). A dark logo is put on a light
+  background.
 - **Sample logo**: templates with a logo show the Pixane Photo one. **Choose** puts yours, kept for next time; **Remove**
   takes it away.
 - **Fonts**: all the fonts installed on the computer are offered. A font installed while Pixane Video is open appears

@@ -897,19 +897,17 @@ voix.
 - **Bandeau artiste et titre** (clips musicaux) : au moment de l'ajout, une fenêtre demande l'**artiste**, le **titre** et
   l'**année** (facultative), avec un aperçu. Si la vidéo sous la tête de lecture s'appelle « Artiste - Titre (2015) », les
   champs sont déjà remplis. Dans les **options**, gardées pour la prochaine fois : le **logo** (PNG, SVG, JPEG, WebP, AI
-  ou PDF ; un logo trop grand est ramené dans sa zone, sans être déformé), les **couleurs** (barres, titre, artiste,
-  épaisseur et contour du logo) et la **police**. L'animation se fait toute seule, avec n'importe quel logo : il arrive **en
-  relief**, posé à plat, se redresse de face avec des particules et un trait qui en fait le tour ; deux barres montent et
-  découvrent les textes, et tout repart avant la fin du clip (7 secondes au départ ; rallongez-le, l'animation s'adapte). Le logo est gardé dans
-  le projet. Prenez un logo à **fond transparent** : avec un fond plein (JPEG), c'est une plaque qui arrive. Tout se change ensuite dans **PROPRIÉTÉS**.
-  Quatre **styles** au choix, dans la fenêtre d'ajout (aperçu animé : cliquez dessus pour le revoir) puis dans PROPRIÉTÉS :
+  ou PDF ; un logo trop grand est ramené dans sa zone, sans être déformé), les **couleurs** (première et deuxième
+  couleurs, titre, artiste) et la **police**. L'animation se fait toute seule, avec n'importe quel logo, et tout repart avant la
+  fin du clip (7 secondes au départ ; rallongez-le, l'animation s'adapte). Le logo est gardé dans
+  le projet. Prenez un logo à **fond transparent** : avec un fond plein (JPEG), c'est une plaque qui se voit. Tout se change ensuite dans **PROPRIÉTÉS**.
+  Trois **styles** au choix, dans la fenêtre d'ajout (aperçu animé : cliquez dessus pour le revoir) puis dans PROPRIÉTÉS :
   **Pixels** (des pixels colorés s'assemblent pour former le bandeau, puis il repart en pixels), **Vinyle** (la pochette se
-  pose, un disque en sort et tourne, l'année est écrite dessus ; sans logo, une note de musique), **Onde sonore** (un point de
-  lumière trace une onde et découvre les textes ; l'onde bouge d'elle-même, elle ne suit pas la musique) et **Barres** (celui
-  décrit ci-dessus). Les trois premiers ont deux couleurs au choix et leurs propres arrivées ; un logo foncé est posé sur un
+  pose, un disque en sort et tourne, l'année est écrite dessus ; sans logo, une note de musique) et **Onde sonore** (un point de
+  lumière trace une onde et découvre les textes ; l'onde bouge d'elle-même, elle ne suit pas la musique). Un logo foncé est posé sur un
   fond clair. « Vinyle » reste ouvert 3 secondes de plus. **Taille** : le titre (avec l'année) et l'artiste se règlent chacun à part, de 50 à
-  200 %, dans les quatre styles ; le reste du bandeau s'adapte. Les autres modèles de titres ont le même réglage : **Taille du texte
-  principal** et **Taille du second texte**. Le style « Barres » a été refait d'après un modèle d'[Envato Elements](https://elements.envato.com).
+  200 %, dans les trois styles ; le reste du bandeau s'adapte. Les autres modèles de titres ont le même réglage : **Taille du texte
+  principal** et **Taille du second texte**.
 - **Logo d'exemple** : les modèles avec un logo montrent celui de Pixane Photo. **Choisir** met le vôtre, gardé pour la
   prochaine fois ; **Enlever** l'enlève.
 - **Polices** : toutes les polices installées sur l'ordinateur sont proposées. Une police installée pendant que Pixane

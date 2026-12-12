@@ -40,7 +40,6 @@ private:
     void majApercu();               // image fixe, et les boutons
     void dessinerApercu(int image); // sur 180 images
     void jouer();                   // l'animation entière une fois, puis l'image fixe
-    void majStyle();                // réglages qui servent au style choisi
     bool eventFilter(QObject *o, QEvent *e) override;
     void showEvent(QShowEvent *e) override;
 
@@ -50,17 +49,11 @@ private:
     QLineEdit *m_artiste, *m_nom, *m_annee;
     QPushButton *m_choisirLogo, *m_enleverLogo;
     QLabel *m_etatLogo;
-    QPushButton *m_couleurs[6];
-    QLabel *m_nomsCouleurs[6];
+    QPushButton *m_couleurs[4];
     QComboBox *m_style;
     QSpinBox *m_partTitre, *m_partArtiste;
-    QLabel *m_origine;
-    QWidget *m_ligneArriveeLogo, *m_ligneArriveeTexte;
-    QFormLayout *m_options;
     QTimer m_lecture;
     QElapsedTimer m_depuis;
     QFontComboBox *m_police;
     QCheckBox *m_gras, *m_ombre;
-    QComboBox *m_arrivee, *m_effet, *m_arriveeTexte, *m_effetTexte;
-    QPushButton *m_couleurEffet;
 };

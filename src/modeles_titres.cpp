@@ -667,24 +667,13 @@ static void ajouterChoix(QVector<Champ> &l)
 
 QVector<Champ> champs(const Titre &t)
 {
-    if (t.estClip())
-    {
-        const Champ style{"style_clip", tr("Style"), Champ::Choix, titres::stylesClip()};
-        if (!t.styleClip.isEmpty()) // nos styles ont leurs propres arrivées
-            return {style, {"artiste", tr("Artiste"), Champ::Texte},      {"titre", tr("Titre"), Champ::Texte},
-                    {"annee", tr("Année"), Champ::Texte},          {"taille_titre", tr("Taille du titre et de l'année"), Champ::Part},
-                    {"taille_artiste", tr("Taille de l'artiste"), Champ::Part}, {"logo", tr("Logo"), Champ::Logo},
-                    {"barre", tr("Première couleur"), Champ::Couleur}, {"couleur2", tr("Deuxième couleur"), Champ::Couleur},
-                    {"c_titre", tr("Titre"), Champ::Couleur},      {"c_artiste", tr("Artiste"), Champ::Couleur}};
-        QVector<Champ> l{style, {"artiste", tr("Artiste"), Champ::Texte},     {"titre", tr("Titre"), Champ::Texte},
-                {"annee", tr("Année"), Champ::Texte},         {"taille_titre", tr("Taille du titre et de l'année"), Champ::Part},
+    if (t.estClip()) // ses styles ont leurs propres arrivées
+        return {{"style_clip", tr("Style"), Champ::Choix, titres::stylesClip()},
+                {"artiste", tr("Artiste"), Champ::Texte},          {"titre", tr("Titre"), Champ::Texte},
+                {"annee", tr("Année"), Champ::Texte},              {"taille_titre", tr("Taille du titre et de l'année"), Champ::Part},
                 {"taille_artiste", tr("Taille de l'artiste"), Champ::Part}, {"logo", tr("Logo"), Champ::Logo},
-                {"barre", tr("Barres"), Champ::Couleur},      {"c_titre", tr("Titre"), Champ::Couleur},
-                {"c_artiste", tr("Artiste"), Champ::Couleur}, {"tranche", tr("Épaisseur du logo"), Champ::Couleur},
-                {"lisere", tr("Contour du logo"), Champ::Couleur}};
-        ajouterChoix(l);
-        return l;
-    }
+                {"barre", tr("Première couleur"), Champ::Couleur}, {"couleur2", tr("Deuxième couleur"), Champ::Couleur},
+                {"c_titre", tr("Titre"), Champ::Couleur},          {"c_artiste", tr("Artiste"), Champ::Couleur}};
     QVector<Champ> l;
     for (const QJsonValue &v : t.definition.value("champs").toArray()) {
         const QJsonObject o = v.toObject();
@@ -838,7 +827,7 @@ QVector<Entree> tous()
     for (const titres::Modele &s : titres::stylesClip()) { // bandeau artiste et titre : un modèle par style
         Titre t = titres::parDefaut(QStringLiteral("clip"));
         titres::reglerStyleClip(t, s.cle);
-        l << Entree{s.cle.isEmpty() ? QStringLiteral("clip") : QStringLiteral("clip-") + s.cle, tr("%1 : artiste et titre").arg(s.nom), false, t,
+        l << Entree{QStringLiteral("clip-") + s.cle, tr("%1 : artiste et titre").arg(s.nom), false, t,
                     tr("Présentation")};
     }
     static const QVector<QJsonObject> livres = [] { // lus une seule fois

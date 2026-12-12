@@ -944,7 +944,7 @@ int main(int argc, char *argv[])
                         base.sousTexte = QStringLiteral("Corona");
                         base.annee = QStringLiteral("1995");
                         titres::garderOptionsClip(base);
-                        const QString nom = st.cle.isEmpty() ? QStringLiteral("barres") : st.cle;
+                        const QString nom = st.cle;
                         DialogueBandeau db(QStringLiteral("Corona - Baby Baby (1995)"), QSize(1920, 1080));
                         db.show();
                         qApp->processEvents();

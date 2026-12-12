@@ -69,13 +69,6 @@ Pixane Video uses the following libraries, unmodified except MLT (see below). Th
 - Bibliothèque d'exécution C++ de Microsoft (msvcp140*.dll, vcruntime140*.dll, concrt140.dll) : fichiers
   redistribuables de Visual Studio 2022 / Visual Studio 2022 redistributable files.
 
-MODÈLE DE TITRE / TITLE TEMPLATE
---------------------------------
-Le style « Barres » du « Bandeau artiste et titre » a été refait pour Pixane Video d'après un modèle d'Envato Elements
-(https://elements.envato.com). Les styles « Pixels », « Vinyle » et « Onde sonore » sont des créations de Pixane.
-The “Bars” style of the “Artist and title lower third” was recreated for Pixane Video after an Envato Elements template
-(https://elements.envato.com). The “Pixels”, “Vinyl” and “Sound wave” styles are Pixane creations.
-
 Aucun composant sous GPL n'est livré (pas de x264 ni x265 : l'export H.264 / H.265 passe par la carte graphique
 NVIDIA (NVENC) ou par OpenH264).
 No GPL component is shipped (no x264 or x265: H.264 / H.265 export uses the NVIDIA graphics card (NVENC) or

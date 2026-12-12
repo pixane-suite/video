@@ -397,7 +397,7 @@ void DialogueModeles::majCategories()
     bool logo = m_titre.estClip();
     for (const auto &c : modeles::champs(m_titre))
         logo = logo || c.genre == modeles::Champ::Logo;
-    const bool aNous = m_titre.estClip() && !m_titre.styleClip.isEmpty(); // ces styles ont leurs propres arrivées
+    const bool aNous = m_titre.estClip(); // ces styles ont leurs propres arrivées
     for (QTreeWidgetItem *c : {m_arriveesLogo, m_effetsLogo})
         if (c)
             c->setHidden(!logo || aNous);

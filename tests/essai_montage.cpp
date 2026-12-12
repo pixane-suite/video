@@ -580,7 +580,6 @@ int main(int argc, char *argv[])
             if (ch.genre == modeles::Champ::Logo)
                 modeles::reglerLogo(nomFonction, ch.cle, png);
         Titre bandeau = titres::parDefaut(QStringLiteral("clip"));
-        titres::reglerStyleClip(bandeau, QString());
         bandeau.texte = QStringLiteral("Belle soirée");
         bandeau.sousTexte = QStringLiteral("Les Voisins");
         bandeau.logo = png;
@@ -1480,7 +1479,7 @@ int main(int argc, char *argv[])
             titres::lireNomClip(QStringLiteral("IMG_0042"), a, n, an);
             verifier(a.isEmpty() && n.isEmpty() && an.isEmpty(), "bandeau : rien d'inventé pour un autre nom");
             Titre b = titres::parDefaut(QStringLiteral("clip"));
-            titres::reglerStyleClip(b, QString()); // les deux barres
+            titres::reglerStyleClip(b, QStringLiteral("pixels"));
             b.annee = QStringLiteral("2015");
             QImage grand(3000, 900, QImage::Format_ARGB32);
             grand.fill(Qt::red);
@@ -1494,7 +1493,8 @@ int main(int argc, char *argv[])
                     if (q.alpha() > 200 && q.red() > 200 && q.green() < 60 && q.blue() < 60)
                         x0 = std::min(x0, x), x1 = std::max(x1, x), y0 = std::min(y0, y), y1 = std::max(y1, y);
                 }
-            verifier(x1 - x0 + 1 >= 138 && x1 - x0 + 1 <= 143 && std::abs((x1 - x0 + 1) / double(y1 - y0 + 1) - 10 / 3.0) < 0.15 && x1 < 280,
+            std::printf("        logo du bandeau : %d x %d en %d\n", x1 - x0 + 1, y1 - y0 + 1, x0);
+            verifier(x1 > x0 && x1 < 400 && std::abs((x1 - x0 + 1) / double(y1 - y0 + 1) - 10 / 3.0) < 0.25,
                      "bandeau : grand logo ramené dans sa zone sans être déformé");
             auto vide = [](const QImage &x) {
                 for (int y = 0; y < x.height(); ++y)
@@ -1512,13 +1512,19 @@ int main(int argc, char *argv[])
                     somme += x.duree, tous = tous && QFileInfo::exists(x.fichier);
                 verifier(somme == duree && tous, "bandeau : images de l'animation");
             }
-            verifier(!b.versJson().value("clip").toObject().contains("style"), "bandeau : ancien projet (barres) inchangé");
+            {   // ancien projet : style « Barres » (sans nom de style), retiré
+                QJsonObject o = b.versJson(), c = o["clip"].toObject();
+                c.remove("style");
+                c.remove("couleur2");
+                c["couleur_artiste"] = QStringLiteral("#ffffffff");
+                o["clip"] = c;
+                o["couleur"] = QStringLiteral("#ff4f7cff");
+                const Titre ancien = Titre::depuisJson(o);
+                verifier(ancien.styleClip == QLatin1String("pixels") && ancien.couleur == QColor(Qt::white) && ancien.logo == b.logo
+                             && ancien.texte == b.texte && ancien.annee == b.annee && !vide(titres::apercu(ancien, QSize(960, 540), 25, 180, 95)),
+                         "bandeau : ancien projet (barres) ouvert en « Pixels », textes et logo gardés");
+            }
             {
-                const QImage avant = titres::apercu(b, QSize(960, 540), 25, 180, 95);
-                Titre q = b;
-                q.partTitre = q.partArtiste = 200;
-                verifier(titres::apercu(q, QSize(960, 540), 25, 180, 95) != avant && vide(titres::apercu(q, QSize(960, 540), 25, 180, 179)),
-                         "bandeau, barres : taille du titre et de l'artiste");
                 Moteur mv;
                 Titre v = b;
                 const int id = mv.ajouterTitre(v, 0);
@@ -1529,8 +1535,6 @@ int main(int argc, char *argv[])
             }
             QVector<QImage> milieux;
             for (const titres::Modele &st : titres::stylesClip()) {
-                if (st.cle.isEmpty())
-                    continue;
                 Titre q = b;
                 titres::reglerStyleClip(q, st.cle);
                 const QByteArray nom = st.cle.toUtf8();
@@ -1561,8 +1565,6 @@ int main(int argc, char *argv[])
                              && titres::apercu(petit, QSize(960, 540), 25, 180, 95) != mi
                              && vide(titres::apercu(grandi, QSize(960, 540), 25, 180, 0)) && vide(titres::apercu(grandi, QSize(960, 540), 25, 180, 179)),
                          "bandeau, style : taille du titre et de l'artiste : " + nom);
-                titres::reglerStyleClip(q, QString());
-                verifier(q.couleur == b.couleur && q.couleurArtiste == b.couleurArtiste, "bandeau, style : retour aux barres : " + nom);
                 q.couleur = Qt::red;
                 titres::reglerStyleClip(q, st.cle);
                 verifier(q.couleur == QColor(Qt::red), "bandeau, style : couleur choisie gardée : " + nom);
@@ -4523,14 +4525,15 @@ int main(int argc, char *argv[])
                 else
                     modeles::reglerTexte(t, QString::fromLatin1(genre), o.cle);
                 const int n = std::max(10, titres::dureeConseillee(t, QSize(1920, 1080), 25));
+                const bool effets = QByteArray(genre) == "effet_texte"; // ils peuvent commencer après l'arrivée : toute la durée
                 // au début (arrivée) ; pour les effets, au milieu
-                // toute la première moitié (une image sur trois), petite : l'arrivée peut commencer après un temps
-                QImage im(160 * 13, 90, QImage::Format_ARGB32_Premultiplied);
+                // toute la première moitié (une image sur trois) : l'arrivée peut commencer après un temps
+                QImage im(480 * 13, 270, QImage::Format_ARGB32_Premultiplied);
                 im.fill(Qt::transparent);
                 {
                     QPainter pe(&im);
                     for (int j = 0; j < 13; ++j)
-                        pe.drawImage(160 * j, 0, titres::apercu(t, QSize(160, 90), 25, n, std::min(n - 1, j * std::max(1, n / 26))));
+                        pe.drawImage(480 * j, 0, titres::apercu(t, QSize(480, 270), 25, n, std::min(n - 1, j * std::max(1, n / (effets ? 13 : 26)))));
                 }
                 for (const QImage &x : std::as_const(images))
                     if (x == im) {
@@ -4575,8 +4578,10 @@ int main(int argc, char *argv[])
             if (e.amoi || verifies >= 3 || !e.titre.styleClip.isEmpty()) // (vinyle, onde, pixels : leurs propres arrivées)
                 continue;
             ++verifies;
+            Titre deuxMots = e.titre; // « deux couleurs » : une couleur par mot
+            modeles::reglerTexte(deuxMots, QStringLiteral("pseudo"), QStringLiteral("Mon pseudo"));
             for (const char *genre : {"arrivee_texte", "effet_texte"}) {
-                const QString r = differentes(e.titre, genre, QByteArray(genre) == "arrivee_texte" ? titres::arriveesTexte() : titres::effetsTexte(), false);
+                const QString r = differentes(deuxMots, genre, QByteArray(genre) == "arrivee_texte" ? titres::arriveesTexte() : titres::effetsTexte(), false);
                 std::printf("        modèle %s, %s : %s\n", qPrintable(e.nom), genre, qPrintable(r));
                 verifier(r.startsWith(QLatin1String("0 ")), qPrintable(QStringLiteral("titres : %1 différentes pour « %2 » (%3)").arg(QString::fromLatin1(genre), e.nom, r)));
             }

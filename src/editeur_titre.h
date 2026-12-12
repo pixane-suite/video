@@ -67,8 +67,7 @@ private:
     QLabel *m_etiquetteTexte;
     QWidget *m_ligneContour;
     QLineEdit *m_annee;
-    QComboBox *m_arrivee, *m_effet;
-    QComboBox *m_arriveeTexte, *m_effetTexte;
+    QComboBox *m_effetTexte;
     QPushButton *m_galerie; // arrivées et effets avec un aperçu animé
     QPushButton *m_couleurEffet;
     QWidget *m_ligneEffet;
@@ -77,5 +76,5 @@ private:
     QComboBox *m_styleClip;
     QPushButton *m_couleurClip2;
     QSpinBox *m_partTitre, *m_partArtiste;
-    QPushButton *m_couleurArtiste, *m_couleurBarre, *m_couleurTranche, *m_couleurLisere;
+    QPushButton *m_couleurArtiste, *m_couleurBarre;
 };

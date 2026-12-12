@@ -67,7 +67,7 @@ struct Titre {
     QColor couleurBarre = QColor(0x4F, 0x7C, 0xFF);
     QColor couleurTranche = QColor(0xC6, 0xC3, 0xC6); // épaisseur du logo
     QColor couleurLisere = Qt::white;                 // contour du logo
-    QString styleClip;                                // vide : les deux barres ; vinyle, onde, pixels (bandeaux_clip.h)
+    QString styleClip;                                // vinyle, onde, pixels (bandeaux_clip.h)
     QColor couleurClip2 = QColor(0xA7, 0x8B, 0xFA);   // deuxième couleur de ces styles (la première : couleurBarre)
     // taille du titre (et de l'année) et de l'artiste, chacune à part, en % de celle du style
     static constexpr int PART_MIN = 50, PART_MAX = 200;
