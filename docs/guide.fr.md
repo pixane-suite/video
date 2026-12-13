@@ -865,12 +865,12 @@ voix.
 - Pour un titre déjà posé, **PROPRIÉTÉS > Voir les arrivées et les effets…** ouvre la même fenêtre avec seulement ses
   arrivées et ses effets : essayez-les dans l'aperçu, puis **Appliquer** (la fenêtre se ferme, le titre change).
   - **Bandeau artiste et titre** (voir plus bas) ; **Nom et fonction** (interview, présentation) : le logo arrive en
-    relief, une barre monte et les plaques du nom et de la fonction se déroulent. **Lieu et date** (voyage, reportage) :
+    pirouette, une barre monte et les plaques du nom et de la fonction se déroulent. **Lieu et date** (voyage, reportage) :
     une barre monte, la plaque se déroule, le lieu arrive par le bas et la date glisse. **Temps qui défile**, au choix :
     aucun, **code temporel du montage** (heures:minutes:secondes:images, celui de la ligne de temps à l'endroit où le titre
     est posé ; il suit si vous déplacez le titre), **chronomètre** (depuis le début du titre, au dixième de seconde) ou
     **heure qui avance** à partir du champ « Heure » (par exemple 14:30 ou 14h30). Les chiffres changent sans faire bouger
-    le reste du titre. **Réseaux sociaux** : votre logo arrive en relief dans une plaque arrondie avec une phrase
+    le reste du titre. **Réseaux sociaux** : votre logo tombe et rebondit dans une plaque arrondie avec une phrase
     (« Suivez-nous ») et votre nom ou @pseudo ; un bouton (« S'abonner ») apparaît, se fait cliquer et devient « Abonné ✓ »
     (textes et couleurs à vous). **Logo seul en 3D** : le logo s'assemble au centre de l'image, avec un texte et une petite
     ligne centrés dessous (facultatifs).

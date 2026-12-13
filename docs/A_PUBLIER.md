@@ -11,6 +11,8 @@ Les installateurs gardent le numéro 0.23.0 jusqu'à la prochaine publication.
 
 ## Corrections
 
+- Guide : arrivée du logo de « Nom et fonction » et « Réseaux sociaux » décrite correctement.
+
 ## Le jour de la publication
 
 - [ ] Numéro de version (`CMakeLists.txt` et ligne en tête des guides) selon la règle A.B.C.

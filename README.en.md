@@ -941,13 +941,13 @@ For a song: remove the voice (keep the music, for karaoke or background music) o
   **PROPERTIES**), turn the arrow with the rotation; the text may stay empty.
 - For a title already placed, **PROPERTIES > See the arrivals and effects…** opens the same window with only its
   arrivals and effects: try them in the preview, then **Apply** (the window closes, the title changes).
-  - **Artist and title lower third** (see below); **Name and role** (interview, introduction): the logo arrives in 3D, a
+  - **Artist and title lower third** (see below); **Name and role** (interview, introduction): the logo arrives with a spin, a
     bar rises and the plates of the name and role unroll. **Place and date** (travel, report): a bar rises, the plate
     unrolls, the place comes up from below and the date slides in. **Running time**, to choose: none, **timeline
     timecode** (hours:minutes:seconds:frames, the one of the timeline where the title is placed; it follows if you move the
     title), **stopwatch** (from the start of the title, to a tenth of a second) or **running clock** from the “Time” field
     (for example 14:30 or 14h30). The digits change without moving the rest of the title. **Social media**: your logo
-    arrives in 3D in a rounded plate with a line (“Follow us”) and your name or @handle; a button (“Subscribe”) appears,
+    drops and bounces in a rounded plate with a line (“Follow us”) and your name or @handle; a button (“Subscribe”) appears,
     gets clicked and becomes “Subscribed ✓” (your own texts and colours). **3D logo alone**: the logo assembles in the
     middle of the picture, with a text and a small line centred underneath (optional).
   - **36 lower thirds** (title and subtitle, with an effect behind the text), sorted by **family** (list at the top of
