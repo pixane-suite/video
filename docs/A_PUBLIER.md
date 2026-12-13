@@ -25,6 +25,7 @@ Les installateurs gardent le numéro 0.22.1 jusqu'à la prochaine publication.
 
 ## Corrections
 
+- Pixane Motion installé à deux endroits (pour soi et pour tous) : Pixane Video se sert du plus récent.
 - Plantage possible à la fermeture pendant le calcul des copies allégées.
 - Préférences : la page défile sur un petit écran au lieu de dépasser.
 

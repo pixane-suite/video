@@ -7,6 +7,7 @@
 
 #include <QApplication>
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QEventLoop>
 #include <QFile>
@@ -60,17 +61,28 @@ QString dossierMotion()
     // essais : PIXANE_MOTION=<dossier> (par exemple le dossier build de Pixane Motion)
     if (const QString d = qEnvironmentVariable("PIXANE_MOTION"); contientExport(d))
         return QDir::cleanPath(d);
-    // installé pour soi ou pour tous (inscription de l'installateur)
+    // installé pour soi, pour tous (inscription de l'installateur), ou à côté de Pixane Video dans le dossier de la Suite ;
+    // installé à plusieurs endroits : le plus récent
+    QStringList dossiers;
     for (const char *racine : {"HKEY_CURRENT_USER", "HKEY_LOCAL_MACHINE"}) {
         QSettings r(QStringLiteral("%1\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\%2")
                         .arg(QLatin1String(racine), APPID),
                     QSettings::Registry64Format);
-        if (const QString d = r.value("Inno Setup: App Path").toString(); contientExport(d))
-            return QDir::cleanPath(d);
+        dossiers << r.value("Inno Setup: App Path").toString();
     }
-    // à côté de Pixane Video, dans le dossier Pixane de la Suite
-    const QString voisin = QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("../Pixane Motion"));
-    return contientExport(voisin) ? QDir::cleanPath(voisin) : QString();
+    dossiers << QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("../Pixane Motion"));
+    QString choisi;
+    QDateTime date;
+    for (const QString &d : std::as_const(dossiers)) {
+        if (!contientExport(d))
+            continue;
+        const QDateTime q = QFileInfo(QDir(d).filePath(QStringLiteral("pixane-motion-export.exe"))).lastModified();
+        if (choisi.isEmpty() || q > date) {
+            choisi = QDir::cleanPath(d);
+            date = q;
+        }
+    }
+    return choisi;
 }
 
 Reglables reglables(const QString &pixmot)
