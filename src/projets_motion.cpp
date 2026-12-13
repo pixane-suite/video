@@ -100,9 +100,12 @@ Reglables reglables(const QString &pixmot)
 QString rendu(const QString &pixmot, const Choix &choix)
 {
     QString nom = QStringLiteral("motion/") + dossiers::empreinte(pixmot);
-    if (!choix.vide()) {                        // d'autres choix : un autre fichier calculé
-        const QByteArray c = QJsonDocument(choix.reglages).toJson(QJsonDocument::Compact) + "|" +
-                             QByteArray::number(choix.duree, 'g', 12);
+    QByteArray c;
+    if (!choix.vide())                          // d'autres choix : un autre fichier calculé
+        c = QJsonDocument(choix.reglages).toJson(QJsonDocument::Compact) + "|" + QByteArray::number(choix.duree, 'g', 12);
+    if (const QString motion = dossierMotion(); !motion.isEmpty()) // Pixane Motion mis à jour : son dessin a pu changer
+        c += "|" + dossiers::empreinte(QDir(motion).filePath(QStringLiteral("pixane-motion-export.exe"))).toUtf8();
+    if (!c.isEmpty()) {
         nom += QLatin1Char('_') + QString::fromLatin1(QCryptographicHash::hash(c, QCryptographicHash::Sha1).toHex().left(12));
     }
     const QString d = dossiers::travail(nom);

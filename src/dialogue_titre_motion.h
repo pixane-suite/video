@@ -27,6 +27,7 @@ public:
 
     projets_motion::Choix choix() const; // seulement ce qui diffère du modèle
     void accept() override;
+    void done(int resultat) override;   // fenêtre fermée : l'aperçu s'arrête
 
 private:
     void construire(const projets_motion::Choix &choix, bool ajout);

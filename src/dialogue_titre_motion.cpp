@@ -274,6 +274,20 @@ void DialogueTitreMotion::accept()
     QDialog::accept();
 }
 
+void DialogueTitreMotion::done(int resultat)
+{
+    // le calcul de l'aperçu ne doit pas ralentir celui du titre, lancé juste après
+    m_attente.stop();
+    m_lecture.stop();
+    if (m_calcul) {
+        m_calcul->disconnect(this);
+        m_calcul->kill();
+        m_calcul->deleteLater();
+        m_calcul = nullptr;
+    }
+    QDialog::done(resultat);
+}
+
 void DialogueTitreMotion::regler(const QString &nom, const QJsonValue &v)
 {
     m_valeurs[nom] = v;

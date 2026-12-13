@@ -19,6 +19,8 @@ Les installateurs gardent le numéro 0.22.1 jusqu'à la prochaine publication.
 - **Titres de Pixane Motion** : fenêtre de réglage avec aperçu animé, logo, police, couleurs et tailles ; artiste, titre et
   année lus dans le nom de la vidéo ; options gardées ; modifiables d'un double-clic sur la ligne de temps ou dans
   PROPRIÉTÉS ; ajouter, copier (un seul fichier) ou enlever un modèle ; recalculés à l'ouverture d'un projet s'ils manquent.
+  L'aperçu s'arrête dès que le titre est ajouté (calcul plus rapide) ; après une mise à jour de Pixane Motion, un titre
+  ajouté est recalculé.
 - **Logo d'exemple** (Pixane Photo) dans tous les modèles de titres avec un logo.
 
 ## Corrections
