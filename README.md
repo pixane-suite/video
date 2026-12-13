@@ -36,8 +36,8 @@ Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence arti
 
 **Titres**
 - Titres simples et animés, texte défilant, **générique**, 11 arrivées lettre par lettre, 25 effets du texte (néon, chrome, doré, glitch…)
-- **Titres de Pixane Motion** : modèles enregistrés dans Pixane Motion, posés à la tête de lecture et réglables (texte, couleurs)
-- Modèles de titres (nom et fonction, lieu et date, réseaux sociaux, logo en 3D), **36 bandeaux**, bandeau « artiste et titre » avec logo pour les clips musicaux
+- **Titres de Pixane Motion** : modèles enregistrés dans Pixane Motion, posés à la tête de lecture et réglables avec un aperçu animé (textes, logo, police, couleurs, tailles)
+- Modèles de titres (nom et fonction, lieu et date, réseaux sociaux, logo en 3D), **36 bandeaux**, bandeau « artiste et titre » avec logo pour les clips musicaux (styles Pixels, Vinyle, Onde sonore)
 - **Karaoké** : les mots se colorent au moment où ils sont chantés ; **visualiseur audio** (barres, cercle, onde)
 
 **Son**
@@ -50,7 +50,7 @@ Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence arti
 - **Enlever la voix** d'une chanson ou garder seulement la voix (HT-Demucs)
 - **Enlever un texte ou un élément** d'une vidéo (titre incrusté, logo, passant…), même s'il bouge (SAM 2.1 + LaMa) ; finition par l'**IA vidéo** (Wan 2.1 VACE) pour une zone refaite sans tache
 - **Agrandir ×2 / ×4** une vidéo (Real-ESRGAN) et **ralenti fluide** par images inventées (RIFE)
-- Choix de la **carte graphique** qui fait les calculs de l'IA
+- Choix de la **carte graphique** qui fait les calculs de l'IA et de la **puissance** utilisée ; le montage reste consultable pendant un calcul
 
 **Capture et exportation**
 - Capture de l'écran, de la webcam et du micro ; **zoom qui suit la souris** à chaque clic et modèles **Repères** (flèche, cercle, encadré, clic) pour les tutoriels
@@ -107,7 +107,7 @@ Bienvenue à tous les futurs utilisateurs de Pixane Video !
 Ce qui suit est le guide complet. C'est le même texte que le fichier `docs\guide.fr.md` livré avec le programme et affiché dans sa fenêtre **Aide > Guide de Pixane Video** (avec une recherche ; **F1** l'ouvre sur les raccourcis). Les tutoriels sont dans [`docs/tutoriels/fr`](docs/tutoriels/fr).
 
 <!-- guide -->
-*Version 0.22.1 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
+*Version 0.23.0 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
 
 ## La fenêtre
 
@@ -1012,7 +1012,9 @@ voix.
   **Pixels** (des pixels colorés s'assemblent pour former le bandeau, puis il repart en pixels), **Vinyle** (la pochette se
   pose, un disque en sort et tourne, l'année est écrite dessus ; sans logo, une note de musique) et **Onde sonore** (un point de
   lumière trace une onde et découvre les textes ; l'onde bouge d'elle-même, elle ne suit pas la musique). Un logo foncé est posé sur un
-  fond clair.
+  fond clair. « Vinyle » reste ouvert 3 secondes de plus. **Taille** : le titre (avec l'année) et l'artiste se règlent chacun à part, de 50 à
+  200 %, dans les trois styles ; le reste du bandeau s'adapte. Les autres modèles de titres ont le même réglage : **Taille du texte
+  principal** et **Taille du second texte**.
 - **Logo d'exemple** : les modèles avec un logo montrent celui de Pixane Photo. **Choisir** met le vôtre, gardé pour la
   prochaine fois ; **Enlever** l'enlève.
 - **Polices** : toutes les polices installées sur l'ordinateur sont proposées. Une police installée pendant que Pixane

@@ -36,8 +36,8 @@ Free **video editing** software for Windows, with artificial intelligence that *
 
 **Titles**
 - Simple and animated titles, scrolling text, **end credits**, 11 letter-by-letter entrances, 25 text effects (neon, chrome, gold, glitch…)
-- **Pixane Motion titles**: templates saved in Pixane Motion, placed at the playhead and adjustable (text, colours)
-- Title templates (name and role, place and date, social media, 3D logo), **36 lower thirds**, "artist and title" banner with logo for music videos
+- **Pixane Motion titles**: templates saved in Pixane Motion, placed at the playhead and adjustable with an animated preview (texts, logo, font, colours, sizes)
+- Title templates (name and role, place and date, social media, 3D logo), **36 lower thirds**, "artist and title" banner with logo for music videos (Pixels, Vinyl, Sound wave styles)
 - **Karaoke**: words light up as they are sung; **audio visualizer** (bars, circle, wave)
 
 **Sound**
@@ -50,7 +50,7 @@ Free **video editing** software for Windows, with artificial intelligence that *
 - **Remove the voice** from a song or keep only the voice (HT-Demucs)
 - **Remove a text or an object** from a video (burned-in title, logo, passer-by…), even if it moves (SAM 2.1 + LaMa); **video AI** finishing (Wan 2.1 VACE) for a clean rebuilt area
 - **Upscale ×2 / ×4** a video (Real-ESRGAN) and **smooth slow motion** with invented frames (RIFE)
-- Choice of the **graphics card** that does the AI work
+- Choice of the **graphics card** that does the AI work and of the **power** it uses; the edit can still be viewed during a computation
 
 **Capture and export**
 - Screen, webcam and microphone recording; **zoom that follows the mouse** on each click and **Markers** templates (arrow, circle, box, click) for tutorials
@@ -107,7 +107,7 @@ Welcome to all future Pixane Video users!
 What follows is the full guide. It is the same text as the `docs\guide.en.md` file shipped with the program and shown in its **Help > Pixane Video guide** window (with a search; **F1** opens it on the shortcuts). The tutorials are in [`docs/tutoriels/en`](docs/tutoriels/en).
 
 <!-- guide -->
-*Version 0.22.1 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
+*Version 0.23.0 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
 
 ## The window
 
@@ -981,7 +981,9 @@ For a song: remove the voice (keep the music, for karaoke or background music) o
   PROPERTIES: **Pixels** (coloured pixels come together to form the lower third, then it leaves as pixels), **Vinyl** (the
   sleeve lands, a record slides out and spins, with the year on it; without a logo, a music note) and **Sound wave** (a point of
   light draws a wave and reveals the texts; the wave moves by itself, it does not follow the music). A dark logo is put on a light
-  background.
+  background. “Vinyl” stays open 3 seconds longer. **Size**: the title (with the year) and the artist are set separately, from 50 to
+  200%, in all three styles; the rest of the lower third adapts. The other title templates have the same setting: **Main text
+  size** and **Second text size**.
 - **Sample logo**: templates with a logo show the Pixane Photo one. **Choose** puts yours, kept for next time; **Remove**
   takes it away.
 - **Fonts**: all the fonts installed on the computer are offered. A font installed while Pixane Video is open appears

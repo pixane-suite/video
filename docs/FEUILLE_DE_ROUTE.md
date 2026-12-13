@@ -3,7 +3,7 @@
 Liste des étapes décidées avec Christophe (même méthode que Pixane Photo). Cocher quand c'est fait (et mettre à jour
 les guides docs/guide.fr.md et docs/guide.en.md).
 
-**Dernière version publiée : 0.22.1** (11/12/2026, pré-version non finie : qualité de l'aperçu corrigée ; avant : 0.22.0 du 11/12/2026 : agrandir et ralenti fluide par IA, Pixane Photo depuis Video, zoom qui suit la souris, repères, tutoriels 29 à 43, moteur IA commun ; avant : 0.21.1 du 10/12/2026). Version de travail : 0.22.1.
+**Dernière version publiée : 0.23.0** (13/12/2026, pré-version non finie : bandeau artiste et titre en 3 styles, titres de Pixane Motion réglables, montage consultable pendant un calcul, puissance de l'IA ; avant : 0.22.1 du 11/12/2026, pré-version non finie : qualité de l'aperçu corrigée ; avant : 0.22.0 du 11/12/2026 : agrandir et ralenti fluide par IA, Pixane Photo depuis Video, zoom qui suit la souris, repères, tutoriels 29 à 43, moteur IA commun ; avant : 0.21.1 du 10/12/2026). Version de travail : 0.23.0.
 
 ## Fait
 
