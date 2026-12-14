@@ -5,6 +5,7 @@
 
 #include "../src/modeles_titres.h"
 #include "../src/zoom_souris.h"
+#include <functional>
 #include <chrono>
 #include <random>
 #include <thread>
@@ -400,6 +401,107 @@ int main(int argc, char *argv[])
         std::printf("%4dx%-4d coeurs %d : %.1f images/s\n", L, H, e.temps_reel < 0 ? -e.temps_reel : 1, n / s);
         std::fflush(stdout);
     }
+        return 0;
+    }
+    // banc de mesure de l'aperçu : une vidéo (PIXANE_ESSAI_VIDEO) dans les situations courantes d'un montage, chacune
+    // calculée comme en lecture (4 fils, pleine taille, RGBA). PIXANE_ESSAI_BANC=<mots> : seulement celles-là.
+    if (qEnvironmentVariable("PIXANE_ESSAI_SEUL") == QLatin1String("banc")) {
+        Moteur::demarrer();
+        const QString video = qEnvironmentVariable("PIXANE_ESSAI_VIDEO");
+        const int depart = qEnvironmentVariable("PIXANE_ESSAI_DEPART", "300").toInt();
+        const int n = qEnvironmentVariable("PIXANE_ESSAI_NOMBRE", "150").toInt();
+        const int reel = -qEnvironmentVariable("PIXANE_ESSAI_THREADS", "4").toInt();
+        const QStringList voulus = qEnvironmentVariable("PIXANE_ESSAI_BANC").split(QLatin1Char(','), Qt::SkipEmptyParts);
+        struct Cas {
+            const char *nom;
+            std::function<void(Moteur &, int)> regler; // montage avec la vidéo posée sur V1 (id)
+        };
+        auto effets = [](const std::function<void(Effets &)> &f) {
+            return [f](Moteur &m, int id) {
+                Effets e = m.clip(id).effets;
+                f(e);
+                m.reglerEffets(id, e);
+            };
+        };
+        auto dessus = [&](const std::function<void(Effets &)> &f) {
+            return [&, f](Moteur &m, int id) {
+                int piste = -1;
+                for (const ClipPose &c : m.clips())
+                    if (c.id == id)
+                        piste = c.piste;
+                const int v2 = m.ajouterPiste(true);
+                const int b = m.poser(video, 0, v2);
+                if (!b)
+                    std::printf("(piste %d : clip du dessus non pose) ", piste);
+                Effets e = m.clip(b).effets;
+                f(e);
+                m.reglerEffets(b, e);
+            };
+        };
+        const Cas cas[] = {
+            {"seul", [](Moteur &, int) {}},
+            {"couleurs", effets([](Effets &e) { e.luminosite = 10; e.contraste = 15; e.saturation = 120; })},
+            {"zoom", effets([](Effets &e) { e.zoom = 120; })},
+            {"kenburns", effets([](Effets &e) { e.anime = true; e.zoomFin = 115; e.xFin = 3; })},
+            {"rotation", effets([](Effets &e) { e.rotation = 3; e.zoom = 110; })},
+            {"flou", effets([](Effets &e) { e.flou = 60; })},
+            {"nettete", effets([](Effets &e) { e.nettete = 50; })},
+            {"vignette", effets([](Effets &e) { e.vignette = 50; })},
+            {"grain", effets([](Effets &e) { e.grain = 40; })},
+            {"recadre", effets([](Effets &e) { e.gauche = e.droite = 12; })},
+            {"opacite", effets([](Effets &e) { e.opacite = 70; })},
+            {"titre", [](Moteur &m, int) {
+                 Titre t = titres::parDefaut(QStringLiteral("centre"));
+                 t.texte = QStringLiteral("Vacances en famille");
+                 m.ajouterTitre(t, 310);
+             }},
+            {"petit", dessus([](Effets &e) { e.zoom = 35; e.x = 28; e.y = 28; })},
+            {"fondflou", [&](Moteur &m, int id) {
+                 Effets e = m.clip(id).effets;
+                 e.flou = 100;
+                 e.zoom = 140;
+                 m.reglerEffets(id, e);
+                 dessus([](Effets &d) { d.gauche = d.droite = 12; })(m, id);
+             }},
+            {"fusion", dessus([](Effets &e) { e.fusion = 2; e.opacite = 60; })},
+        };
+        for (const Cas &c : cas) {
+            if (!voulus.isEmpty() && !voulus.contains(QLatin1String(c.nom)))
+                continue;
+            const QString xml = QDir::temp().filePath(QStringLiteral("pixane-banc.mlt"));
+            {
+                Moteur m;
+                const int id = m.ajouterALaFin(video);
+                c.regler(m, id);
+                m.enregistrerMontage(xml);
+            }
+            Mlt::Profile profil;
+            Mlt::Producer p(profil, "xml", xml.toUtf8().constData());
+            profil.set_explicit(1);
+            p.set_in_and_out(depart, depart + n - 1);
+            Mlt::Consumer sortie(profil, "null");
+            sortie.set("real_time", reel);
+            sortie.set("mlt_image_format", "rgba");
+            sortie.set("rescale", "bilinear");
+            sortie.set("terminate_on_pause", 1);
+            sortie.connect(p);
+            QElapsedTimer t;
+            t.start();
+            sortie.start();
+            while (!sortie.is_stopped())
+                QThread::msleep(5);
+            const double s = t.elapsed() / 1000.0;
+            if (const QString d = qEnvironmentVariable("PIXANE_ESSAI_IMAGE"); !d.isEmpty()) { // image témoin (comparaisons)
+                p.seek(n / 2);
+                std::unique_ptr<Mlt::Frame> fr(p.get_frame());
+                mlt_image_format f = mlt_image_rgba;
+                int l = profil.width(), h = profil.height();
+                fr->set("consumer.rescale", "bilinear");
+                if (const uint8_t *o = fr->get_image(f, l, h))
+                    QImage(o, l, h, l * 4, QImage::Format_RGBA8888).save(d + QLatin1Char('/') + QLatin1String(c.nom) + QStringLiteral(".png"));
+            }
+            std::printf("%-10s %dx%d %.1f i/s (video %.2f i/s)\n", c.nom, profil.width(), profil.height(), n / s, profil.fps());
+        }
         return 0;
     }
     if (qEnvironmentVariable("PIXANE_ESSAI_SEUL") == QLatin1String("telechargement")) { // téléchargement seul
