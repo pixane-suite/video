@@ -163,6 +163,8 @@ les guides docs/guide.fr.md et docs/guide.en.md).
   - préréglages « Home cinéma » (AC3 / E-AC3 5.1).
 - [x] Enlever un texte / un élément : zoom, début et fin, parties successives, calcul par petits morceaux — demandé par
       Christophe, fait le 29/11/2026. Plus tard, à décider : suivre tout seul un élément qui bouge (modèle d'IA en plus).
+- [x] Enlever un texte : lettres exactes d'un titre immobile, fondus mesurés, changements de plan (14/12/2026, 8 vrais
+  titres comparés à la 0.23.0). Améliorable : titre qui grandit ou se déplace (encore refait en rectangle).
 - [x] Enlever un texte d'une vidéo (titre, nom d'artiste, logo) par IA — demandé par Christophe, fait le 25/11/2026
       (vrais pixels des autres images + LaMa). À améliorer : vitesse (4K : ~1 min par seconde de texte).
   — demandé par Christophe, fait le 17/11/2026.

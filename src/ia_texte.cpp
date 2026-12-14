@@ -72,6 +72,7 @@ extern "C" {
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <deque>
 #include <filesystem>
 #include <cstring>
 #include <fstream>
@@ -87,7 +88,66 @@ extern "C" {
 namespace {
 
 constexpr int LARGEUR_REPERAGE = 960; // largeur des images pour le repérage et le mouvement
-constexpr double PORTEE = 8.0;        // secondes avant / après où chercher le décor
+// masque élargi de r points dans toutes les directions (disque) ; même durée quel que soit r
+static cv::Mat elargir(const cv::Mat &m, int r)
+{
+    if (cv::countNonZero(m) == 0)
+        return cv::Mat::zeros(m.size(), CV_8U);
+    cv::Mat d;
+    cv::distanceTransform(m == 0, d, cv::DIST_L2, cv::DIST_MASK_PRECISE);
+    return d <= float(r) + 0.25f;
+}
+
+// partie « cadre » d'une image agrandie à la taille « pleine », sans calculer le reste
+static cv::Mat agrandirCadre(const cv::Mat &m, cv::Size pleine, const cv::Rect &cadre, int methode)
+{
+    const double sx = double(m.cols) / pleine.width, sy = double(m.rows) / pleine.height;
+    const cv::Matx23d M(sx, 0, (cadre.x + 0.5) * sx - 0.5, 0, sy, (cadre.y + 0.5) * sy - 0.5);
+    cv::Mat x;
+    cv::warpAffine(m, x, M, cadre.size(), methode | cv::WARP_INVERSE_MAP, cv::BORDER_REPLICATE);
+    return x;
+}
+
+// valeurs connues (masque) prolongées partout ailleurs, en douceur : pyramide « pousser / tirer »
+static cv::Mat prolonger(const cv::Mat &valeurs, const cv::Mat &connu)
+{
+    cv::Mat poids;
+    connu.convertTo(poids, CV_32F, 1.0 / 255);
+    cv::Mat v = valeurs.clone();
+    v.setTo(cv::Scalar::all(0), connu == 0);
+    std::vector<cv::Mat> vs{v}, ps{poids};
+    while (vs.back().cols > 2 && vs.back().rows > 2) {
+        cv::Mat pv, pp;
+        cv::Mat vp;
+        std::vector<cv::Mat> c;
+        cv::split(vs.back(), c);
+        for (cv::Mat &x : c)
+            x = x.mul(ps.back());
+        cv::merge(c, vp);
+        cv::resize(vp, pv, cv::Size((vs.back().cols + 1) / 2, (vs.back().rows + 1) / 2), 0, 0, cv::INTER_AREA);
+        cv::resize(ps.back(), pp, pv.size(), 0, 0, cv::INTER_AREA);
+        cv::split(pv, c);
+        for (cv::Mat &x : c)
+            cv::divide(x, cv::max(pp, 1e-6), x);
+        cv::merge(c, pv);
+        vs.push_back(pv);
+        ps.push_back(cv::min(pp * 4.0, 1.0));
+    }
+    for (int n = int(vs.size()) - 2; n >= 0; --n) {
+        cv::Mat haut;
+        cv::resize(vs[size_t(n) + 1], haut, vs[size_t(n)].size(), 0, 0, cv::INTER_LINEAR);
+        std::vector<cv::Mat> a, b;
+        cv::split(vs[size_t(n)], a);
+        cv::split(haut, b);
+        for (size_t c = 0; c < a.size(); ++c)
+            a[c] = a[c].mul(ps[size_t(n)]) + b[c].mul(1.0 - ps[size_t(n)]);
+        cv::merge(a, vs[size_t(n)]);
+    }
+    return vs[0];
+}
+
+constexpr double PORTEE = 8.0;        // secondes avant / après où chercher le décor (au moins)
+constexpr double PORTEE_MAX = 15.0;   // texte long : la portée suit sa durée (images propres d'avant et d'après), au plus
 constexpr double MORCEAU = 2.0;       // longueur d'une partie, en fois sa largeur (au moins LONGUEUR pixels)
 constexpr int LONGUEUR = 300;
 constexpr int RECOUVRE = 32;          // pixels communs à deux parties voisines (fondues l'une dans l'autre)
@@ -472,6 +532,14 @@ cv::Mat masqueTexte(const cv::Mat &proba, const std::vector<cv::Rect> &zones, bo
             continue;
         if (cv::mean(proba(cv::Rect(x, y, bw, bh)), lab(cv::Rect(x, y, bw, bh)) == i)[0] < 0.6)
             continue;
+        if (std::getenv("PIXANE_DIAG_TACHES"))
+            std::fprintf(stderr, "tache %d %d %d x %d aire %d proba %.2f\n", x, y, bw, bh, stats.at<int>(i, cv::CC_STAT_AREA),
+                         cv::mean(proba(cv::Rect(x, y, bw, bh)), lab(cv::Rect(x, y, bw, bh)) == i)[0]);
+        // grande tache plus haute que large : une silhouette (personne, piano à contre-jour), pas une ligne de texte
+        // (le repérage trouve les lignes, toujours plus larges que hautes) ; gardée si l'utilisateur l'a peinte
+        if (bh > 1.3 * bw && bh > proba.rows * 0.10
+            && (peint.empty() || cv::countNonZero(peint(cv::Rect(x, y, bw, bh))) == 0))
+            continue;
         // le repérage ne garde que le cœur des lettres : élargi comme PP-OCR (« unclip », rapport 1,6)
         const int d = int(std::ceil(bw * bh * 1.6 / (2.0 * (bw + bh))));
         const cv::Rect r = cv::Rect(x - d, y - d, bw + 2 * d, bh + 2 * d) & cv::Rect(0, 0, proba.cols, proba.rows);
@@ -496,6 +564,91 @@ cv::Mat masqueTexte(const cv::Mat &proba, const std::vector<cv::Rect> &zones, bo
         }
     }
     return res;
+}
+
+// Lettres décorées (grande boucle d'un S, fioritures) mal vues par le repérage : autour du texte repéré, les points de la
+// couleur du texte sont ajoutés. Couleur du texte : celle des lettres repérées qui est rare juste autour (le fond, lui,
+// se retrouve autour).
+cv::Mat grandirParCouleur(const cv::Mat &entier, const cv::Mat &probaE, const cv::Mat &bgrE, const cv::Mat &dansZonesE)
+{
+    // seulement autour du texte : beaucoup plus rapide
+    const cv::Rect b = cv::boundingRect(entier);
+    if (b.area() == 0)
+        return entier;
+    const int bord = std::max(4, entier.cols / 25) + 8;
+    const cv::Rect ici = cv::Rect(b.x - bord, b.y - bord, b.width + 2 * bord, b.height + 2 * bord)
+                         & cv::Rect(0, 0, entier.cols, entier.rows);
+    cv::Mat resultat = entier.clone();
+    const cv::Mat m = entier(ici), proba = probaE(ici), bgr = bgrE(ici), dansZones = dansZonesE(ici);
+    const cv::Mat coeur = (proba > 0.6f) & m;
+    if (cv::countNonZero(coeur) < 200)
+        return entier;
+    cv::Mat lab;
+    bgr.convertTo(lab, CV_32F, 1.0 / 255);
+    cv::cvtColor(lab, lab, cv::COLOR_BGR2Lab);
+    // deux couleurs dans les lettres repérées : le texte et le fond entre les lettres
+    std::vector<cv::Vec3f> pts;
+    for (int y = 0; y < coeur.rows; y += 2)
+        for (int x = 0; x < coeur.cols; x += 2)
+            if (coeur.at<uint8_t>(y, x))
+                pts.push_back(lab.at<cv::Vec3f>(y, x));
+    if (pts.size() < 50)
+        return entier;
+    cv::Mat donnees(int(pts.size()), 3, CV_32F, pts.data()), etiq, centres;
+    cv::kmeans(donnees, 2, etiq, cv::TermCriteria(cv::TermCriteria::EPS + cv::TermCriteria::COUNT, 10, 0.5), 2,
+               cv::KMEANS_PP_CENTERS, centres);
+    // autour (anneau hors du texte) : la couleur la moins présente est celle du texte
+    cv::Mat large, anneau;
+    const int r = std::max(3, entier.cols / 120);
+    large = elargir(m, r);
+    anneau = large & ~m & dansZones;
+    auto proche = [&](int k, float seuil) {
+        const cv::Vec3f c(centres.at<float>(k, 0), centres.at<float>(k, 1), centres.at<float>(k, 2));
+        cv::Mat d(lab.size(), CV_8U);
+        for (int y = 0; y < lab.rows; ++y) {
+            const cv::Vec3f *p = lab.ptr<cv::Vec3f>(y);
+            uint8_t *q = d.ptr<uint8_t>(y);
+            for (int x = 0; x < lab.cols; ++x)
+                {
+                const cv::Vec3f e = p[x] - c;
+                q[x] = e[0] * e[0] + e[1] * e[1] + e[2] * e[2] < seuil * seuil ? 255 : 0;
+            }
+        }
+        return d;
+    };
+    const float SEUIL = 12.f; // écart de couleur (Lab)
+    const cv::Mat p0 = proche(0, SEUIL), p1 = proche(1, SEUIL);
+    const double n = std::max(1, cv::countNonZero(anneau));
+    const double f0 = cv::countNonZero(p0 & anneau) / n, f1 = cv::countNonZero(p1 & anneau) / n;
+    const int k = f0 < f1 ? 0 : 1;
+    if (std::min(f0, f1) > 0.25) // couleur du texte partout autour : rien à ajouter sans risque
+        return entier;
+    // points de cette couleur près du texte (4 % de la largeur) et reliés à lui (une tache qui touche les lettres)
+    cv::Mat pres;
+    const int rp = std::max(4, entier.cols / 25);
+    pres = elargir(m, rp);
+    cv::Mat brut = (k == 0 ? p0 : p1) & pres & dansZones;
+    cv::morphologyEx(brut, brut, cv::MORPH_OPEN, cv::Mat::ones(2, 2, CV_8U)); // points isolés (bruit) écartés
+    cv::Mat lab2, ajout = cv::Mat::zeros(m.size(), CV_8U);
+    const int nb = cv::connectedComponents(brut, lab2, 8, CV_32S);
+    std::vector<uint8_t> touche(size_t(nb), 0);
+    for (int y = 0; y < m.rows; ++y) {
+        const int *e = lab2.ptr<int>(y);
+        const uint8_t *q = large.ptr<uint8_t>(y);
+        for (int x = 0; x < m.cols; ++x)
+            if (e[x] > 0 && q[x])
+                touche[size_t(e[x])] = 1;
+    }
+    for (int y = 0; y < m.rows; ++y) {
+        const int *e = lab2.ptr<int>(y);
+        uint8_t *q = ajout.ptr<uint8_t>(y);
+        for (int x = 0; x < m.cols; ++x)
+            if (e[x] > 0 && touche[size_t(e[x])])
+                q[x] = 255;
+    }
+    cv::dilate(ajout, ajout, cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(5, 5)));
+    resultat(ici) |= ajout;
+    return resultat;
 }
 
 std::vector<cv::Rect> zonesEnPixels(const std::vector<cv::Rect2d> &zones, int l, int h)
@@ -1080,6 +1233,7 @@ static std::vector<cv::Rect> petitesParties(const cv::Mat &masque, double f)
 
 #include "ia_detail.inc"
 #include "ia_flot.inc"
+#include "ia_masque_fin.inc"
 #include "ia_video.inc"
 
 int suivreElement(int argc, wchar_t **argv)
@@ -1128,6 +1282,7 @@ int suivreElement(int argc, wchar_t **argv)
 }
 
 // Finition par l'IA vidéo après le premier passage (« video=… », ia_video.inc) : le premier passage compte pour 40 %.
+static std::set<int> g_lettresExactes; // images refaites lettre par lettre (numéros dans le fichier)
 static double g_partPremier = 1.0;
 static int premierPassage(int argc, wchar_t **argv);
 
@@ -1154,7 +1309,7 @@ int enleverTexte(int argc, wchar_t **argv)
                 return 0;
     }
     int dernier = -1;
-    finition::finir(v, argv[5], reglage, [&](double x) {
+    finition::finir(v, argv[5], reglage, g_lettresExactes, [&](double x) {
         const int p = std::clamp(int(40 + 60 * x), 40, 99);
         if (p != dernier) {
             dernier = p;
@@ -1246,7 +1401,8 @@ static int premierPassage(int argc, wchar_t **argv)
     const int L = v.L, H = v.H;
     const double ips = v.ips;
     const int premiere = std::max(0, int(std::lround(t0 * ips))), derniere = std::max(premiere, int(std::lround(t1 * ips)));
-    const int portee = int(std::lround(PORTEE * ips));
+    // un titre long cache le même décor longtemps : on va chercher jusqu'aux images propres d'avant et d'après
+    const int portee = int(std::lround(std::clamp(t1 - t0, PORTEE, PORTEE_MAX) * ips));
     // images où le texte ou l'élément est là (mode rectangle, rien n'est repéré)
     const int presentDe = debutChoisi >= 0 ? int(std::lround(debutChoisi * ips)) : 0;
     const int presentA = finChoisie >= 0 ? int(std::lround(finChoisie * ips)) : INT_MAX;
@@ -1324,7 +1480,8 @@ static int premierPassage(int argc, wchar_t **argv)
                                      });
             });
         }
-        if (!rectangle)
+        // élément : le repérage sert aussi, pour ne pas mesurer le mouvement de la caméra sur un titre incrusté
+        if (!rectangle || (!modeleDet.empty() && std::filesystem::exists(modeleDet)))
             rep = chargerReperage(env, modeleDet, carte);
         lama.s = session(env, modeleLama, carteLama);
         Ort::AllocatorWithDefaultOptions a;
@@ -1354,13 +1511,14 @@ static int premierPassage(int argc, wchar_t **argv)
     bruts.l = ailleurs.l = l;
     bruts.h = ailleurs.h = h;
     std::vector<std::optional<cv::Matx33d>> mouvements; // image i -> image i + 1 (taille de repérage)
+    std::vector<char> coupures;                         // image i + 1 : autre plan que l'image i
     auto orb = cv::ORB::create(3000);
     cv::BFMatcher apparieur(cv::NORM_HAMMING, true);
     std::vector<cv::KeyPoint> ptsAvant;
     cv::Mat descAvant;
     const cv::Mat noyau9 = cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(9, 9));
     v.aller(double(debutLecture) / ips - 1.0);
-    cv::Mat image, petite, gris;
+    cv::Mat image, petite, gris, grisAvant, horsAvant;
     int numero = -1, attendu = -1, base = -1; // base : numéro de l'image d'indice 0
     int dernierPourcent = -1;
     auto progression = [&](double x) {
@@ -1382,7 +1540,11 @@ static int premierPassage(int argc, wchar_t **argv)
             if (numero >= presentDe && numero <= presentA)
                 m = suivi ? suivis.lire(numero, tr) : masqueZones(tr, zones, peint);
         } else {
-            m = masqueTexte(rep->probabilite(petite), zones, bloc, peint);
+            if (std::getenv("PIXANE_DIAG_TACHES"))
+                std::fprintf(stderr, "== image %d\n", numero);
+            const cv::Mat proba = rep->probabilite(petite);
+            m = masqueTexte(proba, zones, bloc, peint);
+            m = grandirParCouleur(m, proba, petite, masqueZones(m.size(), zones, peint));
         }
         cv::Mat autre = cv::Mat::zeros(tr, CV_8U);
         for (const Autre &x : autres)
@@ -1390,8 +1552,12 @@ static int premierPassage(int argc, wchar_t **argv)
                 autre |= x.suivi ? x.suivi->lire(numero, tr) : x.masque;
         // mouvement de la caméra (points hors du texte)
         cv::cvtColor(petite, gris, cv::COLOR_BGR2GRAY);
-        cv::Mat hors;
-        cv::dilate(m | autre, hors, noyau9, cv::Point(-1, -1), 2);
+        cv::Mat hors, fixe = m | autre;
+        // élément : un texte incrusté (titre, générique) ne bouge pas avec le décor ; ses points fausseraient le
+        // mouvement de la caméra (titre immobile pendant que la caméra avance) : il est mis de côté aussi
+        if (rectangle && rep)
+            fixe |= masqueTexte(rep->probabilite(petite), {cv::Rect(0, 0, l, h)}, false);
+        cv::dilate(fixe, hors, noyau9, cv::Point(-1, -1), 2);
         hors = hors == 0;
         hors &= gris > 18; // bandes noires et coins sombres immobiles : ils fausseraient le mouvement
         std::vector<cv::KeyPoint> pts;
@@ -1413,6 +1579,23 @@ static int premierPassage(int argc, wchar_t **argv)
                     mv = cv::Matx33d(hm);
             }
         }
+        // pas assez de détails (scène presque noire) mais image pareille à la précédente : caméra immobile
+        if (!mv && !grisAvant.empty()) {
+            const cv::Mat commun = hors & horsAvant;
+            if (cv::countNonZero(commun) > commun.total() / 4) {
+                cv::Mat d;
+                cv::absdiff(gris, grisAvant, d);
+                if (cv::mean(d, commun)[0] < 1.5)
+                    mv = cv::Matx33d::eye();
+            } else {
+                cv::Mat d;
+                cv::absdiff(gris, grisAvant, d);
+                if (cv::mean(d)[0] < 1.0) // tout est sombre (hors masqué) : image figée
+                    mv = cv::Matx33d::eye();
+            }
+        }
+        if (std::getenv("PIXANE_DIAG"))
+            std::fprintf(stderr, "image %d points %d mouvement %s\n", numero, int(pts.size()), mv ? "oui" : "non");
         if (base < 0)
             base = attendu = numero;
         // images manquantes : la précédente répétée
@@ -1420,15 +1603,28 @@ static int premierPassage(int argc, wchar_t **argv)
             bruts.z.push_back(bruts.z.back());
             ailleurs.z.push_back(ailleurs.z.back());
             mouvements.push_back(cv::Matx33d::eye());
+            coupures.push_back(0);
             ++attendu;
         }
-        if (bruts.nombre() > 0)
+        if (bruts.nombre() > 0) {
             mouvements.push_back(mv);
+            bool autrePlan = false;
+            if (!mv && !grisAvant.empty()) { // ni mouvement suivi ni image ressemblante : nouveau plan
+                cv::Mat x, y, d;
+                cv::resize(gris, x, cv::Size(64, 36), 0, 0, cv::INTER_AREA);
+                cv::resize(grisAvant, y, cv::Size(64, 36), 0, 0, cv::INTER_AREA);
+                cv::absdiff(x, y, d);
+                autrePlan = cv::mean(d)[0] > 14;
+            }
+            coupures.push_back(autrePlan);
+        }
         bruts.ajouter(m);
         ailleurs.ajouter(autre);
         attendu = numero + 1;
         ptsAvant = std::move(pts);
         descAvant = desc;
+        gris.copyTo(grisAvant);
+        hors.copyTo(horsAvant);
         progression(40.0 * (numero - debutLecture) / std::max(1, finLecture - debutLecture));
     }
     const int N = bruts.nombre();
@@ -1445,7 +1641,40 @@ static int premierPassage(int argc, wchar_t **argv)
         cv::dilate(m, m, cv::Mat::ones(k + 1, 1, CV_8U), cv::Point(0, k));
     };
     Masques stables = rectangle ? bruts : fenetre(bruts, 4, 6, true);
-    Masques etendus = rectangle ? bruts : fenetre(stables, 4, 1, false);
+    // le texte (hors élément suivi ou tracé) ne se prolonge jamais dans un autre plan
+    std::vector<int> plan(N, 0);
+    for (int i = 1; i < N; ++i)
+        plan[i] = plan[i - 1] + (coupures[i - 1] ? 1 : 0);
+    if (std::getenv("PIXANE_DIAG"))
+        for (int i = 1; i < N; ++i)
+            if (coupures[i - 1])
+                std::fprintf(stderr, "fin : nouveau plan a l'image %d\n", i);
+    auto prolongerTexte = [&](const Masques &src, int rayon) {
+        Masques p = fenetre(src, rayon, 1, false);
+        for (int i = 0; i < N; ++i) {
+            if (p.vide(i))
+                continue;
+            bool loin = false; // un autre plan dans le rayon : recalculé avec les images du même plan seulement
+            for (int j = std::max(0, i - rayon); j <= std::min(N - 1, i + rayon) && !loin; ++j)
+                loin = plan[j] != plan[i];
+            if (!loin)
+                continue;
+            cv::Mat m = cv::Mat::zeros(h, l, CV_8U);
+            for (int j = std::max(0, i - rayon); j <= std::min(N - 1, i + rayon); ++j)
+                if (plan[j] == plan[i] && !src.vide(j))
+                    m |= src.lire(j);
+            Masques un;
+            un.l = l;
+            un.h = h;
+            un.ajouter(m);
+            p.z[i] = un.z[0];
+        }
+        return p;
+    };
+    // prolongé de 0,75 s avant et après : pendant un fondu, le texte pâle n'est plus repéré mais se voit encore
+    // (morceaux de lettres restés) ; l'élément suivi garde ses 4 images (il bouge)
+    const int prolonge = suivi ? 4 : std::max(4, int(std::lround(0.75 * ips)));
+    Masques etendus = rectangle ? bruts : prolongerTexte(stables, prolonge);
     {
         Masques d;
         d.l = l;
@@ -1467,9 +1696,11 @@ static int premierPassage(int argc, wchar_t **argv)
     // endroits à ne pas prendre comme décor dans une image : le texte repéré dans la seconde autour (pendant un fondu,
     // le texte est là sans être repéré), aussi hors de la partie demandée
     const Masques interdits = [&] {
-        Masques tous = rectangle ? bruts : fenetre(stables, 4, 1, false);
+        Masques tous = rectangle ? bruts : prolongerTexte(stables, prolonge);
         // élément suivi : sa place est connue à chaque image, l'endroit est libre dès qu'il est parti
-        Masques u = fenetre(tous, suivi ? 1 : std::max(1, int(std::lround(ips))), 1, false);
+        // texte : déjà prolongé de 0,75 s (fondus), quelques images en plus suffisent ; plus large, les images propres
+        // juste après le titre (seul endroit où l'on voit ce qu'il cachait, ex. une personne qui bouge) seraient perdues
+        Masques u = rectangle ? fenetre(tous, suivi ? 1 : std::max(1, int(std::lround(ips))), 1, false) : prolongerTexte(tous, 4);
         Masques d;
         d.l = l;
         d.h = h;
@@ -1529,7 +1760,6 @@ static int premierPassage(int argc, wchar_t **argv)
     const double kc = 0.5; // cartes à la moitié de la taille de repérage
     const cv::Matx33d D(kc, 0, 0, 0, kc, 0, 0, 0, 1), Di = D.inv();
     const cv::Size tc(std::max(8, int(l * kc)), std::max(8, int(h * kc)));
-    const cv::Mat noyauAnneau = cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(31, 31));
     const cv::Mat noyauBord = cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(9, 9));
 
     int faites = 0;
@@ -1579,10 +1809,33 @@ static int premierPassage(int argc, wchar_t **argv)
         for (size_t k = 1; k < jpeg.size(); ++k) // images manquantes : la précédente
             if (jpeg[k].empty())
                 jpeg[k] = jpeg[k - 1];
-        auto pleine = [&](int i) { return jpeg[size_t(i - w0)].empty() ? cv::Mat() : cv::imdecode(jpeg[size_t(i - w0)], cv::IMREAD_COLOR); };
+        // les dernières images ouvertes restent en mémoire (les voisines reprennent souvent le même décor)
+        std::deque<std::pair<int, cv::Mat>> ouvertes;
+        const size_t gardees = L > 2000 ? 12 : 40;
+        auto pleine = [&](int i) {
+            for (auto it = ouvertes.begin(); it != ouvertes.end(); ++it)
+                if (it->first == i) {
+                    const auto x = *it;
+                    ouvertes.erase(it);
+                    ouvertes.push_back(x);
+                    return x.second;
+                }
+            const cv::Mat x = jpeg[size_t(i - w0)].empty() ? cv::Mat() : cv::imdecode(jpeg[size_t(i - w0)], cv::IMREAD_COLOR);
+            ouvertes.emplace_back(i, x);
+            if (ouvertes.size() > gardees)
+                ouvertes.pop_front();
+            return x;
+        };
+        // forme exacte des lettres (titre immobile), au lieu du rectangle de chaque ligne
+        FenetreFine fine;
+        if (!rectangle && !bloc && !std::getenv("PIXANE_SANS_FIN"))
+            fine = fenetreFine(stables, interdits, ailleurs, plan, w0, w1, prolonge, cadre, f, pleine);
+        auto estFine = [&](int i) { return !fine.connu.empty() && i >= w0 && i <= w1 && fine.connu[size_t(i - w0)]; };
+        auto cacheDe = [&](int i) { return estFine(i) ? fine.cache[size_t(i - w0)] : interdits.lire(i); };
         auto interditCarte = [&](int i) {
             cv::Mat m;
-            cv::resize(interdits.lire(i), m, tc, 0, 0, cv::INTER_NEAREST);
+            cv::resize(cacheDe(i), m, tc, 0, 0, cv::INTER_AREA);
+            m = m > 0;
             return m;
         };
 
@@ -1602,6 +1855,11 @@ static int premierPassage(int argc, wchar_t **argv)
             avant[size_t(i - w0)] = c;
         }
         cv::Mat apres;
+        // décor jamais visible (caché tout le temps) : inventé une fois par LaMa sur une image « clé », puis déplacé
+        // avec la caméra dans les images voisines ; inventé à chaque image, il changerait sans cesse (trace qui bouge)
+        cv::Mat cle;
+        int tCle = -1;
+        const cv::Matx33d Ti = T.inv();
         for (int t = w1; t >= w0; --t) {
             {
                 cv::Mat c(tc, CV_32F, cv::Scalar(float(t)));
@@ -1625,10 +1883,14 @@ static int premierPassage(int argc, wchar_t **argv)
                 continue;
             const cv::Mat a = plein(cadre);
             cv::Mat m;
-            {
-                cv::Mat mg;
-                cv::resize(etendus.lire(t), mg, cv::Size(L, H), 0, 0, cv::INTER_LINEAR);
-                m = mg(cadre) > 127;
+            if (estFine(t)) {
+                m = fine.cible[size_t(t - w0)];
+                if (m.empty() || cv::countNonZero(m) == 0) { // le titre n'est pas (ou plus) là : image gardée telle quelle
+                    ++faites;
+                    continue;
+                }
+            } else {
+                m = agrandirCadre(etendus.lire(t), cv::Size(L, H), cadre, cv::INTER_LINEAR) > 127;
             }
             // source choisie pour chaque endroit : la plus proche dans le temps
             const cv::Mat &ca = avant[size_t(t - w0)], &cp = apres;
@@ -1641,28 +1903,98 @@ static int premierPassage(int argc, wchar_t **argv)
                     pc[x] = da >= 1e9f && dp >= 1e9f ? -1.f : (da <= dp ? pa[x] : pp[x]);
                 }
             }
-            cv::Mat choixG;
-            {
-                cv::Mat g;
-                cv::resize(choix, g, cv::Size(L, H), 0, 0, cv::INTER_NEAREST);
-                choixG = g(cadre).clone();
-            }
-            std::set<int> sources;
+            const cv::Mat choixG = agrandirCadre(choix, cv::Size(L, H), cadre, cv::INTER_NEAREST);
+            std::vector<char> vues(size_t(w1 - w0 + 1), 0); // images choisies au moins une fois
             for (int y = 0; y < m.rows; ++y) {
                 const uint8_t *pm = m.ptr<uint8_t>(y);
                 const float *pc = choixG.ptr<float>(y);
                 for (int x = 0; x < m.cols; ++x)
                     if (pm[x] && pc[x] >= 0)
-                        sources.insert(int(pc[x]));
+                        vues[size_t(int(pc[x]) - w0)] = 1;
             }
-            std::vector<int> ordre(sources.begin(), sources.end());
+            std::vector<int> ordre;
+            for (int i = w0; i <= w1; ++i)
+                if (vues[size_t(i - w0)])
+                    ordre.push_back(i);
             std::sort(ordre.begin(), ordre.end(), [t](int p, int q) { return std::abs(p - t) < std::abs(q - t); });
+            if (std::getenv("PIXANE_DIAG"))
+                std::fprintf(stderr, "cible %d bloc %d-%d fenetre %d-%d sources %d texte %d segment %d\n", t, b0, b1, w0, w1,
+                             int(ordre.size()), cv::countNonZero(m), segment[t]);
+            if (std::getenv("PIXANE_DIAG")) {
+                const cv::Rect rb = cv::boundingRect(m), rs = stables.vide(t) ? cv::Rect() : cv::boundingRect(stables.lire(t)),
+                               rr = bruts.vide(t) ? cv::Rect() : cv::boundingRect(bruts.lire(t));
+                std::fprintf(stderr, "  masque %d,%d %dx%d (cadre) stables %d,%d %dx%d bruts %d,%d %dx%d\n", rb.x, rb.y, rb.width, rb.height,
+                             rs.x, rs.y, rs.width, rs.height, rr.x, rr.y, rr.width, rr.height);
+            }
+            if (std::getenv("PIXANE_DIAG")) { // où va le centre du texte dans les autres images du segment
+                const cv::Rect r = cv::boundingRect(etendus.lire(t));
+                const cv::Vec3d c(r.x + r.width / 2.0, r.y + r.height / 2.0, 1);
+                for (int s2 : {t - 60, t - 20, t + 20, t + 60})
+                    if (s2 >= 0 && s2 < N)
+                        if (const auto hh = homographie(t, s2)) {
+                            const cv::Vec3d q = *hh * c;
+                            std::fprintf(stderr, "  vers %d : %.0f %.0f (texte %d x %d)\n", s2, q[0] / q[2] - c[0], q[1] / q[2] - c[1], r.width, r.height);
+                        }
+            }
             cv::Mat reste = m.clone();
+            // lettres exactes : le décor visible tout autour guide l'invention ; un décor venu d'une autre image doit
+            // alors coller de très près, sinon il se voit (forme des lettres d'une autre teinte)
+            const double ecartCle = estFine(t) ? 5 : 8;
+            double ecartSource = 18;
             cv::Mat rempli;
             a.convertTo(rempli, CV_32FC3);
             cv::Mat anneauBase;
-            cv::dilate(m, anneauBase, noyauAnneau);
+            anneauBase = elargir(m, 15);
             anneauBase &= (m == 0);
+            // grandes formes de l'image autour du texte : comparées à celles des autres images, en petit (bien plus rapide)
+            const int reduit = 2 * std::max(1, L / 1920);
+            const cv::Size tf(std::max(4, cadre.width / reduit), std::max(4, cadre.height / reduit));
+            auto formes = [&](const cv::Mat &x) {
+                cv::Mat y;
+                cv::resize(x, y, tf, 0, 0, cv::INTER_AREA);
+                if (y.depth() != CV_32F)
+                    y.convertTo(y, CV_32FC3);
+                cv::GaussianBlur(y, y, cv::Size(0, 0), 1.5);
+                return y;
+            };
+            auto enPetit = [&](const cv::Mat &masque) {
+                cv::Mat y;
+                cv::resize(masque, y, tf, 0, 0, cv::INTER_AREA);
+                return cv::Mat(y > 250);
+            };
+            const cv::Mat af = formes(a);
+            // écart moyen entre les formes d'ici et celles d'une autre image, là où les deux sont connues
+            auto ecartFormes = [&](const cv::Mat &sf, const cv::Mat &anneauP) {
+                cv::Mat diff;
+                cv::absdiff(af, sf, diff);
+                const cv::Scalar e = cv::mean(diff, anneauP);
+                return (e[0] + e[1] + e[2]) / 3;
+            };
+            if (estFine(t)) {
+                // décor lisse (ciel, route floue) : l'invention est parfaite, un décor d'une autre image doit coller de
+                // très près ; décor plein de détails (ville, foule) : l'invention est floue, le vrai décor vaut mieux
+                cv::Mat fins;
+                cv::GaussianBlur(a, fins, cv::Size(0, 0), 3.0 * std::max(1, L / 1920));
+                cv::absdiff(a, fins, fins);
+                const cv::Scalar d = cv::mean(fins, anneauBase);
+                const double details = (d[0] + d[1] + d[2]) / 3;
+                ecartSource = std::clamp(3.0 + 2.0 * details, 5.0, 14.0);
+                if (std::getenv("PIXANE_DIAG"))
+                    std::fprintf(stderr, "details %d %.1f\n", t, details);
+            }
+            // différence de lumière lissée mesurée autour, prolongée dedans
+            auto ajusterLumiere = [&](cv::Mat &srcF, const cv::Mat &sf, const cv::Mat &anneauP) {
+                const cv::Size petit(std::max(4, cadre.width / 8), std::max(4, cadre.height / 8));
+                cv::Mat ecart = af - sf, ecartP, connu;
+                cv::resize(ecart, ecartP, petit, 0, 0, cv::INTER_AREA);
+                cv::resize(anneauP, connu, petit, 0, 0, cv::INTER_NEAREST);
+                if (cv::countNonZero(connu) == 0)
+                    return;
+                ecartP = prolonger(ecartP, connu > 0);
+                cv::GaussianBlur(ecartP, ecartP, cv::Size(0, 0), 2.0);
+                cv::resize(ecartP, ecart, cadre.size(), 0, 0, cv::INTER_LINEAR);
+                srcF += ecart;
+            };
             // décor de l'image s posé dans t, là où s est choisie
             auto poser = [&](int s) {
                 if (s < w0 || s > w1 || s == t)
@@ -1676,7 +2008,7 @@ static int premierPassage(int argc, wchar_t **argv)
                 const cv::Matx33d Hc = T * E * *hst * Ei; // pleine image s -> cadre de t
                 cv::Mat src, ok;
                 cv::warpPerspective(ps, src, cv::Mat(Hc), cadre.size(), cv::INTER_LINEAR, cv::BORDER_CONSTANT);
-                cv::Mat libre = interdits.lire(s) == 0;
+                cv::Mat libre = cacheDe(s) == 0;
                 cv::warpPerspective(libre, ok, cv::Mat(Hc * E), cadre.size(), cv::INTER_NEAREST, cv::BORDER_CONSTANT);
                 cv::erode(ok, ok, noyauBord); // loin des bords du texte de s et de l'image
                 cv::Mat prendre = (reste > 0) & (ok > 0);
@@ -1694,17 +2026,14 @@ static int premierPassage(int argc, wchar_t **argv)
                 // le décor de s doit coller à celui qui entoure le texte dans t (sinon : mouvement mal mesuré)
                 if (cv::countNonZero(anneau) > 200) {
                     // grandes formes seulement (les petits détails décalés de quelques pixels ne comptent pas)
-                    cv::Mat af, sf, diff;
-                    a.convertTo(af, CV_32FC3);
-                    const double flou = 3.0 * std::max(1, L / 1920);
-                    cv::GaussianBlur(af, af, cv::Size(0, 0), flou);
-                    cv::GaussianBlur(srcF, sf, cv::Size(0, 0), flou);
-                    cv::absdiff(af, sf, diff);
-                    const cv::Scalar e = cv::mean(diff, anneau);
+                    const cv::Mat sf = formes(srcF), anneauP = enPetit(anneau);
+                    const double e = ecartFormes(sf, anneauP);
                     if (std::getenv("PIXANE_DIAG"))
-                        std::fprintf(stderr, "anneau %d %d %.1f\n", t, s, (e[0] + e[1] + e[2]) / 3);
-                    if ((e[0] + e[1] + e[2]) / 3 > 18)
+                        std::fprintf(stderr, "anneau %d %d %.1f\n", t, s, e);
+                    if (e > ecartSource)
                         return;
+                    if (estFine(t))
+                        ajusterLumiere(srcF, sf, anneauP);
                 }
                 srcF.copyTo(rempli, prendre);
                 reste.setTo(0, prendre);
@@ -1716,7 +2045,37 @@ static int premierPassage(int argc, wchar_t **argv)
             }
             cv::Mat refait;
             rempli.convertTo(refait, CV_8UC3);
-            if (cv::countNonZero(reste) > 0) { // jamais visible : LaMa, d'après ce qui l'entoure
+            if (cv::countNonZero(reste) > 0 && tCle >= 0) // décor inventé pour l'image clé, suivi jusqu'ici
+                if (const auto hk = homographie(tCle, t)) {
+                    const cv::Matx33d Hk = T * E * *hk * Ei * Ti; // cadre de la clé -> cadre de t
+                    cv::Mat src, ok;
+                    cv::warpPerspective(cle, src, cv::Mat(Hk), cadre.size(), cv::INTER_LINEAR, cv::BORDER_CONSTANT);
+                    cv::warpPerspective(cv::Mat(cle.size(), CV_8U, cv::Scalar(255)), ok, cv::Mat(Hk), cadre.size(),
+                                        cv::INTER_NEAREST, cv::BORDER_CONSTANT);
+                    cv::erode(ok, ok, noyauBord);
+                    const cv::Mat prendre = (reste > 0) & (ok > 0);
+                    const cv::Mat anneau = anneauBase & (ok > 0);
+                    if (cv::countNonZero(prendre) == cv::countNonZero(reste) && cv::countNonZero(anneau) > 200) {
+                        cv::Mat srcF;
+                        src.convertTo(srcF, CV_32FC3);
+                        srcF += cv::mean(a, anneau) - cv::mean(src, anneau); // même lumière
+                        const cv::Mat sf = formes(srcF), anneauP = enPetit(anneau);
+                        const double e = ecartFormes(sf, anneauP);
+                        if (std::getenv("PIXANE_DIAG"))
+                            std::fprintf(stderr, "cle %d %d %.1f\n", t, tCle, e);
+                        // la lumière change (projecteurs, brouillard) : écart lissé mesuré autour, prolongé dedans ;
+                        // le décor suit la lumière doucement au lieu d'être réinventé d'un coup (saut visible)
+                        if (e <= ecartCle) {
+                            ajusterLumiere(srcF, sf, anneauP);
+                            cv::Mat s8;
+                            srcF.convertTo(s8, CV_8UC3);
+                            s8.copyTo(refait, prendre);
+                            reste.setTo(0);
+                        }
+                    }
+                }
+            const bool nouvelleCle = cv::countNonZero(reste) > 0;
+            if (nouvelleCle) { // jamais visible : LaMa, d'après ce qui l'entoure
                 try {
                     // partie par partie, fondues là où elles se recouvrent
                     cv::Mat somme = cv::Mat::zeros(reste.size(), CV_32FC3), poids = cv::Mat::zeros(reste.size(), CV_32F);
@@ -1769,6 +2128,10 @@ static int premierPassage(int argc, wchar_t **argv)
                     return 4;
                 }
             }
+            if (nouvelleCle) { // nouvelle image clé
+                cle = refait.clone();
+                tCle = t;
+            }
             // recollé avec un bord adouci
             cv::Mat alpha;
             cv::dilate(m, alpha, noyauBord);
@@ -1792,6 +2155,8 @@ static int premierPassage(int argc, wchar_t **argv)
                     return 4;
                 }
             }
+            if (estFine(t))
+                g_lettresExactes.insert(base + t);
             ++faites;
             progression(40.0 + 60.0 * faites / double(aFaire.size()));
         }

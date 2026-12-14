@@ -244,7 +244,7 @@ add_dependencies(essai_proxys PixaneVideo)
 # whisper.cpp et ggml (MIT) ; moteurs de calcul (Vulkan, processeur) chargés à la demande, à côté du programme.
 add_executable(pixane_ia src/pixane_ia.cpp src/ia_ameliorer.cpp src/ia_ameliorer.h src/journal_bord.cpp src/journal_bord.h src/ia_cadrage.cpp src/ia_cadrage.h src/ia_detourage.cpp src/ia_detourage.h src/ia_separation.cpp
     src/ia_separation.h src/ia_texte.cpp src/ia_texte.h src/ia_affinage.cpp src/ia_affinage.h
-    src/ia_suivi.cpp src/ia_suivi.h src/suivi_constantes.inc src/ia_flot.inc src/ia_traduction.cpp src/ia_traduction.h)
+    src/ia_suivi.cpp src/ia_suivi.h src/suivi_constantes.inc src/ia_flot.inc src/ia_masque_fin.inc src/ia_traduction.cpp src/ia_traduction.h)
 set_target_properties(pixane_ia PROPERTIES OUTPUT_NAME "pixane-ia")
 target_compile_definitions(pixane_ia PRIVATE PIXANE_VERSION="${PROJECT_VERSION}" NOMINMAX UNICODE _UNICODE)
 if(MSVC)

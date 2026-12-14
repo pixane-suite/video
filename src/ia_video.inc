@@ -478,7 +478,10 @@ constexpr double ECART_MAX = 24.0;
 
 // v : vidéo (couches d'avant déjà recollées) ; premier : premier passage (.texte), réécrit si la finition réussit.
 // progres(x) : 0 à 1. Rend false si rien n'a été changé (premier passage gardé).
-bool finir(Lecteur &v, const std::filesystem::path &premier, const Reglage &r, const std::function<void(double)> &progres)
+// bonnes : images déjà refaites lettre par lettre (vrai décor gardé tout autour) ; l'IA vidéo, calculée en 832 pixels de
+// large, les rendrait moins nettes pour plusieurs minutes de calcul : laissées telles quelles
+bool finir(Lecteur &v, const std::filesystem::path &premier, const Reglage &r, const std::set<int> &bonnes,
+           const std::function<void(double)> &progres)
 {
     CoucheLue c;
     if (!r.actif() || !c.ouvrir(premier))
@@ -491,17 +494,23 @@ bool finir(Lecteur &v, const std::filesystem::path &premier, const Reglage &r, c
             faites.push_back(c.premiere + i);
     if (faites.empty() || v.L != L || v.H != H)
         return false;
+    std::vector<int> aFinir;
+    for (int i : faites)
+        if (!bonnes.count(i))
+            aFinir.push_back(i);
+    if (aFinir.empty())
+        return false;
     // suites d'images consécutives, coupées en morceaux d'au plus NB images (RECOUVRE_T en commun)
     constexpr int NB = 49, RECOUVRE_T = 8;
     struct Morceau {
         int a, b; // images refaites a..b
     };
     std::vector<Morceau> morceaux;
-    for (size_t i = 0; i < faites.size();) {
+    for (size_t i = 0; i < aFinir.size();) {
         size_t j = i;
-        while (j + 1 < faites.size() && faites[j + 1] == faites[j] + 1)
+        while (j + 1 < aFinir.size() && aFinir[j + 1] == aFinir[j] + 1)
             ++j;
-        const int a = faites[i], b = faites[j];
+        const int a = aFinir[i], b = aFinir[j];
         for (int d = a;; d += NB - RECOUVRE_T) {
             const int f = std::min(b, d + NB - 1);
             morceaux.push_back({d, f});
@@ -510,7 +519,7 @@ bool finir(Lecteur &v, const std::filesystem::path &premier, const Reglage &r, c
         }
         i = j + 1;
     }
-    const int nbTotal = int(faites.size());
+    const int nbTotal = int(aFinir.size());
     const std::filesystem::path temp = std::filesystem::temp_directory_path() / L"pixane-video-finition";
     std::error_code ec;
     std::filesystem::create_directories(temp, ec);

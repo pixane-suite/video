@@ -726,6 +726,12 @@ window shows a frame of the clip, with the texts found **framed**:
   **the whole rectangle**, even without text (channel logo). For a logo (drawing, frame, white square…), choose
   **the whole rectangle**: it is the safest.
 
+With **the letters only**, a title that does not move is removed **letter by letter**, shadow included: the scene
+visible between the letters is left untouched. Pixane Video also measures when the title appears and disappears: during
+a fade it is removed to the very end, and a frame where it is not there stays intact, even after a change of shot.
+The video AI finishing pass is then skipped for those frames: they are already sharp, and the calculation is much
+shorter. A title that moves or grows is redone as a rectangle, as before.
+
 **Little by little**: after a first text, right-click > **Remove another text (AI)…** to add another one (one line,
 then another…). The texts already removed **stay removed**: they are shown in grey in the window, and the new text is
 computed on the already cleaned picture. **Put back the last removed text** takes back only the last one; **Put back
