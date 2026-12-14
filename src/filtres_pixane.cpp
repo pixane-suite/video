@@ -20,6 +20,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <cstdio>
+#include <emmintrin.h>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -102,35 +103,6 @@ std::vector<uint8_t> reduireRgba(const uint8_t *src, int sw, int sh, int dw, int
 
 // ---------- pixane_fondu --------------------------------------------------------------------------------------
 
-// flou de boîte horizontal puis vertical (somme glissante), rayon r, sur une image RGBA
-void flouBoite(uint8_t *px, int l, int h, int r)
-{
-    if (r < 1)
-        return;
-    std::vector<uint8_t> ligne(size_t(std::max(l, h)) * 4);
-    const int n = 2 * r + 1;
-    auto passe = [&](uint8_t *debut, int compte, int pas) {
-        for (int i = 0; i < compte; ++i)
-            std::memcpy(&ligne[size_t(i) * 4], debut + size_t(i) * pas, 4);
-        int somme[4] = {0, 0, 0, 0};
-        auto lire = [&](int i, int c) { return int(ligne[size_t(std::clamp(i, 0, compte - 1)) * 4 + c]); };
-        for (int c = 0; c < 4; ++c)
-            for (int k = -r; k <= r; ++k)
-                somme[c] += lire(k, c);
-        for (int i = 0; i < compte; ++i) {
-            uint8_t *q = debut + size_t(i) * pas;
-            for (int c = 0; c < 4; ++c) {
-                q[c] = uint8_t(somme[c] / n);
-                somme[c] += lire(i + r + 1, c) - lire(i - r, c);
-            }
-        }
-    };
-    for (int y = 0; y < h; ++y)
-        passe(px + size_t(y) * l * 4, l, 4);
-    for (int x = 0; x < l; ++x)
-        passe(px + size_t(x) * 4, h, l * 4);
-}
-
 int fonduImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *largeur, int *hauteur, int ecriture)
 {
     auto filtre = static_cast<mlt_filter>(mlt_frame_pop_service(trame));
@@ -153,15 +125,21 @@ int fonduImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *
 
     const int n = *largeur * *hauteur;
     uint8_t *px = *image;
+    auto tous = [px, n](auto f) { // f(pixel) sur toute l'image, partagée entre les cœurs
+        image::parLignes(n, size_t(n), [&](int a, int b) {
+            for (uint8_t *q = px + size_t(a) * 4, *fin = px + size_t(b) * 4; q < fin; q += 4)
+                f(q);
+        });
+    };
     if (flou) { // l'image devient floue en s'assombrissant (flou de plus en plus fort, 3 passes ≈ gaussien)
         const double t = 1 - niveau;
         const int r = int(std::lround(t * t * std::min(*largeur, *hauteur) / 30.0));
-        for (int k = 0; k < 3; ++k)
-            flouBoite(px, *largeur, *hauteur, r);
+        image::flou(px, *largeur, *hauteur, r * 1.7);
         const int g = int(std::pow(niveau, 0.8) * 256);
-        for (int i = 0; i < n; ++i, px += 4)
+        tous([=](uint8_t *px) {
             for (int c = 0; c < 3; ++c)
                 px[c] = uint8_t((px[c] * g) >> 8);
+        });
         return 0;
     }
     if (film) { // brûlure de pellicule : surexposition chaude, puis blanc chaud
@@ -170,17 +148,27 @@ int fonduImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *
         const double teinte[3] = {255 * t * 0.9, 120 * t * 0.9, 30 * t * 0.9};
         const double fin[3] = {255, 236, 205};
         const double m = t * t * (3 - 2 * t); // mélange vers le blanc chaud (doux)
-        for (int i = 0; i < n; ++i, px += 4)
+        tous([&](uint8_t *px) {
             for (int c = 0; c < 3; ++c) {
                 const double v = std::min(255.0, px[c] * gain + teinte[c]);
                 px[c] = uint8_t(std::lround(v * (1 - m) + fin[c] * m));
             }
+        });
         return 0;
     }
     if (alpha) {
         const int k = int(niveau * 256);
-        for (int i = 0; i < n; ++i, px += 4)
-            px[3] = uint8_t((px[3] * k) >> 8);
+        image::parLignes(n, size_t(n), [=](int a, int b) {
+            const __m128i kk = _mm_set1_epi32(k), rvb = _mm_set1_epi32(0xFFFFFF);
+            for (; a + 4 <= b; a += 4) {
+                auto *q = reinterpret_cast<__m128i *>(px + size_t(a) * 4);
+                const __m128i v = _mm_loadu_si128(q);
+                const __m128i al = _mm_slli_epi32(_mm_srli_epi32(_mm_mullo_epi16(_mm_srli_epi32(v, 24), kk), 8), 24);
+                _mm_storeu_si128(q, _mm_or_si128(_mm_and_si128(v, rvb), al));
+            }
+            for (; a < b; ++a)
+                px[size_t(a) * 4 + 3] = uint8_t((px[size_t(a) * 4 + 3] * k) >> 8);
+        });
         return 0;
     }
     // couleur « #rrggbb » (noir par défaut)
@@ -193,11 +181,11 @@ int fonduImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *
     }
     const int k = int(niveau * 256), reste = 256 - k;
     const int cr = r * reste, cv = v * reste, cb = b * reste;
-    for (int i = 0; i < n; ++i, px += 4) {
+    tous([=](uint8_t *px) {
         px[0] = uint8_t((px[0] * k + cr) >> 8);
         px[1] = uint8_t((px[1] * k + cv) >> 8);
         px[2] = uint8_t((px[2] * k + cb) >> 8);
-    }
+    });
     return 0;
 }
 
@@ -557,8 +545,10 @@ int couleurImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int
         }
     }
     const int n = *largeur * *hauteur;
-    uint8_t *px = *image;
-    for (int i = 0; i < n; ++i, px += 4) {
+    uint8_t *const debutImage = *image;
+    image::parLignes(n, size_t(n), [&](int debut, int fin) {
+    uint8_t *px = debutImage + size_t(debut) * 4;
+    for (int i = debut; i < fin; ++i, px += 4) {
         int r = px[0], v = px[1], b = px[2];
         if (sat != 256) {
             const int gris = (77 * r + 150 * v + 29 * b) >> 8;
@@ -571,7 +561,8 @@ int couleurImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int
         px[2] = table[2][b];
     }
     if (lut && forceLut > 0)
-        lut->appliquer(*image, n, forceLut);
+        lut->appliquer(debutImage + size_t(debut) * 4, fin - debut, forceLut);
+    });
     return 0;
 }
 
@@ -690,21 +681,105 @@ int cadreImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *
     const double cx = r.x + r.w / 2, cy = r.y + r.h / 2;
     const double co = std::cos(angle), si = std::sin(angle);
     const int a8 = int(std::lround(opacite * 256));
+    // sans rotation (le cas courant) : colonnes du milieu [xd, xf[ entièrement dans l'image, place et poids calculés
+    // une seule fois pour toutes les lignes
+    const double ux = co / ex, uy = si / ex, vx = -si / ey, vy = co / ey;
+    const double uc = lw / 2.0 - 0.5, vc = lh / 2.0 - 0.5;
+    std::vector<int> colonne, poids;
+    int xd = L, xf = L;
+    if (std::abs(si) < 1e-12 && co > 0 && opacite >= 1) {
+        colonne.resize(size_t(L));
+        poids.resize(size_t(L));
+        xd = xf = 0;
+        for (int x = 0; x < L; ++x) {
+            const double u = (x + 0.5 - cx) * ux + uc;
+            if (u < 0)
+                xd = xf = x + 1;
+            else if (u < lw - 1) {
+                colonne[size_t(x)] = int(u) * 4;
+                const int ax = int((u - int(u)) * 128 + 0.5);
+                poids[size_t(x)] = (128 - ax) | (ax << 16);
+                xf = x + 1;
+            }
+        }
+    }
     image::parLignes(H, size_t(L) * H, [&](int ya, int yb) {
+        std::vector<int16_t> melee(xf > xd ? size_t(lw) * 4 : 0);
         for (int y = ya; y < yb; ++y) {
-            uint8_t *o = dst + size_t(y) * L * 4;
+            uint8_t *const debutLigne = dst + size_t(y) * L * 4;
+            uint8_t *o = debutLigne;
             const double dy = y + 0.5 - cy;
+            bool milieuFait = false; // colonnes [xd, xf[ déjà calculées
+            if (const double v = dy * vy + vc; xf > xd && v >= 0 && v < lh - 1) {
+                const int y0 = int(v), ay = int((v - y0) * 128 + 0.5);
+                const uint8_t *h0 = src + size_t(y0) * lw * 4, *h1 = h0 + size_t(lw) * 4;
+                const int g = colonne[size_t(xd)], d = colonne[size_t(xf - 1)] + 8; // octets utiles de la ligne
+                const __m128i z = _mm_setzero_si128(), w0 = _mm_set1_epi16(short(128 - ay)), w1 = _mm_set1_epi16(short(ay));
+                __m128i opaques = _mm_set1_epi8(-1);
+                int i = g;
+                for (; i + 16 <= d; i += 16) { // les deux lignes voisines mêlées d'abord
+                    const __m128i a = _mm_loadu_si128(reinterpret_cast<const __m128i *>(h0 + i));
+                    const __m128i b = _mm_loadu_si128(reinterpret_cast<const __m128i *>(h1 + i));
+                    opaques = _mm_and_si128(opaques, _mm_and_si128(a, b));
+                    _mm_storeu_si128(reinterpret_cast<__m128i *>(melee.data() + i),
+                                     _mm_add_epi16(_mm_mullo_epi16(_mm_unpacklo_epi8(a, z), w0), _mm_mullo_epi16(_mm_unpacklo_epi8(b, z), w1)));
+                    _mm_storeu_si128(reinterpret_cast<__m128i *>(melee.data() + i + 8),
+                                     _mm_add_epi16(_mm_mullo_epi16(_mm_unpackhi_epi8(a, z), w0), _mm_mullo_epi16(_mm_unpackhi_epi8(b, z), w1)));
+                }
+                const __m128i alphas = _mm_set1_epi32(int(0xFF000000u));
+                bool opaque = _mm_movemask_epi8(_mm_cmpeq_epi32(_mm_and_si128(opaques, alphas), alphas)) == 0xFFFF;
+                for (; i < d; ++i) {
+                    melee[size_t(i)] = int16_t(h0[i] * (128 - ay) + h1[i] * ay);
+                    if ((i & 3) == 3)
+                        opaque = opaque && h0[i] == 255 && h1[i] == 255;
+                }
+                if (opaque) {
+                    const __m128i arrondi = _mm_set1_epi32(8192);
+                    for (int x = xd; x < xf; ++x) {
+                        const __m128i p = _mm_loadu_si128(reinterpret_cast<const __m128i *>(melee.data() + colonne[size_t(x)]));
+                        const __m128i m = _mm_srli_epi32(_mm_add_epi32(_mm_madd_epi16(_mm_unpacklo_epi16(p, _mm_srli_si128(p, 8)),
+                                                                                      _mm_set1_epi32(poids[size_t(x)])), arrondi), 14);
+                        const int32_t r = _mm_cvtsi128_si32(_mm_packus_epi16(_mm_packs_epi32(m, m), m));
+                        std::memcpy(debutLigne + size_t(x) * 4, &r, 4);
+                    }
+                    milieuFait = true;
+                }
+            }
             for (int x = 0; x < L; ++x, o += 4) {
+                if (milieuFait && x == xd) {
+                    if (xf >= L)
+                        break;
+                    x = xf;
+                    o = debutLigne + size_t(x) * 4;
+                }
                 const double dx = x + 0.5 - cx;
                 // point du fichier qui arrive ici (rotation inverse, puis échelle)
-                const double u = (dx * co + dy * si) / ex + lw / 2.0 - 0.5;
-                const double v = (-dx * si + dy * co) / ey + lh / 2.0 - 0.5;
+                const double u = dx * ux + dy * uy + uc;
+                const double v = dx * vx + dy * vy + vc;
                 if (u <= -1 || v <= -1 || u >= lw || v >= lh) {
                     std::memset(o, 0, 4);
                     continue;
                 }
-                const int x0 = int(std::floor(u)), y0 = int(std::floor(v));
+                const int x0 = int(u + 1) - 1, y0 = int(v + 1) - 1; // arrondi vers le bas (u et v > -1)
                 const double fx = u - x0, fy = v - y0;
+                if (x0 >= 0 && y0 >= 0 && x0 + 1 < lw && y0 + 1 < lh) { // dans l'image et opaque : calcul en entiers
+                    const uint8_t *h0 = src + (size_t(y0) * lw + x0) * 4, *h1 = h0 + size_t(lw) * 4;
+                    if ((h0[3] & h0[7] & h1[3] & h1[7]) == 255) {
+                        const int ax = int(fx * 128 + 0.5), ay = int(fy * 128 + 0.5);
+                        const __m128i z = _mm_setzero_si128();
+                        const __m128i l0 = _mm_unpacklo_epi8(_mm_loadl_epi64(reinterpret_cast<const __m128i *>(h0)), z);
+                        const __m128i l1 = _mm_unpacklo_epi8(_mm_loadl_epi64(reinterpret_cast<const __m128i *>(h1)), z);
+                        const __m128i w0 = _mm_set1_epi32(((128 - ax) * (128 - ay)) | ((ax * (128 - ay)) << 16));
+                        const __m128i w1 = _mm_set1_epi32(((128 - ax) * ay) | ((ax * ay) << 16));
+                        const __m128i s0 = _mm_madd_epi16(_mm_unpacklo_epi16(l0, _mm_srli_si128(l0, 8)), w0);
+                        const __m128i s1 = _mm_madd_epi16(_mm_unpacklo_epi16(l1, _mm_srli_si128(l1, 8)), w1);
+                        const __m128i m = _mm_srli_epi32(_mm_add_epi32(_mm_add_epi32(s0, s1), _mm_set1_epi32(8192)), 14);
+                        const int32_t pixel = _mm_cvtsi128_si32(_mm_packus_epi16(_mm_packs_epi32(m, m), m));
+                        std::memcpy(o, &pixel, 4);
+                        o[3] = uint8_t((255 * a8) >> 8);
+                        continue;
+                    }
+                }
                 double s[4] = {0, 0, 0, 0};
                 for (int j = 0; j < 2; ++j) {
                     const int yy = y0 + j;
@@ -975,8 +1050,10 @@ int retournerImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, i
     const int L = *largeur, H = *hauteur;
     auto *px = reinterpret_cast<uint32_t *>(*image);
     if (sens & 1)
-        for (int y = 0; y < H; ++y)
-            std::reverse(px + size_t(y) * L, px + size_t(y) * L + L);
+        image::parLignes(H, size_t(L) * H, [&](int a, int b) {
+            for (int y = a; y < b; ++y)
+                std::reverse(px + size_t(y) * L, px + size_t(y) * L + L);
+        });
     if (sens & 2)
         for (int y = 0; y < H / 2; ++y)
             std::swap_ranges(px + size_t(y) * L, px + size_t(y) * L + L, px + size_t(H - 1 - y) * L);
@@ -1683,9 +1760,27 @@ int sequenceImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, in
     mlt_service_unlock(MLT_FILTER_SERVICE(filtre));
 
     *format = mlt_image_rgba;
-    const int erreur = mlt_frame_get_image(trame, image, format, largeur, hauteur, 1);
-    if (erreur || !*image || *format != mlt_image_rgba || s->morceaux.empty())
-        return erreur;
+    if (*largeur <= 0 || *hauteur <= 0)
+        if (mlt_profile profil = mlt_service_profile(MLT_FILTER_SERVICE(filtre))) {
+            *largeur = profil->width;
+            *hauteur = profil->height;
+        }
+    if (*largeur <= 0 || *hauteur <= 0 || s->morceaux.empty())
+        return mlt_frame_get_image(trame, image, format, largeur, hauteur, 1);
+    // le fond (une couleur transparente) n'est pas demandé à MLT, qui le remplissait puis le recopiait en entier
+    // l'un après l'autre (titre sur une vidéo 4K à la limite du temps réel) : image vide faite ici
+    {
+        const int taille = *largeur * *hauteur * 4;
+        auto *vide = static_cast<uint8_t *>(mlt_pool_alloc(taille));
+        if (!vide)
+            return 1;
+        const size_t pas = size_t(*largeur) * 4;
+        image::parLignes(*hauteur, size_t(*largeur) * *hauteur, [=](int a, int b) {
+            std::memset(vide + size_t(a) * pas, 0, size_t(b - a) * pas);
+        });
+        mlt_frame_set_image(trame, vide, taille, mlt_pool_release);
+        *image = vide;
+    }
     auto it = std::upper_bound(s->morceaux.begin(), s->morceaux.end(), int64_t(std::max<mlt_position>(pos, 0)),
                                [](int64_t v, const auto &m) { return v < m.first; });
     const std::string &fichier = (it == s->morceaux.end() ? s->morceaux.back() : *it).second;
@@ -2015,19 +2110,7 @@ int directImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *wid
                     for (int y = ya; y < yb; ++y) {
                         const uint8_t *d = dessus + size_t(y) * lb * 4;
                         uint8_t *o = fond + (size_t(y + dy) * la + dx) * 4;
-                        for (int x = 0; x < lb; ++x, d += 4, o += 4) {
-                            const int al = d[3];
-                            if (al == 0)
-                                continue;
-                            if (al == 255) {
-                                std::memcpy(o, d, 4);
-                                continue;
-                            }
-                            const int ao = o[3] * (255 - al) / 255, as = al + ao;
-                            for (int k = 0; k < 3; ++k)
-                                o[k] = uint8_t((d[k] * al + o[k] * ao + as / 2) / std::max(as, 1));
-                            o[3] = uint8_t(as);
-                        }
+                        image::poserPixels(o, d, lb);
                     }
                 });
                 *image = fond;
@@ -2121,38 +2204,44 @@ int directImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *wid
                     x1 = std::min(lb - 1, mlt_properties_get_int(pb, "pixane.boite_x1"));
                     y1 = std::min(hb - 1, mlt_properties_get_int(pb, "pixane.boite_y1"));
                 }
-                for (int y = 0; y < hb && !connue; ++y) {
-                    const uint8_t *l = dessus + size_t(y) * lb * 4;
-                    for (int x = 0; x < lb; ++x)
-                        if (l[x * 4 + 3]) {
-                            x0 = std::min(x0, x);
-                            x1 = std::max(x1, x);
-                            y0 = std::min(y0, y);
-                            y1 = y;
+                if (!connue) {
+                    std::mutex verrou;
+                    image::parLignes(hb, size_t(lb) * hb, [&](int ya, int yb) {
+                        int gx = lb, dx = -1, hy = hb, by = -1;
+                        for (int y = ya; y < yb; ++y) {
+                            const uint8_t *l = dessus + size_t(y) * lb * 4;
+                            int g = 0, d = lb - 1; // premier et dernier pixel visibles de la ligne
+                            while (g < lb && !l[g * 4 + 3])
+                                ++g;
+                            if (g == lb)
+                                continue;
+                            while (!l[d * 4 + 3])
+                                --d;
+                            gx = std::min(gx, g);
+                            dx = std::max(dx, d);
+                            hy = std::min(hy, y);
+                            by = y;
                         }
+                        std::lock_guard<std::mutex> garde(verrou);
+                        x0 = std::min(x0, gx);
+                        x1 = std::max(x1, dx);
+                        y0 = std::min(y0, hy);
+                        y1 = std::max(y1, by);
+                    });
                 }
                 mlt_image_format fa = mlt_image_rgba;
                 int la = *width, ha = *height;
                 uint8_t *fond = nullptr;
                 if (mlt_frame_get_image(a, &fond, &fa, &la, &ha, 1) == 0 && fond && fa == mlt_image_rgba && la == lb
                     && ha == hb) {
-                    for (int y = y0; y <= y1; ++y) {
+                    if (y1 >= y0)
+                        image::parLignes(y1 - y0 + 1, size_t(y1 - y0 + 1) * size_t(x1 - x0 + 1), [&](int ya, int yb) {
+                    for (int y = y0 + ya; y < y0 + yb; ++y) {
                         const uint8_t *d = dessus + (size_t(y) * lb + x0) * 4;
                         uint8_t *o = fond + (size_t(y) * la + x0) * 4;
-                        for (int x = x0; x <= x1; ++x, d += 4, o += 4) {
-                            const int al = d[3];
-                            if (al == 0)
-                                continue;
-                            if (al == 255) {
-                                std::memcpy(o, d, 4);
-                                continue;
-                            }
-                            const int ao = o[3] * (255 - al) / 255, as = al + ao;
-                            for (int k = 0; k < 3; ++k)
-                                o[k] = uint8_t((d[k] * al + o[k] * ao + as / 2) / std::max(as, 1));
-                            o[3] = uint8_t(as);
-                        }
+                        image::poserPixels(o, d, x1 - x0 + 1);
                     }
+                        });
                     *image = fond;
                     *format = mlt_image_rgba;
                     *width = la;

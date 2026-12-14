@@ -85,6 +85,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
+#include <windows.h>
+#include <psapi.h>
 
 namespace {
 int g_erreurs = 0;
@@ -469,6 +471,8 @@ int main(int argc, char *argv[])
             if (!voulus.isEmpty() && !voulus.contains(QLatin1String(c.nom)))
                 continue;
             const QString xml = QDir::temp().filePath(QStringLiteral("pixane-banc.mlt"));
+            QElapsedTimer ouverture;
+            ouverture.start();
             {
                 Moteur m;
                 const int id = m.ajouterALaFin(video);
@@ -478,6 +482,7 @@ int main(int argc, char *argv[])
             Mlt::Profile profil;
             Mlt::Producer p(profil, "xml", xml.toUtf8().constData());
             profil.set_explicit(1);
+            const double sOuverture = ouverture.elapsed() / 1000.0;
             p.set_in_and_out(depart, depart + n - 1);
             Mlt::Consumer sortie(profil, "null");
             sortie.set("real_time", reel);
@@ -485,12 +490,19 @@ int main(int argc, char *argv[])
             sortie.set("rescale", "bilinear");
             sortie.set("terminate_on_pause", 1);
             sortie.connect(p);
+            auto processeur = [] { // secondes de calcul, tous cœurs additionnés
+                FILETIME a, b, k, u;
+                GetProcessTimes(GetCurrentProcess(), &a, &b, &k, &u);
+                auto v = [](const FILETIME &f) { return (quint64(f.dwHighDateTime) << 32 | f.dwLowDateTime) / 1e7; };
+                return v(k) + v(u);
+            };
             QElapsedTimer t;
             t.start();
+            const double cpu = processeur();
             sortie.start();
             while (!sortie.is_stopped())
                 QThread::msleep(5);
-            const double s = t.elapsed() / 1000.0;
+            const double s = t.elapsed() / 1000.0, calcul = processeur() - cpu;
             if (const QString d = qEnvironmentVariable("PIXANE_ESSAI_IMAGE"); !d.isEmpty()) { // image témoin (comparaisons)
                 p.seek(n / 2);
                 std::unique_ptr<Mlt::Frame> fr(p.get_frame());
@@ -500,7 +512,11 @@ int main(int argc, char *argv[])
                 if (const uint8_t *o = fr->get_image(f, l, h))
                     QImage(o, l, h, l * 4, QImage::Format_RGBA8888).save(d + QLatin1Char('/') + QLatin1String(c.nom) + QStringLiteral(".png"));
             }
-            std::printf("%-10s %dx%d %.1f i/s (video %.2f i/s)\n", c.nom, profil.width(), profil.height(), n / s, profil.fps());
+            PROCESS_MEMORY_COUNTERS mem{};
+            GetProcessMemoryInfo(GetCurrentProcess(), &mem, sizeof mem);
+            std::printf("%-10s %dx%d %.1f i/s (video %.2f i/s), calcul %.0f ms par image, ouverture %.1f s, memoire %d Mo\n", c.nom, profil.width(),
+                        profil.height(), n / s, profil.fps(), calcul * 1000 / n, sOuverture, int(mem.WorkingSetSize >> 20));
+            std::fflush(stdout);
         }
         return 0;
     }

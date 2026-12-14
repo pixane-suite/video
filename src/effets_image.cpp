@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <emmintrin.h>
 #include <functional>
 #include <sstream>
 #include <thread>
@@ -21,20 +22,10 @@ using Image = std::vector<uint8_t>;
 // lignes réparties sur les cœurs du processeur
 void parallele(int h, const std::function<void(int, int)> &f)
 {
-    const int n = std::clamp(int(std::thread::hardware_concurrency()), 1, 16);
-    if (n == 1 || h < 64) {
+    if (h < 64)
         f(0, h);
-        return;
-    }
-    std::vector<std::thread> fils;
-    const int part = (h + n - 1) / n;
-    for (int i = 0; i < n; ++i) {
-        const int a = i * part, b = std::min(h, a + part);
-        if (a < b)
-            fils.emplace_back(f, a, b);
-    }
-    for (auto &t : fils)
-        t.join();
+    else
+        image::parLignes(h, size_t(h) * 4000, f); // l'équipe de fils commune (image_calcul)
 }
 
 inline uint8_t u8(double v) { return uint8_t(std::clamp(v, 0.0, 255.0) + 0.5); }
@@ -108,13 +99,15 @@ Image partiesClaires(const uint8_t *px, int l, int h, double seuil)
 {
     Image b(size_t(l) * h * 4);
     const double s = seuil * 255;
-    for (size_t i = 0; i < size_t(l) * h; ++i) {
+    parallele(h, [&](int ya, int yb) {
+    for (size_t i = size_t(ya) * l; i < size_t(yb) * l; ++i) {
         const uint8_t *p = px + i * 4;
         const double f = s >= 254.9 ? 0 : std::clamp((lum(p) - s) / (255 - s), 0.0, 1.0);
         for (int k = 0; k < 3; ++k)
             b[i * 4 + k] = uint8_t(p[k] * f);
         b[i * 4 + 3] = 255;
     }
+    });
     return b;
 }
 
@@ -125,9 +118,11 @@ void lueur(uint8_t *px, int l, int h, const double *v)
     Image b = partiesClaires(px, l, h, v[0] / 100);
     image::flou(b.data(), l, h, std::max(1.0, v[1] / 100 * h / 8));
     const double k = v[2] / 100;
-    for (size_t i = 0; i < size_t(l) * h * 4; i += 4)
+    parallele(h, [&](int ya, int yb) {
+    for (size_t i = size_t(ya) * l * 4; i < size_t(yb) * l * 4; i += 4)
         for (int c = 0; c < 3; ++c)
             px[i + c] = ecran(px[i + c], b[i + c] * k * 2.4);
+    });
 }
 
 void diffusion(uint8_t *px, int l, int h, const double *v)
@@ -135,9 +130,11 @@ void diffusion(uint8_t *px, int l, int h, const double *v)
     Image b(px, px + size_t(l) * h * 4);
     image::flou(b.data(), l, h, std::max(1.0, v[1] / 100 * h / 12));
     const double f = v[0] / 100;
-    for (size_t i = 0; i < size_t(l) * h * 4; i += 4)
+    parallele(h, [&](int ya, int yb) {
+    for (size_t i = size_t(ya) * l * 4; i < size_t(yb) * l * 4; i += 4)
         for (int c = 0; c < 3; ++c)
             px[i + c] = u8(px[i + c] * (1 - f) + ecran(px[i + c], b[i + c]) * f);
+    });
 }
 
 void fuite(uint8_t *px, int l, int h, const double *v, double t)
@@ -169,9 +166,11 @@ void rayons(uint8_t *px, int l, int h, const double *v)
     const int dl = std::max(1, l / 2), dh = std::max(1, h / 2);
     Image b = partiesClaires(px, l, h, v[4] / 100);
     Image petit(size_t(dl) * dh * 4);
-    for (int y = 0; y < dh; ++y)
+    parallele(dh, [&](int ya, int yb) {
+    for (int y = ya; y < yb; ++y)
         for (int x = 0; x < dl; ++x)
             std::memcpy(&petit[(size_t(y) * dl + x) * 4], &b[(size_t(std::min(h - 1, y * 2)) * l + std::min(l - 1, x * 2)) * 4], 4);
+    });
     const double cx = v[0] / 100 * dl, cy = v[1] / 100 * dh, longueur = v[2] / 100 * 0.9, k = v[3] / 100;
     constexpr int N = 32;
     Image r(size_t(dl) * dh * 4);
@@ -245,26 +244,66 @@ void halo(uint8_t *px, int l, int h, const double *v)
 
 // ---------------------------------------------------------------- flou
 
-// moyenne de N échantillons le long d'un chemin donné pour chaque pixel
-void flouChemin(uint8_t *px, int l, int h, int N, const std::function<void(int, int, int, double &, double &)> &point)
+// place d'un échantillon : (x × xx + y × xy + x0, x × yx + y × yy + y0)
+struct Pas {
+    float xx, xy, x0, yx, yy, y0;
+};
+
+// moyenne de plusieurs échantillons le long d'un chemin, pour chaque pixel (calcul en entiers, 4 places à la fois)
+void flouChemin(uint8_t *px, int l, int h, std::vector<Pas> pas)
 {
+    if (l < 2 || h < 2)
+        return;
     const Image src(px, px + size_t(l) * h * 4);
-    parallele(h, [&](int ya, int yb) {
-        double c[4];
-        for (int y = ya; y < yb; ++y)
-            for (int x = 0; x < l; ++x) {
-                double s[4] = {0, 0, 0, 0};
-                for (int i = 0; i < N; ++i) {
-                    double sx, sy;
-                    point(x, y, i, sx, sy);
-                    echantillon(src.data(), l, h, sx, sy, c);
-                    for (int k = 0; k < 4; ++k)
-                        s[k] += c[k];
-                }
-                uint8_t *d = px + (size_t(y) * l + x) * 4;
-                for (int k = 0; k < 4; ++k)
-                    d[k] = u8(s[k] / N);
+    const int N = int(pas.size());
+    while (pas.size() % 4)
+        pas.push_back(pas.back());
+    parallele(h, [&, N](int ya, int yb) {
+        const __m128i z = _mm_setzero_si128(), m127 = _mm_set1_epi32(127);
+        const __m128 zero = _mm_setzero_ps(), maxX = _mm_set1_ps(l - 1.01f), maxY = _mm_set1_ps(h - 1.01f), k128 = _mm_set1_ps(128);
+        const int groupes = int(pas.size()) / 4;
+        std::vector<__m128> ax(groupes), bx(groupes), ay(groupes), by(groupes);
+        for (int g = 0; g < groupes; ++g) {
+            const Pas *p = &pas[size_t(g) * 4];
+            ax[g] = _mm_setr_ps(p[0].xx, p[1].xx, p[2].xx, p[3].xx);
+            ay[g] = _mm_setr_ps(p[0].yx, p[1].yx, p[2].yx, p[3].yx);
+        }
+        const float inverse = 1.0f / (16384.0f * N);
+        const __m128 inv = _mm_set1_ps(inverse), demi = _mm_set1_ps(0.5f);
+        for (int y = ya; y < yb; ++y) {
+            for (int g = 0; g < groupes; ++g) {
+                const Pas *p = &pas[size_t(g) * 4];
+                bx[g] = _mm_setr_ps(y * p[0].xy + p[0].x0, y * p[1].xy + p[1].x0, y * p[2].xy + p[2].x0, y * p[3].xy + p[3].x0);
+                by[g] = _mm_setr_ps(y * p[0].yy + p[0].y0, y * p[1].yy + p[1].y0, y * p[2].yy + p[2].y0, y * p[3].yy + p[3].y0);
             }
+            uint8_t *d = px + size_t(y) * l * 4;
+            for (int x = 0; x < l; ++x, d += 4) {
+                const __m128 xs = _mm_set1_ps(float(x));
+                __m128i somme = z;
+                for (int g = 0; g < groupes; ++g) {
+                    const __m128 X = _mm_min_ps(_mm_max_ps(_mm_add_ps(_mm_mul_ps(xs, ax[g]), bx[g]), zero), maxX);
+                    const __m128 Y = _mm_min_ps(_mm_max_ps(_mm_add_ps(_mm_mul_ps(xs, ay[g]), by[g]), zero), maxY);
+                    const __m128i Xi = _mm_cvttps_epi32(_mm_mul_ps(X, k128)), Yi = _mm_cvttps_epi32(_mm_mul_ps(Y, k128));
+                    alignas(16) int xe[4], ye[4], fx[4], fy[4];
+                    _mm_store_si128(reinterpret_cast<__m128i *>(xe), _mm_srli_epi32(Xi, 7));
+                    _mm_store_si128(reinterpret_cast<__m128i *>(ye), _mm_srli_epi32(Yi, 7));
+                    _mm_store_si128(reinterpret_cast<__m128i *>(fx), _mm_and_si128(Xi, m127));
+                    _mm_store_si128(reinterpret_cast<__m128i *>(fy), _mm_and_si128(Yi, m127));
+                    for (int i = 0, n = std::min(4, N - g * 4); i < n; ++i) {
+                        const uint8_t *a = src.data() + (size_t(ye[i]) * l + size_t(xe[i])) * 4, *b = a + size_t(l) * 4;
+                        const __m128i p0 = _mm_unpacklo_epi8(_mm_loadl_epi64(reinterpret_cast<const __m128i *>(a)), z);
+                        const __m128i p1 = _mm_unpacklo_epi8(_mm_loadl_epi64(reinterpret_cast<const __m128i *>(b)), z);
+                        const __m128i v = _mm_add_epi16(_mm_mullo_epi16(p0, _mm_set1_epi16(short(128 - fy[i]))),
+                                                        _mm_mullo_epi16(p1, _mm_set1_epi16(short(fy[i]))));
+                        somme = _mm_add_epi32(somme, _mm_madd_epi16(_mm_unpacklo_epi16(v, _mm_srli_si128(v, 8)),
+                                                                    _mm_set1_epi32((128 - fx[i]) | (fx[i] << 16))));
+                    }
+                }
+                const __m128i m = _mm_cvttps_epi32(_mm_add_ps(_mm_mul_ps(_mm_cvtepi32_ps(somme), inv), demi));
+                const int32_t r = _mm_cvtsi128_si32(_mm_packus_epi16(_mm_packs_epi32(m, m), m));
+                std::memcpy(d, &r, 4);
+            }
+        }
     });
 }
 
@@ -275,11 +314,12 @@ void flouDirection(uint8_t *px, int l, int h, const double *v)
         return;
     const int N = std::clamp(int(longueur), 4, 40);
     const double dx = std::cos(a) * longueur, dy = std::sin(a) * longueur;
-    flouChemin(px, l, h, N, [&](int x, int y, int i, double &sx, double &sy) {
+    std::vector<Pas> pas;
+    for (int i = 0; i < N; ++i) {
         const double f = double(i) / (N - 1) - 0.5;
-        sx = x + dx * f;
-        sy = y + dy * f;
-    });
+        pas.push_back({1, 0, float(dx * f), 0, 1, float(dy * f)});
+    }
+    flouChemin(px, l, h, std::move(pas));
 }
 
 void flouRadial(uint8_t *px, int l, int h, const double *v)
@@ -288,11 +328,12 @@ void flouRadial(uint8_t *px, int l, int h, const double *v)
     if (force <= 0.001)
         return;
     const int N = 28;
-    flouChemin(px, l, h, N, [&](int x, int y, int i, double &sx, double &sy) {
+    std::vector<Pas> pas;
+    for (int i = 0; i < N; ++i) {
         const double f = 1 - force * i / (N - 1);
-        sx = cx + (x - cx) * f;
-        sy = cy + (y - cy) * f;
-    });
+        pas.push_back({float(f), 0, float(cx * (1 - f)), 0, float(f), float(cy * (1 - f))});
+    }
+    flouChemin(px, l, h, std::move(pas));
 }
 
 void flouTournant(uint8_t *px, int l, int h, const double *v)
@@ -301,11 +342,12 @@ void flouTournant(uint8_t *px, int l, int h, const double *v)
     if (angle <= 0.0005)
         return;
     const int N = 28;
-    flouChemin(px, l, h, N, [&](int x, int y, int i, double &sx, double &sy) {
+    std::vector<Pas> pas;
+    for (int i = 0; i < N; ++i) {
         const double a = angle * (double(i) / (N - 1) - 0.5), c = std::cos(a), s = std::sin(a);
-        sx = cx + (x - cx) * c - (y - cy) * s;
-        sy = cy + (x - cx) * s + (y - cy) * c;
-    });
+        pas.push_back({float(c), float(-s), float(cx - cx * c + cy * s), float(s), float(c), float(cy - cx * s - cy * c)});
+    }
+    flouChemin(px, l, h, std::move(pas));
 }
 
 void tiltShift(uint8_t *px, int l, int h, const double *v)
@@ -313,7 +355,8 @@ void tiltShift(uint8_t *px, int l, int h, const double *v)
     Image b(px, px + size_t(l) * h * 4);
     image::flou(b.data(), l, h, std::max(1.0, v[2] / 100 * h / 40));
     const double centre = v[0] / 100 * h, demi = v[1] / 100 * h / 2, fondu = h * 0.12, sat = 1 + v[3] / 100;
-    for (int y = 0; y < h; ++y) {
+    parallele(h, [&](int ya, int yb) {
+    for (int y = ya; y < yb; ++y) {
         const double f = lisse(demi, demi + fondu, std::abs(y - centre));
         for (int x = 0; x < l; ++x) {
             uint8_t *p = px + (size_t(y) * l + x) * 4;
@@ -326,6 +369,7 @@ void tiltShift(uint8_t *px, int l, int h, const double *v)
                 p[k] = u8(g + (c[k] - g) * sat);
         }
     }
+    });
 }
 
 // ---------------------------------------------------------------- déformation
@@ -497,8 +541,10 @@ void demiTeinte(uint8_t *px, int l, int h, const double *v)
 std::vector<float> contours(const uint8_t *px, int l, int h)
 {
     std::vector<float> g(size_t(l) * h), e(size_t(l) * h, 0);
-    for (size_t i = 0; i < g.size(); ++i)
-        g[i] = float(lum(px + i * 4) / 255);
+    parallele(h, [&](int ya, int yb) {
+        for (size_t i = size_t(ya) * l; i < size_t(yb) * l; ++i)
+            g[i] = float(lum(px + i * 4) / 255);
+    });
     parallele(h, [&](int ya, int yb) {
         for (int y = std::max(1, ya); y < std::min(h - 1, yb); ++y)
             for (int x = 1; x < l - 1; ++x) {
@@ -521,7 +567,8 @@ void bd(uint8_t *px, int l, int h, const double *v)
     image::flou(ref.data(), l, h, std::max(1.0, h / 500.0));
     std::vector<float> e = contours(ref.data(), l, h);
     const double seuil = 0.45 - trait * 0.33;
-    for (size_t i = 0; i < size_t(l) * h; ++i) {
+    parallele(h, [&](int ya, int yb) {
+    for (size_t i = size_t(ya) * l; i < size_t(yb) * l; ++i) {
         uint8_t *p = px + i * 4;
         const uint8_t *q = &lisse_[i * 4];
         // aplats : couleurs réduites à quelques niveaux, saturées
@@ -535,6 +582,7 @@ void bd(uint8_t *px, int l, int h, const double *v)
         for (int k = 0; k < 3; ++k)
             p[k] = u8(p[k] * (1 - noir) + 15 * noir);
     }
+    });
 }
 
 void crayon(uint8_t *px, int l, int h, const double *v)
@@ -542,13 +590,16 @@ void crayon(uint8_t *px, int l, int h, const double *v)
     const double force = v[0] / 100;
     const bool couleur = v[1] > 0.5;
     Image inv(size_t(l) * h * 4);
-    for (size_t i = 0; i < size_t(l) * h; ++i) {
+    parallele(h, [&](int ya, int yb) {
+    for (size_t i = size_t(ya) * l; i < size_t(yb) * l; ++i) {
         const uint8_t g = u8(lum(px + i * 4));
         inv[i * 4] = inv[i * 4 + 1] = inv[i * 4 + 2] = uint8_t(255 - g);
         inv[i * 4 + 3] = 255;
     }
+    });
     image::flou(inv.data(), l, h, std::max(1.5, h / 180.0));
-    for (size_t i = 0; i < size_t(l) * h; ++i) {
+    parallele(h, [&](int ya, int yb) {
+    for (size_t i = size_t(ya) * l; i < size_t(yb) * l; ++i) {
         uint8_t *p = px + i * 4;
         const double g = lum(p), b = inv[i * 4];
         double s = b >= 255 ? 255 : std::min(255.0, g * 255 / (255 - b)); // « densité couleur - » (dessin)
@@ -558,14 +609,20 @@ void crayon(uint8_t *px, int l, int h, const double *v)
             p[k] = u8(p[k] * (1 - force) + cible * force);
         }
     }
+    });
 }
 
 void posteriser(uint8_t *px, int l, int h, const double *v)
 {
     const int n = std::max(2, int(v[0]));
-    for (size_t i = 0; i < size_t(l) * h * 4; ++i)
-        if ((i & 3) != 3)
-            px[i] = u8(std::round(px[i] / 255.0 * (n - 1)) / (n - 1) * 255);
+    uint8_t table[256];
+    for (int i = 0; i < 256; ++i)
+        table[i] = u8(std::round(i / 255.0 * (n - 1)) / (n - 1) * 255);
+    parallele(h, [&](int ya, int yb) {
+        for (size_t i = size_t(ya) * l * 4; i < size_t(yb) * l * 4; i += 4)
+            for (int k = 0; k < 3; ++k)
+                px[i + k] = table[px[i + k]];
+    });
 }
 
 void relief(uint8_t *px, int l, int h, const double *v)
@@ -597,21 +654,25 @@ void contoursNeon(uint8_t *px, int l, int h, const double *v)
     image::flou(ref.data(), l, h, std::max(1.0, h / 600.0));
     std::vector<float> e = contours(ref.data(), l, h);
     Image trait(size_t(l) * h * 4);
-    for (size_t i = 0; i < size_t(l) * h; ++i) {
+    parallele(h, [&](int ya, int yb) {
+    for (size_t i = size_t(ya) * l; i < size_t(yb) * l; ++i) {
         const double f = lisse(0.08, 0.5, e[i]);
         for (int q = 0; q < 3; ++q)
             trait[i * 4 + q] = u8(255 * f * (0.35 + 0.65 * c[q]));
         trait[i * 4 + 3] = 255;
     }
+    });
     Image lueur_ = trait;
     image::flou(lueur_.data(), l, h, std::max(2.0, h / 120.0));
-    for (size_t i = 0; i < size_t(l) * h; ++i) {
+    parallele(h, [&](int ya, int yb) {
+    for (size_t i = size_t(ya) * l; i < size_t(yb) * l; ++i) {
         uint8_t *p = px + i * 4;
         for (int q = 0; q < 3; ++q) {
             const double fond = p[q] * garder;
             p[q] = ecran(ecran(fond, trait[i * 4 + q] * k), lueur_[i * 4 + q] * k * 2.2);
         }
     }
+    });
 }
 
 // peinture à l'huile (filtre de Kuwahara) : pour chaque pixel, la moyenne du quart le plus uni autour de lui
@@ -827,12 +888,14 @@ void duotone(uint8_t *px, int l, int h, const double *v)
         a[k] = 30 + a[k] * 90;  // ombres : couleur sombre
         b[k] = 150 + b[k] * 105; // lumières : couleur claire
     }
-    for (size_t i = 0; i < size_t(l) * h; ++i) {
+    parallele(h, [&](int ya, int yb) {
+    for (size_t i = size_t(ya) * l; i < size_t(yb) * l; ++i) {
         uint8_t *p = px + i * 4;
         const double t = lisse(0.02, 0.98, lum(p) / 255);
         for (int k = 0; k < 3; ++k)
             p[k] = u8(p[k] * (1 - force) + (a[k] * (1 - t) + b[k] * t) * force);
     }
+    });
 }
 
 void noirBlancFilm(uint8_t *px, int l, int h, const double *v)
@@ -841,13 +904,15 @@ void noirBlancFilm(uint8_t *px, int l, int h, const double *v)
     // filtre de couleur devant l'objectif (comme en photo argentique)
     static const double poids[5][3] = {{0.299, 0.587, 0.114}, {0.7, 0.25, 0.05}, {0.45, 0.45, 0.1}, {0.15, 0.7, 0.15}, {0.1, 0.25, 0.65}};
     const double *w = poids[std::clamp(int(v[1]), 0, 4)];
-    for (size_t i = 0; i < size_t(l) * h; ++i) {
+    parallele(h, [&](int ya, int yb) {
+    for (size_t i = size_t(ya) * l; i < size_t(yb) * l; ++i) {
         uint8_t *p = px + i * 4;
         double g = (w[0] * p[0] + w[1] * p[1] + w[2] * p[2]) / 255;
         g = 0.5 + (g - 0.5) * contraste;
         g = lisse(-0.05, 1.05, g); // courbe en S douce
         p[0] = p[1] = p[2] = u8(g * 255);
     }
+    });
 }
 
 // ---------------------------------------------------------------- catalogue

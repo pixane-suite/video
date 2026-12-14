@@ -1,9 +1,15 @@
 #include "image_calcul.h"
+#include <atomic>
+#include <condition_variable>
+#include <deque>
+#include <functional>
+#include <memory>
 #include <mutex>
 
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <emmintrin.h>
 #include <thread>
 #include <vector>
 
@@ -11,59 +17,211 @@ namespace image {
 
 namespace {
 
-// moyenne glissante sur une ligne (ou une colonne : « pas » entre deux pixels), les 4 canaux
-void boite(const uint8_t *src, uint8_t *dst, int n, int pas, int r)
+// moyenne glissante sur une ligne, les 4 canaux à la fois
+void boite(const uint8_t *src, uint8_t *dst, int n, int r)
 {
-    if (r <= 0) {
-        for (int i = 0; i < n; ++i)
-            std::memcpy(dst + size_t(i) * pas, src + size_t(i) * pas, 4);
-        return;
-    }
     const int largeur = 2 * r + 1;
-    int somme[4] = {0, 0, 0, 0};
-    auto pixel = [&](int i) { return src + size_t(std::clamp(i, 0, n - 1)) * pas; };
+    auto pixel = [&](int i) {
+        int32_t v;
+        std::memcpy(&v, src + size_t(std::clamp(i, 0, n - 1)) * 4, 4);
+        const __m128i z = _mm_setzero_si128();
+        return _mm_unpacklo_epi16(_mm_unpacklo_epi8(_mm_cvtsi32_si128(v), z), z);
+    };
+    __m128i somme = _mm_set1_epi32(largeur / 2); // arrondi
     for (int i = -r; i <= r; ++i)
-        for (int k = 0; k < 4; ++k)
-            somme[k] += pixel(i)[k];
+        somme = _mm_add_epi32(somme, pixel(i));
+    const __m128 inverse = _mm_set1_ps(1.0f / largeur), demi = _mm_set1_ps(0.5f);
     for (int i = 0; i < n; ++i) {
-        uint8_t *d = dst + size_t(i) * pas;
-        for (int k = 0; k < 4; ++k)
-            d[k] = uint8_t((somme[k] + largeur / 2) / largeur);
-        const uint8_t *sort = pixel(i - r), *entre = pixel(i + r + 1);
-        for (int k = 0; k < 4; ++k)
-            somme[k] += entre[k] - sort[k];
+        const __m128i m = _mm_cvttps_epi32(_mm_mul_ps(_mm_add_ps(_mm_cvtepi32_ps(somme), demi), inverse));
+        const int32_t v = _mm_cvtsi128_si32(_mm_packus_epi16(_mm_packs_epi32(m, m), m));
+        std::memcpy(dst + size_t(i) * 4, &v, 4);
+        somme = _mm_add_epi32(somme, _mm_sub_epi32(pixel(i + r + 1), pixel(i - r)));
     }
 }
+
+// la même chose de haut en bas, pour les octets a à b de chaque ligne (multiples de 16, sauf la fin) : toutes les
+// colonnes avancent ensemble, ligne par ligne (bien plus rapide que colonne par colonne : la mémoire est lue de suite)
+void boiteVerticale(const uint8_t *src, uint8_t *dst, int h, size_t pas, size_t a, size_t b, int r)
+{
+    const int largeur = 2 * r + 1;
+    const size_t n = b - a;
+    std::vector<int32_t> somme(n, largeur / 2);
+    auto ligne = [&](int y) { return src + size_t(std::clamp(y, 0, h - 1)) * pas + a; };
+    for (int y = -r; y <= r; ++y) {
+        const uint8_t *l = ligne(y);
+        for (size_t i = 0; i < n; ++i)
+            somme[i] += l[i];
+    }
+    const float inv = 1.0f / largeur;
+    const __m128 inverse = _mm_set1_ps(inv), demi = _mm_set1_ps(0.5f);
+    const __m128i z = _mm_setzero_si128();
+    for (int y = 0; y < h; ++y) {
+        uint8_t *d = dst + size_t(y) * pas + a;
+        const uint8_t *entre = ligne(y + r + 1), *sort = ligne(y - r);
+        size_t i = 0;
+        for (; i + 16 <= n; i += 16) {
+            const __m128i e = _mm_loadu_si128(reinterpret_cast<const __m128i *>(entre + i));
+            const __m128i s = _mm_loadu_si128(reinterpret_cast<const __m128i *>(sort + i));
+            const __m128i d0 = _mm_sub_epi16(_mm_unpacklo_epi8(e, z), _mm_unpacklo_epi8(s, z));
+            const __m128i d1 = _mm_sub_epi16(_mm_unpackhi_epi8(e, z), _mm_unpackhi_epi8(s, z));
+            const __m128i ecart[4] = {_mm_srai_epi32(_mm_unpacklo_epi16(d0, d0), 16), _mm_srai_epi32(_mm_unpackhi_epi16(d0, d0), 16),
+                                      _mm_srai_epi32(_mm_unpacklo_epi16(d1, d1), 16), _mm_srai_epi32(_mm_unpackhi_epi16(d1, d1), 16)};
+            __m128i m[4];
+            for (int k = 0; k < 4; ++k) {
+                auto *q = reinterpret_cast<__m128i *>(somme.data() + i + size_t(k) * 4);
+                const __m128i v = _mm_loadu_si128(q);
+                m[k] = _mm_cvttps_epi32(_mm_mul_ps(_mm_add_ps(_mm_cvtepi32_ps(v), demi), inverse));
+                _mm_storeu_si128(q, _mm_add_epi32(v, ecart[k]));
+            }
+            _mm_storeu_si128(reinterpret_cast<__m128i *>(d + i),
+                             _mm_packus_epi16(_mm_packs_epi32(m[0], m[1]), _mm_packs_epi32(m[2], m[3])));
+        }
+        for (; i < n; ++i) {
+            d[i] = uint8_t((float(somme[i]) + 0.5f) * inv);
+            somme[i] += int(entre[i]) - int(sort[i]);
+        }
+    }
+}
+
+// Équipe de fils gardée en vie : en créer 16 à chaque effet de chaque image coûtait plus cher que certains effets.
+// Celui qui demande un calcul y travaille aussi : plusieurs images à la fois (lecture) ne peuvent pas se bloquer.
+class Equipe
+{
+public:
+    static Equipe &commune()
+    {
+        static Equipe *e = new Equipe; // jamais détruite : les fils s'arrêtent avec le programme
+        return *e;
+    }
+    void calculer(int parts, const std::function<void(int)> &f)
+    {
+        auto t = std::make_shared<Travail>();
+        t->f = &f;
+        t->parts = parts;
+        {
+            std::lock_guard<std::mutex> g(m_verrou);
+            m_file.push_back(t);
+        }
+        m_reveil.notify_all();
+        avancer(*t);
+        {
+            std::lock_guard<std::mutex> g(m_verrou);
+            m_file.erase(std::remove(m_file.begin(), m_file.end(), t), m_file.end());
+        }
+        std::unique_lock<std::mutex> g(t->verrou);
+        t->fini.wait(g, [&] { return t->faites == parts; });
+    }
+
+private:
+    struct Travail {
+        const std::function<void(int)> *f = nullptr;
+        int parts = 0;
+        std::atomic<int> suivante{0};
+        int faites = 0; // protégé par « verrou »
+        std::mutex verrou;
+        std::condition_variable fini;
+    };
+    Equipe()
+    {
+        const int n = std::clamp(int(std::thread::hardware_concurrency()), 2, 16) - 1;
+        for (int i = 0; i < n; ++i)
+            std::thread([this] { travailler(); }).detach();
+    }
+    static void avancer(Travail &t)
+    {
+        int n = 0;
+        for (int i; (i = t.suivante.fetch_add(1)) < t.parts; ++n)
+            (*t.f)(i);
+        if (!n)
+            return;
+        std::lock_guard<std::mutex> g(t.verrou);
+        t.faites += n;
+        if (t.faites == t.parts)
+            t.fini.notify_all();
+    }
+    void travailler()
+    {
+        for (;;) {
+            std::shared_ptr<Travail> t;
+            {
+                std::unique_lock<std::mutex> g(m_verrou);
+                m_reveil.wait(g, [&] {
+                    while (!m_file.empty() && m_file.front()->suivante.load() >= m_file.front()->parts)
+                        m_file.pop_front(); // toutes ses parts sont prises
+                    return !m_file.empty();
+                });
+                t = m_file.front();
+            }
+            avancer(*t);
+        }
+    }
+    std::mutex m_verrou;
+    std::condition_variable m_reveil;
+    std::deque<std::shared_ptr<Travail>> m_file;
+};
 
 // f(a, b) sur [0, n[ partagé entre les cœurs du processeur (grandes images seulement)
 template<class F>
 void enParallele(int n, size_t pixels, F f)
 {
     const int c = pixels < 200000 ? 1 : std::clamp(int(std::thread::hardware_concurrency()), 1, 16);
-    if (c == 1) {
+    if (c == 1 || n < 2) {
         f(0, n);
         return;
     }
-    std::vector<std::thread> fils;
-    const int part = (n + c - 1) / c;
-    for (int i = 0; i < c; ++i)
-        if (const int a = i * part, b = std::min(n, a + part); a < b)
-            fils.emplace_back(f, a, b);
-    for (auto &t : fils)
-        t.join();
+    const int parts = std::min(n, 2 * c);
+    Equipe::commune().calculer(parts, [&](int i) {
+        f(int(int64_t(n) * i / parts), int(int64_t(n) * (i + 1) / parts));
+    });
 }
 
-void flouBoite(uint8_t *px, int l, int h, int r, std::vector<uint8_t> &tmp)
+// Grande image de brouillon, gardée pour la suivante : la demander à Windows à chaque image coûtait cher en 4K.
+class Brouillon
 {
-    tmp.resize(size_t(l) * h * 4);
-    const size_t n = size_t(l) * h;
+public:
+    explicit Brouillon(size_t taille)
+    {
+        {
+            std::lock_guard<std::mutex> g(verrou());
+            auto &r = reserve();
+            for (size_t i = 0; i < r.size(); ++i)
+                if (r[i].size() == taille) {
+                    m_v = std::move(r[i]);
+                    r.erase(r.begin() + int(i));
+                    return;
+                }
+        }
+        m_v.resize(taille);
+    }
+    ~Brouillon()
+    {
+        std::lock_guard<std::mutex> g(verrou());
+        auto &r = reserve();
+        r.push_back(std::move(m_v));
+        if (r.size() > 6) // la plus ancienne est rendue
+            r.erase(r.begin());
+    }
+    Brouillon(const Brouillon &) = delete;
+    Brouillon &operator=(const Brouillon &) = delete;
+    uint8_t *data() { return m_v.data(); }
+
+private:
+    static std::mutex &verrou() { static auto *v = new std::mutex; return *v; }
+    static std::vector<std::vector<uint8_t>> &reserve() { static auto *r = new std::vector<std::vector<uint8_t>>; return *r; }
+    std::vector<uint8_t> m_v;
+};
+
+void flouBoite(uint8_t *px, int l, int h, int r, Brouillon &tmp)
+{
+    if (r <= 0)
+        return;
+    const size_t n = size_t(l) * h, pas = size_t(l) * 4;
     enParallele(h, n, [&](int a, int b) {
         for (int y = a; y < b; ++y)
-            boite(px + size_t(y) * l * 4, tmp.data() + size_t(y) * l * 4, l, 4, r);
+            boite(px + size_t(y) * pas, tmp.data() + size_t(y) * pas, l, r);
     });
-    enParallele(l, n, [&](int a, int b) {
-        for (int x = a; x < b; ++x)
-            boite(tmp.data() + size_t(x) * 4, px + size_t(x) * 4, h, l * 4, r);
+    enParallele((l + 15) / 16, n, [&](int a, int b) { // par paquets de 16 colonnes
+        boiteVerticale(tmp.data(), px, h, pas, size_t(a) * 64, std::min(pas, size_t(b) * 64), r);
     });
 }
 
@@ -82,6 +240,57 @@ void parLignes(int n, size_t pixels, const std::function<void(int, int)> &f)
     enParallele(n, pixels, [&f](int a, int b) { f(a, b); });
 }
 
+void poserPixels(uint8_t *o, const uint8_t *d, int n)
+{
+    const __m128i z = _mm_setzero_si128(), masqueA = _mm_set1_epi32(int(0xFF000000u)), b127 = _mm_set1_epi16(127),
+                  b255 = _mm_set1_epi16(255), k = _mm_set1_epi16(short(0x8081));
+    auto melange = [&](__m128i dd, __m128i oo) { // (d × a + o × (255 - a) + 127) / 255, en 16 bits
+        const __m128i a = _mm_shufflehi_epi16(_mm_shufflelo_epi16(dd, 0xFF), 0xFF);
+        const __m128i t = _mm_add_epi16(_mm_add_epi16(_mm_mullo_epi16(dd, a), _mm_mullo_epi16(oo, _mm_sub_epi16(b255, a))), b127);
+        return _mm_srli_epi16(_mm_mulhi_epu16(t, k), 7);
+    };
+    int i = 0;
+    while (i < n) {
+        if (i + 4 <= n) {
+            const __m128i D = _mm_loadu_si128(reinterpret_cast<const __m128i *>(d + size_t(i) * 4));
+            const __m128i aD = _mm_and_si128(D, masqueA);
+            if (_mm_movemask_epi8(_mm_cmpeq_epi32(aD, z)) == 0xFFFF) { // rien à poser
+                i += 4;
+                continue;
+            }
+            auto *po = reinterpret_cast<__m128i *>(o + size_t(i) * 4);
+            if (_mm_movemask_epi8(_mm_cmpeq_epi32(aD, masqueA)) == 0xFFFF) { // opaque
+                _mm_storeu_si128(po, D);
+                i += 4;
+                continue;
+            }
+            const __m128i O = _mm_loadu_si128(po);
+            if (_mm_movemask_epi8(_mm_cmpeq_epi32(_mm_and_si128(O, masqueA), masqueA)) == 0xFFFF) { // dessous opaque
+                const __m128i r = _mm_packus_epi16(melange(_mm_unpacklo_epi8(D, z), _mm_unpacklo_epi8(O, z)),
+                                                   melange(_mm_unpackhi_epi8(D, z), _mm_unpackhi_epi8(O, z)));
+                _mm_storeu_si128(po, _mm_or_si128(r, masqueA));
+                i += 4;
+                continue;
+            }
+        }
+        for (const int fin = std::min(n, i + 4); i < fin; ++i) {
+            const uint8_t *q = d + size_t(i) * 4;
+            uint8_t *p = o + size_t(i) * 4;
+            const int al = q[3];
+            if (al == 0)
+                continue;
+            if (al == 255) {
+                std::memcpy(p, q, 4);
+                continue;
+            }
+            const int ao = p[3] * (255 - al) / 255, as = al + ao;
+            for (int c = 0; c < 3; ++c)
+                p[c] = uint8_t((q[c] * al + p[c] * ao + as / 2) / std::max(as, 1));
+            p[3] = uint8_t(as);
+        }
+    }
+}
+
 void flou(uint8_t *px, int l, int h, double rayon)
 {
     if (rayon < 0.5 || l < 2 || h < 2)
@@ -93,35 +302,62 @@ void flou(uint8_t *px, int l, int h, double rayon)
         const int pl = (l + f - 1) / f, ph = (h + f - 1) / f;
         std::vector<uint8_t> petit(size_t(pl) * ph * 4);
         enParallele(ph, size_t(l) * h, [&](int ya, int yb) {
-        for (int y = ya; y < yb; ++y)
-            for (int x = 0; x < pl; ++x) {
-                int somme[4] = {0, 0, 0, 0}, nb = 0;
-                for (int j = y * f; j < std::min(h, y * f + f); ++j)
-                    for (int i = x * f; i < std::min(l, x * f + f); ++i, ++nb) {
-                        const uint8_t *p = px + (size_t(j) * l + i) * 4;
-                        for (int k = 0; k < 4; ++k)
-                            somme[k] += p[k];
+        std::vector<uint32_t> somme(size_t(pl) * 4);
+        const __m128i z = _mm_setzero_si128();
+        for (int y = ya; y < yb; ++y) {
+            std::fill(somme.begin(), somme.end(), 0u);
+            const int j1 = std::min(h, y * f + f);
+            for (int j = y * f; j < j1; ++j) {
+                const uint8_t *p = px + size_t(j) * l * 4;
+                for (int x = 0; x < pl; ++x) {
+                    const int i1 = std::min(l, x * f + f);
+                    __m128i t = z; // jusqu'à 8 pixels : tient en 16 bits
+                    int i = x * f;
+                    for (; i + 2 <= i1; i += 2, p += 8) {
+                        const __m128i v = _mm_unpacklo_epi8(_mm_loadl_epi64(reinterpret_cast<const __m128i *>(p)), z);
+                        t = _mm_add_epi16(t, _mm_add_epi16(v, _mm_srli_si128(v, 8)));
                     }
-                uint8_t *o = petit.data() + (size_t(y) * pl + x) * 4;
-                for (int k = 0; k < 4; ++k)
-                    o[k] = uint8_t((somme[k] + nb / 2) / std::max(nb, 1));
+                    for (; i < i1; ++i, p += 4) {
+                        int32_t v;
+                        std::memcpy(&v, p, 4);
+                        t = _mm_add_epi16(t, _mm_unpacklo_epi8(_mm_cvtsi32_si128(v), z));
+                    }
+                    auto *q = reinterpret_cast<__m128i *>(&somme[size_t(x) * 4]);
+                    _mm_storeu_si128(q, _mm_add_epi32(_mm_loadu_si128(q), _mm_unpacklo_epi16(t, z)));
+                }
             }
+            uint8_t *o = petit.data() + size_t(y) * pl * 4;
+            for (int x = 0; x < pl; ++x, o += 4) {
+                const uint32_t nb = uint32_t((j1 - y * f) * (std::min(l, x * f + f) - x * f));
+                for (int k = 0; k < 4; ++k)
+                    o[k] = uint8_t((somme[size_t(x) * 4 + k] + nb / 2) / nb);
+            }
+        }
         });
         flou(petit.data(), pl, ph, rayon / f);
         enParallele(h, size_t(l) * h, [&](int ya, int yb) {
-        for (int y = ya; y < yb; ++y) { // retour à la taille : bilinéaire
+        // retour à la taille : bilinéaire, d'abord entre les deux lignes voisines, puis le long de la ligne
+        std::vector<int16_t> ligne(size_t(pl) * 4 + 4);
+        const __m128i z = _mm_setzero_si128();
+        for (int y = ya; y < yb; ++y) {
             const float fy = std::clamp((y + 0.5f) / f - 0.5f, 0.0f, float(ph - 1));
             const int y0 = int(fy), y1 = std::min(y0 + 1, ph - 1);
-            const float ay = fy - y0;
+            const int ay = int((fy - y0) * 128 + 0.5f);
+            const uint8_t *a = &petit[size_t(y0) * pl * 4], *b = &petit[size_t(y1) * pl * 4];
+            for (int x = 0; x < pl * 4; ++x)
+                ligne[size_t(x)] = int16_t(a[x] * (128 - ay) + b[x] * ay); // au plus 255 × 128 : tient en 16 bits signés
+            for (int k = 0; k < 4; ++k)
+                ligne[size_t(pl) * 4 + k] = ligne[size_t(pl - 1) * 4 + k];
             uint8_t *o = px + size_t(y) * l * 4;
             for (int x = 0; x < l; ++x, o += 4) {
                 const float fx = std::clamp((x + 0.5f) / f - 0.5f, 0.0f, float(pl - 1));
-                const int x0 = int(fx), x1 = std::min(x0 + 1, pl - 1);
-                const float ax = fx - x0;
-                const uint8_t *a = &petit[(size_t(y0) * pl + x0) * 4], *b = &petit[(size_t(y0) * pl + x1) * 4],
-                              *c = &petit[(size_t(y1) * pl + x0) * 4], *d = &petit[(size_t(y1) * pl + x1) * 4];
-                for (int k = 0; k < 4; ++k)
-                    o[k] = uint8_t((a[k] * (1 - ax) + b[k] * ax) * (1 - ay) + (c[k] * (1 - ax) + d[k] * ax) * ay + 0.5f);
+                const int x0 = int(fx), ax = int((fx - x0) * 128 + 0.5f);
+                const __m128i v = _mm_loadu_si128(reinterpret_cast<const __m128i *>(&ligne[size_t(x0) * 4]));
+                const __m128i w = _mm_set1_epi32((128 - ax) | (ax << 16));
+                const __m128i m = _mm_srli_epi32(_mm_add_epi32(_mm_madd_epi16(_mm_unpacklo_epi16(v, _mm_srli_si128(v, 8)), w),
+                                                               _mm_set1_epi32(8192)), 14);
+                const int32_t r = _mm_cvtsi128_si32(_mm_packus_epi16(_mm_packs_epi32(m, m), z));
+                std::memcpy(o, &r, 4);
             }
         }
         });
@@ -129,7 +365,7 @@ void flou(uint8_t *px, int l, int h, double rayon)
     }
     // trois flous « boîte » de suite ≈ un flou gaussien
     const int r = std::max(1, int(std::lround(rayon / 1.7)));
-    std::vector<uint8_t> tmp;
+    Brouillon tmp(size_t(l) * h * 4);
     for (int i = 0; i < 3; ++i)
         flouBoite(px, l, h, r, tmp);
 }
@@ -138,17 +374,18 @@ void nettete(uint8_t *px, int l, int h, double force)
 {
     if (force <= 0.001 || l < 3 || h < 3)
         return;
-    std::vector<uint8_t> f(px, px + size_t(l) * h * 4), tmp;
+    Brouillon f(size_t(l) * h * 4), tmp(size_t(l) * h * 4);
+    std::memcpy(f.data(), px, size_t(l) * h * 4);
     const int r = std::max(1, int(std::lround(h / 720.0)));
     flouBoite(f.data(), l, h, r, tmp);
     const int k = int(std::lround(force * 1.6 * 256));
-    const size_t n = size_t(l) * h * 4;
-    for (size_t i = 0; i < n; ++i) {
-        if ((i & 3) == 3)
-            continue; // la transparence ne change pas
-        const int v = px[i] + (((px[i] - f[i]) * k) >> 8);
-        px[i] = uint8_t(std::clamp(v, 0, 255));
-    }
+    enParallele(h, size_t(l) * h, [&](int a, int b) {
+        uint8_t *p = px + size_t(a) * l * 4;
+        const uint8_t *q = f.data() + size_t(a) * l * 4;
+        for (size_t i = size_t(b - a) * l; i; --i, p += 4, q += 4)
+            for (int c = 0; c < 3; ++c) // la transparence ne change pas
+                p[c] = uint8_t(std::clamp(p[c] + (((p[c] - q[c]) * k) >> 8), 0, 255));
+    });
 }
 
 void vignette(uint8_t *px, int l, int h, double force)
@@ -156,32 +393,39 @@ void vignette(uint8_t *px, int l, int h, double force)
     if (force <= 0.001)
         return;
     const double cx = l / 2.0, cy = h / 2.0, rayon = std::hypot(cx, cy);
+    enParallele(h, size_t(l) * h, [&](int ya, int yb) {
     std::vector<uint16_t> facteur(static_cast<size_t>(l)); // une ligne à la fois
-    for (int y = 0; y < h; ++y) {
+    for (int y = ya; y < yb; ++y) {
         const double dy = (y + 0.5 - cy) / rayon;
-        for (int x = 0; x < l; ++x) {
+        for (int x = 0; x < (l + 1) / 2; ++x) { // la moitié droite est pareille
             const double dx = (x + 0.5 - cx) / rayon;
             const double d = std::sqrt(dx * dx + dy * dy); // 0 au centre, 1 dans les coins
             double t = std::clamp((d - 0.35) / 0.65, 0.0, 1.0);
             t = t * t * (3 - 2 * t);
-            facteur[size_t(x)] = uint16_t(std::lround((1 - force * 0.85 * t) * 256));
+            facteur[size_t(x)] = facteur[size_t(l - 1 - x)] = uint16_t(std::lround((1 - force * 0.85 * t) * 256));
         }
         uint8_t *p = px + size_t(y) * l * 4;
         for (int x = 0; x < l; ++x, p += 4)
             for (int k = 0; k < 3; ++k)
                 p[k] = uint8_t((p[k] * facteur[size_t(x)]) >> 8);
     }
+    });
 }
 
 void grain(uint8_t *px, int l, int h, double force, uint32_t graine)
 {
     if (force <= 0.001)
         return;
-    uint32_t g = graine * 2654435761u + 1;
     const int amplitude = int(std::lround(force * 48));
     // grain un peu plus gros que le pixel sur les grandes images (comme un film)
     const int pas = std::max(1, h / 1080);
-    for (int y = 0; y < h; y += pas)
+    // un tirage à part pour chaque ligne de grains : les lignes se calculent en même temps, sur tous les cœurs
+    enParallele((h + pas - 1) / pas, size_t(l) * h, [&](int a, int b) {
+    for (int y = a * pas; y < b * pas; y += pas) {
+        uint32_t g = (graine * 2654435761u) ^ (uint32_t(y + 1) * 2246822519u);
+        g = (g ^ (g >> 15)) * 2654435769u;
+        g = g ? g : 1;
+        hasard(g);
         for (int x = 0; x < l; x += pas) {
             // somme de deux tirages : grain plus doux qu'un bruit uniforme
             const int b = int((hasard(g) & 255) + (hasard(g) & 255)) - 255;
@@ -196,6 +440,8 @@ void grain(uint8_t *px, int l, int h, double force, uint32_t graine)
                         p[k] = uint8_t(std::clamp(p[k] + vv, 0, 255));
                 }
         }
+    }
+    });
 }
 
 void glitch(uint8_t *px, int l, int h, double force, uint32_t graine)
@@ -267,8 +513,8 @@ void incrustation(uint8_t *px, int l, int h, uint32_t cle, double tolerance, dou
     const double ub = kb / kn, ur = kr / kn; // direction de la couleur du fond
     // distance (dans le plan des couleurs) en dessous de laquelle tout est transparent, puis passage doux
     const double d0 = kn * (0.15 + 0.75 * tolerance), d1 = d0 + kn * (0.02 + 0.8 * douceur);
-    const size_t n = size_t(l) * h;
-    for (size_t i = 0; i < n; ++i) {
+    enParallele(h, size_t(l) * h, [&](int ya, int yb) {
+    for (size_t i = size_t(ya) * l; i < size_t(yb) * l; ++i) {
         uint8_t *p = px + i * 4;
         if (p[3] == 0)
             continue;
@@ -291,6 +537,7 @@ void incrustation(uint8_t *px, int l, int h, uint32_t cle, double tolerance, dou
         }
         p[3] = uint8_t(std::lround(p[3] * a));
     }
+    });
 }
 
 void masque(uint8_t *px, int l, int h, int forme, double cx, double cy, double largeur, double hauteur, double douceur,
@@ -301,7 +548,8 @@ void masque(uint8_t *px, int l, int h, int forme, double cx, double cy, double l
     const double rx = std::max(0.5, largeur * l / 2), ry = std::max(0.5, hauteur * h / 2);
     const double x0 = cx * l, y0 = cy * h;
     const double bord = std::max(0.5, douceur * h * 0.25); // largeur du bord progressif, en pixels
-    for (int y = 0; y < h; ++y) {
+    enParallele(h, size_t(l) * h, [&](int ya, int yb) {
+    for (int y = ya; y < yb; ++y) {
         const double dy = y + 0.5 - y0;
         uint8_t *p = px + size_t(y) * l * 4;
         for (int x = 0; x < l; ++x, p += 4) {
@@ -321,6 +569,7 @@ void masque(uint8_t *px, int l, int h, int forme, double cx, double cy, double l
                 p[3] = uint8_t(std::lround(p[3] * a));
         }
     }
+    });
 }
 
 uint32_t couleurDuFond(const uint8_t *px, int l, int h)
@@ -402,16 +651,20 @@ void fusionner(uint8_t *dessous, const uint8_t *dessus, int nombre, int mode)
         }
     }
     const uint8_t *t = tables[mode].data();
-    for (int i = 0; i < nombre; ++i, dessous += 4, dessus += 4) {
-        const int ab = dessus[3];
+    enParallele(nombre, size_t(nombre), [=](int debut, int fin) {
+    uint8_t *o = dessous + size_t(debut) * 4;
+    const uint8_t *d = dessus + size_t(debut) * 4;
+    for (int i = debut; i < fin; ++i, o += 4, d += 4) {
+        const int ab = d[3];
         if (ab == 0)
             continue;
         for (int c = 0; c < 3; ++c) {
-            const int m = t[dessous[c] * 256 + dessus[c]];
-            dessous[c] = uint8_t(dessous[c] + ((m - dessous[c]) * ab + 127) / 255);
+            const int m = t[o[c] * 256 + d[c]];
+            o[c] = uint8_t(o[c] + ((m - o[c]) * ab + 127) / 255);
         }
-        dessous[3] = uint8_t(dessous[3] + ((255 - dessous[3]) * ab + 127) / 255);
+        o[3] = uint8_t(o[3] + ((255 - o[3]) * ab + 127) / 255);
     }
+    });
 }
 
 } // namespace image

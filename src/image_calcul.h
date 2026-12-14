@@ -11,6 +11,9 @@ namespace image {
 // f(début, fin) sur des tranches de 0..n, en plusieurs fils si l'image est assez grande (pixels)
 void parLignes(int n, size_t pixels, const std::function<void(int, int)> &f);
 
+// n pixels RGBA « d » posés sur « o » selon leur transparence
+void poserPixels(uint8_t *o, const uint8_t *d, int n);
+
 void flou(uint8_t *px, int l, int h, double rayon);            // rayon en pixels (flou gaussien approché)
 void nettete(uint8_t *px, int l, int h, double force);         // force 0 à 1
 void vignette(uint8_t *px, int l, int h, double force);        // bords assombris, force 0 à 1

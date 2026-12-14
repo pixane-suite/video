@@ -9,6 +9,8 @@ Les installateurs gardent le numéro 0.23.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
+- **Aperçu et exportation plus rapides** avec des effets, surtout en 4K : zoom, Ken Burns, rotation, opacité, flou, netteté, vignette, titres et flous de mouvement partagés entre tous les cœurs du processeur (jusqu'à 1,9 fois plus rapide en lecture, flous de mouvement 4 à 6 fois) ; image inchangée.
+
 ## Corrections
 
 - Guide : arrivée du logo de « Nom et fonction » et « Réseaux sociaux » décrite correctement.

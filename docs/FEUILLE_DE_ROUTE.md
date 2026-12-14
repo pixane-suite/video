@@ -64,8 +64,8 @@ les guides docs/guide.fr.md et docs/guide.en.md).
     le décodage par la carte (MLT_AVFORMAT_HWACCEL=d3d11va ou cuda) : rien à gagner là, pas ajouté au logiciel. La
     lecture d'un seul clip 4K est donc en temps réel ; les saccades viennent des effets et des pistes superposées
     (voir « Calculer l'aperçu » et les proxys).
-    Banc de mesure écrit le 14/12/2026 (15 situations, pas encore lancé) : `PIXANE_ESSAI_SEUL=banc`, PIXANE_ESSAI_VIDEO=<vidéo 4K>,
-    PIXANE_ESSAI_BANC=<noms, facultatif>, PIXANE_ESSAI_IMAGE=<dossier des images témoins> ; repoussé par Christophe.
+    ✅ Fait le 14/12/2026 (effets sur tous les cœurs, calculs par groupes de pixels) ; images/s en 4K (Corona, 30 i/s), avant → après : zoom 29 → 48, Ken Burns 29 → 47, rotation 29 → 38, opacité 17 → 32, netteté 18 → 32, vignette 19 → 41, titre 26 → 45, flou 30 → 41, fond flou + recadrage 15 → 22, fusion 13 → 23 (les deux derniers lisent deux vidéos 4K : le décodage fait la limite, les copies allégées règlent ce cas). Banc de mesure (15 situations) : `PIXANE_ESSAI_SEUL=banc`, PIXANE_ESSAI_VIDEO=<vidéo 4K>,
+    PIXANE_ESSAI_BANC=<noms, facultatif>, PIXANE_ESSAI_IMAGE=<dossier des images témoins>.
   - **B. Exportation** (✅ fait le 05/12/2026) : (19) GPU peu utilisé, rapide jusqu'à ~50 %, puis très lent, bloquée vers 66-67 % (ProRes, autre
     projet à 0 % CPU / GPU ; voir export.mp4) ; (22) exportation dans un programme à part : comparer avec les autres
     logiciels ; (25) reprendre les réglages du fichier d'origine ; (15) proposer le nom du premier fichier posé ;
