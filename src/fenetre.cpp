@@ -1,6 +1,7 @@
 #include "dialogue_moteur.h"
 #include "pastille_moteur.h"
 #include "fenetre.h"
+#include "rapport.h"
 #include "dialogue_titre_motion.h"
 #include "projets_motion.h"
 #include <QSaveFile>
@@ -1337,6 +1338,9 @@ void Fenetre::creerActions()
     m_aJournaux = new QAction(tr("Ouvrir le dossier des &journaux"), this);
     m_aJournaux->setToolTip(tr("Journal de bord de la Suite Pixane : ce que fait le logiciel, ses erreurs et ses plantages, jour par jour (gardé 14 jours, rien n'est envoyé). Utile pour trouver la cause d'un problème."));
     connect(m_aJournaux, &QAction::triggered, this, [] { jb::ouvrirDossier(); });
+    m_aRapport = new QAction(tr("Préparer un &rapport pour l'auteur…"), this);
+    m_aRapport->setToolTip(tr("Un fichier .zip sur le Bureau, avec votre avis, la description du PC et les journaux : à envoyer vous-même si vous le voulez (rien n'est envoyé tout seul)."));
+    connect(m_aRapport, &QAction::triggered, this, [this] { rapport::preparer(this, QStringLiteral("Pixane Video"), QStringLiteral(PIXANE_VERSION)); });
     m_aAPropos = new QAction(tr("À &propos de Pixane Video"), this);
     connect(m_aAPropos, &QAction::triggered, this, &Fenetre::aPropos);
     m_aGuide = new QAction(tr("Guide de Pixane Video"), this);
@@ -1789,6 +1793,7 @@ void Fenetre::creerMenus()
     m->addAction(m_aMajAuto);
     m->addSeparator();
     m->addAction(m_aJournaux);
+    m->addAction(m_aRapport);
     m->addAction(m_aAPropos);
 }
 

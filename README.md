@@ -1383,6 +1383,11 @@ Menu **Aide** (comme dans Pixane Photo) :
   pendant 10 secondes, il y écrit où en était chacun de ses fils de calcul (et un fichier `.dmp` pour une analyse
   poussée). En cas de problème, c'est ce fichier qu'il faut joindre à votre message. Les journaux sont gardés
   14 jours puis effacés ; **rien n'est envoyé** nulle part.
+- **Préparer un rapport pour l'auteur…** : un fichier .zip sur le **Bureau**, avec ce que vous écrivez (ce qui s'est
+  passé, votre avis), la description du PC (Windows, processeur, mémoire, cartes graphiques et pilotes, écrans,
+  logiciels Pixane installés) et les journaux des 7 derniers jours : logiciels de la Suite, installateurs, moteur IA.
+  Ni vidéo, ni projet ; le nom de votre compte Windows et celui du PC sont remplacés. **Rien n'est envoyé** : ouvrez-le
+  pour le lire, puis envoyez-le vous-même (courriel, messagerie, ou joint à une Issue sur GitHub).
 - **À propos de Pixane Video** : version, auteur et licence, avec les boutons **Licence** (texte complet de la
   Licence Pixane), **Éléments tiers** (programmes et modèles d'autres auteurs, leur rôle et leur licence) et
   **Guide**.

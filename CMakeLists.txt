@@ -105,6 +105,7 @@ set(PIXANE_MOTEUR
 
 add_executable(PixaneVideo WIN32
     src/journal_bord_qt.cpp src/journal_bord_qt.h
+    src/rapport.cpp src/rapport.h
     src/main.cpp
     src/theme.cpp src/theme.h
     src/puissance.cpp src/puissance.h src/fenetres_travail.cpp src/fenetres_travail.h

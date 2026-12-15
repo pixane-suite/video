@@ -9,6 +9,8 @@ Les installateurs gardent le numéro 0.24.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
+- **Aide > Préparer un rapport pour l'auteur** : un .zip sur le Bureau avec votre avis, la description du PC et les journaux (logiciels, installateurs, moteur IA) ; rien n'est envoyé, vous l'envoyez vous-même. Le nom du compte Windows est remplacé.
+
 ## Corrections
 
 ## Le jour de la publication

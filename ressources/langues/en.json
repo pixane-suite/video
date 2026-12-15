@@ -2010,5 +2010,17 @@
   "Régler et poser…": "Set up and place…",
   "TITRE PIXANE MOTION": "PIXANE MOTION TITLE",
   "Titre de Pixane Motion posé. Pour changer ses textes et ses couleurs : double-clic sur lui.": "Pixane Motion title placed. To change its texts and colors: double-click it.",
-  "Un seul fichier, avec ses images dedans : à donner à quelqu'un ou à garder": "A single file, with its pictures inside: to give to someone or to keep"
+  "Un seul fichier, avec ses images dedans : à donner à quelqu'un ou à garder": "A single file, with its pictures inside: to give to someone or to keep",
+  "Préparer un &rapport pour l'auteur…": "Prepare a &report for the author…",
+  "Un fichier .zip sur le Bureau, avec votre avis, la description du PC et les journaux : à envoyer vous-même si vous le voulez (rien n'est envoyé tout seul).": "A .zip file on the Desktop, with your comments, the PC description and the logs: send it yourself if you wish (nothing is sent automatically).",
+  "Préparer un rapport pour l'auteur": "Prepare a report for the author",
+  "Un fichier .zip est créé sur le Bureau. Il contient ce que vous écrivez ci-dessous, la description du PC (Windows, processeur, mémoire, carte graphique) et les journaux des logiciels Pixane, de l'installation et du moteur IA des 7 derniers jours.\n\nRien n'est envoyé : vous pouvez l'ouvrir et le lire, puis l'envoyer vous-même (courriel, messagerie ou message sur la page GitHub du logiciel). Il ne contient ni vidéo, ni projet, et le nom de votre compte Windows est remplacé.": "A .zip file is created on the Desktop. It contains what you write below, the PC description (Windows, processor, memory, graphics card) and the logs of the Pixane programs, the installation and the AI engine for the last 7 days.\n\nNothing is sent: you can open and read it, then send it yourself (e-mail, messaging or a message on the program's GitHub page). It contains no video or project, and your Windows account name is replaced.",
+  "Ce qui s'est passé, ce qui marche ou pas, votre avis (facultatif) :": "What happened, what works or not, your opinion (optional):",
+  "Par exemple : l'installation s'est bien passée ; l'exportation a planté ; Enlever un texte est lent…": "For example: the installation went well; the export crashed; Remove a text is slow…",
+  "Préparer le rapport": "Prepare the report",
+  "Le rapport n'a pas pu être écrit : %1": "The report could not be written: %1",
+  "Le rapport est prêt sur le Bureau :\n%1\n\nVous pouvez l'ouvrir pour le lire, puis l'envoyer.": "The report is ready on the Desktop:\n%1\n\nYou can open it to read it, then send it.",
+  "Dossier temporaire impossible à créer.": "Could not create a temporary folder.",
+  "Un fichier du rapport n'a pas pu être écrit.": "A file of the report could not be written.",
+  "Le fichier .zip n'a pas pu être écrit.": "The .zip file could not be written."
 }

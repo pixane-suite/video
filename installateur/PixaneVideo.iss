@@ -68,6 +68,8 @@ DisableWelcomePage=no
 WizardImageFile=images\accueil-fr-202x386.png,images\accueil-fr-269x515.png,images\accueil-fr-336x643.png,images\accueil-fr-403x772.png,images\accueil-fr-430x824.png,images\accueil-fr-534x1022.png
 WizardSmallImageFile=images\logo-58.png,images\logo-77.png,images\logo-97.png,images\logo-116.png,images\logo-124.png,images\logo-143.png,images\logo-159.png
 Compression=lzma2/max
+; journal de l'installation dans %TEMP% (Setup Log …txt), repris par Aide > Préparer un rapport pour l'auteur
+SetupLogging=yes
 SolidCompression=yes
 SetupArchitecture=x64
 ArchitecturesAllowed=x64compatible

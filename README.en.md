@@ -1336,6 +1336,11 @@ language is used the next time Pixane Video starts.
   software **crashes**, or if its window **stops responding** for 10 seconds, it writes there what each of its threads
   was doing (and a `.dmp` file for deeper analysis). If you have a problem, attach this file to your message. Logs are
   kept 14 days then deleted; **nothing is sent** anywhere.
+- **Prepare a report for the author…**: a .zip file on the **Desktop**, with what you write (what happened, your
+  opinion), the PC description (Windows, processor, memory, graphics cards and drivers, screens, installed Pixane
+  programs) and the logs of the last 7 days: programs of the Suite, installers, AI engine. No video or project; your Windows
+  account name and the PC name are replaced. **Nothing is sent**: open it to read it, then send it yourself (e-mail,
+  messaging, or attached to an Issue on GitHub).
 - **About Pixane Video**: version, author and licence, with the buttons **Licence** (full text of the Pixane
   Licence), **Third-party components** (programs and models by other authors, their role and licence) and
   **Guide**.
