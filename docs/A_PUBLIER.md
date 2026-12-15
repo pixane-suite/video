@@ -4,12 +4,10 @@ Carnet tenu à chaque modification (même méthode que Pixane Photo) : on ne pub
 plusieurs modifications. Ce jour-là, tout ce qui est listé ici sert à écrire le README, les notes de version, etc. ;
 puis le carnet est vidé (en gardant la « Dernière publication » à jour).
 
-**Dernière publication : 0.24.0** (15/12/2026, pré-version « non finie », signée : pixane-maj.json + .sig).
-Les installateurs gardent le numéro 0.24.0 jusqu'à la prochaine publication.
+**Dernière publication : 0.25.0** (15/12/2026, pré-version « non finie », signée : pixane-maj.json + .sig).
+Les installateurs gardent le numéro 0.25.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
-
-- **Aide > Préparer un rapport pour l'auteur** : un .zip sur le Bureau avec votre avis, la description du PC et les journaux (logiciels, installateurs, moteur IA) ; rien n'est envoyé, vous l'envoyez vous-même. Le nom du compte Windows est remplacé.
 
 ## Corrections
 
