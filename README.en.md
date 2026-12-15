@@ -48,7 +48,7 @@ Free **video editing** software for Windows, with artificial intelligence that *
 - **Automatic subtitles** (Whisper), .srt, timing of each word; **subtitle translation** (24 languages, Opus-MT); **search in what is said**
 - **Cut out a person** (no green screen)
 - **Remove the voice** from a song or keep only the voice (HT-Demucs)
-- **Remove a text or an object** from a video (burned-in title, logo, passer-by…), even if it moves (SAM 2.1 + LaMa); **video AI** finishing (Wan 2.1 VACE) for a clean rebuilt area
+- **Remove a text or an object** from a video (burned-in title, logo, passer-by…), even if it moves (SAM 2.1 + LaMa); a still title is removed letter by letter, keeping the real background between the letters; **video AI** finishing (Wan 2.1 VACE) for a clean rebuilt area
 - **Upscale ×2 / ×4** a video (Real-ESRGAN) and **smooth slow motion** with invented frames (RIFE)
 - Choice of the **graphics card** that does the AI work and of the **power** it uses; the edit can still be viewed during a computation
 
@@ -832,6 +832,12 @@ window shows a frame of the clip, with the texts found **framed**:
 - **To remove**: **the letters only** (titles, names), **the whole block** around the text (logo with a drawing) or
   **the whole rectangle**, even without text (channel logo). For a logo (drawing, frame, white square…), choose
   **the whole rectangle**: it is the safest.
+
+With **the letters only**, a title that does not move is removed **letter by letter**, shadow included: the scene
+visible between the letters is left untouched. Pixane Video also measures when the title appears and disappears: during
+a fade it is removed to the very end, and a frame where it is not there stays intact, even after a change of shot.
+The video AI finishing pass is then skipped for those frames: they are already sharp, and the calculation is much
+shorter. A title that moves or grows is redone as a rectangle, as before.
 
 **Little by little**: after a first text, right-click > **Remove another text (AI)…** to add another one (one line,
 then another…). The texts already removed **stay removed**: they are shown in grey in the window, and the new text is

@@ -48,7 +48,7 @@ Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence arti
 - **Sous-titres automatiques** (Whisper), .srt, temps de chaque mot ; **traduire les sous-titres** (24 langues, Opus-MT) ; **rechercher dans ce qui est dit**
 - **Détourer une personne** (sans fond vert)
 - **Enlever la voix** d'une chanson ou garder seulement la voix (HT-Demucs)
-- **Enlever un texte ou un élément** d'une vidéo (titre incrusté, logo, passant…), même s'il bouge (SAM 2.1 + LaMa) ; finition par l'**IA vidéo** (Wan 2.1 VACE) pour une zone refaite sans tache
+- **Enlever un texte ou un élément** d'une vidéo (titre incrusté, logo, passant…), même s'il bouge (SAM 2.1 + LaMa) ; un titre immobile est enlevé lettre par lettre, le vrai décor entre les lettres est gardé ; finition par l'**IA vidéo** (Wan 2.1 VACE) pour une zone refaite sans tache
 - **Agrandir ×2 / ×4** une vidéo (Real-ESRGAN) et **ralenti fluide** par images inventées (RIFE)
 - Choix de la **carte graphique** qui fait les calculs de l'IA et de la **puissance** utilisée ; le montage reste consultable pendant un calcul
 
@@ -858,6 +858,12 @@ Pour enlever d'une vidéo un titre, un nom d'artiste ou un logo incrusté : clic
 - **À enlever** : **les lettres seulement** (titres, noms), **tout le bloc** autour du texte (logo avec un dessin) ou
   **tout le rectangle**, même sans texte (logo d'une chaîne). Pour un logo (dessin, cadre, carré blanc…), choisissez
   **tout le rectangle** : c'est le plus sûr.
+
+Avec **les lettres seulement**, un titre qui ne bouge pas est enlevé **lettre par lettre**, ombre comprise : le décor
+visible entre les lettres n'est pas touché. Pixane Video mesure aussi quand le titre apparaît et disparaît : pendant un
+fondu il est enlevé jusqu'au bout, et une image où il n'est pas là reste intacte, même après un changement de plan.
+La finition par l'IA vidéo n'est alors pas utilisée pour ces images : elles sont déjà nettes, et le calcul est bien plus
+court. Un titre qui bouge ou grandit est refait en rectangle, comme avant.
 
 **Petit à petit** : après un premier texte, clic droit > **Enlever un autre texte (IA)…** pour en ajouter un autre
 (une ligne, puis une autre…). Les textes déjà enlevés **restent enlevés** : ils sont montrés en gris dans la fenêtre,
