@@ -1270,8 +1270,31 @@ d'accent est celle de Windows.
 
 ## Langue
 
-**Affichage > Langue** : comme Windows (français si Windows est en français, sinon anglais), Français ou English.
-La nouvelle langue est utilisée au prochain démarrage.
+**Affichage > Langue** (ou **Préférences > Affichage**) : comme Windows, ou une des langues proposées. Le français et
+l'anglais sont complets ; d'autres langues, traduites par des utilisateurs, s'ajoutent d'elles-mêmes à la liste, avec leur
+part traduite (« Nederlands — 87 % ») : un texte qu'elles n'ont pas encore s'affiche en anglais. Au premier démarrage,
+Pixane Video prend la langue de Windows s'il l'a, sinon l'anglais. La nouvelle langue est utilisée au prochain démarrage.
+Le guide et la licence restent en français ou en anglais (en anglais pour les autres langues).
+
+### Traduire Pixane Video dans votre langue
+
+Sans savoir programmer : **Préférences > Affichage > Traduire dans une autre langue…**
+
+1. Choisissez votre langue, puis **Créer le fichier de traduction…** : un classeur Excel (.xlsx) à trois colonnes,
+   Français, English et Traduction (sur fond jaune), qui s'ouvre aussi dans LibreOffice ou Google Sheets. Si la langue
+   est déjà commencée, ce qui est fait est déjà dedans : vous complétez au lieu de repartir de zéro.
+2. Remplissez la colonne **Traduction**. Gardez tels quels les repères **%1**, **%2**… (ils seront remplacés par un nom,
+   un nombre…) et le **&** qui souligne la lettre d'un menu ; laissez la première ligne comme elle est (elle garde le code
+   de la langue, par exemple « (nl — Nederlands) »).
+3. **Charger une traduction pour l'essayer…** : Pixane Video relit le classeur, écarte les textes abîmés (un repère
+   perdu, par exemple : il le dit), et propose de redémarrer. Votre langue s'affiche alors avec « (traduction en essai) »,
+   **sur ce PC seulement**. **Retirer les traductions en essai** revient aux langues livrées.
+4. Envoyez le classeur en pièce jointe d'une **Issue** sur la page GitHub de Pixane Video. Il sera ajouté dans une
+   prochaine version, et vous figurerez d'office parmi les **aidants** (fenêtre « À propos » et page GitHub), sous le nom
+   ou le pseudo que vous choisissez (jamais votre adresse e-mail). Un fichier à moitié rempli est utile aussi.
+
+Seul l'auteur ajoute les traductions au logiciel : la licence ne permet pas de diffuser une version modifiée sous un
+autre nom.
 
 ## Aide et mises à jour
 

@@ -1661,9 +1661,13 @@ void Fenetre::creerMenus()
     auto *groupeLangue = new QActionGroup(this);
     const QString reglageLangue = QSettings().value("langue", langue::AUTO).toString();
     QStringList choix = {langue::AUTO};
-    choix << langue::codes();
+    QHash<QString, QString> libelles;
+    for (const langue::Info &info : langue::disponibles()) {
+        choix << info.code;
+        libelles.insert(info.code, langue::libelle(info));
+    }
     for (const QString &code : choix) {
-        auto *a = l->addAction(code == langue::AUTO ? tr("Comme Windows") : langue::nom(code));
+        auto *a = l->addAction(code == langue::AUTO ? tr("Comme Windows") : libelles.value(code));
         a->setCheckable(true);
         a->setChecked(code == reglageLangue || (code == langue::AUTO && !langue::codes().contains(reglageLangue)));
         connect(l, &QMenu::aboutToShow, a, [a, code] {

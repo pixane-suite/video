@@ -1224,8 +1224,31 @@ the Windows one.
 
 ## Language
 
-**View > Language**: like Windows (French if Windows is in French, English otherwise), Français or English. The new
-language is used the next time Pixane Video starts.
+**View > Language** (or **Preferences > Display**): like Windows, or one of the languages offered. French and English
+are complete; other languages, translated by users, are added to the list on their own, with their translated share
+("Nederlands — 87 %"): a text they do not have yet is shown in English. At the first start, Pixane Video uses the
+language of Windows if it has it, English otherwise. The new language is used the next time Pixane Video starts. The
+guide and the licence stay in French or English (English for the other languages).
+
+### Translating Pixane Video into your language
+
+No programming needed: **Preferences > Display > Translate into another language…**
+
+1. Choose your language, then **Create the translation file…**: an Excel workbook (.xlsx) with three columns, Français,
+   English and Translation (on a yellow background), which also opens in LibreOffice or Google Sheets. If the language
+   has already been started, what is done is already in it: you complete it instead of starting from scratch.
+2. Fill in the **Translation** column. Keep the markers **%1**, **%2**… as they are (they are replaced by a name, a
+   number…) and the **&** that underlines a menu letter; leave the first row as it is (it keeps the language code, for
+   example "(nl — Nederlands)").
+3. **Load a translation to try it…**: Pixane Video reads the workbook again, leaves out damaged texts (a lost marker,
+   for example: it tells you), and offers to restart. Your language is then shown with "(trial translation)", **on this
+   PC only**. **Remove the trial translations** goes back to the languages supplied.
+4. Send the workbook as an attachment to an **Issue** on the GitHub page of Pixane Video. It will be added in a future
+   version, and you will automatically be listed among the **helpers** ("About" window and GitHub page), under the
+   name or nickname you choose (never your e-mail address). A half-filled file is useful too.
+
+Only the author adds translations to the software: the licence does not allow a modified version to be distributed
+under another name.
 
 ## Help and updates
 

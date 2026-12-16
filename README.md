@@ -955,6 +955,26 @@ voix.
   Ensuite, **tout se fait sur l'ordinateur**, par le processeur (ce modèle demande plus de mémoire que n'en ont les
   cartes graphiques courantes).
 
+## Piloter Pixane Video par un assistant IA
+
+Un assistant IA (Claude Code, Claude Desktop ou un autre logiciel compatible **MCP**) peut faire le montage à votre
+place : « coupe la vidéo à 12 secondes, mets un fondu enchaîné, ajoute le titre Vacances 2026 en jaune pendant
+3 secondes, puis exporte pour YouTube ».
+
+- **Préférences > IA** : cochez **Laisser un assistant IA piloter Pixane Video** (décoché au départ), puis
+  **Copier le texte d'installation** et suivez-le : une ligne à taper pour Claude Code, quelques lignes à ajouter
+  dans la configuration de Claude Desktop. C'est à faire une seule fois.
+- Pixane Video doit être ouvert. Le branchement ne marche que **sur cet ordinateur** et il est protégé par une clé
+  tirée au hasard. Pixane Video n'envoie rien sur Internet ; ce que vous dites à l'assistant suit les règles de
+  l'assistant que vous avez choisi.
+- L'assistant peut : lire le montage, importer et poser des médias, couper, rogner, déplacer, supprimer, ajouter
+  des pistes, des titres, des transitions, des fondus, des marqueurs, régler le volume, la vitesse et les couleurs,
+  regarder une image du montage, annuler, et mettre une exportation dans la file. Pour les sous-titres automatiques
+  et **Enlever un texte**, il ouvre la fenêtre : c'est vous qui lancez le calcul.
+- **Tout reste sous votre contrôle** : chaque changement va dans l'historique (Ctrl+Z) et dans le panneau
+  **Changements de l'assistant**. **Garder** les accepte tous ; **Tout refuser** remet le montage comme il était
+  avant le premier changement (Ctrl+Z les retrouve si vous changez d'avis).
+
 ## Titres
 
 - **Montage > Ajouter un titre** et choisir un modèle, ou **Ctrl+T** (titre centré), ou le bouton **Ajouter un titre**.
@@ -1357,8 +1377,31 @@ d'accent est celle de Windows.
 
 ## Langue
 
-**Affichage > Langue** : comme Windows (français si Windows est en français, sinon anglais), Français ou English.
-La nouvelle langue est utilisée au prochain démarrage.
+**Affichage > Langue** (ou **Préférences > Affichage**) : comme Windows, ou une des langues proposées. Le français et
+l'anglais sont complets ; d'autres langues, traduites par des utilisateurs, s'ajoutent d'elles-mêmes à la liste, avec leur
+part traduite (« Nederlands — 87 % ») : un texte qu'elles n'ont pas encore s'affiche en anglais. Au premier démarrage,
+Pixane Video prend la langue de Windows s'il l'a, sinon l'anglais. La nouvelle langue est utilisée au prochain démarrage.
+Le guide et la licence restent en français ou en anglais (en anglais pour les autres langues).
+
+### Traduire Pixane Video dans votre langue
+
+Sans savoir programmer : **Préférences > Affichage > Traduire dans une autre langue…**
+
+1. Choisissez votre langue, puis **Créer le fichier de traduction…** : un classeur Excel (.xlsx) à trois colonnes,
+   Français, English et Traduction (sur fond jaune), qui s'ouvre aussi dans LibreOffice ou Google Sheets. Si la langue
+   est déjà commencée, ce qui est fait est déjà dedans : vous complétez au lieu de repartir de zéro.
+2. Remplissez la colonne **Traduction**. Gardez tels quels les repères **%1**, **%2**… (ils seront remplacés par un nom,
+   un nombre…) et le **&** qui souligne la lettre d'un menu ; laissez la première ligne comme elle est (elle garde le code
+   de la langue, par exemple « (nl — Nederlands) »).
+3. **Charger une traduction pour l'essayer…** : Pixane Video relit le classeur, écarte les textes abîmés (un repère
+   perdu, par exemple : il le dit), et propose de redémarrer. Votre langue s'affiche alors avec « (traduction en essai) »,
+   **sur ce PC seulement**. **Retirer les traductions en essai** revient aux langues livrées.
+4. Envoyez le classeur en pièce jointe d'une **Issue** sur la page GitHub de Pixane Video. Il sera ajouté dans une
+   prochaine version, et vous figurerez d'office parmi les **aidants** (fenêtre « À propos » et page GitHub), sous le nom
+   ou le pseudo que vous choisissez (jamais votre adresse e-mail). Un fichier à moitié rempli est utile aussi.
+
+Seul l'auteur ajoute les traductions au logiciel : la licence ne permet pas de diffuser une version modifiée sous un
+autre nom.
 
 ## Aide et mises à jour
 
@@ -1376,13 +1419,39 @@ Menu **Aide** (comme dans Pixane Photo) :
   Rien d'autre n'est envoyé.
 - **Vérifier les mises à jour au démarrage** : la même recherche, quelques secondes après le démarrage ; rien n'est
   montré si Pixane Video est à jour (décoché au départ).
-- **Ouvrir le dossier des journaux** : le **journal de bord** de la Suite Pixane (`%LOCALAPPDATA%\Pixane\logs`). Un
-  fichier par logiciel et par jour (Pixane Video, l'exportation, l'IA) : démarrage (version, Windows, processeur,
-  mémoire, carte graphique), ouvertures de projets, importations, actions des menus, exportations (durée, réussite ou
-  échec), avertissements et erreurs du moteur vidéo. Si le logiciel **plante**, ou si sa fenêtre **ne répond plus**
-  pendant 10 secondes, il y écrit où en était chacun de ses fils de calcul (et un fichier `.dmp` pour une analyse
-  poussée). En cas de problème, c'est ce fichier qu'il faut joindre à votre message. Les journaux sont gardés
-  14 jours puis effacés ; **rien n'est envoyé** nulle part.
+- **Journal de fonctionnement…** : ce que fait Pixane Video, jour par jour (avec l'exportation et l'IA), dans
+  `%LOCALAPPDATA%\Pixane\logs`. Il est **toujours actif** et note l'essentiel : démarrage et fermeture (version,
+  Windows, langue, processeur, mémoire, carte graphique), ouvertures de projets, importations, exportations (durée,
+  réussite ou échec), mises à jour, chaque message d'erreur affiché et les erreurs du moteur vidéo. Si le logiciel
+  **plante**, ou si sa fenêtre **ne répond plus** pendant 10 secondes, il y écrit où en était chacun de ses fils de
+  calcul. Gardé **60 jours et 50 Mo** au plus : les plus anciens jours partent seuls. **Rien de personnel**, même dans
+  le fichier : les chemins, adresses (web, courriel, IP), noms entre guillemets, noms de fichiers, nom de votre compte
+  et du PC sont remplacés par `<chemin>`, `<adresse>`, `<nom>` ; un projet est désigné par un repère anonyme
+  (« projet #3fa2 »). **Rien n'est envoyé** tout seul.
+  La fenêtre montre les lignes, la plus récente en haut, les **erreurs en rouge** et le détail en gris ; des cases
+  par partie du logiciel (programme, projets, exportation, IA, assistant IA, mises à jour, lecture et médias),
+  **Détail technique** et **Erreurs seulement** ; une période (aujourd'hui, 7, 30 ou 60 jours) et une recherche
+  (Ctrl+F). La liste suit les nouvelles lignes en direct ; une ligne choisie s'affiche en entier en bas. Boutons :
+  **Signaler un bug…**, **Copier les lignes affichées**, **Ouvrir le dossier**, **Fermer**.
+  - **Mode dépannage** (case en bas) : note aussi le détail technique, jusqu'à la fermeture de Pixane Video :
+    chaque commande lancée avec sa touche, son menu ou son bouton, et la réponse donnée aux questions ; chaque fichier
+    importé ou exporté avec sa sorte, sa taille et sa durée (jamais son nom) ; les blocages de la fenêtre de plus
+    d'1,5 seconde ; la mémoire utilisée toutes les 5 minutes ; les messages du moteur vidéo ; à l'activation,
+    l'environnement et les réglages enregistrés. L'exportation et l'IA lancées pendant ce temps le suivent aussi. Sur
+    une journée, le détail s'arrête à 25 Mo, pour ne jamais remplir le disque. À allumer quand un problème revient,
+    puis refaire ce qui le provoque.
+  - **Signaler un bug…** : prépare une fiche, en français ou en anglais selon la langue du logiciel : à compléter
+    (résumé, étapes pour reproduire, résultat obtenu, résultat attendu, fréquence) et déjà remplie (tableau de
+    l'environnement, réglages enregistrés, et le journal : les lignes affichées, sinon les 30 dernières minutes, dans
+    des blocs repliables). La fiche est copiée dans le presse-papiers, puis la page « New issue » de GitHub s'ouvre
+    avec le titre et la fiche déjà dedans. Si elle est trop longue pour l'adresse de la page, seules les dernières
+    lignes du journal y sont : collez alors la fiche complète avec Ctrl+V. Relisez-la et cliquez vous-même sur
+    « Create » (il faut un compte GitHub gratuit ; une Issue est visible par tous) : rien n'est envoyé sans vous.
+
+**Où voir ce qui s'est passé ?** Aide > Journal de fonctionnement : cochez **Erreurs seulement** pour retrouver vite
+un problème. **J'ai trouvé un bug** : allumez le mode dépannage, refaites ce qui provoque le problème, puis cliquez
+sur **Signaler un bug…** (ou préparez un rapport pour l'auteur, ci-dessous, pour l'envoyer autrement).
+
 - **Préparer un rapport pour l'auteur…** : un fichier .zip sur le **Bureau**, avec ce que vous écrivez (ce qui s'est
   passé, votre avis), la description du PC (Windows, processeur, mémoire, cartes graphiques et pilotes, écrans,
   logiciels Pixane installés) et les journaux des 7 derniers jours : logiciels de la Suite, installateurs, moteur IA.
@@ -1456,11 +1525,26 @@ Ils sont sous licence GPL, incompatible avec la licence de Pixane Video. Le H.26
 ### Comment changer la langue ?
 Menu **Affichage > Langue**. Pixane Video l'applique au prochain démarrage.
 
+### Comment traduire Pixane Video dans ma langue ?
+**Préférences > Affichage > Traduire dans une autre langue…** : créez le classeur de traduction, remplissez la colonne
+« Traduction » (Excel, LibreOffice ou Google Sheets), chargez-le pour l'essayer, puis envoyez-le en pièce jointe d'une
+[Issue](../../issues/new). Il sera ajouté dans une prochaine version et vous figurerez parmi les aidants. Détails dans le
+guide, partie [Traduire Pixane Video dans votre langue](#traduire-pixane-video-dans-votre-langue).
+
 ### Puis-je l'utiliser au travail ?
 Oui, gratuitement, aussi en entreprise. Il est seulement interdit de le vendre, le louer ou l'intégrer dans une offre payante.
 
 ### Comment le désinstaller ?
 Paramètres de Windows > Applications > Pixane Video.
+
+## Aidants
+
+Merci aux personnes qui aident Pixane Video. Chaque personne dont la traduction est ajoutée y figure d'office.
+
+<!-- aidants -->
+*Personne pour l'instant : envie de traduire Pixane Video dans votre langue ? Voir
+[Comment traduire Pixane Video dans ma langue ?](#comment-traduire-pixane-video-dans-ma-langue-)*
+<!-- /aidants -->
 
 ## Développer
 

@@ -925,6 +925,25 @@ For a song: remove the voice (keep the music, for karaoke or background music) o
   first use, or **Edit > Preferences > Artificial intelligence**, or installer box). After that, **everything is done
   on the computer**, by the processor (this model needs more memory than common graphics cards have).
 
+## Controlling Pixane Video with an AI assistant
+
+An AI assistant (Claude Code, Claude Desktop or another **MCP**-compatible program) can do the editing for you: "cut
+the video at 12 seconds, put a crossfade, add the title Holidays 2026 in yellow for 3 seconds, then export for
+YouTube".
+
+- **Preferences > AI**: tick **Let an AI assistant control Pixane Video** (unticked at first), then **Copy the setup
+  text** and follow it: one line to type for Claude Code, a few lines to add to the Claude Desktop configuration. It
+  is done once.
+- Pixane Video must be open. The connection only works **on this computer** and is protected by a random key. Pixane
+  Video sends nothing over the Internet; what you tell the assistant follows the rules of the assistant you chose.
+- The assistant can: read the edit, import and place media, cut, trim, move, delete, add tracks, titles,
+  transitions, fades and markers, set the volume, speed and colours, look at a picture of the edit, undo, and add an
+  export to the queue. For automatic subtitles and **Remove a text**, it opens the window: you start the
+  calculation.
+- **Everything stays under your control**: every change goes into the history (Ctrl+Z) and into the **Assistant's
+  changes** panel. **Keep** accepts them all; **Refuse all** puts the edit back as it was before the first change
+  (Ctrl+Z gets them back if you change your mind).
+
 ## Titles
 
 - **Sequence > Add a title** and choose a template, or **Ctrl+T** (centred title), or the **Add a title** button.
@@ -1312,8 +1331,31 @@ the Windows one.
 
 ## Language
 
-**View > Language**: like Windows (French if Windows is in French, English otherwise), Français or English. The new
-language is used the next time Pixane Video starts.
+**View > Language** (or **Preferences > Display**): like Windows, or one of the languages offered. French and English
+are complete; other languages, translated by users, are added to the list on their own, with their translated share
+("Nederlands — 87 %"): a text they do not have yet is shown in English. At the first start, Pixane Video uses the
+language of Windows if it has it, English otherwise. The new language is used the next time Pixane Video starts. The
+guide and the licence stay in French or English (English for the other languages).
+
+### Translating Pixane Video into your language
+
+No programming needed: **Preferences > Display > Translate into another language…**
+
+1. Choose your language, then **Create the translation file…**: an Excel workbook (.xlsx) with three columns, Français,
+   English and Translation (on a yellow background), which also opens in LibreOffice or Google Sheets. If the language
+   has already been started, what is done is already in it: you complete it instead of starting from scratch.
+2. Fill in the **Translation** column. Keep the markers **%1**, **%2**… as they are (they are replaced by a name, a
+   number…) and the **&** that underlines a menu letter; leave the first row as it is (it keeps the language code, for
+   example "(nl — Nederlands)").
+3. **Load a translation to try it…**: Pixane Video reads the workbook again, leaves out damaged texts (a lost marker,
+   for example: it tells you), and offers to restart. Your language is then shown with "(trial translation)", **on this
+   PC only**. **Remove the trial translations** goes back to the languages supplied.
+4. Send the workbook as an attachment to an **Issue** on the GitHub page of Pixane Video. It will be added in a future
+   version, and you will automatically be listed among the **helpers** ("About" window and GitHub page), under the
+   name or nickname you choose (never your e-mail address). A half-filled file is useful too.
+
+Only the author adds translations to the software: the licence does not allow a modified version to be distributed
+under another name.
 
 ## Help and updates
 
@@ -1330,12 +1372,37 @@ language is used the next time Pixane Video starts.
   the installer: **Download** opens the page of the version. Nothing else is sent.
 - **Check for updates at startup**: the same check, a few seconds after startup; nothing is shown if Pixane Video
   is up to date (unchecked at first).
-- **Open the logs folder**: the Pixane Suite **log** (`%LOCALAPPDATA%\Pixane\logs`). One file per program and per
-  day (Pixane Video, export, AI): startup (version, Windows, processor, memory, graphics card), opened projects,
-  imports, menu actions, exports (duration, success or failure), warnings and errors of the video engine. If the
-  software **crashes**, or if its window **stops responding** for 10 seconds, it writes there what each of its threads
-  was doing (and a `.dmp` file for deeper analysis). If you have a problem, attach this file to your message. Logs are
-  kept 14 days then deleted; **nothing is sent** anywhere.
+- **Activity log…**: what Pixane Video does, day by day (with export and AI), in `%LOCALAPPDATA%\Pixane\logs`. It is
+  **always on** and records the essentials: startup and closing (version, Windows, language, processor, memory,
+  graphics card), opened projects, imports, exports (duration, success or failure), updates, each error message shown
+  and the errors of the video engine. If the software **crashes**, or if its window **stops responding** for 10
+  seconds, it writes there what each of its threads was doing. Kept **60 days and 50 MB** at most: the oldest days go
+  away on their own. **Nothing personal**, even in the file: paths, addresses (web, e-mail, IP), names between quotes,
+  file names, your account name and the PC name are replaced by `<chemin>`, `<adresse>`, `<nom>`; a project is shown
+  by an anonymous mark ("projet #3fa2"). **Nothing is sent** on its own.
+  The window shows the lines, the most recent at the top, **errors in red** and detail in grey; boxes for each part of
+  the software (program, projects, export, AI, AI assistant, updates, playback and media), **Technical detail** and
+  **Errors only**; a period (today, 7, 30 or 60 days) and a search (Ctrl+F). The list follows new lines live; a chosen
+  line is shown in full at the bottom. Buttons: **Report a bug…**, **Copy the lines shown**, **Open the folder**,
+  **Close**.
+  - **Troubleshooting mode** (box at the bottom): also records technical detail, until Pixane Video is closed: each
+    command run with its key, menu or button, and the answer given to questions; each imported or exported file with
+    its type, size and duration (never its name); window freezes longer than 1.5 seconds; the memory used every 5
+    minutes; the messages of the video engine; when it is turned on, the environment and the saved settings. Export and
+    AI started meanwhile follow it too. Over one day, detail stops at 25 MB, so the disk never fills up. Turn it on
+    when a problem keeps coming back, then do again what causes it.
+  - **Report a bug…**: prepares a report, in French or English depending on the language of the software: to fill in
+    (summary, steps to reproduce, actual result, expected result, frequency) and already filled (environment table,
+    saved settings, and the log: the lines shown, otherwise the last 30 minutes, in folding blocks). The report is
+    copied to the clipboard, then GitHub's "New issue" page opens with the title and the report already in it. If it
+    is too long for the page address, only the last lines of the log are in it: then paste the full report with
+    Ctrl+V. Read it again and click "Create" yourself (you need a free GitHub account; an issue is visible to
+    everyone): nothing is sent without you.
+
+**Where can I see what happened?** Help > Activity log: tick **Errors only** to find a problem quickly. **I found a
+bug**: turn on troubleshooting mode, do again what causes the problem, then click **Report a bug…** (or prepare a
+report for the author, below, to send it another way).
+
 - **Prepare a report for the author…**: a .zip file on the **Desktop**, with what you write (what happened, your
   opinion), the PC description (Windows, processor, memory, graphics cards and drivers, screens, installed Pixane
   programs) and the logs of the last 7 days: programs of the Suite, installers, AI engine. No video or project; your Windows
@@ -1409,11 +1476,26 @@ They are under the GPL licence, which is not compatible with Pixane Video's lice
 ### How do I change the language?
 **View > Language** menu. Pixane Video applies it at the next start.
 
+### How do I translate Pixane Video into my language?
+**Preferences > Display > Translate into another language…**: create the translation workbook, fill in the
+"Translation" column (Excel, LibreOffice or Google Sheets), load it to try it, then send it as an attachment to an
+[Issue](../../issues/new). It will be added in a future version and you will be listed among the helpers. Details in the
+guide, part [Translating Pixane Video into your language](#translating-pixane-video-into-your-language).
+
 ### Can I use it at work?
 Yes, for free, also in companies. It is only forbidden to sell it, rent it or include it in a paid offer.
 
 ### How do I uninstall it?
 Windows Settings > Apps > Pixane Video.
+
+## Helpers
+
+Thanks to the people who help Pixane Video. Everyone whose translation is added is listed here automatically.
+
+<!-- aidants -->
+*Nobody yet: would you like to translate Pixane Video into your language? See
+[How do I translate Pixane Video into my language?](#how-do-i-translate-pixane-video-into-my-language)*
+<!-- /aidants -->
 
 ## Development
 

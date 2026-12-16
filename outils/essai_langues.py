@@ -37,12 +37,42 @@ def marques(t: str) -> list[str]:
     return sorted(re.findall(r"%(?:\d+|n)", t))
 
 
+def reperes(t: str) -> set[str]:
+    """Repères comme langue::memesReperes : %1, %L1 (= %1), %n ; chacun compté une fois."""
+    return {m[1] and str(int(m[1])) or "n" for m in re.findall(r"%(L?(\d{1,2})|n)", t)}
+
+
+CODE_LANGUE = re.compile(r"^[a-z]{2,3}(-[A-Z]{2})?$")
+
+
 def main() -> int:
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
     code = textes_du_code()
     erreurs = 0
+    qrc = (RACINE / "ressources" / "ressources.qrc").read_text(encoding="utf-8")
+    livrees = set()
     for fichier in sorted(LANGUES.glob("*.json")):
         textes = json.loads(fichier.read_text(encoding="utf-8"))
+        code_ = fichier.stem
+        livrees.add(code_)
+        if f"langues/{fichier.name}" not in qrc:
+            print(f"{fichier.name} : ERREUR, absent de ressources/ressources.qrc (pas intégré au programme)")
+            erreurs += 1
+        if code_ != "en":
+            # langue traduite par un utilisateur : code valable, aucun texte inconnu, mêmes repères que le français ;
+            # des textes peuvent manquer (ils s'affichent en anglais)
+            mauvais_code = not CODE_LANGUE.match(code_) or code_ == "fr"
+            inconnus = sorted(textes.keys() - code)
+            abimes = sorted(k for k in textes.keys() & code if reperes(k.split("|")[0]) != reperes(textes[k]))
+            print(f"{fichier.name} : {len(textes.keys() & code)} / {len(code)} textes traduits "
+                  f"({100 * len(textes.keys() & code) // max(1, len(code))} %), {len(inconnus)} inconnu(s), "
+                  f"{len(abimes)} repère(s) différent(s){', CODE NON VALABLE' if mauvais_code else ''}")
+            for k in inconnus:
+                print(f"  INCONNU : {k}")
+            for k in abimes:
+                print(f"  REPÈRES : {k}  ->  {textes[k]}")
+            erreurs += len(inconnus) + len(abimes) + mauvais_code
+            continue
         manquants = sorted(code - textes.keys())
         inutiles = sorted(textes.keys() - code)
         mauvaises = sorted(k for k in code & textes.keys() if marques(k.split("|")[0]) != marques(textes[k]))
@@ -58,6 +88,11 @@ def main() -> int:
         for k in mauvaises:
             print(f"  MARQUES : {k}  ->  {textes[k]}")
         erreurs += len(manquants) + len(mauvaises)
+    # aidants : chacun a sa langue livrée
+    for code_ in re.findall(r'\{QStringLiteral\("[^"]+"\),\s*QStringLiteral\("([^"]+)"\)', re.sub(r"//.*", "", (CODE / "aidants.cpp").read_text(encoding="utf-8"))):
+        if code_ not in livrees:
+            print(f"aidants.cpp : ERREUR, la langue « {code_} » d'un aidant n'est pas livrée")
+            erreurs += 1
     return 1 if erreurs else 0
 
 

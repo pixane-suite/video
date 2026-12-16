@@ -19,6 +19,10 @@ Les installateurs gardent le numéro 0.25.0 jusqu'à la prochaine publication.
   parties, période, recherche, suivi en direct ; mode dépannage jusqu'à la fermeture (commandes, blocages, mémoire,
   fichiers traités) ; fiche de bug préparée et page « New issue » de GitHub ouverte (rien n'est envoyé tout seul).
   Plus de fichiers .dmp. EN : *Activity log and “Report a bug”*.
+- **Traduire Pixane Video dans une autre langue** (Préférences > Affichage > Traduire dans une autre langue…) :
+  classeur Excel à remplir (français, anglais, traduction ; reprise d'une langue commencée), chargé pour l'essayer sur
+  son PC, textes abîmés écartés ; les langues livrées s'ajoutent d'elles-mêmes à la liste avec leur part traduite, texte
+  absent en anglais ; aidants dans « À propos » et le README. EN : *Translating Pixane Video into another language*.
 
 ## Corrections
 
@@ -29,6 +33,10 @@ Les installateurs gardent le numéro 0.25.0 jusqu'à la prochaine publication.
 - [ ] FEUILLE_DE_ROUTE : « Dernière version publiée » ; Issue « Feuille de route » sur GitHub.
 - [ ] **Signature** : après l'installateur, `signer-version.cmd` (dans D:\clone adobe premier, choix 1 = Video) puis joindre
       `pixane-maj.json` et `pixane-maj.json.sig` (publication\installateur) à la release, avec l'installateur.
+- [ ] **Traductions** (le même jour que la version qui contient le bouton) : Issue épinglée « Help translate Pixane
+      Video into your language » (étiquettes help wanted et translation), lien dans les notes de la version, sujet
+      « translation » sur le dépôt ; ligne dans la feuille de route. Weblate / Crowdin : gratuits seulement pour les
+      licences « open source » au sens strict (pas la Licence Pixane) : ne pas compter dessus.
 - [ ] Installateur, push, release GitHub (pré-version tant que 0.x ; notes « ## Nouveautés » / « ## Corrections »
       puis anglais, sans pied « Generated with Claude Code ») ; page de l'organisation ; ligne au JOURNAL ; puis vider
       ce carnet.

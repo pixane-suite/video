@@ -656,6 +656,18 @@ int main(int argc, char *argv[])
                     }
                     onglets->setCurrentIndex(0);
                 }
+                // « Traduire dans une autre langue » : -traduire.png
+                for (auto *b : d.findChildren<QPushButton *>())
+                    if (b->text() == DialoguePreferences::tr("Traduire dans une autre langue…")) {
+                        QTimer::singleShot(1500, [capture] {
+                            if (QWidget *w = QApplication::activeModalWidget()) {
+                                w->grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-traduire.png")));
+                                w->close();
+                            }
+                        });
+                        b->click();
+                        break;
+                    }
                 d.close();
                 // et les fenêtres d'aide : <fichier>-aide-<n>.png
                 auto image = [&](QWidget *w, int n) {

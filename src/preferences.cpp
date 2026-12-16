@@ -9,6 +9,12 @@
 #include "proxys.h"
 #include "modeles_ia.h"
 #include "langue.h"
+#include "dialogue_traduire.h"
+#include "journal_bord.h"
+#include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QStandardPaths>
 #include "sous_titres.h"
 
 #include <QApplication>
@@ -96,11 +102,16 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
         f->addRow(tr("Thème"), m_theme);
 
         m_langue = new QComboBox(this);
-        m_langue->addItem(tr("Comme Windows"), langue::AUTO);
-        for (const QString &code : langue::codes())
-            m_langue->addItem(langue::nom(code), code);
-        m_langue->setCurrentIndex(std::max(0, m_langue->findData(reglages.value("langue", langue::AUTO).toString())));
-        f->addRow(tr("Langue"), m_langue);
+        remplirLangues(reglages.value("langue", langue::AUTO).toString());
+        auto *traduire = new QPushButton(tr("Traduire dans une autre langue…"), this);
+        traduire->setToolTip(tr("Traduire %1 dans votre langue, sans savoir programmer : un classeur à remplir, "
+                                "à essayer tout de suite, puis à envoyer pour une prochaine version.")
+                                 .arg(QStringLiteral("Pixane Video")));
+        connect(traduire, &QPushButton::clicked, this, &DialoguePreferences::traduireLangue);
+        auto *ligneLangue = new QHBoxLayout;
+        ligneLangue->addWidget(m_langue, 1);
+        ligneLangue->addWidget(traduire);
+        f->addRow(tr("Langue"), ligneLangue);
 
         m_echelle = new QComboBox(this);
         for (int pc : {75, 85, 100, 115, 125, 150, 200})
@@ -433,6 +444,24 @@ theme::Mode DialoguePreferences::modeTheme() const
 {
     return theme::modeDepuisNom(m_theme->currentData().toString());
 }
+void DialoguePreferences::remplirLangues(const QString &choix)
+{
+    m_langue->clear();
+    m_langue->addItem(tr("Comme Windows"), langue::AUTO);
+    for (const langue::Info &l : langue::disponibles())
+        m_langue->addItem(langue::libelle(l), l.code);
+    m_langue->setCurrentIndex(std::max(0, m_langue->findData(choix)));
+}
+
+void DialoguePreferences::traduireLangue()
+{
+    QString code;
+    if (!traduire::ouvrir(this, QStringLiteral("Pixane Video"), &code))
+        return;
+    m_traductionChargee = true;
+    remplirLangues(code.isEmpty() ? m_langue->currentData().toString() : code);
+}
+
 QString DialoguePreferences::langueChoisie() const
 {
     return m_langue->currentData().toString();

@@ -1,5 +1,6 @@
 #include "aide.h"
 #include "journal_bord.h"
+#include "aidants.h"
 #include "signature_maj.h"
 
 #include "langue.h"
@@ -103,9 +104,10 @@ QString tr(const char *texte)
 
 const char *const DEPOT = "pixane-suite/video";
 
+// Le guide et la licence existent en français et en anglais : toute autre langue les affiche en anglais.
 bool anglais()
 {
-    return langue::actuelle() == QLatin1String("en");
+    return langue::actuelle() != QLatin1String("fr");
 }
 
 // Un fichier livré à côté du programme (installation) ; sinon celui des sources (version de travail).
@@ -653,6 +655,9 @@ APropos::APropos(QWidget *parent)
         connect(b, &QPushButton::clicked, this, action);
         liens->addWidget(b);
     };
+    auto *merci = new QLabel(aidants::texteAPropos(QStringLiteral("Pixane Video")), this);
+    merci->setWordWrap(true);
+    lay->addWidget(merci);
     bouton(tr("Licence"), [this] { FenetreLicence(this).exec(); });
     bouton(tr("Éléments tiers"), [this] { FenetreTiers(this).exec(); });
     bouton(tr("Guide"), [this] {

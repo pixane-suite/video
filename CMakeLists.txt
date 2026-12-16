@@ -22,7 +22,7 @@ set(PIXANE_DML "${PIXANE_DEV}/onnx/dml")
 set(PIXANE_VCPKG_IA "${PIXANE_DEV}/deps-ia/vcpkg_installed/x64-windows")
 list(APPEND CMAKE_PREFIX_PATH "${PIXANE_QT}" "${PIXANE_MLT}")
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets Svg Network Multimedia)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Svg Network Multimedia CorePrivate)
 find_package(Mlt7 REQUIRED)
 
 # Clé publique des mises à jour de la Suite Pixane (pas secrète ; la clé privée reste chez l'auteur, voir
@@ -111,7 +111,7 @@ add_executable(PixaneVideo WIN32
     src/puissance.cpp src/puissance.h src/fenetres_travail.cpp src/fenetres_travail.h
     src/etalonnage.cpp src/etalonnage.h
     src/voix_off.cpp src/voix_off.h src/capture.cpp src/capture.h src/editeur_particules.cpp src/editeur_particules.h src/cadreur.cpp src/cadreur.h src/dialogue_multicam.cpp src/dialogue_multicam.h src/dialogue_son_piste.cpp src/dialogue_son_piste.h
-    src/langue.cpp src/langue.h
+    src/langue.cpp src/langue.h src/classeur_traduction.cpp src/classeur_traduction.h src/aidants.cpp src/aidants.h src/dialogue_traduire.cpp src/dialogue_traduire.h
     src/barre_perso.cpp src/barre_perso.h
     src/icones.cpp src/icones.h
     src/temps.h
@@ -163,7 +163,7 @@ if(MSVC)
 endif()
 # les en-têtes de MLT demandent pthread.h (PThreads4W, fourni par vcpkg)
 target_include_directories(PixaneVideo PRIVATE "${PIXANE_VCPKG}/include")
-target_link_libraries(PixaneVideo PRIVATE Qt6::Widgets Qt6::Svg Qt6::Network Qt6::Multimedia Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" "${PIXANE_VCPKG}/lib/ebur128.lib" "${PIXANE_VCPKG}/lib/avformat.lib" "${PIXANE_VCPKG}/lib/avcodec.lib" "${PIXANE_VCPKG}/lib/avutil.lib" advapi32 dbghelp winmm)
+target_link_libraries(PixaneVideo PRIVATE Qt6::Widgets Qt6::CorePrivate Qt6::Svg Qt6::Network Qt6::Multimedia Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" "${PIXANE_VCPKG}/lib/ebur128.lib" "${PIXANE_VCPKG}/lib/avformat.lib" "${PIXANE_VCPKG}/lib/avcodec.lib" "${PIXANE_VCPKG}/lib/avutil.lib" advapi32 dbghelp winmm)
 
 # Après compilation : mettre à côté du programme tout ce qu'il faut pour le lancer
 # (MLT et ses modules, bibliothèques vcpkg, Qt).
@@ -292,6 +292,9 @@ add_dependencies(PixaneVideo pixane_capture)
 
 # Relais du pilotage par un assistant IA (MCP par l'entrée / la sortie standard -> Pixane Video sur 127.0.0.1)
 add_executable(essai_journal tests/essai_journal.cpp src/journal_bord.cpp src/journal_bord.h) # essais du journal de fonctionnement
+add_executable(essai_traduction tests/essai_traduction.cpp tests/essai_traduction.qrc src/langue.cpp src/classeur_traduction.cpp src/aidants.cpp) # langues traduites par les utilisateurs
+target_link_libraries(essai_traduction PRIVATE Qt6::Core Qt6::CorePrivate)
+target_compile_options(essai_traduction PRIVATE /utf-8)
 add_executable(pixane_mcp src/pixane_mcp.cpp)
 set_target_properties(pixane_mcp PROPERTIES OUTPUT_NAME "pixane-mcp")
 target_compile_definitions(pixane_mcp PRIVATE NOMINMAX UNICODE _UNICODE)

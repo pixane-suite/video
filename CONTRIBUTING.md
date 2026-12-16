@@ -12,6 +12,14 @@ Les questions « Comment faire… ? » vont dans les [Discussions (Q&A)](../../d
 
 Ouvrez une Issue « Proposer une idée » et décrivez ce que vous aimeriez faire et dans quelle situation. Regardez d'abord la feuille de route (Issue épinglée) : votre idée y est peut-être déjà. Il n'y a ni formulaire dans le programme ni envoi automatique.
 
+## Traduire dans votre langue
+
+Sans savoir programmer : dans Pixane Video, **Préférences > Affichage > Traduire dans une autre langue…** crée un
+classeur Excel (français, anglais, traduction). Remplissez la colonne « Traduction » (Excel, LibreOffice ou Google
+Sheets), chargez-le pour l'essayer, puis joignez-le à une Issue. Gardez tels quels les repères `%1`, `%2`… Votre
+traduction sera ajoutée dans une prochaine version, et vous figurerez parmi les aidants (« À propos » et README), sous le
+nom ou le pseudo de votre choix. Un fichier à moitié rempli est utile aussi.
+
 ## Signaler un problème
 
 Ouvrez une Issue « Signaler un problème » en indiquant :
@@ -61,6 +69,14 @@ Pixane Video is maintained by its author. You can take part through the Issues a
 ## Requesting a feature
 
 Open a "Suggest an idea" Issue and describe what you would like to do and in what situation. Check the roadmap first (pinned Issue): your idea may already be there. There is no form in the program and nothing is sent automatically.
+
+## Translating into your language
+
+No programming needed: in Pixane Video, **Preferences > Display > Translate into another language…** creates an Excel
+workbook (French, English, translation). Fill in the "Translation" column (Excel, LibreOffice or Google Sheets), load it
+to try it, then attach it to an Issue. Keep the markers `%1`, `%2`… as they are. Your translation will be added in a
+future version, and you will be listed among the helpers ("About" and README), under the name or nickname you choose. A
+half-filled file is useful too.
 
 ## Reporting a problem
 

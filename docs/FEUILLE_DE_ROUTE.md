@@ -20,6 +20,11 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 - [x] 0.21.1 (10/12/2026) : une icône pour chaque commande dans la barre d'outils (icônes seules, nom dans la bulle).
 - [x] 0.21.0 (10/12/2026) : titres de Pixane Motion, file d'exportation (pause, modifier, enregistrer), lier des clips, Ctrl+Z après fermeture, images clés des effets ajoutés, barre d'outils personnalisable, qualité de l'aperçu, journal de bord, finition IA vidéo de l'effacement.
 
+- [x] Langues traduites par les utilisateurs (16/12/2026) : classeur de traduction, essai sur son PC, aidants
+  (comme TwinPanel). Pour intégrer une traduction reçue : la charger pour l'essayer, recopier le .json du dossier
+  « traductions » dans ressources/langues, l'ajouter à ressources.qrc, une ligne dans src/aidants.cpp et dans la partie
+  « Aidants » des deux README, puis `python outils/essai_langues.py`.
+
 ## À faire (ordre prévu : 7, 8, 10, 15, 9, puis 11 à 22, sauf décision contraire)
 
 7. [x] Visualiseur audio (pochettes animées pour la musique) : 17/11/2026, à essayer par Christophe.

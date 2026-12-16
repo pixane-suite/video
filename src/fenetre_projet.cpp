@@ -517,7 +517,8 @@ void Fenetre::preferences()
         changerTailleIcones(d.icones());
     m_ligneTemps->setHauteurPistes(d.hauteurPistes());
     QSettings reglages;
-    const bool nouvelleLangue = d.langueChoisie() != reglages.value("langue", langue::AUTO).toString();
+    const bool nouvelleLangue = d.langueChoisie() != reglages.value("langue", langue::AUTO).toString()
+                                || d.traductionChargee();
     const bool nouvelleEchelle = d.echelle() != echelleReglee();
     if (nouvelleLangue)
         reglages.setValue("langue", d.langueChoisie());
