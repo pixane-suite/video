@@ -51,6 +51,7 @@ Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence arti
 - **Enlever un texte ou un élément** d'une vidéo (titre incrusté, logo, passant…), même s'il bouge (SAM 2.1 + LaMa) ; un titre immobile est enlevé lettre par lettre, le vrai décor entre les lettres est gardé ; finition par l'**IA vidéo** (Wan 2.1 VACE) pour une zone refaite sans tache
 - **Agrandir ×2 / ×4** une vidéo (Real-ESRGAN) et **ralenti fluide** par images inventées (RIFE)
 - Choix de la **carte graphique** qui fait les calculs de l'IA et de la **puissance** utilisée ; le montage reste consultable pendant un calcul
+- **Piloter Pixane Video par un assistant IA** (Claude Code, Claude Desktop… compatible MCP) : il lit le montage et le modifie, chaque changement peut être gardé ou refusé
 
 **Capture et exportation**
 - Capture de l'écran, de la webcam et du micro ; **zoom qui suit la souris** à chaque clic et modèles **Repères** (flèche, cercle, encadré, clic) pour les tutoriels
@@ -59,8 +60,8 @@ Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence arti
 - File d'exportation : **pause et reprise**, **modifier** un export (même fini), **enregistrer la file** pour la finir plus tard, nom déjà pris signalé ; **logo** placé à la souris ; notification et extinction du PC à la fin
 
 **Confort**
-- Interface en **français** et en **anglais**, thème clair ou sombre, taille de l'interface de 75 % à 200 %
-- **Barre d'outils personnalisable** ; **journal de bord** pour trouver la cause d'un problème (rien n'est envoyé)
+- Interface en **français** et en **anglais**, **traduisible par chacun dans sa langue** (classeur Excel à remplir, essayé tout de suite) ; thème clair ou sombre, **police et taille du texte** au choix, taille de l'interface de 75 % à 200 %
+- **Barre d'outils personnalisable** ; **journal de fonctionnement** sans rien de personnel et **Signaler un bug** (fiche GitHub préparée, rien n'est envoyé tout seul)
 - Guide intégré avec recherche (F1) et **43 tutoriels** pas à pas illustrés ([premier tutoriel](docs/tutoriels/fr/01-premier-montage.md))
 - **Packs Pixane** (.pixpack) : LUT, animations Lottie, vidéos d'effets et modèles de titres à ajouter, créer et partager
 - **Mises à jour en un clic**, **signées par l'auteur** et vérifiées avant d'être installées
@@ -107,7 +108,7 @@ Bienvenue à tous les futurs utilisateurs de Pixane Video !
 Ce qui suit est le guide complet. C'est le même texte que le fichier `docs\guide.fr.md` livré avec le programme et affiché dans sa fenêtre **Aide > Guide de Pixane Video** (avec une recherche ; **F1** l'ouvre sur les raccourcis). Les tutoriels sont dans [`docs/tutoriels/fr`](docs/tutoriels/fr).
 
 <!-- guide -->
-*Version 0.25.0 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
+*Version 0.26.0 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
 
 ## La fenêtre
 

@@ -51,6 +51,7 @@ Free **video editing** software for Windows, with artificial intelligence that *
 - **Remove a text or an object** from a video (burned-in title, logo, passer-by…), even if it moves (SAM 2.1 + LaMa); a still title is removed letter by letter, keeping the real background between the letters; **video AI** finishing (Wan 2.1 VACE) for a clean rebuilt area
 - **Upscale ×2 / ×4** a video (Real-ESRGAN) and **smooth slow motion** with invented frames (RIFE)
 - Choice of the **graphics card** that does the AI work and of the **power** it uses; the edit can still be viewed during a computation
+- **Control Pixane Video with an AI assistant** (Claude Code, Claude Desktop… MCP-compatible): it reads the edit and changes it, each change can be kept or refused
 
 **Capture and export**
 - Screen, webcam and microphone recording; **zoom that follows the mouse** on each click and **Markers** templates (arrow, circle, box, click) for tutorials
@@ -59,8 +60,8 @@ Free **video editing** software for Windows, with artificial intelligence that *
 - Export queue: **pause and resume**, **change** an export (even a finished one), **save the queue** to finish it later, name already taken flagged; **logo** placed with the mouse; notification and PC shutdown at the end
 
 **Comfort**
-- Interface in **French** and **English**, light or dark theme, interface size from 75 % to 200 %
-- **Customizable toolbar**; **log** to find the cause of a problem (nothing is sent)
+- Interface in **French** and **English**, **translatable by anyone into their language** (an Excel workbook to fill in, tried right away); light or dark theme, **font and text size** of your choice, interface size from 75 % to 200 %
+- **Customizable toolbar**; **activity log** with nothing personal and **Report a bug** (GitHub form prepared, nothing is sent on its own)
 - Built-in guide with search (F1) and **43 illustrated step-by-step tutorials** ([first tutorial](docs/tutoriels/en/01-first-edit.md))
 - **Pixane packs** (.pixpack): LUTs, Lottie animations, effect videos and title templates to add, create and share
 - **One-click updates**, **signed by the author** and checked before being installed
@@ -107,7 +108,7 @@ Welcome to all future Pixane Video users!
 What follows is the full guide. It is the same text as the `docs\guide.en.md` file shipped with the program and shown in its **Help > Pixane Video guide** window (with a search; **F1** opens it on the shortcuts). The tutorials are in [`docs/tutoriels/en`](docs/tutoriels/en).
 
 <!-- guide -->
-*Version 0.25.0 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
+*Version 0.26.0 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
 
 ## The window
 
