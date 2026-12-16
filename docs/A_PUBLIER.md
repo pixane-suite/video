@@ -9,6 +9,12 @@ Les installateurs gardent le numéro 0.25.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
+- **Piloter Pixane Video par un assistant IA** (Préférences > IA, décoché par défaut) : un assistant compatible MCP
+  (Claude Code, Claude Desktop…) lit le montage et le modifie avec 25 outils (importer, poser, couper, rogner, déplacer,
+  titres, transitions, fondus, volume, vitesse, effets, marqueurs, image du montage, exportation, sous-titres…). Serveur
+  local seulement (127.0.0.1, jeton), relais `pixane-mcp.exe` ; chaque changement dans Annuler et dans le panneau
+  « Changements de l'assistant » (Garder / Tout refuser). EN : *Controlling Pixane Video with an AI assistant*.
+
 ## Corrections
 
 ## Le jour de la publication

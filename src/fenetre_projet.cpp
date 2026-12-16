@@ -509,6 +509,7 @@ void Fenetre::preferences()
     const bool travail = d.travailChange();
     const QString modeProxys = proxys::mode();
     d.appliquer();
+    majAssistant();
     // affichage : thème, icônes et pistes tout de suite ; langue et taille de l'interface au redémarrage
     if (d.modeTheme() != m_mode)
         choisirTheme(d.modeTheme());

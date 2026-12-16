@@ -818,6 +818,25 @@ For a song: remove the voice (keep the music, for karaoke or background music) o
   first use, or **Edit > Preferences > Artificial intelligence**, or installer box). After that, **everything is done
   on the computer**, by the processor (this model needs more memory than common graphics cards have).
 
+## Controlling Pixane Video with an AI assistant
+
+An AI assistant (Claude Code, Claude Desktop or another **MCP**-compatible program) can do the editing for you: "cut
+the video at 12 seconds, put a crossfade, add the title Holidays 2026 in yellow for 3 seconds, then export for
+YouTube".
+
+- **Preferences > AI**: tick **Let an AI assistant control Pixane Video** (unticked at first), then **Copy the setup
+  text** and follow it: one line to type for Claude Code, a few lines to add to the Claude Desktop configuration. It
+  is done once.
+- Pixane Video must be open. The connection only works **on this computer** and is protected by a random key. Pixane
+  Video sends nothing over the Internet; what you tell the assistant follows the rules of the assistant you chose.
+- The assistant can: read the edit, import and place media, cut, trim, move, delete, add tracks, titles,
+  transitions, fades and markers, set the volume, speed and colours, look at a picture of the edit, undo, and add an
+  export to the queue. For automatic subtitles and **Remove a text**, it opens the window: you start the
+  calculation.
+- **Everything stays under your control**: every change goes into the history (Ctrl+Z) and into the **Assistant's
+  changes** panel. **Keep** accepts them all; **Refuse all** puts the edit back as it was before the first change
+  (Ctrl+Z gets them back if you change your mind).
+
 ## Titles
 
 - **Sequence > Add a title** and choose a template, or **Ctrl+T** (centred title), or the **Add a title** button.

@@ -122,7 +122,7 @@ add_executable(PixaneVideo WIN32
     src/zoom_souris.cpp src/zoom_souris.h
     src/panneau_projet.cpp src/panneau_projet.h
     src/ligne_temps.cpp src/ligne_temps.h
-    src/fenetre.cpp src/fenetre_projet.cpp src/fenetre.h
+    src/fenetre.cpp src/fenetre_projet.cpp src/fenetre_assistant.cpp src/fenetre.h src/assistant.cpp src/assistant.h
     src/preferences.cpp src/preferences.h
     src/dialogue_moteur.cpp src/dialogue_moteur.h src/pastille_moteur.h
     src/cadrage.cpp src/cadrage.h
@@ -289,6 +289,16 @@ target_link_libraries(pixane_capture PRIVATE "${PIXANE_VCPKG}/lib/avdevice.lib" 
     "${PIXANE_VCPKG}/lib/avcodec.lib" "${PIXANE_VCPKG}/lib/avutil.lib" "${PIXANE_VCPKG}/lib/swscale.lib"
     "${PIXANE_VCPKG}/lib/swresample.lib")
 add_dependencies(PixaneVideo pixane_capture)
+
+# Relais du pilotage par un assistant IA (MCP par l'entrée / la sortie standard -> Pixane Video sur 127.0.0.1)
+add_executable(pixane_mcp src/pixane_mcp.cpp)
+set_target_properties(pixane_mcp PROPERTIES OUTPUT_NAME "pixane-mcp")
+target_compile_definitions(pixane_mcp PRIVATE NOMINMAX UNICODE _UNICODE)
+if(MSVC)
+    target_compile_options(pixane_mcp PRIVATE /utf-8 /W3)
+endif()
+target_link_libraries(pixane_mcp PRIVATE Qt6::Core Qt6::Network)
+add_dependencies(PixaneVideo pixane_mcp)
 
 # Essai des plugins OpenFX : build\essai_ofx.exe [image] [dossier de sortie]
 add_executable(essai_plugins tests/essai_plugins.cpp) # essai de l'hôte des plugins audio

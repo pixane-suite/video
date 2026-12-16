@@ -154,6 +154,7 @@ Fenetre::Fenetre(QWidget *parent)
     creerMenus();
     creerBarre();
     creerPanneaux();
+    creerAssistant(); // pilotage par un assistant IA (Préférences > IA, décoché par défaut)
 
     m_etatProfil = new QLabel(this);
     m_etatProfil->setObjectName("pastille_etat");

@@ -5,6 +5,7 @@
 #include <memory>
 
 #include "aide.h"
+#include "assistant.h"
 #include "sauvegarde_auto.h"
 #include "theme.h"
 
@@ -156,6 +157,17 @@ private:
     int m_ongletPreferences = -1; // onglet ouvert par preferences() (menu IA : l'onglet de l'IA)
     QString dossierProjets() const;
     QString fichierAuto();
+
+    // pilotage par un assistant IA (fenetre_assistant.cpp)
+    struct EtatAssistant;
+    std::shared_ptr<EtatAssistant> m_assistantEtat;
+    assistant::Serveur *m_assistant = nullptr;
+    QVector<assistant::Outil> m_outilsAssistant;
+    void creerAssistant();
+    void creerOutilsAssistant();
+    void majAssistant(); // serveur en marche selon Préférences > IA
+    assistant::Reponse executerAssistant(const QString &nom, const QJsonObject &args);
+    assistant::Reponse outilAssistant(const QString &nom, const QJsonObject &args);
 
     Moteur *m_moteur;
     Moniteur *m_moniteur;

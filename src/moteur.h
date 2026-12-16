@@ -609,6 +609,12 @@ public:
     };
     Historique historique() const { return Historique{m_historique, m_etat, m_etatEnregistre}; }
     void reprendreHistorique(const Historique &h); // remet aussi le montage à l'état courant de cet historique
+    // Point de restauration (assistant IA) : le montage tel qu'il est maintenant ; y revenir est une étape d'annulation
+    // de plus (Ctrl+Z refait ce qui avait été refusé).
+    using Instantane = Etat;
+    Instantane instantane() const { return m_historique.value(m_etat); }
+    bool restaurer(const Instantane &e, const QString &action);
+    int numeroEtat() const { return m_etat; } // change à chaque modification, annulation ou rétablissement
 
 private:
 

@@ -848,6 +848,26 @@ voix.
   Ensuite, **tout se fait sur l'ordinateur**, par le processeur (ce modèle demande plus de mémoire que n'en ont les
   cartes graphiques courantes).
 
+## Piloter Pixane Video par un assistant IA
+
+Un assistant IA (Claude Code, Claude Desktop ou un autre logiciel compatible **MCP**) peut faire le montage à votre
+place : « coupe la vidéo à 12 secondes, mets un fondu enchaîné, ajoute le titre Vacances 2026 en jaune pendant
+3 secondes, puis exporte pour YouTube ».
+
+- **Préférences > IA** : cochez **Laisser un assistant IA piloter Pixane Video** (décoché au départ), puis
+  **Copier le texte d'installation** et suivez-le : une ligne à taper pour Claude Code, quelques lignes à ajouter
+  dans la configuration de Claude Desktop. C'est à faire une seule fois.
+- Pixane Video doit être ouvert. Le branchement ne marche que **sur cet ordinateur** et il est protégé par une clé
+  tirée au hasard. Pixane Video n'envoie rien sur Internet ; ce que vous dites à l'assistant suit les règles de
+  l'assistant que vous avez choisi.
+- L'assistant peut : lire le montage, importer et poser des médias, couper, rogner, déplacer, supprimer, ajouter
+  des pistes, des titres, des transitions, des fondus, des marqueurs, régler le volume, la vitesse et les couleurs,
+  regarder une image du montage, annuler, et mettre une exportation dans la file. Pour les sous-titres automatiques
+  et **Enlever un texte**, il ouvre la fenêtre : c'est vous qui lancez le calcul.
+- **Tout reste sous votre contrôle** : chaque changement va dans l'historique (Ctrl+Z) et dans le panneau
+  **Changements de l'assistant**. **Garder** les accepte tous ; **Tout refuser** remet le montage comme il était
+  avant le premier changement (Ctrl+Z les retrouve si vous changez d'avis).
+
 ## Titres
 
 - **Montage > Ajouter un titre** et choisir un modèle, ou **Ctrl+T** (titre centré), ou le bouton **Ajouter un titre**.

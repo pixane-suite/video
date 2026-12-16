@@ -47,6 +47,7 @@ private:
     QCheckBox *m_affinerFlux = nullptr;
     QCheckBox *m_finitionVideo = nullptr;
     QCheckBox *m_finitionRapide = nullptr;
+    QCheckBox *m_assistant = nullptr;
     QCheckBox *m_notification = nullptr, *m_melodie = nullptr;
     QComboBox *m_proxys;
     QComboBox *m_cadrage;

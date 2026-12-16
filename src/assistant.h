@@ -1,0 +1,82 @@
+// Pilotage de Pixane Video par un assistant IA (Claude Code, Claude Desktop, ou tout logiciel qui parle le protocole
+// MCP). Décoché par défaut (Préférences > IA). Le serveur n'écoute que sur cet ordinateur (127.0.0.1) et demande un
+// jeton tiré au hasard, rangé dans %LOCALAPPDATA%\Pixane\assistant\pixane-video.json (lu par pixane-mcp.exe, le
+// petit relais que l'assistant lance). Rien n'est envoyé sur Internet par Pixane Video.
+#pragma once
+
+#include <functional>
+
+#include <QByteArray>
+#include <QHash>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QObject>
+#include <QPointer>
+#include <QSet>
+
+class QTcpServer;
+class QTcpSocket;
+
+namespace assistant {
+
+bool actif();                    // case des Préférences
+void setActif(bool actif);
+QString fichierConnexion();      // port et jeton du serveur en marche
+QString relais();                // chemin de pixane-mcp.exe (à côté de Pixane Video)
+QString texteInstallation();     // à coller dans Claude Code ou Claude Desktop
+constexpr const char *NOM_SERVEUR = "pixane-video";
+
+// Réponse d'un outil : texte (et image PNG facultative) ; erreur : l'assistant voit que l'action n'a pas été faite.
+struct Reponse {
+    QString texte;
+    bool erreur = false;
+    QByteArray png; // image à montrer à l'assistant (vide : aucune)
+    static Reponse ok(const QString &t) { return {t, false, {}}; }
+    static Reponse echec(const QString &t) { return {t, true, {}}; }
+};
+
+struct Outil {
+    QString nom, description;
+    QJsonObject schema; // JSON Schema des arguments
+    bool modifie = false; // change le montage (point de restauration, liste des changements)
+};
+
+// Serveur MCP (transport HTTP « streamable », réponses JSON simples) sur 127.0.0.1.
+class Serveur : public QObject
+{
+    Q_OBJECT
+public:
+    explicit Serveur(QObject *parent = nullptr);
+    ~Serveur() override;
+
+    // outils, et la fonction qui les exécute (dans le fil de l'interface)
+    QVector<Outil> outils;
+    std::function<Reponse(const QString &nom, const QJsonObject &args)> executer;
+    QString instructions; // conseils donnés à l'assistant à la connexion
+
+    bool demarrer();      // faux si aucun port libre
+    void arreter();
+    bool enMarche() const;
+    quint16 port() const { return m_port; }
+    QString jeton() const { return m_jeton; }
+    QString client() const { return m_client; } // nom donné par l'assistant connecté (« claude-code »…)
+
+    // traite une demande JSON-RPC (vide : notification, pas de réponse) ; public pour les essais
+    QJsonObject traiter(const QJsonObject &demande);
+
+signals:
+    void connecte(const QString &client);
+
+private:
+    void lire(QTcpSocket *s);
+    void traiterTampon(QTcpSocket *s);
+    bool m_occupe = false;            // une demande est en train d'être traitée
+    QSet<QTcpSocket *> m_attente;     // connexions dont une demande attend la fin de celle-ci
+    void repondre(QTcpSocket *s, int code, const QByteArray &corps, const QByteArray &type = "application/json");
+    QTcpServer *m_serveur = nullptr;
+    QHash<QTcpSocket *, QByteArray> m_tampons;
+    quint16 m_port = 0;
+    QString m_jeton, m_client;
+};
+
+} // namespace assistant

@@ -23,6 +23,8 @@
 #include <QLineEdit>
 #include <QLocale>
 #include "puissance.h"
+#include "assistant.h"
+#include <QClipboard>
 
 #include <QMessageBox>
 #include <QFile>
@@ -375,6 +377,27 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
         ligneMoteur->addWidget(installerMoteur);
         ligneMoteur->addStretch(1);
         f->addRow(QString(), ligneMoteur);
+        // pilotage par un assistant IA (protocole MCP, voir assistant.h)
+        m_assistant = new QCheckBox(tr("Laisser un assistant IA piloter Pixane Video"), this);
+        m_assistant->setChecked(assistant::actif());
+        f->addRow(tr("Assistant IA"), m_assistant);
+        f->addRow(QString(), note(tr("Claude Code, Claude Desktop ou un autre assistant compatible MCP peut alors lire le "
+                                     "montage, poser et couper des clips, ajouter des titres, des transitions, des effets, "
+                                     "et exporter. Seulement sur cet ordinateur, protégé par une clé. Chaque changement va "
+                                     "dans l'historique (Ctrl+Z) et dans le panneau « Changements de l'assistant », où "
+                                     "vous pouvez tout refuser.")));
+        auto *copier = new QPushButton(tr("Copier le texte d'installation"), this);
+        copier->setToolTip(tr("Texte à coller dans Claude Code ou Claude Desktop pour brancher l'assistant"));
+        connect(copier, &QPushButton::clicked, this, [this] {
+            QGuiApplication::clipboard()->setText(assistant::texteInstallation());
+            QMessageBox::information(this, tr("Assistant IA"),
+                                     tr("Texte copié. Collez-le dans votre assistant, ou suivez-le :") + QStringLiteral("\n\n")
+                                         + assistant::texteInstallation());
+        });
+        auto *ligneAssistant = new QHBoxLayout;
+        ligneAssistant->addWidget(copier);
+        ligneAssistant->addStretch(1);
+        f->addRow(QString(), ligneAssistant);
         auto *note4 = new QLabel(tr("Modèles rangés dans %1 et partagés par les logiciels de la Suite Pixane. Le calcul se "
                                     "fait sur cet ordinateur, par la carte graphique si possible : rien n'est envoyé sur "
                                     "Internet.")
@@ -570,5 +593,6 @@ void DialoguePreferences::appliquer()
     if (m_finitionVideo->isEnabled())
         moteuria::setFinitionVoulue(m_finitionVideo->isChecked());
     moteuria::setFinitionRapide(m_finitionRapide->isChecked());
+    assistant::setActif(m_assistant->isChecked());
     cartesia::appliquer();
 }

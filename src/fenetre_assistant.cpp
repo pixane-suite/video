@@ -1,0 +1,680 @@
+// Fenêtre principale : pilotage par un assistant IA (voir assistant.h). Les commandes passent par les mêmes fonctions
+// que la souris : tout est dans l'historique (Ctrl+Z). Au premier changement d'une session, un point de restauration est
+// pris ; le panneau « Changements de l'assistant » les liste, avec « Garder » et « Tout refuser ».
+#include "fenetre.h"
+
+#include "assistant.h"
+#include "dossiers.h"
+#include "journal_bord.h"
+#include "exportation.h"
+#include "ligne_temps.h"
+#include "medias.h"
+#include "moniteur.h"
+#include "moteur.h"
+#include "titres.h"
+#include "transitions.h"
+
+#include <QBuffer>
+#include <QCoreApplication>
+#include <QDateTime>
+#include <QDir>
+#include <QDockWidget>
+#include <QEventLoop>
+#include <QFileInfo>
+#include <QHBoxLayout>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QLabel>
+#include <QListWidget>
+#include <QPushButton>
+#include <QStatusBar>
+#include <QTimer>
+#include <QVBoxLayout>
+
+struct Fenetre::EtatAssistant {
+    bool session = false;
+    Moteur::Instantane point; // montage au début de la session
+    QDockWidget *dock = nullptr;
+    QListWidget *liste = nullptr;
+    QLabel *etat = nullptr;
+    QPushButton *garder = nullptr, *refuser = nullptr;
+};
+
+namespace {
+
+QJsonObject schema(const QJsonObject &proprietes, const QStringList &requis = {})
+{
+    QJsonObject s{{"type", "object"}, {"properties", proprietes}};
+    if (!requis.isEmpty())
+        s.insert("required", QJsonArray::fromStringList(requis));
+    return s;
+}
+QJsonObject nombre(const QString &d) { return QJsonObject{{"type", "number"}, {"description", d}}; }
+QJsonObject entier(const QString &d) { return QJsonObject{{"type", "integer"}, {"description", d}}; }
+QJsonObject texte(const QString &d) { return QJsonObject{{"type", "string"}, {"description", d}}; }
+QJsonObject booleen(const QString &d) { return QJsonObject{{"type", "boolean"}, {"description", d}}; }
+
+QString json(const QJsonValue &v)
+{
+    return QString::fromUtf8(v.isArray() ? QJsonDocument(v.toArray()).toJson(QJsonDocument::Indented)
+                                         : QJsonDocument(v.toObject()).toJson(QJsonDocument::Indented));
+}
+
+// réglages d'image modifiables par l'assistant (nom, membre, minimum, maximum)
+struct ReglageEffet {
+    const char *nom;
+    double Effets::*membre;
+    double mini, maxi;
+};
+const ReglageEffet REGLAGES_EFFETS[] = {
+    {"luminosite", &Effets::luminosite, -100, 100}, {"contraste", &Effets::contraste, -100, 100},
+    {"saturation", &Effets::saturation, 0, 200},    {"temperature", &Effets::temperature, -100, 100},
+    {"teinte", &Effets::teinte, -100, 100},         {"flou", &Effets::flou, 0, 100},
+    {"nettete", &Effets::nettete, 0, 100},          {"vignette", &Effets::vignette, 0, 100},
+    {"grain", &Effets::grain, 0, 100},              {"debruit", &Effets::debruit, 0, 100},
+    {"zoom", &Effets::zoom, 10, 1000},              {"x", &Effets::x, -100, 100},
+    {"y", &Effets::y, -100, 100},                   {"rotation", &Effets::rotation, -360, 360},
+    {"opacite", &Effets::opacite, 0, 100},
+};
+
+} // namespace
+
+void Fenetre::creerAssistant()
+{
+    m_assistantEtat = std::make_shared<EtatAssistant>();
+    auto &e = *m_assistantEtat;
+    e.dock = new QDockWidget(tr("Changements de l'assistant"), this);
+    e.dock->setObjectName("dock_assistant");
+    auto *w = new QWidget(e.dock);
+    auto *l = new QVBoxLayout(w);
+    e.etat = new QLabel(w);
+    e.etat->setWordWrap(true);
+    e.etat->setObjectName("discret");
+    e.liste = new QListWidget(w);
+    e.garder = new QPushButton(tr("Garder"), w);
+    e.garder->setToolTip(tr("Garde tous les changements de l'assistant (Ctrl+Z annule toujours le dernier)"));
+    e.refuser = new QPushButton(tr("Tout refuser"), w);
+    e.refuser->setToolTip(tr("Remet le montage comme il était avant le premier changement de l'assistant (Ctrl+Z "
+                             "rétablit les changements refusés)"));
+    auto *boutons = new QHBoxLayout;
+    boutons->addWidget(e.garder);
+    boutons->addWidget(e.refuser);
+    boutons->addStretch(1);
+    l->addWidget(e.etat);
+    l->addWidget(e.liste, 1);
+    l->addLayout(boutons);
+    e.dock->setWidget(w);
+    addDockWidget(Qt::RightDockWidgetArea, e.dock);
+    e.dock->hide();
+    const auto finir = [this] {
+        auto &e = *m_assistantEtat;
+        e.session = false;
+        e.liste->clear();
+        e.garder->setEnabled(false);
+        e.refuser->setEnabled(false);
+        e.etat->setText(tr("Aucun changement en attente. Le prochain changement de l'assistant prendra un nouveau point "
+                           "de restauration."));
+    };
+    connect(e.garder, &QPushButton::clicked, this, finir);
+    connect(e.refuser, &QPushButton::clicked, this, [this, finir] {
+        m_moteur->pause();
+        m_moteur->restaurer(m_assistantEtat->point, tr("Refuser les changements de l'assistant"));
+        statusBar()->showMessage(tr("Montage remis comme avant l'assistant (Ctrl+Z pour retrouver ses changements)."), 8000);
+        finir();
+    });
+    finir();
+    creerOutilsAssistant();
+    majAssistant();
+}
+
+void Fenetre::majAssistant()
+{
+    JB_INFO("assistant : %s", assistant::actif() ? "activé" : "désactivé (Préférences > IA)");
+    if (!assistant::actif()) {
+        if (m_assistant)
+            m_assistant->arreter();
+        return;
+    }
+    if (!m_assistant) {
+        m_assistant = new assistant::Serveur(this);
+        m_assistant->outils = m_outilsAssistant;
+        m_assistant->instructions = QStringLiteral(
+            "You are controlling Pixane Video, a video editor open on the user's computer. Times are in seconds. Call "
+            "read_timeline first to get track names (V1, V2 = video, A1, A2 = audio) and clip ids, and again after "
+            "changes. Every change is in the editor's undo history (Ctrl+Z) and listed in the panel \"Changements de "
+            "l'assistant\" where the user can keep or refuse them all. Files must be given as full Windows paths. Heavy AI "
+            "tools (automatic subtitles, removing a text) open a window for the user to confirm. Answer the user in "
+            "their language.");
+        m_assistant->executer = [this](const QString &nom, const QJsonObject &a) { return executerAssistant(nom, a); };
+        connect(m_assistant, &assistant::Serveur::connecte, this, [this](const QString &client) {
+            statusBar()->showMessage(tr("Un assistant IA est connecté à Pixane Video (%1).").arg(client), 8000);
+        });
+    }
+    if (!m_assistant->demarrer())
+        statusBar()->showMessage(tr("L'assistant IA ne peut pas être branché : aucun port libre sur cet ordinateur."), 8000);
+}
+
+assistant::Reponse Fenetre::executerAssistant(const QString &nom, const QJsonObject &a)
+{
+    bool modifie = false;
+    for (const auto &o : m_outilsAssistant)
+        if (o.nom == nom)
+            modifie = o.modifie;
+    auto &e = *m_assistantEtat;
+    const Moteur::Instantane avant = m_moteur->instantane();
+    const int numero = m_moteur->numeroEtat();
+    const bool nouvelle = modifie && !e.session;
+    assistant::Reponse r;
+    try {
+        r = outilAssistant(nom, a);
+    } catch (...) {
+        r = assistant::Reponse::echec(QStringLiteral("Internal error in Pixane Video."));
+    }
+    if (modifie && m_moteur->numeroEtat() != numero) {
+        if (nouvelle) {
+            e.session = true;
+            e.point = avant;
+            e.liste->clear();
+        }
+        auto *item = new QListWidgetItem(QDateTime::currentDateTime().toString(QStringLiteral("HH:mm  "))
+                                         + m_moteur->texteAnnuler());
+        item->setToolTip(r.texte.left(400));
+        e.liste->addItem(item);
+        e.liste->scrollToBottom();
+        e.garder->setEnabled(true);
+        e.refuser->setEnabled(true);
+        e.etat->setText(tr("%n changement(s) de l'assistant. « Tout refuser » remet le montage comme avant le premier.",
+                           nullptr, e.liste->count()));
+        e.dock->show();
+        e.dock->raise();
+    }
+    return r;
+}
+
+void Fenetre::creerOutilsAssistant()
+{
+    using assistant::Outil;
+    QStringList genres;
+    for (const auto &g : transitions::genres())
+        genres << g.cle;
+    QStringList modelesTitres;
+    for (const auto &m : titres::modeles())
+        modelesTitres << m.cle;
+    QStringList prereglages;
+    for (const auto &p : exportation::prereglages() + exportation::mesPrereglages())
+        prereglages << p.cle;
+    QJsonObject effets{{"clip_id", entier("Clip id (video or image clip)")}};
+    for (const auto &r : REGLAGES_EFFETS)
+        effets.insert(QLatin1String(r.nom), nombre(QStringLiteral("%1 to %2").arg(r.mini).arg(r.maxi)));
+    effets.insert("miroir", entier("Flip: 0 none, 1 left-right, 2 top-bottom, 3 both"));
+
+    m_outilsAssistant = {
+        Outil{"read_timeline", "Read the whole edit: size, frame rate, duration, playhead, tracks, clips (id, track, start, "
+              "end, source in/out, file, kind, volume, speed, changed effects, title text), transitions and markers.", {}, false},
+        Outil{"list_media", "List the media files imported in the MEDIA panel (with duration, size and kind).", {}, false},
+        Outil{"import_media", "Import files into the MEDIA panel (videos, images, sounds), without placing them.",
+              schema({{"files", QJsonObject{{"type", "array"}, {"items", QJsonObject{{"type", "string"}}},
+                                            {"description", "Full paths"}}}}, {"files"}), false},
+        Outil{"place_clip", "Place a media file on the timeline. Without 'start', it goes at the end of V1 (and its sound "
+              "on A1). A video file on a video track also places its sound on the audio track of the same rank.",
+              schema({{"file", texte("Full path")}, {"start", nombre("Seconds on the timeline")},
+                      {"track", texte("Track name (V1, V2, A1…); new tracks: add_track")},
+                      {"framing", texte("Different size than the edit: \"\" fit (default), \"remplir\" fill, \"origine\" original size")}},
+                     {"file"}), true},
+        Outil{"add_track", "Add an empty video or audio track; returns its name.",
+              schema({{"video", booleen("true: video track, false: audio track")}}, {"video"}), true},
+        Outil{"cut", "Cut at a time: the given clip (and its linked clips), or every clip under that time.",
+              schema({{"time", nombre("Seconds")}, {"clip_id", entier("Optional clip id")}}, {"time"}), true},
+        Outil{"trim", "Move the start or the end edge of a clip (and its linked clips) to a time on the timeline.",
+              schema({{"clip_id", entier("Clip id")}, {"edge", texte("\"start\" or \"end\"")},
+                      {"time", nombre("Seconds on the timeline: new start, or new end (first frame after the clip)")},
+                      {"ripple", booleen("true: following clips move to close or open the gap")}},
+                     {"clip_id", "edge", "time"}), true},
+        Outil{"move_clip", "Move a clip (and its linked clips) to a new start time, optionally to another track. What is "
+              "already there is overwritten.",
+              schema({{"clip_id", entier("Clip id")}, {"start", nombre("Seconds")}, {"track", texte("Track name")}},
+                     {"clip_id", "start"}), true},
+        Outil{"delete_clip", "Delete a clip and its linked clips.",
+              schema({{"clip_id", entier("Clip id")}, {"close_gap", booleen("true: following clips move back")}},
+                     {"clip_id"}), true},
+        Outil{"unlink_clip", "Separate the picture and the sound of a clip.", schema({{"clip_id", entier("Clip id")}}, {"clip_id"}), true},
+        Outil{"add_title", QStringLiteral("Add a title (text over the video) on a free video track above. Models: %1.")
+                               .arg(modelesTitres.join(QStringLiteral(", "))),
+              schema({{"text", texte("Main text")}, {"subtext", texte("Second line (some models)")},
+                      {"start", nombre("Seconds (default: playhead)")}, {"duration", nombre("Seconds")},
+                      {"model", texte("Model key (default: centre)")}, {"color", texte("#RRGGBB")},
+                      {"size", entier("Letter height in pixels for a 1080-line picture (default 96)")},
+                      {"place", entier("0 to 8: top-left, top, top-right, left, centre, right, bottom-left, bottom, bottom-right")},
+                      {"font", texte("Font name")}},
+                     {"text"}), true},
+        Outil{"edit_title", "Change the text, colour, size or place of an existing title clip.",
+              schema({{"clip_id", entier("Title clip id")}, {"text", texte("Main text")}, {"subtext", texte("Second line")},
+                      {"color", texte("#RRGGBB")}, {"size", entier("Letter height (1080 lines)")},
+                      {"place", entier("0 to 8")}, {"font", texte("Font name")}},
+                     {"clip_id"}), true},
+        Outil{"add_transition", QStringLiteral("Add a transition between two clips that touch on the same track (cut them "
+                                               "first). Kinds: %1.").arg(genres.join(QStringLiteral(", "))),
+              schema({{"time", nombre("Seconds: the nearest cut to this time is used")},
+                      {"kind", texte("Transition kind (default: the first)")}, {"duration", nombre("Seconds (default 1)")}},
+                     {"time"}), true},
+        Outil{"delete_transition", "Delete a transition.", schema({{"transition_id", entier("Transition id")}}, {"transition_id"}), true},
+        Outil{"set_fade", "Fade in or fade out a clip (picture: to black, white or transparent; sound: volume).",
+              schema({{"clip_id", entier("Clip id")}, {"where", texte("\"in\" or \"out\"")},
+                      {"duration", nombre("Seconds (0: no fade)")}, {"kind", texte("noir, blanc or transparent")}},
+                     {"clip_id", "where", "duration"}), true},
+        Outil{"set_volume", "Volume of a sound clip in dB (-60 to +12), constant over the clip.",
+              schema({{"clip_id", entier("Sound clip id, or its linked video clip")}, {"db", nombre("Decibels")}},
+                     {"clip_id", "db"}), true},
+        Outil{"set_speed", "Speed of a clip: 0.1 to 10 (0.5 = slow motion), optionally reversed.",
+              schema({{"clip_id", entier("Clip id")}, {"speed", nombre("Speed factor")}, {"reverse", booleen("Play backwards")}},
+                     {"clip_id", "speed"}), true},
+        Outil{"set_effects", "Basic picture settings of a video or image clip. Only the given ones change. Neutral values: "
+              "luminosite 0, contraste 0, saturation 100, temperature 0, teinte 0, flou 0, nettete 0, vignette 0, grain 0, "
+              "debruit 0, zoom 100, x 0, y 0, rotation 0, opacite 100, miroir 0.",
+              schema(effets, {"clip_id"}), true},
+        Outil{"add_marker", "Add a marker on the timeline (also used for YouTube chapters).",
+              schema({{"time", nombre("Seconds")}, {"name", texte("Marker name")}}, {"time"}), true},
+        Outil{"undo", "Undo the last change (like Ctrl+Z).", {}, true},
+        Outil{"redo", "Redo the last undone change.", {}, true},
+        Outil{"go_to", "Move the playhead to a time.", schema({{"time", nombre("Seconds")}}, {"time"}), false},
+        Outil{"view_frame", "See the picture of the edit at a time (with effects and titles), as a small PNG image.",
+              schema({{"time", nombre("Seconds (default: playhead)")}}), false},
+        Outil{"export", QStringLiteral("Add the edit to the export queue (runs in the background). Presets: %1.")
+                            .arg(prereglages.join(QStringLiteral(", "))),
+              schema({{"preset", texte("Preset key (default: youtube)")},
+                      {"file", texte("Full path of the video to write (default: in the exports folder, named after the first clip)")}}),
+              false},
+        Outil{"open_tool", "Open a window for the user (heavy AI tools ask the user to confirm): \"subtitles\" (automatic "
+              "subtitles), \"remove_text\" (remove a text or an element from a clip, needs clip_id), \"export\" (export "
+              "window with all the settings).",
+              schema({{"tool", texte("subtitles, remove_text or export")}, {"clip_id", entier("For remove_text")}}, {"tool"}), false},
+    };
+}
+
+assistant::Reponse Fenetre::outilAssistant(const QString &nom, const QJsonObject &a)
+{
+    using assistant::Reponse;
+    const double ips = m_moteur->ips() > 0 ? m_moteur->ips() : 25;
+    const auto images = [ips](double s) { return int(std::lround(s * ips)); };
+    const auto secondes = [ips](int i) { return std::round(i / ips * 1000) / 1000; };
+    const auto pisteNommee = [this](const QString &n) {
+        for (const PisteInfo &p : m_moteur->pistes())
+            if (p.nom.compare(n.trimmed(), Qt::CaseInsensitive) == 0)
+                return p.id;
+        return 0;
+    };
+    const auto clipExiste = [this](int id) { return id > 0 && m_moteur->clip(id).id == id; };
+    const int clipId = a.value("clip_id").toInt();
+    if (a.contains("clip_id") && !clipExiste(clipId))
+        return Reponse::echec(QStringLiteral("No clip with id %1: call read_timeline.").arg(clipId));
+    if (m_moteur->enLecture())
+        m_moteur->pause();
+
+    if (nom == QLatin1String("read_timeline")) {
+        QJsonObject o;
+        o.insert("edit", QJsonObject{{"width", m_moteur->tailleImage().width()}, {"height", m_moteur->tailleImage().height()},
+                                     {"fps", ips}, {"duration", secondes(m_moteur->duree())},
+                                     {"playhead", secondes(m_moteur->position())},
+                                     {"project", m_projet.isEmpty() ? QString() : QDir::toNativeSeparators(m_projet)}});
+        QHash<int, QString> nomsPistes;
+        QJsonArray pistes;
+        for (const PisteInfo &p : m_moteur->pistes()) {
+            nomsPistes.insert(p.id, p.nom);
+            QJsonObject po{{"name", p.nom}, {"video", p.video}};
+            if (p.masquee)
+                po.insert("hidden", true);
+            if (p.muette)
+                po.insert("muted", true);
+            if (p.verrouillee)
+                po.insert("locked", true);
+            pistes << po;
+        }
+        o.insert("tracks", pistes);
+        QJsonArray clips;
+        const Effets neutre;
+        for (const ClipPose &c : m_moteur->clips()) {
+            QJsonObject co{{"id", c.id}, {"track", nomsPistes.value(c.piste)}, {"start", secondes(c.debut)},
+                           {"end", secondes(c.fin())}, {"name", c.nom},
+                           {"kind", c.estTitre ? "title" : c.estSon ? "sound" : c.estImage ? "image" : "video"}};
+            if (!c.chemin.isEmpty()) {
+                co.insert("file", QDir::toNativeSeparators(c.chemin));
+                co.insert("source_in", secondes(c.entree));
+                co.insert("source_length", secondes(c.dureeSource));
+            }
+            if (c.lien)
+                co.insert("link", c.lien);
+            if (c.estTitre) {
+                co.insert("text", c.titre.texte);
+                if (!c.titre.sousTexte.isEmpty())
+                    co.insert("subtext", c.titre.sousTexte);
+                co.insert("model", c.titre.modele);
+            }
+            if (c.estSon && c.volumeDb != 0)
+                co.insert("volume_db", c.volumeDb);
+            if (c.vitesse != 1 || c.inverse)
+                co.insert("speed", c.inverse ? -c.vitesse : c.vitesse);
+            if (!c.actif)
+                co.insert("disabled", true);
+            if (c.ouverture.duree)
+                co.insert("fade_in", secondes(c.ouverture.duree));
+            if (c.fermeture.duree)
+                co.insert("fade_out", secondes(c.fermeture.duree));
+            QJsonObject ef;
+            for (const auto &r : REGLAGES_EFFETS)
+                if (c.effets.*r.membre != neutre.*r.membre)
+                    ef.insert(QLatin1String(r.nom), c.effets.*r.membre);
+            if (c.effets.miroir)
+                ef.insert("miroir", c.effets.miroir);
+            if (!ef.isEmpty())
+                co.insert("effects", ef);
+            clips << co;
+        }
+        o.insert("clips", clips);
+        QJsonArray trans;
+        for (const TransitionPose &t : m_moteur->transitions())
+            trans << QJsonObject{{"id", t.id}, {"kind", t.genre}, {"left_clip", t.gauche}, {"right_clip", t.droite},
+                                 {"start", secondes(t.debut)}, {"duration", secondes(t.dureeEffective)}};
+        o.insert("transitions", trans);
+        QJsonArray marq;
+        for (const Marqueur &m : m_moteur->marqueurs())
+            marq << QJsonObject{{"time", secondes(m.position)}, {"name", m.nom}};
+        o.insert("markers", marq);
+        return Reponse::ok(json(o));
+    }
+    if (nom == QLatin1String("list_media")) {
+        QJsonArray l;
+        for (const QString &c : m_medias->chemins()) {
+            const InfosMedia i = m_medias->infos(c);
+            l << QJsonObject{{"file", QDir::toNativeSeparators(c)}, {"kind", i.genre},
+                             {"duration", i.ips > 0 ? std::round(i.duree / i.ips * 100) / 100 : 0.0},
+                             {"width", i.largeur}, {"height", i.hauteur}};
+        }
+        return Reponse::ok(json(l));
+    }
+    if (nom == QLatin1String("import_media")) {
+        QStringList f, absents;
+        for (const QJsonValue &v : a.value("files").toArray()) {
+            const QString c = QDir::fromNativeSeparators(v.toString());
+            (QFileInfo::exists(c) ? f : absents) << c;
+        }
+        const int refuses = f.isEmpty() ? 0 : m_medias->importer(f);
+        QString t = QStringLiteral("%1 file(s) imported.").arg(f.size() - refuses);
+        if (refuses)
+            t += QStringLiteral(" %1 unreadable.").arg(refuses);
+        if (!absents.isEmpty())
+            t += QStringLiteral(" Not found: %1").arg(absents.join(QStringLiteral(", ")));
+        return f.size() - refuses > 0 ? Reponse::ok(t) : Reponse::echec(t);
+    }
+    if (nom == QLatin1String("place_clip")) {
+        const QString f = QDir::fromNativeSeparators(a.value("file").toString());
+        if (!QFileInfo::exists(f))
+            return Reponse::echec(QStringLiteral("File not found: %1").arg(a.value("file").toString()));
+        const QString cadrage = a.value("framing").toString();
+        int id = 0;
+        if (!a.contains("start") && !a.contains("track")) {
+            id = m_moteur->ajouterALaFin(f, cadrage);
+        } else {
+            const int piste = a.contains("track") ? pisteNommee(a.value("track").toString()) : m_moteur->pisteVideo(0);
+            if (!piste)
+                return Reponse::echec(QStringLiteral("Unknown track: %1").arg(a.value("track").toString()));
+            id = m_moteur->poser(f, images(a.value("start").toDouble(secondes(m_moteur->position()))), piste, cadrage);
+        }
+        if (!id)
+            return Reponse::echec(QStringLiteral("This file could not be read."));
+        m_medias->importer({f});
+        m_ligneTemps->choisir(id);
+        const ClipPose c = m_moteur->clip(id);
+        return Reponse::ok(QStringLiteral("Clip %1 placed from %2 s to %3 s (linked clips: %4).")
+                               .arg(id).arg(secondes(c.debut)).arg(secondes(c.fin())).arg(m_moteur->lies(id).size() - 1));
+    }
+    if (nom == QLatin1String("add_track")) {
+        const int id = m_moteur->ajouterPiste(a.value("video").toBool(true));
+        return id ? Reponse::ok(QStringLiteral("Track %1 added.").arg(m_moteur->piste(id).nom))
+                  : Reponse::echec(QStringLiteral("Track not added."));
+    }
+    if (nom == QLatin1String("cut"))
+        return m_moteur->couperA(images(a.value("time").toDouble()), clipId)
+                   ? Reponse::ok(QStringLiteral("Cut at %1 s.").arg(a.value("time").toDouble()))
+                   : Reponse::echec(QStringLiteral("Nothing to cut at this time (no clip, or a locked track)."));
+    if (nom == QLatin1String("trim")) {
+        const QString bord = a.value("edge").toString();
+        if (bord != QLatin1String("start") && bord != QLatin1String("end"))
+            return Reponse::echec(QStringLiteral("edge must be \"start\" or \"end\"."));
+        const bool gauche = bord == QLatin1String("start");
+        const int pos = images(a.value("time").toDouble());
+        const bool ok = a.value("ripple").toBool() ? m_moteur->rognerDecaler(clipId, gauche, pos)
+                                                   : m_moteur->rogner(clipId, gauche, pos);
+        const ClipPose c = m_moteur->clip(clipId);
+        return ok ? Reponse::ok(QStringLiteral("Clip %1 now from %2 s to %3 s.").arg(clipId).arg(secondes(c.debut)).arg(secondes(c.fin())))
+                  : Reponse::echec(QStringLiteral("Not trimmed (limit of the source file, a neighbour clip, or a locked track)."));
+    }
+    if (nom == QLatin1String("move_clip")) {
+        int piste = -1;
+        if (a.contains("track") && !(piste = pisteNommee(a.value("track").toString())))
+            return Reponse::echec(QStringLiteral("Unknown track: %1").arg(a.value("track").toString()));
+        return m_moteur->deplacer(clipId, std::max(0, images(a.value("start").toDouble())), piste)
+                   ? Reponse::ok(QStringLiteral("Clip %1 moved to %2 s.").arg(clipId).arg(secondes(m_moteur->clip(clipId).debut)))
+                   : Reponse::echec(QStringLiteral("Not moved (locked track, or wrong kind of track)."));
+    }
+    if (nom == QLatin1String("delete_clip")) {
+        int reste = 0;
+        return m_moteur->supprimer(clipId, a.value("close_gap").toBool(), &reste)
+                   ? Reponse::ok(QStringLiteral("Clip %1 deleted.").arg(clipId))
+                   : Reponse::echec(QStringLiteral("Not deleted (locked track)."));
+    }
+    if (nom == QLatin1String("unlink_clip"))
+        return m_moteur->delier(clipId) ? Reponse::ok(QStringLiteral("Picture and sound separated."))
+                                        : Reponse::echec(QStringLiteral("This clip is not linked."));
+    const auto reglerTitre = [](Titre &t, const QJsonObject &a) {
+        if (a.contains("text"))
+            t.texte = a.value("text").toString();
+        if (a.contains("subtext"))
+            t.sousTexte = a.value("subtext").toString();
+        if (a.contains("color") && QColor(a.value("color").toString()).isValid())
+            t.couleur = QColor(a.value("color").toString());
+        if (a.contains("size"))
+            t.taille = std::clamp(a.value("size").toInt(), 8, 600);
+        if (a.contains("place"))
+            t.position = std::clamp(a.value("place").toInt(), 0, 8);
+        if (a.contains("font"))
+            t.police = a.value("font").toString();
+    };
+    if (nom == QLatin1String("add_title")) {
+        const QString modele = a.value("model").toString(QStringLiteral("centre"));
+        bool connu = false;
+        for (const auto &m : titres::modeles())
+            connu = connu || m.cle == modele;
+        if (!connu)
+            return Reponse::echec(QStringLiteral("Unknown title model: %1").arg(modele));
+        Titre t = titres::parDefaut(modele);
+        reglerTitre(t, a);
+        m_moteur->commencerLot();
+        const int pos = a.contains("start") ? images(a.value("start").toDouble()) : m_moteur->position();
+        const int id = m_moteur->ajouterTitre(t, std::max(0, pos));
+        if (id && a.contains("duration"))
+            m_moteur->rogner(id, false, m_moteur->clip(id).debut + std::max(1, images(a.value("duration").toDouble())));
+        m_moteur->finirLot(tr("Ajouter un titre"));
+        if (!id)
+            return Reponse::echec(QStringLiteral("Title not added."));
+        m_ligneTemps->choisir(id);
+        const ClipPose c = m_moteur->clip(id);
+        return Reponse::ok(QStringLiteral("Title %1 added on %2 from %3 s to %4 s.").arg(id).arg(m_moteur->piste(c.piste).nom)
+                               .arg(secondes(c.debut)).arg(secondes(c.fin())));
+    }
+    if (nom == QLatin1String("edit_title")) {
+        ClipPose c = m_moteur->clip(clipId);
+        if (!c.estTitre)
+            return Reponse::echec(QStringLiteral("Clip %1 is not a title.").arg(clipId));
+        reglerTitre(c.titre, a);
+        return m_moteur->modifierTitre(clipId, c.titre) ? Reponse::ok(QStringLiteral("Title %1 changed.").arg(clipId))
+                                                        : Reponse::echec(QStringLiteral("Nothing changed."));
+    }
+    if (nom == QLatin1String("add_transition")) {
+        int gauche = 0, droite = 0;
+        if (!m_moteur->coupePres(images(a.value("time").toDouble()), -1, gauche, droite, images(2)))
+            return Reponse::echec(QStringLiteral("No cut between two touching clips near this time (cut a clip first)."));
+        QString genre = a.value("kind").toString();
+        bool connu = genre.isEmpty();
+        for (const auto &g : transitions::genres())
+            connu = connu || g.cle == genre;
+        if (!connu)
+            return Reponse::echec(QStringLiteral("Unknown transition kind: %1").arg(genre));
+        if (genre.isEmpty())
+            genre = transitions::genres().value(0).cle;
+        const int id = m_moteur->ajouterTransition(gauche, droite, genre, std::max(1, images(a.value("duration").toDouble(1))));
+        return id ? Reponse::ok(QStringLiteral("Transition %1 added between clips %2 and %3.").arg(id).arg(gauche).arg(droite))
+                  : Reponse::echec(QStringLiteral("Transition not possible here."));
+    }
+    if (nom == QLatin1String("delete_transition"))
+        return m_moteur->supprimerTransition(a.value("transition_id").toInt()) ? Reponse::ok(QStringLiteral("Transition deleted."))
+                                                                               : Reponse::echec(QStringLiteral("No such transition."));
+    if (nom == QLatin1String("set_fade")) {
+        const bool ouverture = a.value("where").toString() == QLatin1String("in");
+        Fondu f = ouverture ? m_moteur->clip(clipId).ouverture : m_moteur->clip(clipId).fermeture;
+        f.duree = std::clamp(images(a.value("duration").toDouble()), 0, m_moteur->fonduMaximum(clipId));
+        if (a.contains("kind"))
+            f.genre = a.value("kind").toString();
+        return m_moteur->reglerFondu(clipId, ouverture, f)
+                   ? Reponse::ok(QStringLiteral("Fade set to %1 s.").arg(secondes(f.duree)))
+                   : Reponse::echec(QStringLiteral("Fade not changed."));
+    }
+    if (nom == QLatin1String("set_volume")) {
+        int son = clipId;
+        if (!m_moteur->clip(son).estSon)
+            for (int l : m_moteur->lies(clipId))
+                if (m_moteur->clip(l).estSon)
+                    son = l;
+        if (!m_moteur->clip(son).estSon)
+            return Reponse::echec(QStringLiteral("This clip has no sound."));
+        const double db = std::clamp(a.value("db").toDouble(), Moteur::VOLUME_MIN, Moteur::VOLUME_MAX);
+        return m_moteur->reglerVolume(son, db, {}) ? Reponse::ok(QStringLiteral("Volume of clip %1: %2 dB.").arg(son).arg(db))
+                                                   : Reponse::echec(QStringLiteral("Volume not changed."));
+    }
+    if (nom == QLatin1String("set_speed")) {
+        const double v = std::clamp(a.value("speed").toDouble(1), Moteur::VITESSE_MIN, Moteur::VITESSE_MAX);
+        return m_moteur->reglerVitesse(clipId, v, a.value("reverse").toBool())
+                   ? Reponse::ok(QStringLiteral("Speed of clip %1: %2.").arg(clipId).arg(v))
+                   : Reponse::echec(QStringLiteral("Speed not changed."));
+    }
+    if (nom == QLatin1String("set_effects")) {
+        const ClipPose c = m_moteur->clip(clipId);
+        if (c.estSon || c.estTitre)
+            return Reponse::echec(QStringLiteral("Effects are for video and image clips."));
+        Effets e = c.effets;
+        for (const auto &r : REGLAGES_EFFETS)
+            if (a.contains(QLatin1String(r.nom)))
+                e.*r.membre = std::clamp(a.value(QLatin1String(r.nom)).toDouble(), r.mini, r.maxi);
+        if (a.contains("miroir"))
+            e.miroir = std::clamp(a.value("miroir").toInt(), 0, 3);
+        return m_moteur->reglerEffets(clipId, e) ? Reponse::ok(QStringLiteral("Effects of clip %1 changed.").arg(clipId))
+                                                 : Reponse::echec(QStringLiteral("Nothing changed."));
+    }
+    if (nom == QLatin1String("add_marker"))
+        return m_moteur->ajouterMarqueur(std::max(0, images(a.value("time").toDouble())), a.value("name").toString())
+                   ? Reponse::ok(QStringLiteral("Marker added."))
+                   : Reponse::echec(QStringLiteral("There is already a marker at this time."));
+    if (nom == QLatin1String("undo")) {
+        const QString t = m_moteur->texteAnnuler();
+        return m_moteur->annuler() ? Reponse::ok(QStringLiteral("Undone: %1").arg(t)) : Reponse::echec(QStringLiteral("Nothing to undo."));
+    }
+    if (nom == QLatin1String("redo")) {
+        const QString t = m_moteur->texteRetablir();
+        return m_moteur->retablir() ? Reponse::ok(QStringLiteral("Redone: %1").arg(t)) : Reponse::echec(QStringLiteral("Nothing to redo."));
+    }
+    if (nom == QLatin1String("go_to")) {
+        m_moteur->allerA(std::clamp(images(a.value("time").toDouble()), 0, std::max(0, m_moteur->duree() - 1)));
+        return Reponse::ok(QStringLiteral("Playhead at %1 s.").arg(secondes(m_moteur->position())));
+    }
+    if (nom == QLatin1String("view_frame")) {
+        if (m_moteur->duree() <= 0)
+            return Reponse::echec(QStringLiteral("The edit is empty."));
+        const int pos = std::clamp(a.contains("time") ? images(a.value("time").toDouble()) : m_moteur->position(), 0,
+                                   m_moteur->duree() - 1);
+        QImage image;
+        QEventLoop boucle;
+        QTimer delai;
+        delai.setSingleShot(true);
+        connect(&delai, &QTimer::timeout, &boucle, &QEventLoop::quit);
+        const auto lien = connect(m_moteur, &Moteur::imagePrete, &boucle, [&](const QImage &i, int p) {
+            if (p == pos) {
+                image = i;
+                boucle.quit();
+            }
+        });
+        delai.start(8000);
+        m_moteur->allerA(pos);
+        if (image.isNull())
+            boucle.exec();
+        disconnect(lien);
+        if (image.isNull() && m_moteur->position() == pos)
+            image = m_moniteur->ecran()->image();
+        if (image.isNull())
+            return Reponse::echec(QStringLiteral("The picture was not ready in time."));
+        QByteArray png;
+        QBuffer b(&png);
+        b.open(QIODevice::WriteOnly);
+        image.scaled(QSize(960, 540), Qt::KeepAspectRatio, Qt::SmoothTransformation).save(&b, "PNG");
+        Reponse r = Reponse::ok(QStringLiteral("Picture at %1 s.").arg(secondes(pos)));
+        r.png = png;
+        return r;
+    }
+    if (nom == QLatin1String("export")) {
+        if (m_moteur->duree() <= 0)
+            return Reponse::echec(QStringLiteral("The edit is empty."));
+        const QString cle = a.value("preset").toString(QStringLiteral("youtube"));
+        bool connu = false;
+        for (const auto &p : exportation::prereglages() + exportation::mesPrereglages())
+            connu = connu || p.cle == cle;
+        if (!connu)
+            return Reponse::echec(QStringLiteral("Unknown preset: %1").arg(cle));
+        const exportation::Prereglage p = exportation::prereglage(cle);
+        QString fichier = QDir::fromNativeSeparators(a.value("file").toString());
+        if (fichier.isEmpty()) {
+            QString base = m_projet.isEmpty() ? QStringLiteral("montage") : QFileInfo(m_projet).completeBaseName();
+            for (const ClipPose &c : m_moteur->clips())
+                if (!c.estTitre && !c.estSon && !c.chemin.isEmpty()) {
+                    base = QFileInfo(c.chemin).completeBaseName();
+                    break;
+                }
+            const QString dossier = dossiers::exportations();
+            fichier = dossier + QLatin1Char('/') + base + QLatin1Char('.') + exportation::extension(p.r);
+            for (int n = 2; QFileInfo::exists(fichier); ++n)
+                fichier = dossier + QLatin1Char('/') + base + QStringLiteral("_%1.").arg(n) + exportation::extension(p.r);
+        }
+        if (!QDir().mkpath(QFileInfo(fichier).absolutePath()))
+            return Reponse::echec(QStringLiteral("Folder not writable: %1").arg(QFileInfo(fichier).absolutePath()));
+        const QString montage = dossiers::travail(QStringLiteral("exports"))
+                                + QStringLiteral("/export-%1-%2.mlt").arg(QCoreApplication::applicationPid()).arg(++m_numeroExport);
+        const QSize taille = exportation::tailleExport(m_moteur->tailleImage(), m_moteur->rapportAffichage(), p.r);
+        if (!m_moteur->enregistrerMontage(montage)
+            || (taille != m_moteur->tailleImage() && !exportation::adapterTaille(montage, taille)))
+            return Reponse::echec(QStringLiteral("The export could not be prepared."));
+        exportation::Reglages r = p.r;
+        if (r.son == QLatin1String("copie"))
+            r.son = QStringLiteral("aac");
+        m_exports->ajouter(fichier, montage, exportation::proprietes(r, taille, ips), p.nom, r.json());
+        if (auto *dock = findChild<QDockWidget *>("dock_exports")) {
+            dock->show();
+            dock->raise();
+        }
+        return Reponse::ok(QStringLiteral("Export added to the queue (%1, %2×%3): %4").arg(p.nom).arg(taille.width())
+                               .arg(taille.height()).arg(QDir::toNativeSeparators(fichier)));
+    }
+    if (nom == QLatin1String("open_tool")) {
+        const QString outil = a.value("tool").toString();
+        if (outil == QLatin1String("subtitles"))
+            QTimer::singleShot(0, this, &Fenetre::sousTitresAuto);
+        else if (outil == QLatin1String("export"))
+            QTimer::singleShot(0, this, &Fenetre::exporter);
+        else if (outil == QLatin1String("remove_text")) {
+            if (!clipExiste(clipId) || m_moteur->clip(clipId).estSon || m_moteur->clip(clipId).estTitre)
+                return Reponse::echec(QStringLiteral("remove_text needs the id of a video clip."));
+            QTimer::singleShot(0, this, [this, clipId] { enleverTexte(clipId, 1); });
+        } else
+            return Reponse::echec(QStringLiteral("Unknown tool: %1").arg(outil));
+        raise();
+        activateWindow();
+        return Reponse::ok(QStringLiteral("The window is open for the user in Pixane Video; wait for them to confirm."));
+    }
+    return Reponse::echec(QStringLiteral("Unknown tool."));
+}

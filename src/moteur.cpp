@@ -2979,6 +2979,16 @@ bool Moteur::annuler()
     return true;
 }
 
+bool Moteur::restaurer(const Instantane &e, const QString &action)
+{
+    m_pistes = e.pistes;
+    m_clips = e.clips;
+    m_transitions = e.transitions;
+    m_marqueurs = e.marqueurs;
+    memoriser(action);
+    return true;
+}
+
 bool Moteur::retablir()
 {
     if (!peutRetablir())
