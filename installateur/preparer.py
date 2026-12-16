@@ -117,6 +117,13 @@ def main():
     if mauvais:
         sys.exit("bibliothèque GPL trouvée : " + ", ".join(mauvais))
 
+    # contrôle « rien de personnel » : ni journaux, ni fichiers de plantage, ni rapports dans l'installateur
+    perso = [str(f.relative_to(SORTIE)) for f in SORTIE.rglob("*")
+             if f.suffix.lower() in (".log", ".dmp") or f.name.lower() in ("logs", "journaux", "crash.log")
+             or f.name.startswith("Rapport Pixane")]
+    if perso:
+        sys.exit("fichier personnel trouvé (journal, plantage, rapport) : " + ", ".join(perso[:10]))
+
     (RACINE / "publication" / "version.txt").write_text(v, encoding="ascii")
     taille = sum(f.stat().st_size for f in SORTIE.rglob("*") if f.is_file())
     n = sum(1 for f in SORTIE.rglob("*") if f.is_file())

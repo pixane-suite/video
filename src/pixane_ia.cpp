@@ -562,13 +562,16 @@ static int principal(int argc, wchar_t **argv)
 // journal de bord : commande, durée et résultat (plantage : pile d'appels)
 int wmain(int argc, wchar_t **argv)
 {
-    jb::demarrer(L"pixane-ia", PIXANE_VERSION);
-    std::wstring ligne;
-    for (int i = 1; i < argc && ligne.size() < 3000; ++i)
-        ligne += (i > 1 ? L" " : L"") + std::wstring(argv[i]);
-    const int n = WideCharToMultiByte(CP_UTF8, 0, ligne.c_str(), -1, nullptr, 0, nullptr, nullptr);
-    std::string u(size_t(n > 0 ? n : 1), '\0');
-    WideCharToMultiByte(CP_UTF8, 0, ligne.c_str(), -1, u.data(), n, nullptr, nullptr);
+    jb::demarrer(L"pixane-ia", PIXANE_VERSION, jb::Partie::IA);
+    // chaque argument filtré à part : un chemin devient <chemin> sans emporter les options qui suivent
+    std::string u;
+    for (int i = 1; i < argc && u.size() < 3000; ++i) {
+        const int n = WideCharToMultiByte(CP_UTF8, 0, argv[i], -1, nullptr, 0, nullptr, nullptr);
+        std::string a(size_t(n > 0 ? n : 1), '\0');
+        WideCharToMultiByte(CP_UTF8, 0, argv[i], -1, a.data(), n, nullptr, nullptr);
+        a.resize(std::strlen(a.c_str()));
+        u += (i > 1 ? " " : "") + jb::filtrer(a);
+    }
     JB_INFO("commande : %s", u.c_str());
     int code = 0;
     {

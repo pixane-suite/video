@@ -10,6 +10,10 @@
 #include <QListWidget>
 #include "journal_bord.h"
 #include "journal_bord_qt.h"
+
+extern "C" {
+#include <framework/mlt_version.h>
+}
 #include <QFrame>
 
 #include "polices_chaud.h"
@@ -341,7 +345,10 @@ void Fenetre::majEdition()
 
 void Fenetre::importer(const QStringList &chemins)
 {
-    JB_INFO("importer %lld fichier(s) : %s", qlonglong(chemins.size()), qUtf8Printable(chemins.join(QStringLiteral(" | ")).left(1500)));
+    JB_INFO("importer %lld fichier(s)", qlonglong(chemins.size()));
+    if (jb::detail())
+        for (const QString &c : chemins) // détail : la sorte et la taille, jamais le nom
+            JB_DETAIL("fichier importé : .%s, %.1f Mo", QFileInfo(c).suffix().toLower().toUtf8().constData(), QFileInfo(c).size() / 1048576.0);
     if (const QStringList reste = ouvrirPacks(chemins); !reste.isEmpty())
         m_medias->importer(reste);
 }
@@ -1336,9 +1343,24 @@ void Fenetre::creerActions()
         choisirTheme(theme::courantes().sombre ? theme::Mode::Clair : theme::Mode::Sombre);
     });
 
-    m_aJournaux = new QAction(tr("Ouvrir le dossier des &journaux"), this);
-    m_aJournaux->setToolTip(tr("Journal de bord de la Suite Pixane : ce que fait le logiciel, ses erreurs et ses plantages, jour par jour (gardé 14 jours, rien n'est envoyé). Utile pour trouver la cause d'un problème."));
-    connect(m_aJournaux, &QAction::triggered, this, [] { jb::ouvrirDossier(); });
+    m_aJournaux = new QAction(tr("&Journal de fonctionnement…"), this);
+    m_aJournaux->setToolTip(tr("Ce que fait le logiciel, ses erreurs et ses plantages, jour par jour (gardé 60 jours, rien de personnel, rien n'est envoyé) ; mode dépannage et « Signaler un bug »."));
+    connect(m_aJournaux, &QAction::triggered, this, [this] {
+        jb::Logiciel lg;
+        lg.nom = QStringLiteral("Pixane Video");
+        lg.version = QStringLiteral(PIXANE_VERSION);
+        lg.depot = QStringLiteral("pixane-suite/video");
+        lg.fichiers = {QStringLiteral("Pixane Video"), QStringLiteral("pixane-export"), QStringLiteral("pixane-ia")};
+        lg.environnement = [] {
+            QList<QPair<QString, QString>> e;
+            e.append({tr("Langue"), QLocale().name()});
+            e.append({tr("Taille de l'interface"), QStringLiteral("%1 %").arg(QSettings().value("echelle_interface", 100).toInt())});
+            e.append({tr("Moteur vidéo"), QStringLiteral("MLT %1").arg(QString::fromLatin1(mlt_version_get_string()))});
+            return e;
+        };
+        lg.reglages = [] { return jb::reglagesSimples(); };
+        jb::ouvrirFenetre(this, lg);
+    });
     m_aRapport = new QAction(tr("Préparer un &rapport pour l'auteur…"), this);
     m_aRapport->setToolTip(tr("Un fichier .zip sur le Bureau, avec votre avis, la description du PC et les journaux : à envoyer vous-même si vous le voulez (rien n'est envoyé tout seul)."));
     connect(m_aRapport, &QAction::triggered, this, [this] { rapport::preparer(this, QStringLiteral("Pixane Video"), QStringLiteral(PIXANE_VERSION)); });

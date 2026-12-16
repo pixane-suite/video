@@ -333,7 +333,7 @@ bool Fenetre::fermerProjet()
 
 bool Fenetre::chargerProjet(const QString &chemin, bool recuperation)
 {
-    JB_INFO("ouvrir le projet %s%s", qUtf8Printable(chemin), recuperation ? " (récupération)" : "");
+    jb::ecrire(jb::Partie::Projet, jb::Niveau::Info, "ouvrir le %s%s", jb::pseudonyme("projet", chemin.toLower().toStdString()).c_str(), recuperation ? " (récupération)" : "");
     jb::Chrono chrono("ouverture du projet", 5000);
     QFile f(chemin);
     QJsonParseError erreur{};

@@ -76,7 +76,7 @@ bool Serveur::demarrer()
             break;
         }
     if (!m_serveur->isListening()) {
-        JB_ERREUR("assistant : aucun port libre de %d à %d", PORT_DEPART, PORT_DEPART + 9);
+        jb::ecrire(jb::Partie::Assistant, jb::Niveau::Erreur, "assistant : aucun port libre de %d à %d", PORT_DEPART, PORT_DEPART + 9);
         delete m_serveur;
         m_serveur = nullptr;
         return false;
@@ -104,7 +104,7 @@ bool Serveur::demarrer()
                     .toJson());
         f.commit();
     }
-    JB_INFO("assistant : serveur en marche sur 127.0.0.1:%d", m_port);
+    jb::ecrire(jb::Partie::Assistant, jb::Niveau::Info, "assistant : serveur en marche sur 127.0.0.1:%d", m_port);
     return true;
 }
 
@@ -119,7 +119,7 @@ void Serveur::arreter()
     delete m_serveur;
     m_serveur = nullptr;
     QFile::remove(fichierConnexion());
-    JB_INFO("assistant : serveur arrêté");
+    jb::ecrire(jb::Partie::Assistant, jb::Niveau::Info, "assistant : serveur arrêté");
 }
 
 void Serveur::repondre(QTcpSocket *s, int code, const QByteArray &corps, const QByteArray &type)
@@ -193,7 +193,7 @@ void Serveur::traiterTampon(QTcpSocket *socket)
             continue;
         }
         if (entetes.value("authorization") != "Bearer " + m_jeton.toLatin1()) {
-            JB_ATTENTION("assistant : demande refusée (jeton absent ou faux)");
+            jb::ecrire(jb::Partie::Assistant, jb::Niveau::Attention, "assistant : demande refusée (jeton absent ou faux)");
             repondre(s, 401, {});
             continue;
         }
@@ -246,7 +246,7 @@ QJsonObject Serveur::traiter(const QJsonObject &d)
             if (voulue == QLatin1String(v))
                 version = voulue;
         m_client = p.value("clientInfo").toObject().value("name").toString();
-        JB_INFO("assistant : connexion de « %s » (protocole %s)", qUtf8Printable(m_client), qUtf8Printable(version));
+        jb::ecrire(jb::Partie::Assistant, jb::Niveau::Info, "assistant : connexion de « %s » (protocole %s)", qUtf8Printable(m_client), qUtf8Printable(version));
         emit connecte(m_client);
         return resultat(QJsonObject{
             {"protocolVersion", version},
@@ -281,14 +281,14 @@ QJsonObject Serveur::traiter(const QJsonObject &d)
             connu = connu || o.nom == nom;
         if (!connu || !executer)
             return erreurRpc(id, -32602, QStringLiteral("Unknown tool: %1").arg(nom));
-        JB_INFO("assistant : outil %s %s", qUtf8Printable(nom),
+        jb::ecrire(jb::Partie::Assistant, jb::Niveau::Info, "assistant : outil %s %s", qUtf8Printable(nom),
                 QJsonDocument(p.value("arguments").toObject()).toJson(QJsonDocument::Compact).left(600).constData());
         const Reponse r = executer(nom, p.value("arguments").toObject());
         QJsonArray contenu{QJsonObject{{"type", "text"}, {"text", r.texte}}};
         if (!r.png.isEmpty())
             contenu << QJsonObject{{"type", "image"}, {"data", QString::fromLatin1(r.png.toBase64())}, {"mimeType", "image/png"}};
         if (r.erreur)
-            JB_ATTENTION("assistant : %s : %s", qUtf8Printable(nom), qUtf8Printable(r.texte.left(300)));
+            jb::ecrire(jb::Partie::Assistant, jb::Niveau::Attention, "assistant : %s : %s", qUtf8Printable(nom), qUtf8Printable(r.texte.left(300)));
         return resultat(QJsonObject{{"content", contenu}, {"isError", r.erreur}});
     }
     return erreurRpc(id, -32601, QStringLiteral("Method not found: %1").arg(methode));

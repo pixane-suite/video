@@ -1242,12 +1242,37 @@ language is used the next time Pixane Video starts.
   the installer: **Download** opens the page of the version. Nothing else is sent.
 - **Check for updates at startup**: the same check, a few seconds after startup; nothing is shown if Pixane Video
   is up to date (unchecked at first).
-- **Open the logs folder**: the Pixane Suite **log** (`%LOCALAPPDATA%\Pixane\logs`). One file per program and per
-  day (Pixane Video, export, AI): startup (version, Windows, processor, memory, graphics card), opened projects,
-  imports, menu actions, exports (duration, success or failure), warnings and errors of the video engine. If the
-  software **crashes**, or if its window **stops responding** for 10 seconds, it writes there what each of its threads
-  was doing (and a `.dmp` file for deeper analysis). If you have a problem, attach this file to your message. Logs are
-  kept 14 days then deleted; **nothing is sent** anywhere.
+- **Activity log…**: what Pixane Video does, day by day (with export and AI), in `%LOCALAPPDATA%\Pixane\logs`. It is
+  **always on** and records the essentials: startup and closing (version, Windows, language, processor, memory,
+  graphics card), opened projects, imports, exports (duration, success or failure), updates, each error message shown
+  and the errors of the video engine. If the software **crashes**, or if its window **stops responding** for 10
+  seconds, it writes there what each of its threads was doing. Kept **60 days and 50 MB** at most: the oldest days go
+  away on their own. **Nothing personal**, even in the file: paths, addresses (web, e-mail, IP), names between quotes,
+  file names, your account name and the PC name are replaced by `<chemin>`, `<adresse>`, `<nom>`; a project is shown
+  by an anonymous mark ("projet #3fa2"). **Nothing is sent** on its own.
+  The window shows the lines, the most recent at the top, **errors in red** and detail in grey; boxes for each part of
+  the software (program, projects, export, AI, AI assistant, updates, playback and media), **Technical detail** and
+  **Errors only**; a period (today, 7, 30 or 60 days) and a search (Ctrl+F). The list follows new lines live; a chosen
+  line is shown in full at the bottom. Buttons: **Report a bug…**, **Copy the lines shown**, **Open the folder**,
+  **Close**.
+  - **Troubleshooting mode** (box at the bottom): also records technical detail, until Pixane Video is closed: each
+    command run with its key, menu or button, and the answer given to questions; each imported or exported file with
+    its type, size and duration (never its name); window freezes longer than 1.5 seconds; the memory used every 5
+    minutes; the messages of the video engine; when it is turned on, the environment and the saved settings. Export and
+    AI started meanwhile follow it too. Over one day, detail stops at 25 MB, so the disk never fills up. Turn it on
+    when a problem keeps coming back, then do again what causes it.
+  - **Report a bug…**: prepares a report, in French or English depending on the language of the software: to fill in
+    (summary, steps to reproduce, actual result, expected result, frequency) and already filled (environment table,
+    saved settings, and the log: the lines shown, otherwise the last 30 minutes, in folding blocks). The report is
+    copied to the clipboard, then GitHub's "New issue" page opens with the title and the report already in it. If it
+    is too long for the page address, only the last lines of the log are in it: then paste the full report with
+    Ctrl+V. Read it again and click "Create" yourself (you need a free GitHub account; an issue is visible to
+    everyone): nothing is sent without you.
+
+**Where can I see what happened?** Help > Activity log: tick **Errors only** to find a problem quickly. **I found a
+bug**: turn on troubleshooting mode, do again what causes the problem, then click **Report a bug…** (or prepare a
+report for the author, below, to send it another way).
+
 - **Prepare a report for the author…**: a .zip file on the **Desktop**, with what you write (what happened, your
   opinion), the PC description (Windows, processor, memory, graphics cards and drivers, screens, installed Pixane
   programs) and the logs of the last 7 days: programs of the Suite, installers, AI engine. No video or project; your Windows

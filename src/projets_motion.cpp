@@ -151,7 +151,7 @@ QString calculer(const QString &pixmot, QWidget *parent, const Choix &choix)
         return sortie;
     const QString motion = dossierMotion();
     if (motion.isEmpty()) {
-        JB_ATTENTION("projet Pixane Motion %s : Pixane Motion introuvable", qUtf8Printable(pixmot));
+        jb::ecrire(jb::Partie::Projet, jb::Niveau::Attention, "projet Pixane Motion %s : Pixane Motion introuvable", qUtf8Printable(pixmot));
         if (fenetres())
             QMessageBox::information(parent, QStringLiteral("Pixane Video"),
                                  tr("« %1 » est un projet Pixane Motion. Pour le poser dans le montage, installez Pixane "
@@ -173,7 +173,7 @@ QString calculer(const QString &pixmot, QWidget *parent, const Choix &choix)
                                           {"reglages", choix.reglages}, {"duree", choix.duree}})
                     .toJson());
     }
-    JB_INFO("calcul du projet Pixane Motion %s", qUtf8Printable(pixmot));
+    jb::ecrire(jb::Partie::Projet, jb::Niveau::Info, "calcul du projet Pixane Motion %s", qUtf8Printable(pixmot));
 
     std::unique_ptr<QProgressDialog> avance;
     if (fenetres()) {
@@ -234,12 +234,12 @@ QString calculer(const QString &pixmot, QWidget *parent, const Choix &choix)
             if (c.open(QIODevice::WriteOnly))
                 c.write(QJsonDocument(QJsonObject{{"reglages", choix.reglages}, {"duree", choix.duree}}).toJson());
         }
-        JB_INFO("projet Pixane Motion calculé : %s", qUtf8Printable(sortie));
+        jb::ecrire(jb::Partie::Projet, jb::Niveau::Info, "projet Pixane Motion calculé : %s", qUtf8Printable(sortie));
         return sortie;
     }
     QFile::remove(sortie);
     if (!annule) {
-        JB_ERREUR("calcul du projet Pixane Motion impossible : %s", qUtf8Printable(erreur));
+        jb::ecrire(jb::Partie::Projet, jb::Niveau::Erreur, "calcul du projet Pixane Motion impossible : %s", qUtf8Printable(erreur));
         if (fenetres())
             QMessageBox::warning(parent, QStringLiteral("Pixane Video"),
                              tr("Pixane Motion n'a pas pu calculer « %1 » :\n%2")

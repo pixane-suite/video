@@ -1,4 +1,5 @@
 #include "aide.h"
+#include "journal_bord.h"
 #include "signature_maj.h"
 
 #include "langue.h"
@@ -819,7 +820,8 @@ void MisesAJour::installerSiPrete()
     p.setNativeArguments(QStringLiteral("/SILENT /SUPPRESSMSGBOXES /NORESTART /MISEAJOUR /DIR=\"%1\" %2 /LANG=%3")
                              .arg(QDir::toNativeSeparators(QDir::cleanPath(QCoreApplication::applicationDirPath())), portee(),
                                   anglais() ? QStringLiteral("english") : QStringLiteral("french")));
-    p.startDetached();
+    const bool ok = p.startDetached();
+    jb::ecrire(jb::Partie::MisesAJour, ok ? jb::Niveau::Info : jb::Niveau::Erreur, ok ? "Mise à jour : installateur lancé" : "Mise à jour : l'installateur n'a pas pu être lancé");
 }
 
 void MisesAJour::installer(const Version &version)
@@ -846,6 +848,7 @@ void MisesAJour::installer(const Version &version)
                                           "par sécurité, rien n'a été installé."));
             return;
         }
+        jb::ecrire(jb::Partie::MisesAJour, jb::Niveau::Info, "Mise à jour %s : signature vérifiée", v.numero.toUtf8().constData());
         v.installateur.empreinte = empreinte;
         v.installateur.taille = taille;
     }
@@ -886,6 +889,8 @@ void MisesAJour::installer(const Version &version)
         r->deleteLater();
         avance.hide();
         if (erreur != QNetworkReply::NoError || !bonFichier(partiel, v.installateur)) {
+            jb::ecrire(jb::Partie::MisesAJour, erreur == QNetworkReply::OperationCanceledError ? jb::Niveau::Info : jb::Niveau::Erreur,
+                       "Mise à jour : téléchargement %s (code %d)", erreur == QNetworkReply::OperationCanceledError ? "annulé" : erreur != QNetworkReply::NoError ? "coupé" : "incomplet ou faux", int(erreur));
             QFile::remove(partiel);
             if (erreur != QNetworkReply::OperationCanceledError)
                 QMessageBox::warning(f, titre,
@@ -897,6 +902,7 @@ void MisesAJour::installer(const Version &version)
         }
         QFile::remove(fini);
         QFile::rename(partiel, fini);
+        jb::ecrire(jb::Partie::MisesAJour, jb::Niveau::Info, "Mise à jour %s : téléchargée et vérifiée (%.1f Mo)", v.numero.toUtf8().constData(), v.installateur.taille / 1048576.0);
     }
     const bool essai = qEnvironmentVariableIsSet("PIXANE_ESSAI_MAJ") && qEnvironmentVariableIsSet("PIXANE_REGLAGES");
     if (!essai
@@ -940,6 +946,8 @@ void MisesAJour::chercher(bool silencieux)
         if (!f)
             return;
         const int code = reponse->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        if (reponse->error() != QNetworkReply::NoError)
+            jb::ecrire(jb::Partie::MisesAJour, silencieux ? jb::Niveau::Info : jb::Niveau::Erreur, "Recherche de mise à jour impossible (code %d, réseau %d)", code, int(reponse->error()));
         if (reponse->error() != QNetworkReply::NoError) {
             if (silencieux)
                 return;
@@ -955,6 +963,8 @@ void MisesAJour::chercher(bool silencieux)
             return;
         }
         const QList<Version> versions = plusRecentes(reponse->readAll(), QStringLiteral(PIXANE_VERSION));
+        jb::ecrire(jb::Partie::MisesAJour, jb::Niveau::Info, versions.isEmpty() ? "Recherche de mise à jour : à jour" : "Recherche de mise à jour : version %s disponible",
+                   versions.isEmpty() ? "" : versions.first().numero.toUtf8().constData());
         if (versions.isEmpty()) {
             if (!silencieux)
                 QMessageBox::information(f, tr("Mise à jour"), tr("Pixane Video est à jour."));

@@ -1289,13 +1289,39 @@ Menu **Aide** (comme dans Pixane Photo) :
   Rien d'autre n'est envoyé.
 - **Vérifier les mises à jour au démarrage** : la même recherche, quelques secondes après le démarrage ; rien n'est
   montré si Pixane Video est à jour (décoché au départ).
-- **Ouvrir le dossier des journaux** : le **journal de bord** de la Suite Pixane (`%LOCALAPPDATA%\Pixane\logs`). Un
-  fichier par logiciel et par jour (Pixane Video, l'exportation, l'IA) : démarrage (version, Windows, processeur,
-  mémoire, carte graphique), ouvertures de projets, importations, actions des menus, exportations (durée, réussite ou
-  échec), avertissements et erreurs du moteur vidéo. Si le logiciel **plante**, ou si sa fenêtre **ne répond plus**
-  pendant 10 secondes, il y écrit où en était chacun de ses fils de calcul (et un fichier `.dmp` pour une analyse
-  poussée). En cas de problème, c'est ce fichier qu'il faut joindre à votre message. Les journaux sont gardés
-  14 jours puis effacés ; **rien n'est envoyé** nulle part.
+- **Journal de fonctionnement…** : ce que fait Pixane Video, jour par jour (avec l'exportation et l'IA), dans
+  `%LOCALAPPDATA%\Pixane\logs`. Il est **toujours actif** et note l'essentiel : démarrage et fermeture (version,
+  Windows, langue, processeur, mémoire, carte graphique), ouvertures de projets, importations, exportations (durée,
+  réussite ou échec), mises à jour, chaque message d'erreur affiché et les erreurs du moteur vidéo. Si le logiciel
+  **plante**, ou si sa fenêtre **ne répond plus** pendant 10 secondes, il y écrit où en était chacun de ses fils de
+  calcul. Gardé **60 jours et 50 Mo** au plus : les plus anciens jours partent seuls. **Rien de personnel**, même dans
+  le fichier : les chemins, adresses (web, courriel, IP), noms entre guillemets, noms de fichiers, nom de votre compte
+  et du PC sont remplacés par `<chemin>`, `<adresse>`, `<nom>` ; un projet est désigné par un repère anonyme
+  (« projet #3fa2 »). **Rien n'est envoyé** tout seul.
+  La fenêtre montre les lignes, la plus récente en haut, les **erreurs en rouge** et le détail en gris ; des cases
+  par partie du logiciel (programme, projets, exportation, IA, assistant IA, mises à jour, lecture et médias),
+  **Détail technique** et **Erreurs seulement** ; une période (aujourd'hui, 7, 30 ou 60 jours) et une recherche
+  (Ctrl+F). La liste suit les nouvelles lignes en direct ; une ligne choisie s'affiche en entier en bas. Boutons :
+  **Signaler un bug…**, **Copier les lignes affichées**, **Ouvrir le dossier**, **Fermer**.
+  - **Mode dépannage** (case en bas) : note aussi le détail technique, jusqu'à la fermeture de Pixane Video :
+    chaque commande lancée avec sa touche, son menu ou son bouton, et la réponse donnée aux questions ; chaque fichier
+    importé ou exporté avec sa sorte, sa taille et sa durée (jamais son nom) ; les blocages de la fenêtre de plus
+    d'1,5 seconde ; la mémoire utilisée toutes les 5 minutes ; les messages du moteur vidéo ; à l'activation,
+    l'environnement et les réglages enregistrés. L'exportation et l'IA lancées pendant ce temps le suivent aussi. Sur
+    une journée, le détail s'arrête à 25 Mo, pour ne jamais remplir le disque. À allumer quand un problème revient,
+    puis refaire ce qui le provoque.
+  - **Signaler un bug…** : prépare une fiche, en français ou en anglais selon la langue du logiciel : à compléter
+    (résumé, étapes pour reproduire, résultat obtenu, résultat attendu, fréquence) et déjà remplie (tableau de
+    l'environnement, réglages enregistrés, et le journal : les lignes affichées, sinon les 30 dernières minutes, dans
+    des blocs repliables). La fiche est copiée dans le presse-papiers, puis la page « New issue » de GitHub s'ouvre
+    avec le titre et la fiche déjà dedans. Si elle est trop longue pour l'adresse de la page, seules les dernières
+    lignes du journal y sont : collez alors la fiche complète avec Ctrl+V. Relisez-la et cliquez vous-même sur
+    « Create » (il faut un compte GitHub gratuit ; une Issue est visible par tous) : rien n'est envoyé sans vous.
+
+**Où voir ce qui s'est passé ?** Aide > Journal de fonctionnement : cochez **Erreurs seulement** pour retrouver vite
+un problème. **J'ai trouvé un bug** : allumez le mode dépannage, refaites ce qui provoque le problème, puis cliquez
+sur **Signaler un bug…** (ou préparez un rapport pour l'auteur, ci-dessous, pour l'envoyer autrement).
+
 - **Préparer un rapport pour l'auteur…** : un fichier .zip sur le **Bureau**, avec ce que vous écrivez (ce qui s'est
   passé, votre avis), la description du PC (Windows, processeur, mémoire, cartes graphiques et pilotes, écrans,
   logiciels Pixane installés) et les journaux des 7 derniers jours : logiciels de la Suite, installateurs, moteur IA.

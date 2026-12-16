@@ -129,6 +129,7 @@ int main(int argc, char *argv[])
 {
     // journal de bord : %LOCALAPPDATA%\Pixane\logs (plantages, fenêtre figée, actions ; rien n'est envoyé)
     jb::demarrer(L"Pixane Video", PIXANE_VERSION);
+    jb::detail(false);   // le mode dépannage repart éteint à chaque démarrage (et après une relance)
     echelleInterface();
     QApplication app(argc, argv);
     jb::installerQt();
@@ -712,6 +713,35 @@ int main(int argc, char *argv[])
                     if (fr.open(QIODevice::WriteOnly))
                         fr.write(QStringLiteral("case trouvee %1, %2 tours, plus long blocage %3 ms, %4 lettres\n")
                                      .arg(texte != nullptr).arg(frappes).arg(pire).arg(texte ? texte->toPlainText().size() : 0).toUtf8());
+                }
+                // journal de fonctionnement : PIXANE_JOURNAL=1 : -journal.png (mode dépannage allumé, une ligne choisie)
+                if (!qEnvironmentVariableIsEmpty("PIXANE_JOURNAL")) {
+                    auto attendre = [](int ms) {
+                        QElapsedTimer ch;
+                        ch.start();
+                        while (ch.elapsed() < ms)
+                            QApplication::processEvents(QEventLoop::AllEvents, 20);
+                    };
+                    for (QAction *a : f->findChildren<QAction *>())
+                        if (a->text().contains(QStringLiteral("Journal de fonctionnement")) || a->text().contains(QStringLiteral("Activity log")))
+                            a->trigger();
+                    attendre(2500);
+                    for (QWidget *w : QApplication::topLevelWidgets())
+                        if (auto *d = qobject_cast<QDialog *>(w); d && d->isVisible() && d->findChild<QTreeWidget *>()) {
+                            for (QCheckBox *c : d->findChildren<QCheckBox *>())
+                                if (c->text().startsWith(QStringLiteral("Mode")) || c->text().startsWith(QStringLiteral("Troubleshooting")))
+                                    c->setChecked(true);
+                            attendre(1500);
+                            QTreeWidget *l = d->findChild<QTreeWidget *>();
+                            if (l->topLevelItemCount() > 2)
+                                l->setCurrentItem(l->topLevelItem(2));
+                            attendre(300);
+                            d->grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-journal.png")));
+                            for (QPushButton *b : d->findChildren<QPushButton *>())
+                                if (b->isDefault())
+                                    b->click();   // Signaler un bug… (fiche écrite par PIXANE_ESSAI_FICHE)
+                            d->close();
+                        }
                 }
                 // enlever un texte / un élément : PIXANE_ENLEVER=<vidéo> : -enlever-<n>.png (0 texte, 1 élément zoomé)
                 if (const QString fv = qEnvironmentVariable("PIXANE_ENLEVER"); !fv.isEmpty())

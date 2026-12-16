@@ -42,7 +42,7 @@ bool ouvrir(const QString &fichier)
         return false;
     const bool ok = QProcess::startDetached(programme(d), {QStringLiteral("-m"), QStringLiteral("pixane"),
                                                            QDir::toNativeSeparators(fichier)}, d);
-    JB_INFO("ouvrir dans Pixane Photo : %s (%s)", qUtf8Printable(fichier), ok ? "lancé" : "échec");
+    jb::ecrire(jb::Partie::Programme, jb::Niveau::Info, "ouvrir dans Pixane Photo : %s (%s)", qUtf8Printable(fichier), ok ? "lancé" : "échec");
     return ok;
 }
 

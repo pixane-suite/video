@@ -14,6 +14,11 @@ Les installateurs gardent le numéro 0.25.0 jusqu'à la prochaine publication.
   titres, transitions, fondus, volume, vitesse, effets, marqueurs, image du montage, exportation, sous-titres…). Serveur
   local seulement (127.0.0.1, jeton), relais `pixane-mcp.exe` ; chaque changement dans Annuler et dans le panneau
   « Changements de l'assistant » (Garder / Tout refuser). EN : *Controlling Pixane Video with an AI assistant*.
+- **Journal de fonctionnement et « Signaler un bug »** (Aide > Journal de fonctionnement…) : journal toujours actif,
+  gardé 60 jours et 50 Mo, sans rien de personnel (chemins, adresses, noms remplacés) ; fenêtre avec erreurs en rouge,
+  parties, période, recherche, suivi en direct ; mode dépannage jusqu'à la fermeture (commandes, blocages, mémoire,
+  fichiers traités) ; fiche de bug préparée et page « New issue » de GitHub ouverte (rien n'est envoyé tout seul).
+  Plus de fichiers .dmp. EN : *Activity log and “Report a bug”*.
 
 ## Corrections
 

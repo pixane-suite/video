@@ -2340,7 +2340,8 @@ void enregistrerFiltresPixane(Mlt::Repository *depot)
 namespace {
 void surLogMlt(void *ptr, int niveau, const char *format, va_list args)
 {
-    if (niveau > MLT_LOG_WARNING)
+    // en mode dépannage : aussi les messages ordinaires de MLT et de FFmpeg (le dialogue avec la bibliothèque)
+    if (niveau > MLT_LOG_WARNING && (niveau > MLT_LOG_INFO || !jb::detail()))
         return;
     char texte[2048];
     std::vsnprintf(texte, sizeof texte, format, args);
@@ -2348,7 +2349,8 @@ void surLogMlt(void *ptr, int niveau, const char *format, va_list args)
     while (n > 0 && (texte[n - 1] == '\n' || texte[n - 1] == '\r'))
         texte[--n] = 0;
     const char *service = ptr ? mlt_properties_get(static_cast<mlt_properties>(ptr), "mlt_service") : nullptr;
-    jb::ecrire(niveau <= MLT_LOG_ERROR ? jb::Niveau::Erreur : jb::Niveau::Attention, "MLT %s : %s",
+    jb::ecrire(jb::Partie::Medias,
+               niveau <= MLT_LOG_ERROR ? jb::Niveau::Erreur : niveau <= MLT_LOG_WARNING ? jb::Niveau::Attention : jb::Niveau::Detail, "MLT %s : %s",
                service ? service : "", texte);
 }
 } // namespace
@@ -2356,4 +2358,5 @@ void surLogMlt(void *ptr, int niveau, const char *format, va_list args)
 void journalMlt()
 {
     mlt_log_set_callback(surLogMlt);
+    mlt_log_set_level(MLT_LOG_INFO);   // tri fait par surLogMlt
 }

@@ -291,6 +291,7 @@ target_link_libraries(pixane_capture PRIVATE "${PIXANE_VCPKG}/lib/avdevice.lib" 
 add_dependencies(PixaneVideo pixane_capture)
 
 # Relais du pilotage par un assistant IA (MCP par l'entrée / la sortie standard -> Pixane Video sur 127.0.0.1)
+add_executable(essai_journal tests/essai_journal.cpp src/journal_bord.cpp src/journal_bord.h) # essais du journal de fonctionnement
 add_executable(pixane_mcp src/pixane_mcp.cpp)
 set_target_properties(pixane_mcp PROPERTIES OUTPUT_NAME "pixane-mcp")
 target_compile_definitions(pixane_mcp PRIVATE NOMINMAX UNICODE _UNICODE)
