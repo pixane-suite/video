@@ -14,7 +14,7 @@ Ouvrez une Issue « Proposer une idée » et décrivez ce que vous aimeriez fair
 
 ## Traduire dans votre langue
 
-Sans savoir programmer : dans Pixane Video, **Préférences > Affichage > Traduire dans une autre langue…** crée un
+Sans savoir programmer : dans Pixane Video, **Préférences > Affichage > Traduire … dans une autre langue** (partie qui se déplie) crée un
 classeur Excel (français, anglais, traduction). Remplissez la colonne « Traduction » (Excel, LibreOffice ou Google
 Sheets), chargez-le pour l'essayer, puis joignez-le à une Issue. Gardez tels quels les repères `%1`, `%2`… Votre
 traduction sera ajoutée dans une prochaine version, et vous figurerez parmi les aidants (« À propos » et README), sous le
@@ -72,7 +72,7 @@ Open a "Suggest an idea" Issue and describe what you would like to do and in wha
 
 ## Translating into your language
 
-No programming needed: in Pixane Video, **Preferences > Display > Translate into another language…** creates an Excel
+No programming needed: in Pixane Video, **Preferences > Display > Translate … into another language** (a part that unfolds) creates an Excel
 workbook (French, English, translation). Fill in the "Translation" column (Excel, LibreOffice or Google Sheets), load it
 to try it, then attach it to an Issue. Keep the markers `%1`, `%2`… as they are. Your translation will be added in a
 future version, and you will be listed among the helpers ("About" and README), under the name or nickname you choose. A

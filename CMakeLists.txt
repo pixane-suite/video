@@ -111,7 +111,7 @@ add_executable(PixaneVideo WIN32
     src/puissance.cpp src/puissance.h src/fenetres_travail.cpp src/fenetres_travail.h
     src/etalonnage.cpp src/etalonnage.h
     src/voix_off.cpp src/voix_off.h src/capture.cpp src/capture.h src/editeur_particules.cpp src/editeur_particules.h src/cadreur.cpp src/cadreur.h src/dialogue_multicam.cpp src/dialogue_multicam.h src/dialogue_son_piste.cpp src/dialogue_son_piste.h
-    src/langue.cpp src/langue.h src/classeur_traduction.cpp src/classeur_traduction.h src/aidants.cpp src/aidants.h src/dialogue_traduire.cpp src/dialogue_traduire.h
+    src/langue.cpp src/langue.h src/classeur_traduction.cpp src/classeur_traduction.h src/aidants.cpp src/aidants.h src/dialogue_traduire.cpp src/dialogue_traduire.h src/pages_options.cpp src/pages_options.h
     src/barre_perso.cpp src/barre_perso.h
     src/icones.cpp src/icones.h
     src/temps.h

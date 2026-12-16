@@ -27,6 +27,7 @@ public:
     // Affichage : appliqué par la fenêtre (certains réglages demandent un redémarrage)
     theme::Mode modeTheme() const;
     QString langueChoisie() const;
+    bool apparenceChangee() const; // police ou taille du texte changées (à appliquer avant appliquer())
     bool traductionChargee() const { return m_traductionChargee; } // traduction en essai chargée ou retirée
     int echelle() const;
     int icones() const;
@@ -40,12 +41,13 @@ private:
     QWidget *ligneDossier(dossiers::Genre g, const QString &titreChoix);
     void majPlace();
     void remplirLangues(const QString &choix);
-    void traduireLangue();
     bool m_traductionChargee = false;
     QWidget *ligneModele(const QVector<modelesia::Modele> &modeles, const QString &nom); // un ou plusieurs fichiers
 
     QHash<int, QLineEdit *> m_champs; // par genre de dossier
     QComboBox *m_minutes;
+    class QFontComboBox *m_police = nullptr;
+    class QSpinBox *m_tailleTexte = nullptr;
     QComboBox *m_theme, *m_langue, *m_echelle, *m_icones, *m_hauteur;
     QComboBox *m_agrandi, *m_ecran, *m_langueParlee, *m_carte, *m_puissance;
     QCheckBox *m_affinerFlux = nullptr;

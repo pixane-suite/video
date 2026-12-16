@@ -39,6 +39,11 @@ QString signatureWindows();
 // Applique le thème à toute l'application et le retient (voir courantes()).
 const Couleurs &appliquer(QApplication &app, Mode mode);
 const Couleurs &courantes();
+// Police et taille du texte (Préférences > Affichage, comme TwinPanel ; réglages « affichage/police » et
+// « affichage/taille_texte ») : vide = Segoe UI, celle de Pixane ; taille de 9 à 28 points. Appliquées avec le thème.
+inline constexpr int TAILLE_TEXTE = 10;
+QString police();
+int tailleTexte();
 
 QString nomMode(Mode mode);
 Mode modeDepuisNom(const QString &nom);

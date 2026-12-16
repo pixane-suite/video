@@ -61,11 +61,15 @@ Chaque panneau peut être caché ou remis par le menu **Affichage**.
 
 ## Préférences
 
-**Édition > Préférences…** (**Ctrl+,**), en onglets :
+**Édition > Préférences…** (**Ctrl+,**) : les rubriques sont à gauche, la page choisie à droite (la fenêtre rouvre sur
+la dernière rubrique vue).
 
-- **Affichage** : thème (comme Windows, clair, sombre), langue, taille de l'interface (75 à 200 %), taille des
-  icônes des outils, hauteur des pistes. La langue et la taille de l'interface changent au redémarrage (Pixane Video
-  propose de redémarrer tout de suite) ; le reste change aussitôt. Ces réglages sont aussi dans le menu Affichage.
+- **Affichage** : langue (avec, en dessous, **Traduire Pixane Video dans une autre langue**, qui se déplie : voir
+  « Langue »), thème (comme Windows, clair, sombre), **police** et **taille du texte** (9 à 28 points ; police vide :
+  Segoe UI, celle de Pixane), taille de l'interface (75 à 200 %), taille des icônes des outils, hauteur des pistes. La
+  langue et la taille de l'interface changent au redémarrage (Pixane Video propose de redémarrer tout de suite) ; le
+  reste, police et taille du texte comprises, change aussitôt dans toutes les fenêtres. La police et la taille du texte
+  changent les textes seulement ; la taille de l'interface agrandit tout (textes, icônes, boutons).
 - **Aperçu** : l'**aperçu agrandi** (F11, double-clic sur l'aperçu) en **plein écran** ou **dans une fenêtre à
   part** (déplaçable et redimensionnable, elle garde sa place et sa taille d'une fois à l'autre) ; l'**écran** où il
   s'ouvre (automatique : le 2e écran s'il y en a un) ; les **copies allégées** (voir plus bas).
@@ -1278,7 +1282,8 @@ Le guide et la licence restent en français ou en anglais (en anglais pour les a
 
 ### Traduire Pixane Video dans votre langue
 
-Sans savoir programmer : **Préférences > Affichage > Traduire dans une autre langue…**
+Sans savoir programmer : **Préférences > Affichage > Traduire Pixane Video dans une autre langue** (cliquez sur ce
+titre pour le déplier)
 
 1. Choisissez votre langue, puis **Créer le fichier de traduction…** : un classeur Excel (.xlsx) à trois colonnes,
    Français, English et Traduction (sur fond jaune), qui s'ouvre aussi dans LibreOffice ou Google Sheets. Si la langue

@@ -4,6 +4,10 @@
 #include <QDir>
 #include <QFile>
 #include <QFont>
+#include <QRegularExpression>
+#include <QSettings>
+
+#include <cmath>
 #include <QPalette>
 #include <QPointer>
 #include <QPushButton>
@@ -125,6 +129,20 @@ QFrame#panneau { background: @panneau; border: 1px solid @bordure; border-radius
 QLabel#discret { color: @discret; }
 QLabel#titre_section { color: @discret; font-size: 9pt; font-weight: 600; }
 
+/* Préférences à la façon de TwinPanel : rubriques à gauche, titre de page, libellés discrets au-dessus des champs */
+QListWidget#rubriques { background: transparent; border: none; outline: none; }
+QListWidget#rubriques::item { padding: 7px 10px; border-radius: 6px; margin: 1px 0; color: @texte; }
+QListWidget#rubriques::item:hover { background: @survol; }
+QListWidget#rubriques::item:selected { background: @accent_doux; color: @texte; font-weight: 600; }
+QTabWidget#pages_options::pane { border: none; }
+QScrollArea#zone_options, QWidget#page_options { background: transparent; }
+QLabel#titre_page { font-size: 14pt; font-weight: 600; margin-bottom: 4px; }
+QWidget#page_options QLabel { color: @discret; }
+QWidget#page_options QLabel#titre_page, QWidget#page_options QLabel#valeur { color: @texte; }
+QLabel#message_accent { color: @accent; }
+QToolButton#depliable { border: none; padding: 4px 0; font-weight: 600; color: @texte; }
+QToolButton#depliable:checked, QToolButton#depliable:hover { background: transparent; color: @accent; }
+
 /* boutons */
 QPushButton { background: @pastille; border: 1px solid @bordure; border-radius: 6px; padding: 6px 14px; }
 QPushButton#etroit { padding: 6px 2px; }
@@ -210,7 +228,23 @@ QLineEdit#code_temps { font-family: "Cascadia Mono", "Consolas", monospace; font
     };
     for (const auto &[cle, valeur] : remplacements)
         s.replace(cle, valeur);
-    return s;
+    // police et taille du texte choisies (Préférences > Affichage, comme TwinPanel) : toutes les tailles suivent
+    const double rapport = tailleTexte() / double(TAILLE_TEXTE);
+    static const QRegularExpression tailles(QStringLiteral("font-size: (\\d+(?:\\.\\d+)?)pt"));
+    QString r;
+    qsizetype debut = 0;
+    auto it = tailles.globalMatch(s);
+    while (it.hasNext()) {
+        const auto m = it.next();
+        r += s.mid(debut, m.capturedStart() - debut);
+        r += QStringLiteral("font-size: %1pt").arg(std::round(m.captured(1).toDouble() * rapport * 2) / 2);
+        debut = m.capturedEnd();
+    }
+    r += s.mid(debut);
+    if (const QString p = police(); !p.isEmpty())
+        r.replace(QStringLiteral("* { font-family: \"Segoe UI Variable Text\""),
+                  QStringLiteral("* { font-family: \"%1\", \"Segoe UI Variable Text\"").arg(QString(p).remove(QLatin1Char('"'))));
+    return r;
 }
 
 } // namespace
@@ -310,10 +344,21 @@ const Couleurs &appliquer(QApplication &app, Mode mode)
     for (auto role : {QPalette::ButtonText, QPalette::WindowText, QPalette::Text})
         p.setColor(QPalette::Disabled, role, QColor(c.discret));
     QApplication::setPalette(p);
-    QApplication::setFont(QFont(QStringLiteral("Segoe UI"), 10));
+    QApplication::setFont(QFont(police().isEmpty() ? QStringLiteral("Segoe UI") : police(), tailleTexte()));
     app.setStyleSheet(feuilleDeStyle(c));
     g_courantes = c;
     return g_courantes;
+}
+
+QString police()
+{
+    return QSettings().value(QStringLiteral("affichage/police")).toString().trimmed();
+}
+
+int tailleTexte()
+{
+    const int t = QSettings().value(QStringLiteral("affichage/taille_texte"), TAILLE_TEXTE).toInt();
+    return t >= 9 && t <= 28 ? t : TAILLE_TEXTE;
 }
 
 const Couleurs &courantes()

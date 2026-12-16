@@ -164,11 +164,15 @@ Each panel can be hidden or shown again from the **View** menu.
 
 ## Preferences
 
-**Edit > Preferences…** (**Ctrl+,**), in tabs:
+**Edit > Preferences…** (**Ctrl+,**): the sections are on the left, the chosen page on the right (the window opens
+again on the last section seen).
 
-- **Display**: theme (like Windows, light, dark), language, interface size (75 to 200 %), tool icon size, track
-  height. Language and interface size change at restart (Pixane Video offers to restart right away); the rest
-  changes immediately. These settings are also in the View menu.
+- **Display**: language (with, below it, **Translate Pixane Video into another language**, which unfolds: see
+  "Language"), theme (like Windows, light, dark), **font** and **text size** (9 to 28 points; empty font: Segoe UI, the
+  Pixane one), interface size (75 to 200 %), tool icon size, track height. Language and interface size change at
+  restart (Pixane Video offers to restart right away); the rest, font and text size included, changes immediately in
+  every window. Font and text size change the text only; the interface size enlarges everything (text, icons,
+  buttons).
 - **Preview**: the **enlarged preview** (F11, double-click on the preview) in **full screen** or **in a separate
   window** (movable and resizable, it keeps its place and size from one time to the next); the **screen** where it
   opens (automatic: the second screen if there is one); the **light copies** (see below).
@@ -1339,7 +1343,8 @@ guide and the licence stay in French or English (English for the other languages
 
 ### Translating Pixane Video into your language
 
-No programming needed: **Preferences > Display > Translate into another language…**
+No programming needed: **Preferences > Display > Translate Pixane Video into another language** (click this title
+to unfold it)
 
 1. Choose your language, then **Create the translation file…**: an Excel workbook (.xlsx) with three columns, Français,
    English and Translation (on a yellow background), which also opens in LibreOffice or Google Sheets. If the language
@@ -1477,7 +1482,7 @@ They are under the GPL licence, which is not compatible with Pixane Video's lice
 **View > Language** menu. Pixane Video applies it at the next start.
 
 ### How do I translate Pixane Video into my language?
-**Preferences > Display > Translate into another language…**: create the translation workbook, fill in the
+**Preferences > Display > Translate … into another language** (a part that unfolds): create the translation workbook, fill in the
 "Translation" column (Excel, LibreOffice or Google Sheets), load it to try it, then send it as an attachment to an
 [Issue](../../issues/new). It will be added in a future version and you will be listed among the helpers. Details in the
 guide, part [Translating Pixane Video into your language](#translating-pixane-video-into-your-language).

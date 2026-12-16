@@ -508,11 +508,12 @@ void Fenetre::preferences()
         return;
     const bool travail = d.travailChange();
     const QString modeProxys = proxys::mode();
+    const bool apparence = d.apparenceChangee();
     d.appliquer();
     majAssistant();
     // affichage : thème, icônes et pistes tout de suite ; langue et taille de l'interface au redémarrage
-    if (d.modeTheme() != m_mode)
-        choisirTheme(d.modeTheme());
+    if (d.modeTheme() != m_mode || apparence)
+        choisirTheme(d.modeTheme()); // la police et la taille du texte suivent le thème, tout de suite
     if (d.icones() != tailleIcones())
         changerTailleIcones(d.icones());
     m_ligneTemps->setHauteurPistes(d.hauteurPistes());

@@ -19,10 +19,13 @@ Les installateurs gardent le numéro 0.25.0 jusqu'à la prochaine publication.
   parties, période, recherche, suivi en direct ; mode dépannage jusqu'à la fermeture (commandes, blocages, mémoire,
   fichiers traités) ; fiche de bug préparée et page « New issue » de GitHub ouverte (rien n'est envoyé tout seul).
   Plus de fichiers .dmp. EN : *Activity log and “Report a bug”*.
-- **Traduire Pixane Video dans une autre langue** (Préférences > Affichage > Traduire dans une autre langue…) :
+- **Traduire Pixane Video dans une autre langue** (Préférences > Affichage > Traduire Pixane Video dans une autre langue, partie qui se déplie) :
   classeur Excel à remplir (français, anglais, traduction ; reprise d'une langue commencée), chargé pour l'essayer sur
   son PC, textes abîmés écartés ; les langues livrées s'ajoutent d'elles-mêmes à la liste avec leur part traduite, texte
   absent en anglais ; aidants dans « À propos » et le README. EN : *Translating Pixane Video into another language*.
+- **Préférences à la façon de TwinPanel** : rubriques en liste à gauche, page à droite (titre, libellés au-dessus
+  des champs), « Traduire Pixane Video dans une autre langue » qui se déplie dans Affichage ; **police** et **taille du
+  texte** réglables (9 à 28 points), appliquées tout de suite dans toutes les fenêtres.
 
 ## Corrections
 

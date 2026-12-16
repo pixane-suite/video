@@ -64,6 +64,7 @@
 #include "modeles_titres.h"
 #include <QLabel>
 #include <QTreeWidget>
+#include <QToolButton>
 #include "dialogue_son_piste.h"
 #include "dialogue_infos_fichier.h"
 #include "langue.h"
@@ -649,25 +650,32 @@ int main(int argc, char *argv[])
                 if (auto *onglets = d.findChild<QTabWidget *>()) {
                     for (int i = 0; i < onglets->count(); ++i) {
                         onglets->setCurrentIndex(i);
-                        d.adjustSize();
-                        QApplication::processEvents();
+                        for (int n = 0; n < 5; ++n) { // laisser la page prendre sa place avant la photo
+                            QApplication::processEvents();
+                            QThread::msleep(30);
+                        }
                         d.grab().save(QString(capture).replace(QStringLiteral(".png"),
                                                                QStringLiteral("-preferences-%1.png").arg(i)));
                     }
                     onglets->setCurrentIndex(0);
                 }
-                // « Traduire dans une autre langue » : -traduire.png
-                for (auto *b : d.findChildren<QPushButton *>())
-                    if (b->text() == DialoguePreferences::tr("Traduire dans une autre langue…")) {
-                        QTimer::singleShot(1500, [capture] {
-                            if (QWidget *w = QApplication::activeModalWidget()) {
-                                w->grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-traduire.png")));
-                                w->close();
-                            }
-                        });
-                        b->click();
-                        break;
+                // parties dépliées (« Traduire… ») : -preferences-deplie.png
+                if (auto *onglets = d.findChild<QTabWidget *>()) {
+                    onglets->setCurrentIndex(0);
+                    for (auto *b : d.findChildren<QToolButton *>(QStringLiteral("depliable")))
+                        b->setChecked(true);
+                    for (int n = 0; n < 5; ++n) {
+                        QApplication::processEvents();
+                        QThread::msleep(30);
                     }
+                    d.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-preferences-deplie.png")));
+                    for (auto *b : d.findChildren<QToolButton *>(QStringLiteral("depliable")))
+                        b->setChecked(false);
+                    if (auto *z = qobject_cast<QScrollArea *>(onglets->currentWidget()))
+                        z->verticalScrollBar()->setValue(z->verticalScrollBar()->maximum());
+                    QApplication::processEvents();
+                    d.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-preferences-bas.png")));
+                }
                 d.close();
                 // et les fenêtres d'aide : <fichier>-aide-<n>.png
                 auto image = [&](QWidget *w, int n) {
