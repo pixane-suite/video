@@ -51,7 +51,7 @@ Free **video editing** software for Windows, with artificial intelligence that *
 - **Remove a text or an object** from a video (burned-in title, logo, passer-by…), even if it moves (SAM 2.1 + LaMa); a still title is removed letter by letter, keeping the real background between the letters; **video AI** finishing (Wan 2.1 VACE) for a clean rebuilt area
 - **Upscale ×2 / ×4** a video (Real-ESRGAN) and **smooth slow motion** with invented frames (RIFE)
 - Choice of the **graphics card** that does the AI work and of the **power** it uses; the edit can still be viewed during a computation
-- **Control Pixane Video with an AI assistant** (Claude Code, Claude Desktop… MCP-compatible): it reads the edit and changes it, each change can be kept or refused
+- **Control Pixane Video with an AI assistant** (Claude Code, Claude Desktop… MCP-compatible): it reads the edit and changes it, each change can be kept or refused; **connected in one click** (or right at installation), **AI > Open Claude Code** already connected
 
 **Capture and export**
 - Screen, webcam and microphone recording; **zoom that follows the mouse** on each click and **Markers** templates (arrow, circle, box, click) for tutorials
@@ -108,7 +108,7 @@ Welcome to all future Pixane Video users!
 What follows is the full guide. It is the same text as the `docs\guide.en.md` file shipped with the program and shown in its **Help > Pixane Video guide** window (with a search; **F1** opens it on the shortcuts). The tutorials are in [`docs/tutoriels/en`](docs/tutoriels/en).
 
 <!-- guide -->
-*Version 0.26.0 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
+*Version 0.27.0 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
 
 ## The window
 
@@ -903,6 +903,8 @@ surroundings, small piece by small piece to stay sharp.
 
 - The computation runs **in the background** (“Text removal” progress at the bottom of the window); the clip keeps its
   text in the meantime. Rough idea: one minute per second of text in 4K, much less in HD.
+- **Stop** (link next to the progress) ends the calculation; the clip keeps its text. If the part to process lasts more
+  than 10 seconds, Pixane Video warns you before starting: for a single frame, set **Start here** and **End here**.
 - **Your file is not modified**: right-click > **Put back the original picture** to go back (or Undo). The result is
   stored in the work folder.
 - Best result when the camera moves or when the text appears and disappears: the real background is then visible
@@ -936,9 +938,16 @@ An AI assistant (Claude Code, Claude Desktop or another **MCP**-compatible progr
 the video at 12 seconds, put a crossfade, add the title Holidays 2026 in yellow for 3 seconds, then export for
 YouTube".
 
-- **Preferences > AI**: tick **Let an AI assistant control Pixane Video** (unticked at first), then **Copy the setup
-  text** and follow it: one line to type for Claude Code, a few lines to add to the Claude Desktop configuration. It
-  is done once.
+- **Preferences > AI**: click **Connect to Claude Code** or **Connect to Claude Desktop**. Pixane Video registers
+  itself in the assistant (for all folders in Claude Code; the rest of the Claude Desktop configuration is kept, with
+  a copy ending in `.avant-pixane`) and ticks **Let an AI assistant control Pixane Video** (unticked at first): click
+  **OK**, then restart the assistant (Claude Desktop: quit it from the notification area too). It is done once.
+- Another MCP assistant, or to do it yourself: **Copy the setup text** and follow it.
+- Even simpler: **AI > Open Claude Code (control Pixane Video)** opens Claude Code in a terminal, already connected
+  (nothing to register or restart); the assistant box gets ticked. Claude Code must be installed (a Claude account is
+  needed): otherwise Pixane Video offers its installation page.
+- When installing Pixane Video, the box **Connect Pixane Video to the AI assistants installed on this PC** makes the
+  connection if Claude Code or Claude Desktop is already there (otherwise nothing happens).
 - Pixane Video must be open. The connection only works **on this computer** and is protected by a random key. Pixane
   Video sends nothing over the Internet; what you tell the assistant follows the rules of the assistant you chose.
 - The assistant can: read the edit, import and place media, cut, trim, move, delete, add tracks, titles,

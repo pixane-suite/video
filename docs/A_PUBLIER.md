@@ -4,23 +4,12 @@ Carnet tenu à chaque modification (même méthode que Pixane Photo) : on ne pub
 plusieurs modifications. Ce jour-là, tout ce qui est listé ici sert à écrire le README, les notes de version, etc. ;
 puis le carnet est vidé (en gardant la « Dernière publication » à jour).
 
-**Dernière publication : 0.26.0** (16/12/2026, pré-version « non finie », signée : pixane-maj.json + .sig).
-Les installateurs gardent le numéro 0.26.0 jusqu'à la prochaine publication.
+**Dernière publication : 0.27.0** (17/12/2026, pré-version « non finie », signée : pixane-maj.json + .sig).
+Les installateurs gardent le numéro 0.27.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
-- Assistant IA : boutons **Brancher à Claude Code** et **Brancher à Claude Desktop** (Préférences > IA) : Pixane Video
-  s'inscrit lui-même, pour tous les dossiers (Claude Code), sans rien taper.
-- **IA > Ouvrir Claude Code** : Claude Code s'ouvre dans un terminal, déjà branché à Pixane Video.
-- Installateur : case « Brancher Pixane Video aux assistants IA installés sur ce PC » (cochée au départ).
-- Enlever un texte / un élément : lien **Arrêter** à côté de l'avancement ; avertissement avant de traiter plus de 10 s.
-
 ## Corrections
-
-- Enlever un texte : la fenêtre ne se fige plus pendant la lecture de l'image (repérage).
-
-- Texte d'installation de l'assistant IA : la ligne pour Claude Code marche maintenant dans tous les dossiers (`-s user`),
-  et dit de redémarrer l'assistant.
 
 ## Le jour de la publication
 

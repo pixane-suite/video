@@ -51,7 +51,7 @@ Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence arti
 - **Enlever un texte ou un élément** d'une vidéo (titre incrusté, logo, passant…), même s'il bouge (SAM 2.1 + LaMa) ; un titre immobile est enlevé lettre par lettre, le vrai décor entre les lettres est gardé ; finition par l'**IA vidéo** (Wan 2.1 VACE) pour une zone refaite sans tache
 - **Agrandir ×2 / ×4** une vidéo (Real-ESRGAN) et **ralenti fluide** par images inventées (RIFE)
 - Choix de la **carte graphique** qui fait les calculs de l'IA et de la **puissance** utilisée ; le montage reste consultable pendant un calcul
-- **Piloter Pixane Video par un assistant IA** (Claude Code, Claude Desktop… compatible MCP) : il lit le montage et le modifie, chaque changement peut être gardé ou refusé
+- **Piloter Pixane Video par un assistant IA** (Claude Code, Claude Desktop… compatible MCP) : il lit le montage et le modifie, chaque changement peut être gardé ou refusé ; **branché en un clic** (ou dès l'installation), **IA > Ouvrir Claude Code** déjà branché
 
 **Capture et exportation**
 - Capture de l'écran, de la webcam et du micro ; **zoom qui suit la souris** à chaque clic et modèles **Repères** (flèche, cercle, encadré, clic) pour les tutoriels
@@ -108,7 +108,7 @@ Bienvenue à tous les futurs utilisateurs de Pixane Video !
 Ce qui suit est le guide complet. C'est le même texte que le fichier `docs\guide.fr.md` livré avec le programme et affiché dans sa fenêtre **Aide > Guide de Pixane Video** (avec une recherche ; **F1** l'ouvre sur les raccourcis). Les tutoriels sont dans [`docs/tutoriels/fr`](docs/tutoriels/fr).
 
 <!-- guide -->
-*Version 0.26.0 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
+*Version 0.27.0 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
 
 ## La fenêtre
 
@@ -930,6 +930,8 @@ qui l'entoure, petit morceau par petit morceau pour rester net.
 
 - Le calcul se fait **en arrière-plan** (avancement « Texte à enlever » ou « Objet à enlever » en bas de la fenêtre) ; le clip garde son
   texte en attendant. Ordre d'idée : une minute par seconde de texte en 4K, beaucoup moins en HD.
+- **Arrêter** (lien à côté de l'avancement) met fin au calcul ; le clip garde son texte. Si la partie à traiter dure plus
+  de 10 secondes, Pixane Video prévient avant de lancer : pour une seule image, réglez **Début ici** et **Fin ici**.
 - **Votre fichier n'est pas modifié** : clic droit > **Remettre l'image d'origine** pour revenir en arrière (ou
   Annuler). Le résultat est rangé dans le dossier de travail.
 - Meilleur résultat quand la caméra bouge ou quand le texte apparaît et disparaît : le vrai décor est alors visible
@@ -966,9 +968,17 @@ Un assistant IA (Claude Code, Claude Desktop ou un autre logiciel compatible **M
 place : « coupe la vidéo à 12 secondes, mets un fondu enchaîné, ajoute le titre Vacances 2026 en jaune pendant
 3 secondes, puis exporte pour YouTube ».
 
-- **Préférences > IA** : cochez **Laisser un assistant IA piloter Pixane Video** (décoché au départ), puis
-  **Copier le texte d'installation** et suivez-le : une ligne à taper pour Claude Code, quelques lignes à ajouter
-  dans la configuration de Claude Desktop. C'est à faire une seule fois.
+- **Préférences > IA** : cliquez **Brancher à Claude Code** ou **Brancher à Claude Desktop**. Pixane Video s'inscrit
+  lui-même dans l'assistant (pour tous les dossiers dans Claude Code ; le reste de la configuration de Claude Desktop
+  est gardé, avec une copie terminée par `.avant-pixane`) et coche **Laisser un assistant IA piloter Pixane Video**
+  (décoché au départ) : cliquez **OK**, puis redémarrez l'assistant (Claude Desktop : quittez-le aussi dans la zone de
+  notification). C'est à faire une seule fois.
+- Autre assistant compatible MCP, ou pour le faire vous-même : **Copier le texte d'installation** et suivez-le.
+- Encore plus simple : **IA > Ouvrir Claude Code (piloter Pixane Video)** ouvre Claude Code dans un terminal, déjà
+  branché (rien à inscrire ni à redémarrer) ; la case de l'assistant se coche. Claude Code doit être installé (compte
+  Claude nécessaire) : sinon, Pixane Video propose sa page d'installation.
+- À l'installation de Pixane Video, la case **Brancher Pixane Video aux assistants IA installés sur ce PC** fait le
+  branchement si Claude Code ou Claude Desktop est déjà là (sinon, rien ne se passe).
 - Pixane Video doit être ouvert. Le branchement ne marche que **sur cet ordinateur** et il est protégé par une clé
   tirée au hasard. Pixane Video n'envoie rien sur Internet ; ce que vous dites à l'assistant suit les règles de
   l'assistant que vous avez choisi.
