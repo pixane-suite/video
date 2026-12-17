@@ -18,6 +18,13 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
 namespace assistant {
 
 namespace {
@@ -138,6 +145,49 @@ Branchement brancherClaudeCode()
                      "relancez « claude ») pour qu'il le voie.")};
 }
 
+Branchement ouvrirClaudeCode(const QString &dossierTravail, qint64 *pid)
+{
+    const QString claude = trouverClaudeCode();
+    if (claude.isEmpty())
+        return {false, tr("Claude Code n'est pas installé sur cet ordinateur (commande « claude » introuvable).")};
+    // branchement donné à Claude Code au démarrage (--mcp-config) : rien à inscrire, rien à redémarrer
+    const QString config = QFileInfo(fichierConnexion()).absolutePath() + QStringLiteral("/claude-code-mcp.json");
+    QDir().mkpath(QFileInfo(config).absolutePath());
+    QJsonObject serveurs{{QLatin1String(NOM_SERVEUR), QJsonObject{{"command", relais()}}}};
+    QSaveFile f(config);
+    if (!f.open(QIODevice::WriteOnly)
+        || f.write(QJsonDocument(QJsonObject{{"mcpServers", serveurs}}).toJson(QJsonDocument::Indented)) < 0 || !f.commit())
+        return {false, tr("Impossible d'écrire %1.").arg(QDir::toNativeSeparators(config))};
+    QDir().mkpath(dossierTravail);
+    const QString nClaude = QDir::toNativeSeparators(claude), nConfig = QDir::toNativeSeparators(config),
+                  nDossier = QDir::toNativeSeparators(dossierTravail);
+    QProcess p;
+    p.setWorkingDirectory(dossierTravail);
+    const QString terminal = qEnvironmentVariableIsSet("PIXANE_ESSAI_CLAUDE") ? QString()
+                                                                              : QStandardPaths::findExecutable(QStringLiteral("wt"));
+    if (!terminal.isEmpty() && QFileInfo(claude).suffix().compare(QLatin1String("exe"), Qt::CaseInsensitive) == 0) {
+        // Windows Terminal : un onglet nommé, dans le dossier des projets
+        p.setProgram(terminal);
+        p.setArguments({QStringLiteral("--title"), QStringLiteral("Claude Code - Pixane Video"), QStringLiteral("-d"), nDossier,
+                        nClaude, QStringLiteral("--mcp-config"), nConfig});
+    } else {
+        // sinon une console Windows ; elle reste ouverte quand Claude Code se ferme (/k)
+        p.setProgram(QStringLiteral("cmd.exe"));
+#ifdef Q_OS_WIN
+        p.setNativeArguments(QStringLiteral("/d /s /k \"title Claude Code - Pixane Video & \"%1\" --mcp-config \"%2\"\"")
+                                 .arg(nClaude, nConfig));
+        p.setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments *a) {
+            a->flags |= CREATE_NEW_CONSOLE;
+            a->startupInfo->dwFlags &= ~STARTF_USESTDHANDLES;
+        });
+#endif
+    }
+    if (!p.startDetached(pid))
+        return {false, tr("Claude Code n'a pas pu être lancé.")};
+    JB_INFO("assistant : Claude Code ouvert (%s)", terminal.isEmpty() ? "console" : "Windows Terminal");
+    return {true, QString()};
+}
+
 QStringList dossiersClaudeDesktop()
 {
     const QString essai = qEnvironmentVariable("PIXANE_ESSAI_CLAUDE_DESKTOP"); // essais : faux dossier
@@ -197,6 +247,24 @@ Branchement brancherClaudeDesktop()
     JB_INFO("assistant : branchement Claude Desktop (%lld dossier(s))", static_cast<long long>(dossiers.size()));
     return {true, tr("Pixane Video est branché à Claude Desktop. Quittez Claude Desktop (aussi dans la zone de notification, "
                      "près de l'horloge) et relancez-le pour qu'il le voie.")};
+}
+
+int brancherInstallation()
+{
+    // rien n'est demandé : un assistant absent est simplement passé (l'installation continue de toute façon)
+    setActif(true);
+    int faits = 0;
+    if (!trouverClaudeCode().isEmpty()) {
+        const Branchement b = brancherClaudeCode();
+        JB_INFO("installation : Claude Code %s", b.ok ? "branché" : "non branché");
+        faits += b.ok;
+    }
+    if (!dossiersClaudeDesktop().isEmpty()) {
+        const Branchement b = brancherClaudeDesktop();
+        JB_INFO("installation : Claude Desktop %s", b.ok ? "branché" : "non branché");
+        faits += b.ok;
+    }
+    return faits;
 }
 
 Serveur::Serveur(QObject *parent) : QObject(parent) {}

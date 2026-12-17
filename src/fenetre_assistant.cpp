@@ -26,6 +26,9 @@
 #include <QJsonDocument>
 #include <QLabel>
 #include <QListWidget>
+#include <QDesktopServices>
+#include <QMessageBox>
+#include <QUrl>
 #include <QPushButton>
 #include <QStatusBar>
 #include <QTimer>
@@ -152,6 +155,30 @@ void Fenetre::majAssistant()
     }
     if (!m_assistant->demarrer())
         statusBar()->showMessage(tr("L'assistant IA ne peut pas être branché : aucun port libre sur cet ordinateur."), 8000);
+}
+
+void Fenetre::ouvrirClaudeCode()
+{
+    if (!assistant::actif()) {
+        assistant::setActif(true); // la case des Préférences, qui reste modifiable
+        majAssistant();
+    }
+    const assistant::Branchement b = assistant::ouvrirClaudeCode(dossiers::projets());
+    if (b.ok) {
+        statusBar()->showMessage(tr("Claude Code s'ouvre, déjà branché à Pixane Video : décrivez-lui le montage voulu."), 10000);
+        return;
+    }
+    QMessageBox boite(QMessageBox::Warning, tr("Ouvrir Claude Code"), b.message, QMessageBox::Close, this);
+    if (assistant::trouverClaudeCode().isEmpty()) {
+        boite.setInformativeText(tr("Claude Code est l'assistant IA d'Anthropic (compte Claude nécessaire). Après son "
+                                    "installation, revenez ici : rien d'autre à régler."));
+        auto *installer = boite.addButton(tr("Page d'installation de Claude Code"), QMessageBox::ActionRole);
+        boite.exec();
+        if (boite.clickedButton() == installer)
+            QDesktopServices::openUrl(QUrl(QStringLiteral("https://claude.com/claude-code")));
+        return;
+    }
+    boite.exec();
 }
 
 assistant::Reponse Fenetre::executerAssistant(const QString &nom, const QJsonObject &a)

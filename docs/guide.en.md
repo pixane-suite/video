@@ -833,6 +833,11 @@ YouTube".
   a copy ending in `.avant-pixane`) and ticks **Let an AI assistant control Pixane Video** (unticked at first): click
   **OK**, then restart the assistant (Claude Desktop: quit it from the notification area too). It is done once.
 - Another MCP assistant, or to do it yourself: **Copy the setup text** and follow it.
+- Even simpler: **AI > Open Claude Code (control Pixane Video)** opens Claude Code in a terminal, already connected
+  (nothing to register or restart); the assistant box gets ticked. Claude Code must be installed (a Claude account is
+  needed): otherwise Pixane Video offers its installation page.
+- When installing Pixane Video, the box **Connect Pixane Video to the AI assistants installed on this PC** makes the
+  connection if Claude Code or Claude Desktop is already there (otherwise nothing happens).
 - Pixane Video must be open. The connection only works **on this computer** and is protected by a random key. Pixane
   Video sends nothing over the Internet; what you tell the assistant follows the rules of the assistant you chose.
 - The assistant can: read the edit, import and place media, cut, trim, move, delete, add tracks, titles,

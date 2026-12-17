@@ -2157,5 +2157,12 @@
   "Pixane Video est branché à Claude Code, dans tous les dossiers. Redémarrez Claude Code (fermez-le et relancez « claude ») pour qu'il le voie.": "Pixane Video is connected to Claude Code, in all folders. Restart Claude Code (close it and run \"claude\" again) so it sees it.",
   "Pixane Video est branché à Claude Desktop. Quittez Claude Desktop (aussi dans la zone de notification, près de l'horloge) et relancez-le pour qu'il le voie.": "Pixane Video is connected to Claude Desktop. Quit Claude Desktop (also from the notification area, near the clock) and start it again so it sees it.",
   "puis quittez Claude Desktop (aussi dans la zone de notification) et relancez-le.": "then quit Claude Desktop (also from the notification area) and start it again.",
-  "puis redémarrez Claude Code. Si le message « already exists » apparaît, tapez d'abord :": "then restart Claude Code. If the message \"already exists\" appears, first type:"
+  "puis redémarrez Claude Code. Si le message « already exists » apparaît, tapez d'abord :": "then restart Claude Code. If the message \"already exists\" appears, first type:",
+  "Claude Code est l'assistant IA d'Anthropic (compte Claude nécessaire). Après son installation, revenez ici : rien d'autre à régler.": "Claude Code is Anthropic's AI assistant (a Claude account is needed). Once it is installed, come back here: nothing else to set up.",
+  "Claude Code n'a pas pu être lancé.": "Claude Code could not be started.",
+  "Claude Code s'ouvre, déjà branché à Pixane Video : décrivez-lui le montage voulu.": "Claude Code is opening, already connected to Pixane Video: describe the edit you want.",
+  "Ouvre Claude Code dans un terminal, déjà branché à Pixane Video : demandez-lui le montage en quelques mots": "Opens Claude Code in a terminal, already connected to Pixane Video: ask it for the edit in a few words",
+  "Ouvrir Claude Code": "Open Claude Code",
+  "Ouvrir Claude Code (piloter Pixane Video)": "Open Claude Code (control Pixane Video)",
+  "Page d'installation de Claude Code": "Claude Code installation page"
 }

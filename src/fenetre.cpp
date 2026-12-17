@@ -1784,6 +1784,10 @@ void Fenetre::creerMenus()
             a->setToolTip(tr("Voix et musique (IA) du son du clip choisi"));
         }
         m->addSeparator();
+        m->addAction(tr("Ouvrir Claude Code (piloter Pixane Video)"), this, &Fenetre::ouvrirClaudeCode)
+            ->setToolTip(tr("Ouvre Claude Code dans un terminal, déjà branché à Pixane Video : demandez-lui le montage en "
+                            "quelques mots"));
+        m->addSeparator();
         m->addAction(tr("Installer le moteur IA…"), this, [this] {
             DialogueMoteur d(this);
             d.exec();

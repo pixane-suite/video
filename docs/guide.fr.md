@@ -864,6 +864,11 @@ place : « coupe la vidéo à 12 secondes, mets un fondu enchaîné, ajoute le t
   (décoché au départ) : cliquez **OK**, puis redémarrez l'assistant (Claude Desktop : quittez-le aussi dans la zone de
   notification). C'est à faire une seule fois.
 - Autre assistant compatible MCP, ou pour le faire vous-même : **Copier le texte d'installation** et suivez-le.
+- Encore plus simple : **IA > Ouvrir Claude Code (piloter Pixane Video)** ouvre Claude Code dans un terminal, déjà
+  branché (rien à inscrire ni à redémarrer) ; la case de l'assistant se coche. Claude Code doit être installé (compte
+  Claude nécessaire) : sinon, Pixane Video propose sa page d'installation.
+- À l'installation de Pixane Video, la case **Brancher Pixane Video aux assistants IA installés sur ce PC** fait le
+  branchement si Claude Code ou Claude Desktop est déjà là (sinon, rien ne se passe).
 - Pixane Video doit être ouvert. Le branchement ne marche que **sur cet ordinateur** et il est protégé par une clé
   tirée au hasard. Pixane Video n'envoie rien sur Internet ; ce que vous dites à l'assistant suit les règles de
   l'assistant que vous avez choisi.

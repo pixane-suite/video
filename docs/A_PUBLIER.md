@@ -11,6 +11,8 @@ Les installateurs gardent le numéro 0.26.0 jusqu'à la prochaine publication.
 
 - Assistant IA : boutons **Brancher à Claude Code** et **Brancher à Claude Desktop** (Préférences > IA) : Pixane Video
   s'inscrit lui-même, pour tous les dossiers (Claude Code), sans rien taper.
+- **IA > Ouvrir Claude Code** : Claude Code s'ouvre dans un terminal, déjà branché à Pixane Video.
+- Installateur : case « Brancher Pixane Video aux assistants IA installés sur ce PC » (cochée au départ).
 
 ## Corrections
 

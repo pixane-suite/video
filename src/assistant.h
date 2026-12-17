@@ -38,6 +38,11 @@ QString trouverClaudeCode();          // vide : pas installé
 QStringList dossiersClaudeDesktop();  // vide : pas installé
 Branchement brancherClaudeCode();     // attend la fin de « claude » (quelques secondes)
 Branchement brancherClaudeDesktop();
+// ouvre Claude Code dans un terminal (Windows Terminal, sinon une console), déjà branché par --mcp-config (fichier
+// claude-code-mcp.json à côté du fichier de connexion) : rien à inscrire ni à redémarrer
+Branchement ouvrirClaudeCode(const QString &dossierTravail, qint64 *pid = nullptr);
+// installateur (case « Brancher aux assistants IA ») : /brancher-assistants coche la case et branche ceux qui sont là
+int brancherInstallation();
 
 // Réponse d'un outil : texte (et image PNG facultative) ; erreur : l'assistant voit que l'action n'a pas été faite.
 struct Reponse {
