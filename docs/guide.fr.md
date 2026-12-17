@@ -764,6 +764,8 @@ visible entre les lettres n'est pas touché. Pixane Video mesure aussi quand le 
 fondu il est enlevé jusqu'au bout, et une image où il n'est pas là reste intacte, même après un changement de plan.
 La finition par l'IA vidéo n'est alors pas utilisée pour ces images : elles sont déjà nettes, et le calcul est bien plus
 court. Un titre qui bouge ou grandit est refait en rectangle, comme avant.
+Un titre d'une **couleur franche** (rose, blanc…) est reconnu à sa couleur : les visages et les objets derrière lui ne
+sont pas refaits. Sur un **fond uni ou flou**, le dégradé et le grain de l'image sont prolongés sous les lettres.
 
 **Petit à petit** : après un premier texte, clic droit > **Enlever un autre texte (IA)…** pour en ajouter un autre
 (une ligne, puis une autre…). Les textes déjà enlevés **restent enlevés** : ils sont montrés en gris dans la fenêtre,

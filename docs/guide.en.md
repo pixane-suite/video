@@ -738,6 +738,8 @@ visible between the letters is left untouched. Pixane Video also measures when t
 a fade it is removed to the very end, and a frame where it is not there stays intact, even after a change of shot.
 The video AI finishing pass is then skipped for those frames: they are already sharp, and the calculation is much
 shorter. A title that moves or grows is redone as a rectangle, as before.
+A title in a **strong colour** (pink, white…) is recognised by its colour: the faces and objects behind it are not
+redone. On a **plain or blurred background**, the picture's own gradient and grain are carried on under the letters.
 
 **Little by little**: after a first text, right-click > **Remove another text (AI)…** to add another one (one line,
 then another…). The texts already removed **stay removed**: they are shown in grey in the window, and the new text is

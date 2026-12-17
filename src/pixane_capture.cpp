@@ -149,6 +149,10 @@ AVCodecContext *encodeurVideo(int l, int h, int ips, AVPixelFormat &format)
         e->time_base = AVRational{1, 1000}; // millisecondes : images au rythme réel de la capture
         e->framerate = AVRational{ips, 1};
         e->pix_fmt = format = std::strcmp(nom, "h264_qsv") == 0 ? AV_PIX_FMT_NV12 : AV_PIX_FMT_YUV420P;
+        e->colorspace = AVCOL_SPC_BT709; // écrites dans le fichier : couleurs justes dans tous les lecteurs
+        e->color_primaries = AVCOL_PRI_BT709;
+        e->color_trc = AVCOL_TRC_BT709;
+        e->color_range = AVCOL_RANGE_MPEG;
         e->gop_size = ips * 2;
         e->max_b_frames = 0;
         e->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
@@ -182,6 +186,10 @@ void boucleVideo(Entree &in, Sortie &out, AVPixelFormat format, int64_t depart, 
     conv->format = format;
     conv->width = out.video->width;
     conv->height = out.video->height;
+    conv->colorspace = AVCOL_SPC_BT709;
+    conv->color_primaries = AVCOL_PRI_BT709;
+    conv->color_trc = AVCOL_TRC_BT709;
+    conv->color_range = AVCOL_RANGE_MPEG;
     av_frame_get_buffer(conv, 32);
     AVPacket *p = av_packet_alloc();
     int64_t dernier = -1;
@@ -198,6 +206,8 @@ void boucleVideo(Entree &in, Sortie &out, AVPixelFormat format, int64_t depart, 
                 dernier = ms;
                 sws = sws_getCachedContext(sws, im->width, im->height, AVPixelFormat(im->format), conv->width,
                                            conv->height, format, SWS_BILINEAR, nullptr, nullptr, nullptr);
+                const int *c709 = sws_getCoefficients(SWS_CS_ITU709); // la norme annoncée par l'encodeur
+                sws_setColorspaceDetails(sws, c709, 1, c709, 0, 0, 1 << 16, 1 << 16);
                 av_frame_make_writable(conv);
                 sws_scale(sws, im->data, im->linesize, 0, im->height, conv->data, conv->linesize);
                 conv->pts = ms;

@@ -846,6 +846,8 @@ visible between the letters is left untouched. Pixane Video also measures when t
 a fade it is removed to the very end, and a frame where it is not there stays intact, even after a change of shot.
 The video AI finishing pass is then skipped for those frames: they are already sharp, and the calculation is much
 shorter. A title that moves or grows is redone as a rectangle, as before.
+A title in a **strong colour** (pink, white…) is recognised by its colour: the faces and objects behind it are not
+redone. On a **plain or blurred background**, the picture's own gradient and grain are carried on under the letters.
 
 **Little by little**: after a first text, right-click > **Remove another text (AI)…** to add another one (one line,
 then another…). The texts already removed **stay removed**: they are shown in grey in the window, and the new text is
@@ -1261,6 +1263,13 @@ already small; 1/8 and 1/16 make it lighter still. The choice is remembered; **e
 - **Like the original file** (under the presets): takes the format, video and sound codecs, bit rate, sample rate,
   channels of the first video file placed in the edit; the picture size stays the edit's size (Sequence > Edit settings).
 - **File name**: the name of the first video file placed is suggested (otherwise the project's name).
+- **Artist**, **Title** and **Year**: three boxes written into the exported file (VLC, File Explorer and music players
+  show them). They are suggested from the first file placed: what it already holds, otherwise its name when it is written
+  "Artist - Title (Year)". An empty box is not written. They are kept in the project. Not possible for a GIF, an image
+  sequence, or sound only in AC3, E-AC3 or DTS.
+- **A finished video**: **File > Artist, title and year of a video…** (also the **Artist, title, year…** button of File
+  information) writes these three boxes into a **copy**, in a few seconds: picture and sound are taken as they are,
+  without loss, and the original is not changed.
 - **PREVIEW** (on the right): the picture of the edit as it will be exported (black bars if the proportions change,
   logo included); the slider goes through the whole video, the buttons play the video (without sound), go to the
   start or the end, or step one frame at a time (arrow keys; **Space**: play / pause).
