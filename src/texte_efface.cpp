@@ -11,7 +11,9 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QEventLoop>
 #include <QProcess>
+#include <QTimer>
 
 #include <algorithm>
 #include <cmath>
@@ -258,8 +260,19 @@ bool reperer(const QString &source, double seconde, QString &image, QVector<QRec
             QStringList{QStringLiteral("reperer"), source, QString::number(seconde, 'f', 3),
                         chercher ? modelesia::chemin(modelesia::reperageTexte()) : QStringLiteral("-"), image}
                 + avant);
-    if (!p.waitForFinished(120000)) {
+    // attente sans figer la fenêtre (préparer l'image avec les couches déjà enlevées peut prendre un moment)
+    QEventLoop boucle;
+    QTimer limite;
+    limite.setSingleShot(true);
+    QObject::connect(&p, &QProcess::finished, &boucle, &QEventLoop::quit);
+    QObject::connect(&p, &QProcess::errorOccurred, &boucle, &QEventLoop::quit);
+    QObject::connect(&limite, &QTimer::timeout, &boucle, &QEventLoop::quit);
+    limite.start(120000);
+    if (p.state() != QProcess::NotRunning)
+        boucle.exec(QEventLoop::ExcludeUserInputEvents);
+    if (p.state() != QProcess::NotRunning) {
         p.kill();
+        p.waitForFinished(3000);
         erreur = tr("Le repérage ne répond pas.");
         return false;
     }

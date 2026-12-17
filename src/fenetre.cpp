@@ -244,15 +244,20 @@ Fenetre::Fenetre(QWidget *parent)
     m_textes = new FileTextes(this);
     m_etatTextes = new QLabel(this);
     m_etatTextes->setObjectName("pastille_etat");
-    m_etatTextes->setToolTip(tr("Pixane Video enlève un texte ou un objet d'un clip."));
+    m_etatTextes->setToolTip(tr("Pixane Video enlève un texte ou un objet d'un clip. « Arrêter » met fin au calcul."));
+    m_etatTextes->setTextFormat(Qt::RichText);
+    m_etatTextes->setTextInteractionFlags(Qt::LinksAccessibleByMouse);
     m_etatTextes->hide();
+    connect(m_etatTextes, &QLabel::linkActivated, this, [this] { arreterTextes(); });
     statusBar()->insertPermanentWidget(0, m_etatTextes);
     connect(m_textes, &FileTextes::avance, this, [this] {
         const int n = m_textes->restantes();
         m_etatTextes->setVisible(n > 0);
         m_etatTextes->setText((m_textes->objetEnCours() ? tr("Objet à enlever : %n à faire (%1 %)", nullptr, n)
                                                         : tr("Texte à enlever : %n à faire (%1 %)", nullptr, n))
-                                  .arg(m_textes->pourcentEnCours()));
+                                  .arg(m_textes->pourcentEnCours())
+                                  .toHtmlEscaped()
+                              + QStringLiteral(" &nbsp;<a href=\"arreter\">%1</a>").arg(tr("Arrêter")));
     });
     connect(m_textes, &FileTextes::pret, this, [this] {
         m_moteur->actualiser();
@@ -489,6 +494,25 @@ void Fenetre::verifierTextes()
     }
 }
 
+void Fenetre::arreterTextes()
+{
+    if (m_textes->restantes() == 0)
+        return;
+    if (QMessageBox::question(this, tr("Enlever un texte (IA)"),
+                              tr("Arrêter le calcul en cours (et ceux qui attendent) ?\n\nLes clips gardent leur texte ou "
+                                 "leur élément. Pour recommencer, par exemple sur une partie plus courte, rouvrez « Enlever "
+                                 "un texte » ou « Enlever un élément » sur le clip (menu IA)."))
+        != QMessageBox::Yes)
+        return;
+    // pas relancés tout seuls : seulement quand on rouvre la fenêtre de l'effacement (m_echecsTextes vidé)
+    for (const auto &t : m_moteur->textesAEnlever())
+        if (!texteefface::pret(t.fichier, t.t0, t.t1))
+            m_echecsTextes << t.fichier;
+    m_textes->toutArreter();
+    JB_INFO("enlever un texte : calcul arrêté par l'utilisateur");
+    statusBar()->showMessage(tr("Calcul arrêté."), 6000);
+}
+
 void Fenetre::enleverTexte(int id, int action)
 {
     const ClipPose c = m_moteur->clip(id);
@@ -560,6 +584,27 @@ void Fenetre::enleverTexte(int id, int action)
         if (d.exec() != QDialog::Accepted)
             break; // les parties déjà choisies sont gardées
         garde = d.choix();
+        // partie longue : prévenir avant un calcul de plusieurs dizaines de minutes
+        {
+            double x = std::min(a, b), y = std::max(a, b);
+            if (garde.limiter(x, y) && y - x > 10) {
+                const auto heure = [](double s) {
+                    const int t = int(std::lround(s));
+                    return QStringLiteral("%1:%2").arg(t / 60).arg(t % 60, 2, 10, QLatin1Char('0'));
+                };
+                QMessageBox q(QMessageBox::Question, tr("Enlever un texte (IA)"),
+                              tr("La partie à traiter dure %1 (de %2 à %3 du clip).").arg(heure(y - x), heure(x), heure(y)),
+                              QMessageBox::NoButton, this);
+                q.setInformativeText(tr("Le calcul peut être très long : souvent plus d'une minute par seconde de vidéo. Pour "
+                                        "une seule image ou un court passage, revenez et réglez « Début ici » et « Fin ici ». "
+                                        "Un calcul lancé peut être arrêté en bas à droite."));
+                auto *lancer = q.addButton(tr("Lancer quand même"), QMessageBox::AcceptRole);
+                q.addButton(tr("Revenir"), QMessageBox::RejectRole);
+                q.exec();
+                if (q.clickedButton() != lancer)
+                    continue; // la fenêtre revient avec ce qui a été choisi
+            }
+        }
         garde.suite = depart >= 0;
         e.textes << garde;
         if (!d.suite())

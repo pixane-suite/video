@@ -935,7 +935,6 @@
   "Choisissez un média, un clip ou une transition pour voir ses réglages.": "Choose a media file, a clip or a transition to see its settings.",
   "Fichiers introuvables (copiez-les à côté du montage importé, ou importez-les d'abord dans MÉDIAS) :": "Files not found (copy them next to the imported edit, or import them into MEDIA first):",
   "Séparation de la voix et de la musique en arrière-plan (environ une minute et demie pour une chanson de 3 min 30) ; le son d'origine est joué en attendant.": "Separating voice and music in the background (about a minute and a half for a 3 min 30 song); the original sound plays meanwhile.",
-  "Pixane Video enlève un texte ou un objet d'un clip.": "Pixane Video is removing a text or an object from a clip.",
   "Objet à enlever : %n à faire (%1 %)": "Object removal: %n to do (%1 %)",
   "PROJET": "PROJECT",
   "Nom": "Name",
@@ -2164,5 +2163,11 @@
   "Ouvre Claude Code dans un terminal, déjà branché à Pixane Video : demandez-lui le montage en quelques mots": "Opens Claude Code in a terminal, already connected to Pixane Video: ask it for the edit in a few words",
   "Ouvrir Claude Code": "Open Claude Code",
   "Ouvrir Claude Code (piloter Pixane Video)": "Open Claude Code (control Pixane Video)",
-  "Page d'installation de Claude Code": "Claude Code installation page"
+  "Page d'installation de Claude Code": "Claude Code installation page",
+  "Arrêter le calcul en cours (et ceux qui attendent) ?\n\nLes clips gardent leur texte ou leur élément. Pour recommencer, par exemple sur une partie plus courte, rouvrez « Enlever un texte » ou « Enlever un élément » sur le clip (menu IA).": "Stop the current calculation (and the waiting ones)?\n\nThe clips keep their text or object. To start again, for example on a shorter part, reopen \"Remove a text\" or \"Remove an object\" on the clip (AI menu).",
+  "La partie à traiter dure %1 (de %2 à %3 du clip).": "The part to process lasts %1 (from %2 to %3 of the clip).",
+  "Lancer quand même": "Start anyway",
+  "Le calcul peut être très long : souvent plus d'une minute par seconde de vidéo. Pour une seule image ou un court passage, revenez et réglez « Début ici » et « Fin ici ». Un calcul lancé peut être arrêté en bas à droite.": "The calculation can be very long: often more than a minute per second of video. For a single frame or a short passage, go back and set \"Start here\" and \"End here\". A running calculation can be stopped at the bottom right.",
+  "Pixane Video enlève un texte ou un objet d'un clip. « Arrêter » met fin au calcul.": "Pixane Video is removing a text or an object from a clip. \"Stop\" ends the calculation.",
+  "Revenir": "Go back"
 }

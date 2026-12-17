@@ -166,6 +166,7 @@ private:
     void creerAssistant();
     void creerOutilsAssistant();
     void majAssistant(); // serveur en marche selon Préférences > IA
+    void arreterTextes(); // lien « Arrêter » de la pastille d'avancement
     void ouvrirClaudeCode(); // menu IA : coche la case et ouvre Claude Code déjà branché
     assistant::Reponse executerAssistant(const QString &nom, const QJsonObject &args);
     assistant::Reponse outilAssistant(const QString &nom, const QJsonObject &args);

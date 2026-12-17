@@ -822,6 +822,8 @@ qui l'entoure, petit morceau par petit morceau pour rester net.
 
 - Le calcul se fait **en arrière-plan** (avancement « Texte à enlever » ou « Objet à enlever » en bas de la fenêtre) ; le clip garde son
   texte en attendant. Ordre d'idée : une minute par seconde de texte en 4K, beaucoup moins en HD.
+- **Arrêter** (lien à côté de l'avancement) met fin au calcul ; le clip garde son texte. Si la partie à traiter dure plus
+  de 10 secondes, Pixane Video prévient avant de lancer : pour une seule image, réglez **Début ici** et **Fin ici**.
 - **Votre fichier n'est pas modifié** : clic droit > **Remettre l'image d'origine** pour revenir en arrière (ou
   Annuler). Le résultat est rangé dans le dossier de travail.
 - Meilleur résultat quand la caméra bouge ou quand le texte apparaît et disparaît : le vrai décor est alors visible

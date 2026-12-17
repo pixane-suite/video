@@ -795,6 +795,8 @@ surroundings, small piece by small piece to stay sharp.
 
 - The computation runs **in the background** (“Text removal” progress at the bottom of the window); the clip keeps its
   text in the meantime. Rough idea: one minute per second of text in 4K, much less in HD.
+- **Stop** (link next to the progress) ends the calculation; the clip keeps its text. If the part to process lasts more
+  than 10 seconds, Pixane Video warns you before starting: for a single frame, set **Start here** and **End here**.
 - **Your file is not modified**: right-click > **Put back the original picture** to go back (or Undo). The result is
   stored in the work folder.
 - Best result when the camera moves or when the text appears and disappears: the real background is then visible
