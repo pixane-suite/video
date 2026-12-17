@@ -4,15 +4,12 @@ Carnet tenu à chaque modification (même méthode que Pixane Photo) : on ne pub
 plusieurs modifications. Ce jour-là, tout ce qui est listé ici sert à écrire le README, les notes de version, etc. ;
 puis le carnet est vidé (en gardant la « Dernière publication » à jour).
 
-**Dernière publication : 0.27.0** (17/12/2026, pré-version « non finie », signée : pixane-maj.json + .sig).
-Les installateurs gardent le numéro 0.27.0 jusqu'à la prochaine publication.
+**Dernière publication : 0.27.1** (17/12/2026, pré-version « non finie », signée : pixane-maj.json + .sig).
+Les installateurs gardent le numéro 0.27.1 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
 ## Corrections
-
-- Mise à jour automatique : elle ne s'arrête plus sans rien dire quand un assistant IA (Claude Code…) est branché ;
-  le relais pixane-mcp.exe est arrêté avant l'installation, et un programme qui résiste est fermé de force.
 
 ## Le jour de la publication
 
