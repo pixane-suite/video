@@ -109,6 +109,7 @@ private:
     texteefface::Travail m_actuel;
     QProcess *m_processus = nullptr;
     bool m_prepare = false; // moteur IA en préparation (Flux Fill) avant le calcul
+    int m_generation = 0;   // change à chaque « Arrêter » : la préparation en cours est alors oubliée
     QString m_journal;
     int m_pourcent = 0;
 };

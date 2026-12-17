@@ -372,13 +372,11 @@ void FileTextes::suivante()
         // finition par l'IA vidéo (moteur IA de la Suite, démarré au besoin) ; sans elle, comme avant
         m_prepare = true;
         emit avance();
-        const QString fichier = m_actuel.fichier;
-        moteuria::Moteur::instance().preparerVideo(this, [this, arguments, fichier](const QString &video) {
-            m_prepare = false;
-            if (m_actuel.fichier != fichier) { // arrêté entre-temps
-                suivante();
+        const int generation = m_generation;
+        moteuria::Moteur::instance().preparerVideo(this, [this, arguments, generation](const QString &video) {
+            if (generation != m_generation) // arrêté entre-temps : déjà tout remis à zéro
                 return;
-            }
+            m_prepare = false;
             lancer(video.isEmpty() ? arguments : arguments + QStringList{QStringLiteral("video=") + video});
         });
         return;
@@ -387,13 +385,11 @@ void FileTextes::suivante()
         // élément qui bouge : ce que LaMa invente est redessiné par Flux Fill (moteur IA de la Suite, démarré au besoin)
         m_prepare = true;
         emit avance();
-        const QString fichier = m_actuel.fichier;
-        moteuria::Moteur::instance().preparer(this, [this, arguments, fichier](const QString &affiner) {
-            m_prepare = false;
-            if (m_actuel.fichier != fichier) { // arrêté entre-temps
-                suivante();
+        const int generation = m_generation;
+        moteuria::Moteur::instance().preparer(this, [this, arguments, generation](const QString &affiner) {
+            if (generation != m_generation) // arrêté entre-temps : déjà tout remis à zéro
                 return;
-            }
+            m_prepare = false;
             lancer(affiner.isEmpty() ? arguments : arguments + QStringList{QStringLiteral("affiner=") + affiner});
         });
         return;
@@ -448,6 +444,8 @@ void FileTextes::termine(int code)
 void FileTextes::toutArreter()
 {
     m_file.clear();
+    ++m_generation;    // la préparation du moteur IA en cours (s'il y en a une) ne lancera rien
+    m_prepare = false;
     if (m_processus) {
         m_processus->disconnect(this);
         m_processus->kill();

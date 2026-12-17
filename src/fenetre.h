@@ -9,6 +9,7 @@
 #include "sauvegarde_auto.h"
 #include "theme.h"
 
+#include <QTime>
 #include <QJsonObject>
 #include <QElapsedTimer>
 #include <QMainWindow>
@@ -196,6 +197,10 @@ private:
     void verifierDetourages();
     FileTextes *m_textes = nullptr;
     class QLabel *m_etatTextes = nullptr;
+    class QLabel *m_etatAssistant = nullptr; // pastille « Assistant IA connecté » (en bas)
+    QString m_clientAssistant;               // nom de l'assistant connecté (vide : en attente)
+    QTime m_connexionAssistant, m_actionAssistant;
+    void majPastilleAssistant();
     QStringList m_echecsTextes; // résultats dont le calcul a échoué (pas relancé en boucle)
     void verifierTextes();
     bool telechargerModele(const modelesia::Modele &modele, const QString &question);

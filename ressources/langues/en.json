@@ -2169,5 +2169,12 @@
   "Lancer quand même": "Start anyway",
   "Le calcul peut être très long : souvent plus d'une minute par seconde de vidéo. Pour une seule image ou un court passage, revenez et réglez « Début ici » et « Fin ici ». Un calcul lancé peut être arrêté en bas à droite.": "The calculation can be very long: often more than a minute per second of video. For a single frame or a short passage, go back and set \"Start here\" and \"End here\". A running calculation can be stopped at the bottom right.",
   "Pixane Video enlève un texte ou un objet d'un clip. « Arrêter » met fin au calcul.": "Pixane Video is removing a text or an object from a clip. \"Stop\" ends the calculation.",
-  "Revenir": "Go back"
+  "Revenir": "Go back",
+  "Assistant IA : en attente": "AI assistant: waiting",
+  "Assistant IA connecté : %1": "AI assistant connected: %1",
+  "Connecté à %1.": "Connected at %1.",
+  "Dernière action à %1.": "Last action at %1.",
+  "Pixane Video est prêt à être piloté. Ouvrez Claude Code (menu IA) ou votre assistant : la pastille indiquera qu'il est connecté.": "Pixane Video is ready to be controlled. Open Claude Code (AI menu) or your assistant: this badge will show that it is connected.",
+  "Ses changements sont dans le panneau « Changements de l'assistant » (Garder / Tout refuser).": "Its changes are in the \"Assistant's changes\" panel (Keep / Refuse all).",
+  "assistant": "assistant"
 }
