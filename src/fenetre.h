@@ -197,9 +197,12 @@ private:
     void verifierDetourages();
     FileTextes *m_textes = nullptr;
     class QLabel *m_etatTextes = nullptr;
+    class Occupation *m_occupation = nullptr;  // jauges CPU / GPU / mémoire (au milieu, en bas)
     class QLabel *m_etatAssistant = nullptr; // pastille « Assistant IA connecté » (en bas)
     QString m_clientAssistant;               // nom de l'assistant connecté (vide : en attente)
     QTime m_connexionAssistant, m_actionAssistant;
+    QTime m_attenteAssistant;     // « Ouvrir Claude Code » : orange qui clignote jusqu'à la connexion (90 s au plus)
+    QString m_problemeAssistant;  // rouge : pas de port libre, jeton refusé
     void majPastilleAssistant();
     QStringList m_echecsTextes; // résultats dont le calcul a échoué (pas relancé en boucle)
     void verifierTextes();

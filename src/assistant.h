@@ -78,12 +78,16 @@ public:
     quint16 port() const { return m_port; }
     QString jeton() const { return m_jeton; }
     QString client() const { return m_client; } // nom donné par l'assistant connecté (« claude-code »…)
+    // assistants présents : relais pixane-mcp dont la connexion (gardée ouverte tant qu'il vit) a donné le bon jeton
+    int presents() const { return int(m_presents.size()); }
 
     // traite une demande JSON-RPC (vide : notification, pas de réponse) ; public pour les essais
     QJsonObject traiter(const QJsonObject &demande);
 
 signals:
     void connecte(const QString &client);
+    void presence(int presents);            // un assistant arrive ou s'en va (relais fermé avec l'assistant)
+    void refuse();                          // demande avec un jeton faux
 
 private:
     void lire(QTcpSocket *s);
@@ -95,6 +99,7 @@ private:
     QHash<QTcpSocket *, QByteArray> m_tampons;
     quint16 m_port = 0;
     QString m_jeton, m_client;
+    QSet<QTcpSocket *> m_presents;
 };
 
 } // namespace assistant

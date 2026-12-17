@@ -297,6 +297,8 @@ bool Serveur::demarrer()
             connect(s, &QTcpSocket::readyRead, this, [this, s] { lire(s); });
             connect(s, &QTcpSocket::disconnected, this, [this, s] {
                 m_tampons.remove(s);
+                if (m_presents.remove(s))
+                    emit presence(int(m_presents.size()));
                 s->deleteLater();
             });
         }
@@ -324,6 +326,10 @@ void Serveur::arreter()
     for (QTcpSocket *s : m_tampons.keys())
         s->abort();
     m_tampons.clear();
+    if (!m_presents.isEmpty()) {
+        m_presents.clear();
+        emit presence(0);
+    }
     delete m_serveur;
     m_serveur = nullptr;
     QFile::remove(fichierConnexion());
@@ -402,8 +408,17 @@ void Serveur::traiterTampon(QTcpSocket *socket)
         }
         if (entetes.value("authorization") != "Bearer " + m_jeton.toLatin1()) {
             jb::ecrire(jb::Partie::Assistant, jb::Niveau::Attention, "assistant : demande refusée (jeton absent ou faux)");
+            emit refuse();
+            if (!s)
+                return;
             repondre(s, 401, {});
             continue;
+        }
+        if (!m_presents.contains(s)) { // le relais reste branché par cette connexion tant qu'il vit
+            m_presents.insert(s);
+            emit presence(int(m_presents.size()));
+            if (!s)
+                return;
         }
         if (methode != "POST" || (chemin != "/mcp" && chemin != "/")) {
             repondre(s, 405, {});

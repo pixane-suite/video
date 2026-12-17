@@ -124,7 +124,7 @@ add_executable(PixaneVideo WIN32
     src/ligne_temps.cpp src/ligne_temps.h
     src/fenetre.cpp src/fenetre_projet.cpp src/fenetre_assistant.cpp src/fenetre.h src/assistant.cpp src/assistant.h
     src/preferences.cpp src/preferences.h
-    src/dialogue_moteur.cpp src/dialogue_moteur.h src/pastille_moteur.h
+    src/dialogue_moteur.cpp src/dialogue_moteur.h src/pastille_moteur.h src/pastille_couleur.h src/occupation.cpp src/occupation.h
     src/cadrage.cpp src/cadrage.h
     src/aide.cpp src/aide.h
     src/tutos_captures.cpp src/tutos_captures.h
@@ -163,7 +163,7 @@ if(MSVC)
 endif()
 # les en-têtes de MLT demandent pthread.h (PThreads4W, fourni par vcpkg)
 target_include_directories(PixaneVideo PRIVATE "${PIXANE_VCPKG}/include")
-target_link_libraries(PixaneVideo PRIVATE Qt6::Widgets Qt6::CorePrivate Qt6::Svg Qt6::Network Qt6::Multimedia Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" "${PIXANE_VCPKG}/lib/ebur128.lib" "${PIXANE_VCPKG}/lib/avformat.lib" "${PIXANE_VCPKG}/lib/avcodec.lib" "${PIXANE_VCPKG}/lib/avutil.lib" advapi32 dbghelp winmm)
+target_link_libraries(PixaneVideo PRIVATE Qt6::Widgets Qt6::CorePrivate Qt6::Svg Qt6::Network Qt6::Multimedia Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" "${PIXANE_VCPKG}/lib/ebur128.lib" "${PIXANE_VCPKG}/lib/avformat.lib" "${PIXANE_VCPKG}/lib/avcodec.lib" "${PIXANE_VCPKG}/lib/avutil.lib" advapi32 dbghelp winmm pdh)
 
 # Après compilation : mettre à côté du programme tout ce qu'il faut pour le lancer
 # (MLT et ses modules, bibliothèques vcpkg, Qt).

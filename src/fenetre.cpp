@@ -9,6 +9,7 @@
 #include <QDesktopServices>
 #include <QListWidget>
 #include "journal_bord.h"
+#include "occupation.h"
 #include "journal_bord_qt.h"
 
 extern "C" {
@@ -283,6 +284,10 @@ Fenetre::Fenetre(QWidget *parent)
     connect(&moteuria::Moteur::instance(), &moteuria::Moteur::changement, pastille, &PastilleMoteur::peindre);
     pastille->peindre();
     moteuria::Moteur::instance().surveiller();
+    // occupation du PC au milieu de la barre du bas (masquable dans Affichage)
+    m_occupation = new Occupation(this);
+    statusBar()->addWidget(m_occupation, 1);
+    m_occupation->montrer(occupation::affichee());
 
     restoreGeometry(reglages.value("fenetre/geometrie").toByteArray());
     // disposition enregistrée par une version où MÉDIAS, TRANSITIONS et PROJET étaient en onglets : pas relue, les
@@ -1691,6 +1696,14 @@ void Fenetre::creerMenus()
         m_mesures->show();
         m_mesures->raise();
         m_moteur->allerA(m_moteur->position()); // une image tout de suite
+    });
+    auto *aOccupation = m->addAction(tr("Afficher l'occupation du PC"));
+    aOccupation->setCheckable(true);
+    aOccupation->setChecked(occupation::affichee());
+    aOccupation->setToolTip(tr("Jauges du processeur, de la carte graphique et de la mémoire, en bas de la fenêtre"));
+    connect(aOccupation, &QAction::toggled, this, [this](bool oui) {
+        occupation::setAffichee(oui);
+        m_occupation->montrer(oui);
     });
     m->addSeparator();
     auto *mh = m->addMenu(tr("Hauteur des pistes"));

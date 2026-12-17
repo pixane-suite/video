@@ -4,6 +4,7 @@
 #include "fenetre.h"
 
 #include "assistant.h"
+#include "pastille_couleur.h"
 #include "dossiers.h"
 #include "journal_bord.h"
 #include "exportation.h"
@@ -150,6 +151,20 @@ void Fenetre::majAssistant()
             "tools (automatic subtitles, removing a text) open a window for the user to confirm. Answer the user in "
             "their language.");
         m_assistant->executer = [this](const QString &nom, const QJsonObject &a) { return executerAssistant(nom, a); };
+        connect(m_assistant, &assistant::Serveur::presence, this, [this](int n) {
+            if (n > 0) {
+                m_problemeAssistant.clear();
+                if (!m_connexionAssistant.isValid())
+                    m_connexionAssistant = QTime::currentTime();
+            } else {
+                m_connexionAssistant = QTime(); // la prochaine connexion aura sa propre heure
+            }
+            majPastilleAssistant();
+        });
+        connect(m_assistant, &assistant::Serveur::refuse, this, [this] {
+            m_problemeAssistant = tr("Une demande a été refusée (clé fausse) : relancez l'assistant.");
+            majPastilleAssistant();
+        });
         connect(m_assistant, &assistant::Serveur::connecte, this, [this](const QString &client) {
             // noms donnés par les assistants connus, sinon tel quel
             m_clientAssistant = client == QLatin1String("claude-code") ? QStringLiteral("Claude Code")
@@ -161,8 +176,12 @@ void Fenetre::majAssistant()
             majPastilleAssistant();
         });
     }
-    if (!m_assistant->demarrer())
-        statusBar()->showMessage(tr("L'assistant IA ne peut pas être branché : aucun port libre sur cet ordinateur."), 8000);
+    if (!m_assistant->demarrer()) {
+        m_problemeAssistant = tr("L'assistant IA ne peut pas être branché : aucun port libre sur cet ordinateur.");
+        statusBar()->showMessage(m_problemeAssistant, 8000);
+    } else if (m_problemeAssistant.contains(QLatin1String("port"))) {
+        m_problemeAssistant.clear();
+    }
     majPastilleAssistant();
 }
 
@@ -173,23 +192,39 @@ void Fenetre::majPastilleAssistant()
         m_etatAssistant->setObjectName("pastille_etat");
         statusBar()->insertPermanentWidget(0, m_etatAssistant);
     }
-    const bool enMarche = assistant::actif() && m_assistant && m_assistant->enMarche();
-    m_etatAssistant->setVisible(enMarche);
-    if (!enMarche)
-        return;
-    const QString heure = QStringLiteral("HH:mm");
-    if (m_clientAssistant.isEmpty()) {
-        m_etatAssistant->setText(tr("Assistant IA : en attente"));
-        m_etatAssistant->setToolTip(tr("Pixane Video est prêt à être piloté. Ouvrez Claude Code (menu IA) ou votre assistant : "
-                                       "la pastille indiquera qu'il est connecté."));
+    if (!assistant::actif()) {
+        m_etatAssistant->hide();
         return;
     }
-    m_etatAssistant->setText(QStringLiteral("● ") + tr("Assistant IA connecté : %1").arg(m_clientAssistant));
-    m_etatAssistant->setToolTip(
-        tr("Connecté à %1.").arg(m_connexionAssistant.toString(heure))
-        + (m_actionAssistant.isValid() ? QStringLiteral(" ") + tr("Dernière action à %1.").arg(m_actionAssistant.toString(heure))
-                                       : QString())
-        + QStringLiteral("\n") + tr("Ses changements sont dans le panneau « Changements de l'assistant » (Garder / Tout refuser)."));
+    m_etatAssistant->show();
+    const QString heure = QStringLiteral("HH:mm");
+    const bool present = m_assistant && m_assistant->presents() > 0;
+    if (present)
+        m_attenteAssistant = QTime();
+    const bool attente = !present && m_attenteAssistant.isValid() && m_attenteAssistant.secsTo(QTime::currentTime()) < 90;
+    if (!m_problemeAssistant.isEmpty() && !present) {
+        m_etatAssistant->setText(tr("Assistant IA : problème"));
+        m_etatAssistant->setToolTip(m_problemeAssistant);
+        pastille::colorer(m_etatAssistant, pastille::Etat::Rouge);
+    } else if (present) {
+        m_etatAssistant->setText(tr("Assistant IA connecté : %1").arg(m_clientAssistant.isEmpty() ? tr("assistant") : m_clientAssistant));
+        m_etatAssistant->setToolTip(
+            (m_connexionAssistant.isValid() ? tr("Connecté à %1.").arg(m_connexionAssistant.toString(heure)) : QString())
+            + (m_actionAssistant.isValid() ? QStringLiteral(" ") + tr("Dernière action à %1.").arg(m_actionAssistant.toString(heure))
+                                           : QString())
+            + QStringLiteral("\n") + tr("Ses changements sont dans le panneau « Changements de l'assistant » (Garder / Tout refuser)."));
+        pastille::colorer(m_etatAssistant, pastille::Etat::Vert);
+    } else if (attente) {
+        m_etatAssistant->setText(tr("Assistant IA : connexion…"));
+        m_etatAssistant->setToolTip(tr("Claude Code démarre et se branche à Pixane Video."));
+        pastille::colorer(m_etatAssistant, pastille::Etat::Orange, true);
+        QTimer::singleShot(91000, this, [this] { majPastilleAssistant(); }); // plus orange après 90 s
+    } else {
+        m_etatAssistant->setText(tr("Assistant IA : non connecté"));
+        m_etatAssistant->setToolTip(tr("Pixane Video est prêt à être piloté : ouvrez Claude Code (menu IA) ou votre assistant. "
+                                       "Un assistant déjà ouvert se rebranche à sa prochaine demande."));
+        pastille::colorer(m_etatAssistant, pastille::Etat::Gris);
+    }
 }
 
 void Fenetre::ouvrirClaudeCode()
@@ -200,6 +235,8 @@ void Fenetre::ouvrirClaudeCode()
     }
     const assistant::Branchement b = assistant::ouvrirClaudeCode(dossiers::projets());
     if (b.ok) {
+        m_attenteAssistant = QTime::currentTime();
+        majPastilleAssistant();
         statusBar()->showMessage(tr("Claude Code s'ouvre, déjà branché à Pixane Video : décrivez-lui le montage voulu."), 10000);
         return;
     }

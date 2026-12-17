@@ -7,6 +7,9 @@
 - **MEDIA** (left): imported files, as thumbnails (small, medium, large) or as a list (name, length, size):
   display button at the top right of the panel.
 - **Monitor** (centre): the edit's picture, the time (hours:minutes:seconds:frame) and the playback buttons.
+- **PC usage** (in the middle of the bottom bar): gauges for the processor (CPU), the graphics card (GPU), its memory
+  (VRAM) and the PC memory (RAM), measured every second; green up to 60 %, orange up to 85 %, red above. Details in the
+  tooltip; can be hidden in **View > Show PC usage**.
 - **PROJECT** (under MEDIA): the project file and the list of all the files it uses.
 - **TRANSITIONS** (under PROJECT): the transitions, to drag onto the timeline.
 - These three panels are one above the other. Click the **arrow** or the **name** of a panel to **collapse** it to its
@@ -784,8 +787,9 @@ then choose the **start** and the **end**.
   it, but not always. In both modes, each redone piece is **compared with the first erasing**: if the video AI has
   drawn something other than the background there (an object, a face…), that piece is rejected and the first erasing
   is kept.
-- At the bottom left, the **AI engine** badge shows its state: ready (green), on standby (installed, it starts on its
-  own when needed), starting…, not installed or without Flux Fill (red: a click opens the installation).
+- At the bottom left, the **AI engine** badge takes the colour of its state: ready (green), on standby (grey: installed,
+  it starts on its own when needed), starting (blinking orange), not installed or without Flux Fill (red: a click opens
+  the installation).
 - A very large object, or one in front of a moving background (crowd, water), shows more after the computing.
 
 Only what is inside the frames is removed, during the chosen part. For each spot hidden by the text, Pixane Video looks for
@@ -835,8 +839,10 @@ YouTube".
   a copy ending in `.avant-pixane`) and ticks **Let an AI assistant control Pixane Video** (unticked at first): click
   **OK**, then restart the assistant (Claude Desktop: quit it from the notification area too). It is done once.
 - Another MCP assistant, or to do it yourself: **Copy the setup text** and follow it.
-- At the bottom of the window, the **AI assistant connected: Claude Code** badge shows that the assistant is connected
-  ("waiting" until it has introduced itself); the time of its last action is in the tooltip.
+- At the bottom of the window, the **AI assistant** badge takes the colour of its state: grey (not connected), blinking
+  orange (Claude Code is starting and connecting), green (**connected: Claude Code**; connection and last action times
+  in the tooltip), red (problem: no free port, key refused). When the assistant is closed it turns grey again; an
+  assistant left open while Pixane Video restarts reconnects at its next request.
 - Even simpler: **AI > Open Claude Code (control Pixane Video)** opens Claude Code in a terminal, already connected
   (nothing to register or restart); the assistant box gets ticked. Claude Code must be installed (a Claude account is
   needed): otherwise Pixane Video offers its installation page.

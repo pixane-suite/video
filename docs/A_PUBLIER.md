@@ -9,6 +9,11 @@ Les installateurs gardent le numéro 0.27.2 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
+- Pastilles **Moteur IA** et **Assistant IA** colorées en entier : grise (non connecté / en veille), orange qui
+  clignote (démarrage, connexion), verte (prêt / connecté), rouge (problème). L'assistant repasse au gris quand on le ferme.
+- **Occupation du PC** au milieu de la barre du bas : jauges en couleur CPU, GPU, VRAM, RAM (Affichage > Afficher
+  l'occupation du PC) ; moins de 1 % d'un cœur.
+
 ## Corrections
 
 ## Le jour de la publication
