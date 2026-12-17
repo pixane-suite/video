@@ -9,7 +9,13 @@ Les installateurs gardent le numéro 0.26.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
+- Assistant IA : boutons **Brancher à Claude Code** et **Brancher à Claude Desktop** (Préférences > IA) : Pixane Video
+  s'inscrit lui-même, pour tous les dossiers (Claude Code), sans rien taper.
+
 ## Corrections
+
+- Texte d'installation de l'assistant IA : la ligne pour Claude Code marche maintenant dans tous les dossiers (`-s user`),
+  et dit de redémarrer l'assistant.
 
 ## Le jour de la publication
 

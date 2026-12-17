@@ -415,6 +415,37 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
                                      tr("Texte copié. Collez-le dans votre assistant, ou suivez-le :") + QStringLiteral("\n\n")
                                          + assistant::texteInstallation());
         });
+        // branchement en un clic : Pixane Video fait lui-même ce que dit le texte d'installation
+        auto brancher = [this](const QString &titre, assistant::Branchement (*faire)()) {
+            QGuiApplication::setOverrideCursor(Qt::WaitCursor);
+            const assistant::Branchement b = faire();
+            QGuiApplication::restoreOverrideCursor();
+            QString message = b.message;
+            if (b.ok && !m_assistant->isChecked()) {
+                m_assistant->setChecked(true); // sans la case, l'assistant ne pourrait rien faire
+                message += QStringLiteral("\n\n")
+                           + tr("La case « Laisser un assistant IA piloter Pixane Video » est cochée : cliquez OK dans "
+                                "les Préférences pour la garder.");
+            }
+            if (b.ok)
+                QMessageBox::information(this, titre, message);
+            else
+                QMessageBox::warning(this, titre, message);
+        };
+        auto *brancherCode = new QPushButton(tr("Brancher à Claude Code"), this);
+        brancherCode->setToolTip(tr("Inscrit Pixane Video dans Claude Code, pour tous les dossiers (remplace un ancien "
+                                    "branchement)"));
+        connect(brancherCode, &QPushButton::clicked, this,
+                [=] { brancher(tr("Brancher à Claude Code"), &assistant::brancherClaudeCode); });
+        auto *brancherDesktop = new QPushButton(tr("Brancher à Claude Desktop"), this);
+        brancherDesktop->setToolTip(tr("Ajoute Pixane Video dans la configuration de Claude Desktop (le reste est gardé)"));
+        connect(brancherDesktop, &QPushButton::clicked, this,
+                [=] { brancher(tr("Brancher à Claude Desktop"), &assistant::brancherClaudeDesktop); });
+        auto *ligneBrancher = new QHBoxLayout;
+        ligneBrancher->addWidget(brancherCode);
+        ligneBrancher->addWidget(brancherDesktop);
+        ligneBrancher->addStretch(1);
+        f->addRow(QString(), ligneBrancher);
         auto *ligneAssistant = new QHBoxLayout;
         ligneAssistant->addWidget(copier);
         ligneAssistant->addStretch(1);

@@ -1,6 +1,7 @@
 // Pixane Video — logiciel de montage vidéo de la Suite Pixane.
 // Licence Pixane 1.3 (voir LICENSE).
 
+#include "assistant.h"
 #include "rapport.h"
 #include "dialogue_moteur.h"
 #include "cartes_ia.h"
@@ -149,6 +150,13 @@ int main(int argc, char *argv[])
         const QString erreur = rapport::fabriquer(zip, QStringLiteral("Pixane Video"), QStringLiteral(PIXANE_VERSION), QStringLiteral("essai"));
         std::fprintf(stderr, "rapport : %s\n", erreur.isEmpty() ? "ok" : erreur.toUtf8().constData());
         return erreur.isEmpty() ? 0 : 1;
+    }
+    // essais : PIXANE_ESSAI_BRANCHER=code|desktop (avec PIXANE_ESSAI_CLAUDE / PIXANE_ESSAI_CLAUDE_DESKTOP), sans fenêtre
+    if (const QString b = qEnvironmentVariable("PIXANE_ESSAI_BRANCHER"); !b.isEmpty()) {
+        const assistant::Branchement r =
+            b == QLatin1String("code") ? assistant::brancherClaudeCode() : assistant::brancherClaudeDesktop();
+        std::fprintf(stderr, "branchement %s : %s\n%s\n", qPrintable(b), r.ok ? "ok" : "échec", r.message.toUtf8().constData());
+        return r.ok ? 0 : 1;
     }
 
     // un seul Pixane Video ouvert (relance après un changement de réglage, /relance : l'ancien se ferme à peine)

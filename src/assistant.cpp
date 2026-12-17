@@ -5,6 +5,8 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QProcess>
 #include <QJsonDocument>
 #include <QPointer>
 #include <QRandomGenerator>
@@ -50,13 +52,151 @@ QString texteInstallation()
     return tr("Pilotage de Pixane Video par un assistant IA (protocole MCP). Pixane Video doit être ouvert, avec la case "
               "« Laisser un assistant IA piloter Pixane Video » cochée (Préférences > IA).")
            + QStringLiteral("\n\n") + tr("Claude Code : dans un terminal, tapez")
-           + QStringLiteral("\n  claude mcp add %1 -- \"%2\"\n\n").arg(QLatin1String(NOM_SERVEUR), exe)
+           + QStringLiteral("\n  claude mcp add -s user %1 -- \"%2\"\n").arg(QLatin1String(NOM_SERVEUR), exe)
+           + tr("puis redémarrez Claude Code. Si le message « already exists » apparaît, tapez d'abord :")
+           + QStringLiteral("\n  claude mcp remove %1 -s user\n\n").arg(QLatin1String(NOM_SERVEUR))
            + tr("Claude Desktop : Paramètres > Développeur > Modifier la configuration, puis ajoutez dans "
                 "claude_desktop_config.json :")
-           + QStringLiteral("\n{\n  \"mcpServers\": {\n    \"%1\": { \"command\": \"%2\" }\n  }\n}\n\n")
+           + QStringLiteral("\n{\n  \"mcpServers\": {\n    \"%1\": { \"command\": \"%2\" }\n  }\n}\n")
                  .arg(QLatin1String(NOM_SERVEUR), json)
+           + tr("puis quittez Claude Desktop (aussi dans la zone de notification) et relancez-le.") + QStringLiteral("\n\n")
            + tr("Autre assistant compatible MCP : un serveur « stdio » dont la commande est le fichier ci-dessus, sans "
                 "argument.");
+}
+
+namespace {
+// lance claude (exe, ou .cmd par cmd.exe) ; renvoie le code de sortie (-1 : pas lancé ou trop long)
+int lancerClaude(const QString &claude, const QStringList &args, QString *sortie)
+{
+    QProcess p;
+    p.setProcessChannelMode(QProcess::MergedChannels);
+    p.setStandardInputFile(QProcess::nullDevice());
+    const QString ext = QFileInfo(claude).suffix().toLower();
+    if (ext == QLatin1String("cmd") || ext == QLatin1String("bat")) {
+        // cmd.exe /c ""chemin" arg1 "arg 2"" : guillemets autour de tout, et de chaque morceau
+        QString ligne = QLatin1Char('"') + QDir::toNativeSeparators(claude) + QLatin1Char('"');
+        for (const QString &a : args)
+            ligne += QStringLiteral(" \"") + a + QLatin1Char('"');
+        p.setProgram(QStringLiteral("cmd.exe"));
+#ifdef Q_OS_WIN
+        p.setNativeArguments(QStringLiteral("/d /s /c \"") + ligne + QLatin1Char('"'));
+#endif
+    } else {
+        p.setProgram(claude);
+        p.setArguments(args);
+    }
+    p.start();
+    if (!p.waitForStarted(15000))
+        return -1;
+    if (!p.waitForFinished(90000)) {
+        p.kill();
+        p.waitForFinished(3000);
+        return -1;
+    }
+    if (sortie)
+        *sortie = QString::fromUtf8(p.readAll()).trimmed();
+    return p.exitStatus() == QProcess::NormalExit ? p.exitCode() : -1;
+}
+} // namespace
+
+QString trouverClaudeCode()
+{
+    const QString essai = qEnvironmentVariable("PIXANE_ESSAI_CLAUDE"); // essais : faux claude
+    if (!essai.isEmpty())
+        return essai;
+    QString c = QStandardPaths::findExecutable(QStringLiteral("claude")); // claude.exe, .cmd… (PATHEXT)
+    if (!c.isEmpty())
+        return c;
+    const QString maison = QDir::homePath();
+    const QString appdata = qEnvironmentVariable("APPDATA");
+    const QStringList places = {maison + QStringLiteral("/.local/bin/claude.exe"),
+                                appdata + QStringLiteral("/npm/claude.cmd")};
+    for (const QString &p : places)
+        if (QFileInfo::exists(p))
+            return p;
+    return {};
+}
+
+Branchement brancherClaudeCode()
+{
+    const QString claude = trouverClaudeCode();
+    if (claude.isEmpty())
+        return {false, tr("Claude Code n'est pas installé sur cet ordinateur (commande « claude » introuvable).")};
+    const QString nom = QLatin1String(NOM_SERVEUR);
+    // l'ancien branchement éventuel (même nom) est remplacé : sinon « already exists »
+    lancerClaude(claude, {QStringLiteral("mcp"), QStringLiteral("remove"), nom, QStringLiteral("-s"), QStringLiteral("user")},
+                 nullptr);
+    QString sortie;
+    const int code = lancerClaude(claude,
+                                  {QStringLiteral("mcp"), QStringLiteral("add"), QStringLiteral("-s"), QStringLiteral("user"),
+                                   nom, QStringLiteral("--"), relais()},
+                                  &sortie);
+    JB_INFO("assistant : branchement Claude Code, code %d", code);
+    if (code != 0)
+        return {false, tr("Claude Code n'a pas accepté le branchement.") + QStringLiteral("\n\n") + sortie};
+    return {true, tr("Pixane Video est branché à Claude Code, dans tous les dossiers. Redémarrez Claude Code (fermez-le et "
+                     "relancez « claude ») pour qu'il le voie.")};
+}
+
+QStringList dossiersClaudeDesktop()
+{
+    const QString essai = qEnvironmentVariable("PIXANE_ESSAI_CLAUDE_DESKTOP"); // essais : faux dossier
+    if (!essai.isEmpty())
+        return {essai};
+    QStringList dossiers;
+    const QString appdata = qEnvironmentVariable("APPDATA");
+    if (!appdata.isEmpty() && QFileInfo(appdata + QStringLiteral("/Claude")).isDir())
+        dossiers << appdata + QStringLiteral("/Claude");
+    // version du Microsoft Store : dossier à part (si l'application l'a créé)
+    const QString local = qEnvironmentVariable("LOCALAPPDATA");
+    const QStringList paquets =
+        QDir(local + QStringLiteral("/Packages")).entryList({QStringLiteral("Claude_*")}, QDir::Dirs | QDir::NoDotAndDotDot);
+    for (const QString &p : paquets) {
+        const QString d = local + QStringLiteral("/Packages/") + p + QStringLiteral("/LocalCache/Roaming/Claude");
+        if (QFileInfo(d).isDir())
+            dossiers << d;
+    }
+    return dossiers;
+}
+
+Branchement brancherClaudeDesktop()
+{
+    const QStringList dossiers = dossiersClaudeDesktop();
+    if (dossiers.isEmpty())
+        return {false, tr("Claude Desktop n'est pas installé sur cet ordinateur (ou n'a jamais été ouvert).")};
+    for (const QString &d : dossiers) {
+        const QString chemin = d + QStringLiteral("/claude_desktop_config.json");
+        QJsonObject racine;
+        QFile f(chemin);
+        if (f.exists()) {
+            if (!f.open(QIODevice::ReadOnly))
+                return {false, tr("Impossible de lire %1.").arg(QDir::toNativeSeparators(chemin))};
+            const QByteArray contenu = f.readAll();
+            f.close();
+            if (!contenu.trimmed().isEmpty()) {
+                QJsonParseError err;
+                const QJsonDocument doc = QJsonDocument::fromJson(contenu, &err);
+                if (err.error != QJsonParseError::NoError || !doc.isObject())
+                    return {false, tr("La configuration de Claude Desktop (%1) n'est pas lisible : rien n'a été changé.")
+                                       .arg(QDir::toNativeSeparators(chemin))};
+                racine = doc.object();
+                // copie de sécurité, une fois
+                const QString copie = chemin + QStringLiteral(".avant-pixane");
+                if (!QFileInfo::exists(copie))
+                    QFile::copy(chemin, copie);
+            }
+        }
+        QJsonObject serveurs = racine.value(QStringLiteral("mcpServers")).toObject();
+        serveurs.insert(QLatin1String(NOM_SERVEUR), QJsonObject{{"command", relais()}});
+        racine.insert(QStringLiteral("mcpServers"), serveurs);
+        QSaveFile sortie(chemin);
+        if (!sortie.open(QIODevice::WriteOnly) || sortie.write(QJsonDocument(racine).toJson(QJsonDocument::Indented)) < 0
+            || !sortie.commit())
+            return {false, tr("Impossible d'écrire %1.").arg(QDir::toNativeSeparators(chemin))};
+    }
+    JB_INFO("assistant : branchement Claude Desktop (%lld dossier(s))", static_cast<long long>(dossiers.size()));
+    return {true, tr("Pixane Video est branché à Claude Desktop. Quittez Claude Desktop (aussi dans la zone de notification, "
+                     "près de l'horloge) et relancez-le pour qu'il le voie.")};
 }
 
 Serveur::Serveur(QObject *parent) : QObject(parent) {}

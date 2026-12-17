@@ -858,9 +858,12 @@ Un assistant IA (Claude Code, Claude Desktop ou un autre logiciel compatible **M
 place : « coupe la vidéo à 12 secondes, mets un fondu enchaîné, ajoute le titre Vacances 2026 en jaune pendant
 3 secondes, puis exporte pour YouTube ».
 
-- **Préférences > IA** : cochez **Laisser un assistant IA piloter Pixane Video** (décoché au départ), puis
-  **Copier le texte d'installation** et suivez-le : une ligne à taper pour Claude Code, quelques lignes à ajouter
-  dans la configuration de Claude Desktop. C'est à faire une seule fois.
+- **Préférences > IA** : cliquez **Brancher à Claude Code** ou **Brancher à Claude Desktop**. Pixane Video s'inscrit
+  lui-même dans l'assistant (pour tous les dossiers dans Claude Code ; le reste de la configuration de Claude Desktop
+  est gardé, avec une copie terminée par `.avant-pixane`) et coche **Laisser un assistant IA piloter Pixane Video**
+  (décoché au départ) : cliquez **OK**, puis redémarrez l'assistant (Claude Desktop : quittez-le aussi dans la zone de
+  notification). C'est à faire une seule fois.
+- Autre assistant compatible MCP, ou pour le faire vous-même : **Copier le texte d'installation** et suivez-le.
 - Pixane Video doit être ouvert. Le branchement ne marche que **sur cet ordinateur** et il est protégé par une clé
   tirée au hasard. Pixane Video n'envoie rien sur Internet ; ce que vous dites à l'assistant suit les règles de
   l'assistant que vous avez choisi.

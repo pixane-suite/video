@@ -13,6 +13,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QSet>
+#include <QStringList>
 
 class QTcpServer;
 class QTcpSocket;
@@ -25,6 +26,18 @@ QString fichierConnexion();      // port et jeton du serveur en marche
 QString relais();                // chemin de pixane-mcp.exe (à côté de Pixane Video)
 QString texteInstallation();     // à coller dans Claude Code ou Claude Desktop
 constexpr const char *NOM_SERVEUR = "pixane-video";
+
+// Branchement en un clic (Préférences > IA). Claude Code : « claude mcp add -s user » (tous les dossiers), l'ancien
+// branchement du même nom remplacé. Claude Desktop : ajout dans claude_desktop_config.json (le reste gardé, copie
+// .avant-pixane). Essais : PIXANE_ESSAI_CLAUDE=<faux claude>, PIXANE_ESSAI_CLAUDE_DESKTOP=<faux dossier>.
+struct Branchement {
+    bool ok = false;
+    QString message;
+};
+QString trouverClaudeCode();          // vide : pas installé
+QStringList dossiersClaudeDesktop();  // vide : pas installé
+Branchement brancherClaudeCode();     // attend la fin de « claude » (quelques secondes)
+Branchement brancherClaudeDesktop();
 
 // Réponse d'un outil : texte (et image PNG facultative) ; erreur : l'assistant voit que l'action n'a pas été faite.
 struct Reponse {

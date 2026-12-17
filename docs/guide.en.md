@@ -828,9 +828,11 @@ An AI assistant (Claude Code, Claude Desktop or another **MCP**-compatible progr
 the video at 12 seconds, put a crossfade, add the title Holidays 2026 in yellow for 3 seconds, then export for
 YouTube".
 
-- **Preferences > AI**: tick **Let an AI assistant control Pixane Video** (unticked at first), then **Copy the setup
-  text** and follow it: one line to type for Claude Code, a few lines to add to the Claude Desktop configuration. It
-  is done once.
+- **Preferences > AI**: click **Connect to Claude Code** or **Connect to Claude Desktop**. Pixane Video registers
+  itself in the assistant (for all folders in Claude Code; the rest of the Claude Desktop configuration is kept, with
+  a copy ending in `.avant-pixane`) and ticks **Let an AI assistant control Pixane Video** (unticked at first): click
+  **OK**, then restart the assistant (Claude Desktop: quit it from the notification area too). It is done once.
+- Another MCP assistant, or to do it yourself: **Copy the setup text** and follow it.
 - Pixane Video must be open. The connection only works **on this computer** and is protected by a random key. Pixane
   Video sends nothing over the Internet; what you tell the assistant follows the rules of the assistant you chose.
 - The assistant can: read the edit, import and place media, cut, trim, move, delete, add tracks, titles,

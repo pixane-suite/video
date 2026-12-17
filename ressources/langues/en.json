@@ -2142,5 +2142,20 @@
   "Police (vide : Segoe UI, celle de Pixane)": "Font (empty: Segoe UI, the Pixane one)",
   "Segoe UI, celle de Pixane": "Segoe UI, the Pixane one",
   "Taille de l'interface (en plus de celle de Windows)": "Interface size (on top of the Windows one)",
-  "Traduire %1 dans une autre langue": "Translate %1 into another language"
+  "Traduire %1 dans une autre langue": "Translate %1 into another language",
+  "Ajoute Pixane Video dans la configuration de Claude Desktop (le reste est gardé)": "Adds Pixane Video to the Claude Desktop configuration (the rest is kept)",
+  "Brancher à Claude Code": "Connect to Claude Code",
+  "Brancher à Claude Desktop": "Connect to Claude Desktop",
+  "Claude Code n'a pas accepté le branchement.": "Claude Code did not accept the connection.",
+  "Claude Code n'est pas installé sur cet ordinateur (commande « claude » introuvable).": "Claude Code is not installed on this computer (\"claude\" command not found).",
+  "Claude Desktop n'est pas installé sur cet ordinateur (ou n'a jamais été ouvert).": "Claude Desktop is not installed on this computer (or has never been opened).",
+  "Impossible d'écrire %1.": "Cannot write %1.",
+  "Impossible de lire %1.": "Cannot read %1.",
+  "Inscrit Pixane Video dans Claude Code, pour tous les dossiers (remplace un ancien branchement)": "Registers Pixane Video in Claude Code, for all folders (replaces an older connection)",
+  "La case « Laisser un assistant IA piloter Pixane Video » est cochée : cliquez OK dans les Préférences pour la garder.": "The \"Let an AI assistant control Pixane Video\" box is now ticked: click OK in Preferences to keep it.",
+  "La configuration de Claude Desktop (%1) n'est pas lisible : rien n'a été changé.": "The Claude Desktop configuration (%1) cannot be read: nothing was changed.",
+  "Pixane Video est branché à Claude Code, dans tous les dossiers. Redémarrez Claude Code (fermez-le et relancez « claude ») pour qu'il le voie.": "Pixane Video is connected to Claude Code, in all folders. Restart Claude Code (close it and run \"claude\" again) so it sees it.",
+  "Pixane Video est branché à Claude Desktop. Quittez Claude Desktop (aussi dans la zone de notification, près de l'horloge) et relancez-le pour qu'il le voie.": "Pixane Video is connected to Claude Desktop. Quit Claude Desktop (also from the notification area, near the clock) and start it again so it sees it.",
+  "puis quittez Claude Desktop (aussi dans la zone de notification) et relancez-le.": "then quit Claude Desktop (also from the notification area) and start it again.",
+  "puis redémarrez Claude Code. Si le message « already exists » apparaît, tapez d'abord :": "then restart Claude Code. If the message \"already exists\" appears, first type:"
 }
