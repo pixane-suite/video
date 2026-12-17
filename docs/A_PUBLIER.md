@@ -9,11 +9,7 @@ Les installateurs gardent le numéro 0.27.1 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
-- Pastille **Assistant IA connecté : Claude Code** en bas de la fenêtre (« en attente » avant la connexion).
-
 ## Corrections
-
-- Enlever un texte : **Arrêter** marche aussi pendant le démarrage du moteur IA (la pastille restait affichée).
 
 ## Le jour de la publication
 
