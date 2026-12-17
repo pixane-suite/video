@@ -16,6 +16,8 @@ Les installateurs gardent le numéro 0.27.2 jusqu'à la prochaine publication.
 
 ## Corrections
 
+- Pastilles : texte lisible sur l'orange du thème sombre ; jauges jamais coupées dans une fenêtre étroite.
+
 ## Le jour de la publication
 
 - [ ] Numéro de version (`CMakeLists.txt` et ligne en tête des guides) selon la règle A.B.C.

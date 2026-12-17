@@ -32,7 +32,8 @@ inline void peindre(QLabel *l)
 {
     const QColor f(l->property("fond").toString());
     const QColor affiche = l->property("pale").toBool() ? f.lighter(150) : f;
-    const bool clair = affiche.lightnessF() > 0.62;
+    // clarté vue par l'œil (l'orange du thème sombre demande un texte noir)
+    const bool clair = 0.299 * affiche.redF() + 0.587 * affiche.greenF() + 0.114 * affiche.blueF() > 0.6;
     l->setStyleSheet(QStringLiteral("QLabel { background: %1; color: %2; border-radius: 10px; padding: 2px 10px; }")
                          .arg(affiche.name(), clair ? QStringLiteral("#111111") : QStringLiteral("#FFFFFF")));
 }

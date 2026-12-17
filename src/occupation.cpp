@@ -215,9 +215,11 @@ void Occupation::paintEvent(QPaintEvent *)
     const int largeurNom = fm.horizontalAdvance(QStringLiteral("VRAM")), barre = fm.height() * 5,
               largeurValeur = fm.horizontalAdvance(QStringLiteral("100 %")), espace = fm.height();
     const int une = largeurNom + barre + largeurValeur + espace;
-    int x = std::max(0, (width() - une * 4) / 2); // au milieu de la place donnée
+    const int places = std::clamp((width() + espace) / une, 0, 4); // fenêtre étroite : jauges entières seulement
+    int x = std::max(0, (width() - une * places) / 2); // au milieu de la place donnée
     const int haut = (height() - fm.height()) / 2, hBarre = std::max(4, fm.height() / 2);
-    for (const Jauge &j : jauges) {
+    for (int i = 0; i < places; ++i) {
+        const Jauge &j = jauges[i];
         p.setPen(QColor(c.discret));
         p.drawText(QRect(x, haut, largeurNom, fm.height()), Qt::AlignRight | Qt::AlignVCenter, j.nom);
         const QRectF fond(x + largeurNom + fm.height() / 3.0, (height() - hBarre) / 2.0, barre - fm.height() / 1.5, hBarre);
