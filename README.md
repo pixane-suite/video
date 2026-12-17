@@ -60,7 +60,7 @@ Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence arti
 - File d'exportation : **pause et reprise**, **modifier** un export (même fini), **enregistrer la file** pour la finir plus tard, nom déjà pris signalé ; **logo** placé à la souris ; notification et extinction du PC à la fin
 
 **Confort**
-- Interface en **français** et en **anglais**, **traduisible par chacun dans sa langue** (classeur Excel à remplir, essayé tout de suite) ; thème clair ou sombre, **police et taille du texte** au choix, taille de l'interface de 75 % à 200 %
+- Interface en **français** et en **anglais**, **traduisible par chacun dans sa langue** (classeur Excel à remplir, essayé tout de suite) ; thème clair ou sombre, **police et taille du texte** au choix, taille de l'interface de 75 % à 200 % ; **occupation du PC** (processeur, carte graphique, mémoires) en bas de la fenêtre
 - **Barre d'outils personnalisable** ; **journal de fonctionnement** sans rien de personnel et **Signaler un bug** (fiche GitHub préparée, rien n'est envoyé tout seul)
 - Guide intégré avec recherche (F1) et **43 tutoriels** pas à pas illustrés ([premier tutoriel](docs/tutoriels/fr/01-premier-montage.md))
 - **Packs Pixane** (.pixpack) : LUT, animations Lottie, vidéos d'effets et modèles de titres à ajouter, créer et partager
@@ -108,13 +108,16 @@ Bienvenue à tous les futurs utilisateurs de Pixane Video !
 Ce qui suit est le guide complet. C'est le même texte que le fichier `docs\guide.fr.md` livré avec le programme et affiché dans sa fenêtre **Aide > Guide de Pixane Video** (avec une recherche ; **F1** l'ouvre sur les raccourcis). Les tutoriels sont dans [`docs/tutoriels/fr`](docs/tutoriels/fr).
 
 <!-- guide -->
-*Version 0.27.2 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
+*Version 0.28.0 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
 
 ## La fenêtre
 
 - **MÉDIAS** (à gauche) : les fichiers importés, en vignettes (petites, moyennes, grandes) ou en liste (nom,
   durée, taille) : bouton d'affichage en haut à droite du panneau.
 - **Moniteur** (au centre) : l'image du montage, le temps (heures:minutes:secondes:image) et les boutons de lecture.
+- **Occupation du PC** (au milieu de la barre du bas) : jauges du processeur (CPU), de la carte graphique (GPU), de sa
+  mémoire (VRAM) et de la mémoire du PC (RAM), une mesure par seconde ; verte jusqu'à 60 %, orange jusqu'à 85 %, rouge
+  au-delà. Détail dans la bulle d'aide ; masquable dans **Affichage > Afficher l'occupation du PC**.
 - **PROJET** (sous MÉDIAS) : le fichier du projet et la liste de tous les fichiers qu'il utilise.
 - **TRANSITIONS** (sous PROJET) : les transitions, à glisser sur la ligne de temps.
 - Ces trois panneaux sont l'un au-dessus de l'autre. Un clic sur la **flèche** ou le **nom** d'un panneau le **réduit** à
@@ -919,8 +922,9 @@ choisissez le **début** et la **fin**.
   Video refait alors le morceau en mode normal quand il le voit, mais pas toujours. Dans les deux modes, chaque morceau
   refait est **comparé au premier effacement** : si l'IA vidéo y a dessiné autre chose que le décor (un objet, un
   visage…), ce morceau est refusé et le premier effacement est gardé.
-- En bas à gauche, la pastille **Moteur IA** montre son état : prêt (vert), en veille (installé, il démarre tout seul
-  quand il faut), démarrage…, pas installé ou sans Flux Fill (rouge : un clic ouvre l'installation).
+- En bas à gauche, la pastille **Moteur IA** prend la couleur de son état : prêt (verte), en veille (grise : installé,
+  il démarre tout seul quand il faut), démarrage (orange qui clignote), pas installé ou sans Flux Fill (rouge : un clic
+  ouvre l'installation).
 - Un élément très grand, ou devant un décor qui bouge (foule, eau), se voit davantage après le calcul.
 
 Seul ce qui est dans les cadres est enlevé, pendant la partie choisie. Pour chaque endroit caché par le texte, Pixane Video
@@ -979,8 +983,10 @@ place : « coupe la vidéo à 12 secondes, mets un fondu enchaîné, ajoute le t
   Claude nécessaire) : sinon, Pixane Video propose sa page d'installation.
 - À l'installation de Pixane Video, la case **Brancher Pixane Video aux assistants IA installés sur ce PC** fait le
   branchement si Claude Code ou Claude Desktop est déjà là (sinon, rien ne se passe).
-- En bas de la fenêtre, la pastille **Assistant IA connecté : Claude Code** montre que l'assistant est branché (« en
-  attente » tant qu'il ne s'est pas encore présenté) ; l'heure de sa dernière action est dans la bulle d'aide.
+- En bas de la fenêtre, la pastille **Assistant IA** prend la couleur de son état : grise (non connecté), orange qui
+  clignote (Claude Code démarre et se branche), verte (**connecté : Claude Code** ; heures de connexion et de dernière
+  action dans la bulle d'aide), rouge (problème : pas de port libre, clé refusée). Quand on ferme l'assistant, elle
+  redevient grise ; un assistant resté ouvert pendant que Pixane Video redémarre se rebranche à sa prochaine demande.
 - Pixane Video doit être ouvert. Le branchement ne marche que **sur cet ordinateur** et il est protégé par une clé
   tirée au hasard. Pixane Video n'envoie rien sur Internet ; ce que vous dites à l'assistant suit les règles de
   l'assistant que vous avez choisi.
