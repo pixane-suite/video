@@ -11,6 +11,9 @@ Les installateurs gardent le numéro 0.27.0 jusqu'à la prochaine publication.
 
 ## Corrections
 
+- Mise à jour automatique : elle ne s'arrête plus sans rien dire quand un assistant IA (Claude Code…) est branché ;
+  le relais pixane-mcp.exe est arrêté avant l'installation, et un programme qui résiste est fermé de force.
+
 ## Le jour de la publication
 
 - [ ] Numéro de version (`CMakeLists.txt` et ligne en tête des guides) selon la règle A.B.C.

@@ -79,7 +79,9 @@ MinVersion=10.0
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 UsedUserAreasWarning=no
-CloseApplications=yes
+; force : un programme qui ne se ferme pas tout seul (console comme pixane-mcp.exe) est fermé de force ; sinon, en
+; mise à jour silencieuse, l'installation abandonnait sans rien dire
+CloseApplications=force
 RestartApplications=no
 ChangesAssociations=yes
 
@@ -454,6 +456,23 @@ begin
 end;
 
 { ---------------------------------------------------------------- étapes }
+{ Relais de l'assistant IA (pixane-mcp.exe, lancé par Claude Code ou Claude Desktop) : il garde son fichier ouvert et
+  bloquait la mise à jour. Arrêté avant l'installation (seulement ceux de ce dossier) ; l'assistant le relance. }
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Code: Integer;
+  Dossier: String;
+begin
+  Result := '';
+  Dossier := ExpandConstant('{app}');
+  StringChangeEx(Dossier, '''', '''''', True);
+  Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+       '-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "Get-Process pixane-mcp -ErrorAction SilentlyContinue | ' +
+       'Where-Object { $_.Path -like ''' + Dossier + '\*'' } | Stop-Process -Force"',
+       '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Log('Relais de l''assistant IA arrêtés (code ' + IntToStr(Code) + ')');
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   I: Integer;
