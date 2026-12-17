@@ -108,7 +108,7 @@ Welcome to all future Pixane Video users!
 What follows is the full guide. It is the same text as the `docs\guide.en.md` file shipped with the program and shown in its **Help > Pixane Video guide** window (with a search; **F1** opens it on the shortcuts). The tutorials are in [`docs/tutoriels/en`](docs/tutoriels/en).
 
 <!-- guide -->
-*Version 0.27.1 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
+*Version 0.27.2 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
 
 ## The window
 
@@ -943,6 +943,8 @@ YouTube".
   a copy ending in `.avant-pixane`) and ticks **Let an AI assistant control Pixane Video** (unticked at first): click
   **OK**, then restart the assistant (Claude Desktop: quit it from the notification area too). It is done once.
 - Another MCP assistant, or to do it yourself: **Copy the setup text** and follow it.
+- At the bottom of the window, the **AI assistant connected: Claude Code** badge shows that the assistant is connected
+  ("waiting" until it has introduced itself); the time of its last action is in the tooltip.
 - Even simpler: **AI > Open Claude Code (control Pixane Video)** opens Claude Code in a terminal, already connected
   (nothing to register or restart); the assistant box gets ticked. Claude Code must be installed (a Claude account is
   needed): otherwise Pixane Video offers its installation page.

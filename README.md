@@ -108,7 +108,7 @@ Bienvenue à tous les futurs utilisateurs de Pixane Video !
 Ce qui suit est le guide complet. C'est le même texte que le fichier `docs\guide.fr.md` livré avec le programme et affiché dans sa fenêtre **Aide > Guide de Pixane Video** (avec une recherche ; **F1** l'ouvre sur les raccourcis). Les tutoriels sont dans [`docs/tutoriels/fr`](docs/tutoriels/fr).
 
 <!-- guide -->
-*Version 0.27.1 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
+*Version 0.27.2 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
 
 ## La fenêtre
 
@@ -979,6 +979,8 @@ place : « coupe la vidéo à 12 secondes, mets un fondu enchaîné, ajoute le t
   Claude nécessaire) : sinon, Pixane Video propose sa page d'installation.
 - À l'installation de Pixane Video, la case **Brancher Pixane Video aux assistants IA installés sur ce PC** fait le
   branchement si Claude Code ou Claude Desktop est déjà là (sinon, rien ne se passe).
+- En bas de la fenêtre, la pastille **Assistant IA connecté : Claude Code** montre que l'assistant est branché (« en
+  attente » tant qu'il ne s'est pas encore présenté) ; l'heure de sa dernière action est dans la bulle d'aide.
 - Pixane Video doit être ouvert. Le branchement ne marche que **sur cet ordinateur** et il est protégé par une clé
   tirée au hasard. Pixane Video n'envoie rien sur Internet ; ce que vous dites à l'assistant suit les règles de
   l'assistant que vous avez choisi.

@@ -4,8 +4,8 @@ Carnet tenu à chaque modification (même méthode que Pixane Photo) : on ne pub
 plusieurs modifications. Ce jour-là, tout ce qui est listé ici sert à écrire le README, les notes de version, etc. ;
 puis le carnet est vidé (en gardant la « Dernière publication » à jour).
 
-**Dernière publication : 0.27.1** (17/12/2026, pré-version « non finie », signée : pixane-maj.json + .sig).
-Les installateurs gardent le numéro 0.27.1 jusqu'à la prochaine publication.
+**Dernière publication : 0.27.2** (17/12/2026, pré-version « non finie », signée : pixane-maj.json + .sig).
+Les installateurs gardent le numéro 0.27.2 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
