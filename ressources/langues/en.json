@@ -2191,5 +2191,21 @@
   "Mémoire vidéo : %1 Go sur %2 Go": "Video memory: %1 GB of %2 GB",
   "Pixane Video est prêt à être piloté : ouvrez Claude Code (menu IA) ou votre assistant. Un assistant déjà ouvert se rebranche à sa prochaine demande.": "Pixane Video is ready to be controlled: open Claude Code (AI menu) or your assistant. An assistant that is already open reconnects at its next request.",
   "Processeur : %1 %": "Processor: %1 %",
-  "Une demande a été refusée (clé fausse) : relancez l'assistant.": "A request was refused (wrong key): restart the assistant."
+  "Une demande a été refusée (clé fausse) : relancez l'assistant.": "A request was refused (wrong key): restart the assistant.",
+  "%1 - infos": "%1 - info",
+  "Artiste, titre et année": "Artist, title and year",
+  "Artiste, titre et année d'une vidéo…": "Artist, title and year of a video…",
+  "Artiste, titre, année…": "Artist, title, year…",
+  "Choisir une vidéo": "Choose a video",
+  "Choisissez un autre nom : l'original n'est pas modifié.": "Choose another name: the original is not changed.",
+  "Copie de la vidéo…": "Copying the video…",
+  "Copie enregistrée :\n%1": "Copy saved:\n%1",
+  "La copie garde le même format : .%1": "The copy keeps the same format: .%1",
+  "La copie n'a pas pu être faite :\n%1": "The copy could not be made:\n%1",
+  "Même format (*.%1)": "Same format (*.%1)",
+  "Une copie de la vidéo est faite avec ces informations, sans refaire l'image ni le son. L'original n'est pas modifié. Une case vide n'est pas écrite.": "A copy of the video is made with this information, without re-encoding the picture or the sound. The original is not changed. An empty box is not written.",
+  "Vidéos et sons (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.m4a *.mp3 *.flac *.opus *.ogg *.mka)": "Videos and sounds (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.m4a *.mp3 *.flac *.opus *.ogg *.mka)",
+  "Écrire l'artiste, le titre et l'année dans une copie d'une vidéo déjà faite, sans la refaire": "Write the artist, title and year into a copy of a finished video, without re-encoding it",
+  "Écrire l'artiste, le titre et l'année dans une copie du fichier": "Write the artist, title and year into a copy of the file",
+  "Écrit dans le fichier exporté, visible dans VLC ou l'Explorateur. Vide : pas écrit.": "Written into the exported file, shown in VLC or File Explorer. Empty: not written."
 }

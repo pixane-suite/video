@@ -71,10 +71,10 @@ index 32a4be7..0f7b245 100644
  *.kdenlivetitle=kdenlivetitle
  *.kino=xml
 diff --git a/src/modules/rtaudio/consumer_rtaudio.cpp b/src/modules/rtaudio/consumer_rtaudio.cpp
-index 1e081a6..8db84cf 100644
+index 1e081a6..373bd57 100644
 --- a/src/modules/rtaudio/consumer_rtaudio.cpp
 +++ b/src/modules/rtaudio/consumer_rtaudio.cpp
-@@ -31,6 +31,16 @@
+@@ -31,7 +31,22 @@
  #else
  #include <RtAudio.h>
  #endif
@@ -89,9 +89,33 @@ index 1e081a6..8db84cf 100644
 +#endif
 +#endif
  #include "mltrtaudio_export.h"
++#include <chrono>
++#include <future>
++#include <memory>
++#include <mutex>
++#include <thread>
  #if defined(RTAUDIO_VERSION_MAJOR) && RTAUDIO_VERSION_MAJOR >= 6
  #define RTAUDIO_VERSION_6
-@@ -82,6 +92,9 @@ class RtAudioConsumer
+ #endif
+@@ -77,11 +92,27 @@ static const char *rtaudio_api_str(RtAudio::Api api)
+     return "UNKNOWN!?!";
+ }
+ 
++class RtAudioConsumer;
++
++// Pixane: what the sound callback talks to. The consumer lets go of it before closing the stream, so a stream that
++// never ends (output unplugged) can be left behind safely.
++struct AudioLink
++{
++    std::mutex mutex;
++    RtAudioConsumer *owner = nullptr;
++    int channels = 2;
++    int test = 0;  // tests only (PIXANE_ESSAI_SON): 1 = the stream stops, 2 = it hangs
++    int calls = 0;
++};
++
+ class RtAudioConsumer
+ {
  public:
      struct mlt_consumer_s consumer;
      RtAudio *rt;
@@ -101,11 +125,90 @@ index 1e081a6..8db84cf 100644
      int device_id;
      mlt_deque queue;
      pthread_t thread;
-@@ -136,6 +149,17 @@ public:
+@@ -100,6 +131,9 @@ public:
+     pthread_mutex_t refresh_mutex;
+     int refresh_count;
+     bool is_purge;
++    std::shared_ptr<AudioLink> link; // Pixane
++    bool closing = false;            // Pixane: the stream is being closed (audio_mutex)
++    int64_t next_try = 0;            // Pixane: when to look for a sound output again
  
-         if (rt && rt->isStreamOpen())
-             rt->closeStream();
-+        delete_rtaudio();
+     mlt_consumer getConsumer() { return &consumer; }
+ 
+@@ -121,6 +155,7 @@ public:
+ 
+     ~RtAudioConsumer()
+     {
++        close_rtaudio();
+         free(audio_buffer);
+ 
+         // Close the queue
+@@ -133,9 +168,76 @@ public:
+         pthread_cond_destroy(&video_cond);
+         pthread_mutex_destroy(&refresh_mutex);
+         pthread_cond_destroy(&refresh_cond);
++    }
+ 
+-        if (rt && rt->isStreamOpen())
+-            rt->closeStream();
++    static int64_t now_ms()
++    {
++        struct timeval tv;
++        gettimeofday(&tv, nullptr);
++        return (int64_t) tv.tv_sec * 1000 + tv.tv_usec / 1000;
++    }
++
++    // Pixane: close the stream without ever blocking playback. When the output disappears (unplugged, screen off),
++    // RtAudio may wait forever for its thread: it is closed in a helper thread, left alone after a while.
++    void close_rtaudio(int wait = 2000)
++    {
++        if (!rt)
++            return;
++        pthread_mutex_lock(&audio_mutex);
++        closing = true;
++        pthread_cond_broadcast(&audio_cond);
++        pthread_mutex_unlock(&audio_mutex);
++        RtAudio *old = rt;
++        std::shared_ptr<AudioLink> l = link;
++        rt = nullptr;
++        link.reset();
++        if (l) {
++            std::lock_guard<std::mutex> lock(l->mutex);
++            l->owner = nullptr;
++        }
++        auto done = std::make_shared<std::promise<void>>();
++        auto finished = done->get_future();
++        auto work = [old, l, done] {
++#ifdef _WIN32
++            // the RtAudio destructor calls CoUninitialize: balance it in this thread
++            if (FAILED(CoInitialize(NULL)))
++                CoInitializeEx(NULL, COINIT_MULTITHREADED);
++#endif
++#ifndef RTAUDIO_VERSION_6
++            try {
++#endif
++                if (old->isStreamRunning())
++                    old->stopStream();
++                if (old->isStreamOpen())
++                    old->closeStream();
++#ifndef RTAUDIO_VERSION_6
++            } catch (...) {
++            }
++#endif
++            delete old;
++            done->set_value();
++        };
++        try {
++            std::thread(work).detach();
++        } catch (...) {
++            work();
++        }
++        if (finished.wait_for(std::chrono::milliseconds(wait)) != std::future_status::ready)
++            mlt_log_warning(getConsumer(), "the sound output does not answer, left alone\n");
++        pthread_mutex_lock(&audio_mutex);
++        closing = false;
++        audio_avail = 0;
++        pthread_mutex_unlock(&audio_mutex);
 +    }
 +
 +    // Pixane: RtAudio calls CoInitialize when created and CoUninitialize when deleted. Deleted from another
@@ -119,7 +222,7 @@ index 1e081a6..8db84cf 100644
          delete rt;
          rt = nullptr;
      }
-@@ -166,6 +190,9 @@ public:
+@@ -166,15 +268,28 @@ public:
                       channels,
                       frequency);
          rt = new RtAudio(api);
@@ -129,7 +232,18 @@ index 1e081a6..8db84cf 100644
  
          if (!rt) {
              return false;
-@@ -173,8 +200,7 @@ public:
+         }
++        link = std::make_shared<AudioLink>();
++        link->owner = this;
++        link->channels = channels;
++        {
++            static bool tested = false;
++            const char *test = getenv("PIXANE_ESSAI_SON");
++            if (test && !tested) {
++                link->test = atoi(test);
++                tested = true;
++            }
++        }
  
          if (rt->getDeviceCount() < 1) {
              mlt_log_warning(getConsumer(), "no audio devices found\n");
@@ -139,8 +253,12 @@ index 1e081a6..8db84cf 100644
              return false;
          }
  
-@@ -258,8 +284,7 @@ public:
-                            this,
+@@ -255,11 +370,10 @@ public:
+                            frequency,
+                            &bufferFrames,
+                            &rtaudio_callback,
+-                           this,
++                           link.get(),
                             &options)) {
              mlt_log_info(getConsumer(), "%s\n", rt->getErrorText().c_str());
 -            delete rt;
@@ -149,7 +267,7 @@ index 1e081a6..8db84cf 100644
              return false;
          }
          {
-@@ -267,15 +292,13 @@ public:
+@@ -267,15 +381,13 @@ public:
              if (audio_queue_size < RTAUDIO_AUDIO_BUFFER_MIN_BYTES)
                  audio_queue_size = RTAUDIO_AUDIO_BUFFER_MIN_BYTES;
              if (!ensure_audio_buffer_capacity(audio_queue_size)) {
@@ -167,7 +285,16 @@ index 1e081a6..8db84cf 100644
              return false;
          }
  #else
-@@ -298,8 +321,7 @@ public:
+@@ -289,7 +401,7 @@ public:
+                            frequency,
+                            &bufferFrames,
+                            &rtaudio_callback,
+-                           this,
++                           link.get(),
+                            &options);
+             {
+                 int audio_queue_size = mlt_audio_format_size(mlt_audio_f32le,
+@@ -298,8 +410,7 @@ public:
                  if (audio_queue_size < RTAUDIO_AUDIO_BUFFER_MIN_BYTES)
                      audio_queue_size = RTAUDIO_AUDIO_BUFFER_MIN_BYTES;
                  if (!ensure_audio_buffer_capacity(audio_queue_size)) {
@@ -177,7 +304,7 @@ index 1e081a6..8db84cf 100644
                      return false;
                  }
              }
-@@ -311,8 +333,7 @@ public:
+@@ -311,8 +422,7 @@ public:
          catch (RtAudioError &e) {
  #endif
              mlt_log_info(getConsumer(), "%s\n", e.getMessage().c_str());
@@ -187,13 +314,164 @@ index 1e081a6..8db84cf 100644
              return false;
          }
  #endif
-@@ -472,8 +493,7 @@ public:
-                     mlt_log_error(getConsumer(), "%s\n", e.getMessage().c_str());
-                 }
- #endif
+@@ -432,48 +542,25 @@ public:
+     int stop()
+     {
+         if (running && !joined) {
+-            // Kill the thread and clean up
+             joined = 1;
+-            running = 0;
+ 
+-            // Unlatch the consumer thread
++            // Pixane: each waiting thread is woken up BEFORE joining. The consumer thread may be waiting for room in
++            // the sound buffer: if the output is gone nobody empties it, and the join never returned (frozen window).
+             pthread_mutex_lock(&refresh_mutex);
++            running = 0;
+             pthread_cond_broadcast(&refresh_cond);
+             pthread_mutex_unlock(&refresh_mutex);
+-
+-            // Cleanup the main thread
+-            pthread_join(thread, nullptr);
+-
+-            // Unlatch the video thread
++            pthread_mutex_lock(&audio_mutex);
++            pthread_cond_broadcast(&audio_cond);
++            pthread_mutex_unlock(&audio_mutex);
+             pthread_mutex_lock(&video_mutex);
+             pthread_cond_broadcast(&video_cond);
+             pthread_mutex_unlock(&video_mutex);
+ 
+-            // Unlatch the audio callback
+-            pthread_mutex_lock(&audio_mutex);
+-            pthread_cond_broadcast(&audio_cond);
+-            pthread_mutex_unlock(&audio_mutex);
++            // Cleanup the main thread
++            pthread_join(thread, nullptr);
+ 
+-            if (rt && rt->isStreamOpen())
+-#ifdef RTAUDIO_VERSION_6
+-                if (rt->stopStream()) {
+-                    mlt_log_error(getConsumer(), "%s\n", rt->getErrorText().c_str());
+-                }
+-#else
+-                try {
+-                    // Stop the stream
+-                    rt->stopStream();
+-                }
+-#ifdef RTERROR_H
+-                catch (RtError &e) {
+-#else
+-                catch (RtAudioError &e) {
+-#endif
+-                    mlt_log_error(getConsumer(), "%s\n", e.getMessage().c_str());
+-                }
+-#endif
 -            delete rt;
 -            rt = nullptr;
-+            delete_rtaudio();
++            close_rtaudio();
          }
  
          return 0;
+@@ -574,7 +661,7 @@ public:
+                     playtime += duration;
+                 } else if (running) {
+                     pthread_mutex_lock(&refresh_mutex);
+-                    if (refresh == 0 && refresh_count <= 0) {
++                    if (running && refresh == 0 && refresh_count <= 0) {
+                         play_video(frame);
+                         pthread_cond_wait(&refresh_cond, &refresh_mutex);
+                     }
+@@ -626,7 +713,7 @@ public:
+         pthread_mutex_lock(&audio_mutex);
+ 
+         // Block until audio received
+-        while (running && len > audio_avail)
++        while (running && !closing && len > audio_avail)
+             pthread_cond_wait(&audio_cond, &audio_mutex);
+ 
+         if (audio_avail >= len) {
+@@ -689,6 +776,10 @@ public:
+             return init_audio;
+         }
+ 
++        // Pixane: no sound output so far: look again from time to time
++        if (init_audio == 2 && now_ms() >= next_try)
++            init_audio = 1;
++
+         if (init_audio == 1) {
+             if (find_and_create_rtaudio(channels, frequency, &out_channels)) {
+                 init_audio = 0;
+@@ -697,6 +788,8 @@ public:
+                 rt = nullptr;
+                 mlt_log_error(getConsumer(), "Unable to initialize RtAudio\n");
+                 init_audio = 2;
++                playing = 1; // Pixane: no sound output, the images still play
++                next_try = now_ms() + 3000;
+             }
+         }
+ 
+@@ -705,16 +798,25 @@ public:
+             int samples_copied = 0;
+             int dst_stride = out_channels * sizeof(*pcm);
+ 
++            bool lost = false;
+             pthread_mutex_lock(&audio_mutex);
+ 
+-            while (running && samples_copied < samples) {
++            while (running && !lost && samples_copied < samples) {
+                 int sample_space = (audio_buffer_size - audio_avail) / dst_stride;
+ 
+-                while (running && sample_space == 0) {
+-                    pthread_cond_wait(&audio_cond, &audio_mutex);
++                const int64_t since = now_ms();
++                while (running && !lost && sample_space == 0) {
++                    // Pixane: never wait without limit, the output may be gone
++                    const int64_t limit = now_ms() + 100;
++                    struct timespec until;
++                    until.tv_sec = limit / 1000;
++                    until.tv_nsec = (limit % 1000) * 1000000;
++                    pthread_cond_timedwait(&audio_cond, &audio_mutex, &until);
+                     sample_space = (audio_buffer_size - audio_avail) / dst_stride;
++                    if (sample_space == 0)
++                        lost = !rt || !rt->isStreamRunning() || now_ms() - since > 1500;
+                 }
+-                if (running) {
++                if (running && !lost) {
+                     int samples_to_copy = samples - samples_copied;
+                     if (samples_to_copy > sample_space) {
+                         samples_to_copy = sample_space;
+@@ -744,6 +846,12 @@ public:
+                 pthread_cond_broadcast(&audio_cond);
+             }
+             pthread_mutex_unlock(&audio_mutex);
++
++            if (running && lost) { // Pixane: opened again at the next frame, on the current default output
++                mlt_log_warning(getConsumer(), "sound output lost, opening it again\n");
++                close_rtaudio(200); // still playing: do not wait for it
++                init_audio = 1;
++            }
+         }
+ 
+         return init_audio;
+@@ -864,8 +972,19 @@ static int rtaudio_callback(void *outputBuffer,
+                             RtAudioStreamStatus status,
+                             void *userData)
+ {
+-    RtAudioConsumer *rtaudio = (RtAudioConsumer *) userData;
+-    return rtaudio->callback((float *) outputBuffer,
++    AudioLink *link = (AudioLink *) userData;
++    if (link->test && ++link->calls > 100) {
++        if (link->test == 1)
++            return 2;
++        for (;;)
++            std::this_thread::sleep_for(std::chrono::hours(1));
++    }
++    std::lock_guard<std::mutex> lock(link->mutex);
++    if (!link->owner) {
++        memset(outputBuffer, 0, (size_t) nFrames * link->channels * sizeof(float));
++        return 0;
++    }
++    return link->owner->callback((float *) outputBuffer,
+                              (float *) inputBuffer,
+                              nFrames,
+                              streamTime,

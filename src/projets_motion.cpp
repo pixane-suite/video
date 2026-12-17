@@ -27,6 +27,7 @@
 namespace projets_motion {
 
 namespace {
+int g_calculs = 0;
 
 const char *const CONTEXTE = "projets_motion";
 
@@ -235,6 +236,7 @@ QString calculer(const QString &pixmot, QWidget *parent, const Choix &choix)
                 c.write(QJsonDocument(QJsonObject{{"reglages", choix.reglages}, {"duree", choix.duree}}).toJson());
         }
         jb::ecrire(jb::Partie::Projet, jb::Niveau::Info, "projet Pixane Motion calculé : %s", qUtf8Printable(sortie));
+        ++g_calculs;
         return sortie;
     }
     QFile::remove(sortie);
@@ -246,6 +248,11 @@ QString calculer(const QString &pixmot, QWidget *parent, const Choix &choix)
                                  .arg(QFileInfo(pixmot).fileName(), erreur.isEmpty() ? tr("erreur inconnue") : erreur));
     }
     return {};
+}
+
+int calculs()
+{
+    return g_calculs;
 }
 
 bool ouvrirDansMotion(const QString &pixmot)

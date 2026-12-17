@@ -1202,6 +1202,10 @@ void Fenetre::creerActions()
     m_aImporterMontage->setToolTip(tr("Reprendre un montage exporté par Adobe Premiere Pro ou un autre logiciel "
                                       "(Final Cut Pro XML ou EDL)"));
     connect(m_aImporterMontage, &QAction::triggered, this, &Fenetre::importerMontage);
+    m_aInfosVideo = new QAction(tr("Artiste, titre et année d'une vidéo…"), this);
+    m_aInfosVideo->setToolTip(tr("Écrire l'artiste, le titre et l'année dans une copie d'une vidéo déjà faite, sans la "
+                                 "refaire"));
+    connect(m_aInfosVideo, &QAction::triggered, this, &Fenetre::infosVideo);
     m_aSousTitresAuto = new QAction(tr("Sous-titres &automatiques…"), this);
     m_aSousTitresAuto->setToolTip(tr("Écrire la parole du montage en sous-titres (intelligence artificielle, sur cet "
                                      "ordinateur)"));
@@ -1448,6 +1452,7 @@ void Fenetre::creerMenus()
     m->addSeparator();
     m->addAction(m_aImporter);
     m->addAction(m_aImporterMontage);
+    m->addAction(m_aInfosVideo);
     {
         QAction *packs = m->addAction(tr("Packs Pixane…"));
         packs->setToolTip(tr("LUT, animations, vidéos d'effets et modèles de titres ajoutés ou partagés en packs"));
@@ -3161,6 +3166,11 @@ void Fenetre::exporter()
             d.setNom(QFileInfo(m_projet).completeBaseName());
         if (video && !video->estImage)
             d.setFichierOrigine(video->chemin);
+        // artiste, titre, année : ceux du projet, sinon ceux du fichier d'origine ou de son nom
+        if (!m_infos.isEmpty())
+            d.setInfos(etiquettes::Infos::depuis(m_infos));
+        else if (video || son)
+            d.setInfos(etiquettes::proposer((video ? video : son)->chemin));
     }
     // aperçu dans la fenêtre : le montage tel qu'il est maintenant
     const QString apercu = dossiers::travail(QStringLiteral("exports"))
@@ -3172,6 +3182,7 @@ void Fenetre::exporter()
     if (!accepte)
         return;
 
+    garderInfos(d.infos());
     // le montage est enregistré tel qu'il est maintenant : on peut continuer à monter pendant l'export
     const QString dossier = dossiers::travail(QStringLiteral("exports"));
     const QString montage =
@@ -3184,12 +3195,37 @@ void Fenetre::exporter()
     QStringList proprietes = d.proprietes();
     if (d.reglages().son == QLatin1String("copie"))
         proprietes += exportation::proprietesCopie(copiable.fichier, copiable.entree, copiable.duree, copiable.debut);
-    m_exports->ajouter(d.fichier(), montage, proprietes, d.nomExport(), d.reglages().json());
+    QJsonObject reglagesTache = d.reglages().json();
+    reglagesTache["infos"] = d.infos().json();
+    m_exports->ajouter(d.fichier(), montage, proprietes, d.nomExport(), reglagesTache);
     if (auto *dock = findChild<QDockWidget *>("dock_exports")) {
         dock->show();
         dock->raise();
     }
     statusBar()->showMessage(tr("Exportation ajoutée à la file : %1").arg(QFileInfo(d.fichier()).fileName()), 5000);
+}
+
+void Fenetre::garderInfos(const etiquettes::Infos &i)
+{
+    const QJsonObject o = i.vide() ? QJsonObject() : i.json();
+    if (o == m_infos)
+        return;
+    m_infos = o;
+    if (!m_projet.isEmpty())
+        m_moteur->marquerNonEnregistre();
+    majTitre();
+}
+
+void Fenetre::infosVideo()
+{
+    QSettings r;
+    const QString f = QFileDialog::getOpenFileName(this, tr("Choisir une vidéo"),
+                                                   r.value("infos_video/dossier", dossiers::exportations()).toString(),
+                                                   tr("Vidéos et sons (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.m4a *.mp3 *.flac *.opus *.ogg *.mka)"));
+    if (f.isEmpty())
+        return;
+    r.setValue("infos_video/dossier", QFileInfo(f).absolutePath());
+    DialogueEtiquettes(f, this).exec();
 }
 
 // « Modifier… » une exportation de la file : la fenêtre d'exportation avec ses réglages ; le montage enregistré au moment
@@ -3209,6 +3245,7 @@ void Fenetre::modifierExport(int id)
     autres.removeAll(QDir::cleanPath(ancien));
     d.setFichiersEnFile(autres);
     d.modifierTache(exportation::Reglages::depuis(t->reglages), ancien, t->prereglage);
+    d.setInfos(etiquettes::Infos::depuis(t->reglages["infos"].toObject()));
     d.setApercu(montage, m_moteur->position());
     if (d.exec() != QDialog::Accepted || !m_exports->tache(id))
         return;
@@ -3219,7 +3256,9 @@ void Fenetre::modifierExport(int id)
     QStringList proprietes = d.proprietes();
     if (d.reglages().son == QLatin1String("copie"))
         proprietes += exportation::proprietesCopie(copiable.fichier, copiable.entree, copiable.duree, copiable.debut);
-    if (!m_exports->modifier(id, d.fichier(), proprietes, d.nomExport(), d.reglages().json()))
+    QJsonObject reglagesTache = d.reglages().json();
+    reglagesTache["infos"] = d.infos().json();
+    if (!m_exports->modifier(id, d.fichier(), proprietes, d.nomExport(), reglagesTache))
         QMessageBox::warning(this, tr("Modifier l'exportation"), tr("Cette exportation ne peut plus être modifiée."));
     else
         statusBar()->showMessage(tr("Exportation modifiée : %1").arg(QFileInfo(d.fichier()).fileName()), 5000);

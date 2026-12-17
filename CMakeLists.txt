@@ -149,7 +149,7 @@ add_executable(PixaneVideo WIN32
     src/dialogue_sous_titres.cpp src/dialogue_sous_titres.h src/recherche_parole.cpp src/recherche_parole.h
     src/dialogue_traduction.cpp src/dialogue_traduction.h
     src/dialogue_packs.cpp src/dialogue_packs.h
-    src/dialogue_infos_fichier.cpp src/dialogue_infos_fichier.h
+    src/dialogue_infos_fichier.cpp src/dialogue_infos_fichier.h src/etiquettes.cpp src/etiquettes.h
     src/dialogue_logo.cpp src/dialogue_logo.h
     src/dialogue_montage.cpp src/dialogue_montage.h
     ressources/ressources.qrc
@@ -221,7 +221,7 @@ target_include_directories(essai_effets PRIVATE "${PIXANE_VCPKG}/include")
 target_link_libraries(essai_effets PRIVATE Qt6::Gui Mlt7::mlt++)
 
 # Essai automatique de l'exportation : build\essai_export.exe <vidéo de test> <dossier de sortie>
-add_executable(essai_export tests/essai_export.cpp ${PIXANE_MOTEUR} src/exportation.cpp src/exportation.h src/volume_r128.cpp src/volume_r128.h)
+add_executable(essai_export tests/essai_export.cpp src/etiquettes.cpp src/etiquettes.h ${PIXANE_MOTEUR} src/exportation.cpp src/exportation.h src/volume_r128.cpp src/volume_r128.h)
 target_compile_definitions(essai_export PRIVATE NOMINMAX UNICODE _UNICODE)
 if(MSVC)
     target_compile_options(essai_export PRIVATE /utf-8)

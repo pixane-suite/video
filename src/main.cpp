@@ -67,6 +67,7 @@
 #include <QTreeWidget>
 #include <QToolButton>
 #include "dialogue_son_piste.h"
+#include "etiquettes.h"
 #include "dialogue_infos_fichier.h"
 #include "langue.h"
 #include "moteur.h"
@@ -150,6 +151,16 @@ int main(int argc, char *argv[])
         const QString erreur = rapport::fabriquer(zip, QStringLiteral("Pixane Video"), QStringLiteral(PIXANE_VERSION), QStringLiteral("essai"));
         std::fprintf(stderr, "rapport : %s\n", erreur.isEmpty() ? "ok" : erreur.toUtf8().constData());
         return erreur.isEmpty() ? 0 : 1;
+    }
+    // essais : PIXANE_ESSAI_ETIQUETTES=<source>|<copie>|<artiste>|<titre>|<année> : copie avec ces étiquettes, relues
+    if (const QStringList v = qEnvironmentVariable("PIXANE_ESSAI_ETIQUETTES").split(QLatin1Char('|')); v.size() == 5) {
+        const etiquettes::Infos p = etiquettes::proposer(v[0]);
+        QString erreur;
+        const bool ok = etiquettes::copier(v[0], v[1], {v[2], v[3], v[4]}, erreur);
+        const etiquettes::Infos l = etiquettes::lire(v[1]);
+        std::fputs(QStringLiteral("proposé : %1 | %2 | %3\n%4 : %5 | %6 | %7 %8\n")
+                       .arg(p.artiste, p.titre, p.annee, ok ? "copie" : "ECHEC", l.artiste, l.titre, l.annee, erreur).toUtf8().constData(), stdout);
+        return ok ? 0 : 1;
     }
     // essais : PIXANE_ESSAI_BRANCHER=code|desktop|ouvrir (avec PIXANE_ESSAI_CLAUDE / PIXANE_ESSAI_CLAUDE_DESKTOP), sans fenêtre
     if (const QString b = qEnvironmentVariable("PIXANE_ESSAI_BRANCHER"); !b.isEmpty()) {
@@ -454,6 +465,11 @@ int main(int argc, char *argv[])
                     for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < 400;)
                         QApplication::processEvents(QEventLoop::AllEvents, 20);
                     d.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-infos.png")));
+                    DialogueEtiquettes de(fi, f);
+                    de.show();
+                    for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < 400;)
+                        QApplication::processEvents(QEventLoop::AllEvents, 20);
+                    de.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-etiquettes.png")));
                     std::fputs(d.texte().toUtf8().constData(), stdout);
                 }
                 // égaliseur, compresseur et plugins d'une piste : PIXANE_PLUGIN=<fichier .clap> (-son-piste.png)

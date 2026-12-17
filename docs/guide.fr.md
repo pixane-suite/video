@@ -1198,6 +1198,13 @@ Pleine, 1/2 et 1/4 se ressemblent : la copie est déjà petite ; 1/8 et 1/16 all
   fréquence et les canaux du premier fichier vidéo posé dans le montage ; la taille de l'image reste celle du montage
   (Montage > Réglages du montage).
 - **Nom du fichier** : le nom du premier fichier vidéo posé est proposé (sinon celui du projet).
+- **Artiste**, **Titre** et **Année** : trois cases écrites dans le fichier exporté (VLC, l'Explorateur et les lecteurs
+  de musique les affichent). Elles sont proposées d'après le premier fichier posé : ce qu'il contient déjà, sinon son nom
+  s'il est écrit « Artiste - Titre (Année) ». Une case vide n'est pas écrite. Elles sont gardées dans le projet. Pas
+  possible pour un GIF, une suite d'images ou un son seul en AC3, E-AC3 ou DTS.
+- **Une vidéo déjà faite** : **Fichier > Artiste, titre et année d'une vidéo…** (aussi le bouton **Artiste, titre,
+  année…** des Informations sur le fichier) écrit ces trois cases dans une **copie**, en quelques secondes : l'image et
+  le son sont repris tels quels, sans perte, et l'original n'est pas modifié.
 - **APERÇU** (à droite) : l'image du montage telle qu'elle sera exportée (bandes noires si les proportions changent,
   logo compris) ; le curseur parcourt toute la vidéo, les boutons lisent la vidéo (sans le son), vont au début ou à la
   fin, ou avancent image par image (flèches du clavier ; **Espace** : lecture / pause).

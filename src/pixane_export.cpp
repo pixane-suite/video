@@ -326,6 +326,8 @@ int wmain(int argc, wchar_t **argv)
         std::string a(size_t(n > 0 ? n : 1), '\0');
         WideCharToMultiByte(CP_UTF8, 0, argv[i], -1, a.data(), n, nullptr, nullptr);
         a.resize(std::strlen(a.c_str()));
+        if (a.rfind("meta.attr.", 0) == 0) // artiste, titre, année : pas dans le journal
+            continue;
         u += (i > 1 ? " " : "") + jb::filtrer(a);
     }
     JB_INFO("commande : %s", u.c_str());

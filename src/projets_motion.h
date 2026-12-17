@@ -44,6 +44,7 @@ Choix choixDe(const QString &fichier);              // choix avec lesquels un fi
 // Calcule le projet (fenêtre d'avancement, « Annuler ») ; renvoie le fichier calculé, ou vide (échec déjà expliqué
 // à l'utilisateur, ou annulé). Déjà à jour : renvoyé tout de suite.
 QString calculer(const QString &pixmot, QWidget *parent, const Choix &choix = {});
+int calculs(); // projets calculés depuis le lancement (une sauvegarde automatique suit chacun)
 bool ouvrirDansMotion(const QString &pixmot);
 // Modèles de titres enregistrés par Pixane Motion (Fichier > Enregistrer comme modèle de titre pour Pixane Video) :
 // %LOCALAPPDATA%\Pixane\modeles-titres\<nom>.pixmot (+ vignette <nom>.png) ; PIXANE_MODELES_TITRES pour les essais.

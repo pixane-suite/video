@@ -10,6 +10,8 @@
 - Choisir un **préréglage** (**1**) : il remplit tous les réglages. Par exemple **YouTube**, **Instagram / TikTok**
   (en hauteur), **Famille** (fichier léger) ou **Son seul**.
 - Donner un **Nom du fichier** (**2**) et choisir le **Dossier** (**3**).
+- **Artiste**, **Titre** et **Année** sont écrits dans la vidéo : VLC et l'Explorateur les affichent. Vide : pas écrit.
+  (Pour une vidéo déjà faite : **Fichier > Artiste, titre et année d'une vidéo…**)
 - En bas, le **résumé** donne le fichier produit et une estimation de sa taille.
 - Cliquer sur **Ajouter à la file d'exportation** (**4**).
 

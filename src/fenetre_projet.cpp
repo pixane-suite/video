@@ -39,7 +39,9 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QAudioDevice>
 #include <QLocale>
+#include <QMediaDevices>
 #include <QMenu>
 #include <QDockWidget>
 #include <QMessageBox>
@@ -91,6 +93,26 @@ void Fenetre::creerProjet()
     // sauvegarde automatique : chaque minute si le montage a changé
     m_autoSauvegarde = new QTimer(this);
     connect(m_autoSauvegarde, &QTimer::timeout, this, &Fenetre::sauvegardeAuto);
+    // un projet Pixane Motion vient d'être calculé et posé : sauvegardé tout de suite (long à refaire)
+    connect(m_moteur, &Moteur::montageChange, this, [this] {
+        if (m_calculsMotion == projets_motion::calculs() || !m_autoSauvegarde->isActive())
+            return;
+        m_calculsMotion = projets_motion::calculs();
+        QTimer::singleShot(1000, this, &Fenetre::sauvegardeAuto);
+    });
+    // la sortie son de Windows change (casque branché, écran éteint) : la lecture suit. Pas au démarrage (plus rapide)
+    QTimer::singleShot(4000, this, [this] {
+        m_sons = new QMediaDevices(this);
+        m_sonParDefaut = QMediaDevices::defaultAudioOutput().id();
+        connect(m_sons, &QMediaDevices::audioOutputsChanged, this, [this] {
+            const QByteArray id = QMediaDevices::defaultAudioOutput().id();
+            if (id == m_sonParDefaut)
+                return;
+            m_sonParDefaut = id;
+            jb::ecrire(jb::Partie::Programme, jb::Niveau::Info, "sortie son par défaut changée : lecture rouverte");
+            m_moteur->relancerSon();
+        });
+    });
     reglerSauvegardeAuto();
     majTitre();
 }
@@ -119,11 +141,14 @@ QJsonObject Fenetre::projetVersJson(const QString &dossier) const
     QJsonArray medias;
     for (const QString &c : m_medias->chemins())
         medias.append(QDir::fromNativeSeparators(c));
-    return QJsonObject{{"format", "Pixane Video"},
-                       {"version", VERSION_FORMAT},
-                       {"logiciel", QApplication::applicationVersion()},
-                       {"montage", m_moteur->versJson(dossier)},
-                       {"medias", medias}};
+    QJsonObject o{{"format", "Pixane Video"},
+                  {"version", VERSION_FORMAT},
+                  {"logiciel", QApplication::applicationVersion()},
+                  {"montage", m_moteur->versJson(dossier)},
+                  {"medias", medias}};
+    if (!m_infos.isEmpty())
+        o["infos"] = m_infos;
+    return o;
 }
 
 bool Fenetre::ecrireProjet(const QString &chemin, const QJsonObject &projet)
@@ -325,6 +350,7 @@ bool Fenetre::fermerProjet()
     m_moteur->pause();
     m_moteur->vider();
     m_medias->vider();
+    m_infos = {};
     m_projet.clear();
     QFile::remove(fichierAuto());
     majTitre();
@@ -375,6 +401,7 @@ bool Fenetre::chargerProjet(const QString &chemin, bool recuperation)
         return false;
     }
     m_medias->importer(medias);
+    m_infos = o.value("infos").toObject();
     m_projet = projet;
     if (recuperation)
         m_moteur->marquerNonEnregistre(); // à enregistrer : la sauvegarde automatique n'est pas le projet

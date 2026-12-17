@@ -23,6 +23,7 @@
 #include <QLocale>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QRegularExpressionValidator>
 #include <QScreen>
 #include <QScrollArea>
 #include <QSettings>
@@ -158,6 +159,17 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
     ff->addRow(tr("Nom du fichier"), m_nom);
     ff->addRow(tr("Dossier"), ligneDossier);
     ff->addRow(tr("Format"), m_format);
+    // écrits dans le fichier (VLC, Explorateur…) ; une case vide n'est pas écrite
+    m_artiste = new QLineEdit(blocFichier);
+    m_titre = new QLineEdit(blocFichier);
+    m_annee = new QLineEdit(blocFichier);
+    m_annee->setValidator(new QRegularExpressionValidator(QRegularExpression(QStringLiteral("\\d{0,4}")), m_annee));
+    m_annee->setMaximumWidth(fm.horizontalAdvance(QStringLiteral("00000000")));
+    for (QLineEdit *e : {m_artiste, m_titre, m_annee})
+        e->setToolTip(tr("Écrit dans le fichier exporté, visible dans VLC ou l'Explorateur. Vide : pas écrit."));
+    ff->addRow(tr("Artiste"), m_artiste);
+    ff->addRow(tr("Titre"), m_titre);
+    ff->addRow(tr("Année"), m_annee);
     droite->addWidget(blocFichier);
 
     // vidéo
@@ -627,6 +639,8 @@ void DialogueExport::majFormat()
     choisir(m_son, son);
     m_blocVideo->setVisible(!f.videos.isEmpty());
     m_blocSon->setVisible(!f.sons.isEmpty());
+    for (QLineEdit *e : {m_artiste, m_titre, m_annee}) // GIF, suite d'images, AC3 seul… : pas de place pour elles
+        e->setEnabled(etiquettes::formatPossible(f.cle));
     m_chargement = avant;
     majCodec();
 }
@@ -784,7 +798,7 @@ QSize DialogueExport::taille() const
 
 QStringList DialogueExport::proprietes() const
 {
-    return exportation::proprietes(reglages(), taille(), m_ips);
+    return exportation::proprietes(reglages(), taille(), m_ips) + (m_artiste->isEnabled() ? etiquettes::proprietes(infos()) : QStringList());
 }
 
 void DialogueExport::setApercu(const QString &montage, int position)
@@ -930,6 +944,19 @@ void DialogueExport::setFichierOrigine(const QString &chemin)
     m_boutonOrigine->setToolTip(chemin.isEmpty() ? QString()
                                                  : tr("Reprendre le format, les codecs, le débit, le son et la taille de :\n%1")
                                                        .arg(QFileInfo(chemin).fileName()));
+}
+
+etiquettes::Infos DialogueExport::infos() const
+{
+    // gardées pour le projet même si ce format ne peut pas les porter
+    return {m_artiste->text().trimmed(), m_titre->text().trimmed(), m_annee->text().trimmed()};
+}
+
+void DialogueExport::setInfos(const etiquettes::Infos &i)
+{
+    m_artiste->setText(i.artiste);
+    m_titre->setText(i.titre);
+    m_annee->setText(i.annee);
 }
 
 void DialogueExport::setNom(const QString &nom)

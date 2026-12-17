@@ -73,6 +73,9 @@ bool copierSon(const std::string &video, const std::string &source, const Morcea
     bool entete = false, ok = false;
     do {
         AVStream *sv = flux(o, v), *sa = flux(o, a);
+        for (const char *cle : {"artist", "title", "date"}) // écrits avec l'image (cases de l'exportation)
+            if (const AVDictionaryEntry *e = av_dict_get(v.f->metadata, cle, nullptr, 0))
+                av_dict_set(&o->metadata, cle, e->value, 0);
         if (!sv || !sa)
             break;
         sv->avg_frame_rate = v.st()->avg_frame_rate;

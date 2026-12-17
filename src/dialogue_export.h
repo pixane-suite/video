@@ -2,6 +2,7 @@
 // préréglages »), à droite tous les réglages : fichier et format, vidéo (codec, calcul, taille, qualité), son.
 #pragma once
 
+#include "etiquettes.h"
 #include "exportation.h"
 
 #include <QDialog>
@@ -47,6 +48,8 @@ public:
     bool eventFilter(QObject *o, QEvent *e) override; // l'aperçu suit la taille de sa place
     void showEvent(QShowEvent *e) override;           // assez grand pour tout voir sans agrandir
     void setImageFond(const QImage &i) { m_fond = i; } // image du montage, pour placer le logo
+    void setInfos(const etiquettes::Infos &i);        // artiste, titre, année proposés
+    etiquettes::Infos infos() const;
     void setNom(const QString &nom);                   // nom proposé pour le fichier
     void setFichierOrigine(const QString &chemin);     // pour « Comme le fichier d'origine »
     void setApercu(const QString &montage, int position); // montage enregistré (.mlt) : aperçu dans la fenêtre
@@ -107,6 +110,7 @@ private:
     QLabel *m_description;
 
     QLineEdit *m_nom;
+    QLineEdit *m_artiste, *m_titre, *m_annee;
     QLineEdit *m_dossier;
     QComboBox *m_format;
 

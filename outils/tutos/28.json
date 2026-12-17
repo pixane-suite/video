@@ -13,6 +13,9 @@
   {"pause": 5000},
   {"ecrire": {"fr": "Mes vacances", "en": "My holidays"}, "dans": "QLineEdit", "n": 0},
   {"ecrire": {"fr": "D:\\Vidéos", "en": "D:\\Videos"}, "dans": "QLineEdit", "n": 1},
+  {"ecrire": "", "dans": "QLineEdit", "n": 2},
+  {"ecrire": {"fr": "Mes vacances", "en": "My holidays"}, "dans": "QLineEdit", "n": 3},
+  {"ecrire": "2026", "dans": "QLineEdit", "n": 4},
   {"capture": "28-1", "marques": [
     {"cible": "ligne:YouTube", "n": "1"}, {"cible": "champ:QLineEdit:0", "n": "2"}, {"cible": "champ:QLineEdit:1", "n": "3"},
     {"cible": "bouton:Ajouter à la file d'exportation", "n": "4"}]},

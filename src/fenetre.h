@@ -6,6 +6,7 @@
 
 #include "aide.h"
 #include "assistant.h"
+#include "etiquettes.h"
 #include "sauvegarde_auto.h"
 #include "theme.h"
 
@@ -146,6 +147,8 @@ private:
     void majRecents();
     void majTitre();
     void sauvegardeAuto();
+    void garderInfos(const etiquettes::Infos &i); // artiste, titre, année, gardés dans le projet
+    void infosVideo();                            // les écrire dans une vidéo déjà faite
     void notifierExport(const QString &fichier, bool reussi); // Préférences > Montage > Exportation
     void reprendreExports(); // au démarrage : exportations pas finies la dernière fois
     void notifierFileFinie(const QString &dernier, bool reussi, int reussis, int echecs); // + petite mélodie
@@ -216,6 +219,7 @@ private:
     theme::Mode m_mode = theme::Mode::Auto;
     QString m_signatureWindows;
 
+    QAction *m_aInfosVideo;
     QAction *m_aImporter, *m_aImporterMontage, *m_aExporter, *m_aQuitter;
     QAction *m_aSousTitresAuto, *m_aImporterSrt, *m_aExporterSrt, *m_aRecherche, *m_aTraduire;
     void traduireSousTitres();
@@ -228,6 +232,10 @@ private:
     QAction *m_aNouveau, *m_aOuvrir, *m_aEnregistrer, *m_aEnregistrerSous, *m_aPreferences, *m_aFermer;
     class QMenu *m_menuRecents = nullptr;
     class QTimer *m_autoSauvegarde = nullptr;
+    QJsonObject m_infos;            // artiste, titre, année de l'exportation (gardés dans le projet)
+    int m_calculsMotion = 0;        // projets Motion déjà suivis d'une sauvegarde automatique
+    class QMediaDevices *m_sons = nullptr;
+    QByteArray m_sonParDefaut;
     SauvegardeAuto m_fichierAuto;
     QString m_projet;            // chemin du projet ouvert (vide : pas encore enregistré)
     QAction *m_aCopier, *m_aColler, *m_aCollerEffets;

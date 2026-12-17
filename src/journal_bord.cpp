@@ -1032,7 +1032,7 @@ void ecrirePiles(const char *raison)
         bool nous = f.tid == g_filPrincipal || f.n == 0;
         for (int i = 0; i < f.n && !nous; ++i) {
             const std::string m = nomAdresse(f.a[i]);
-            for (const char *module : {"Pixane", "pixane", "mlt", "av", "sw", "onnx", "whisper", "ggml", "lame", "dav1d"})
+            for (const char *module : {"Pixane", "pixane", "mlt", "av", "sw", "onnx", "whisper", "ggml", "lame", "dav1d", "rtaudio"})
                 if (m.rfind(module, 0) == 0)
                     nous = true;
         }

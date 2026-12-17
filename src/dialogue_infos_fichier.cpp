@@ -1,5 +1,6 @@
 #include "dialogue_infos_fichier.h"
 
+#include "etiquettes.h"
 #include "infos_fichier.h"
 
 #include <QApplication>
@@ -61,6 +62,11 @@ DialogueInfosFichier::DialogueInfosFichier(const QString &chemin, QWidget *paren
     auto *boutons = new QDialogButtonBox(QDialogButtonBox::Close, this);
     auto *copier = boutons->addButton(tr("Copier"), QDialogButtonBox::ActionRole);
     auto *enregistrer = boutons->addButton(tr("Enregistrer…"), QDialogButtonBox::ActionRole);
+    if (erreur.isEmpty() && etiquettes::possible(chemin)) {
+        auto *infos = boutons->addButton(tr("Artiste, titre, année…"), QDialogButtonBox::ActionRole);
+        infos->setToolTip(tr("Écrire l'artiste, le titre et l'année dans une copie du fichier"));
+        connect(infos, &QPushButton::clicked, this, [this] { DialogueEtiquettes(m_chemin, this).exec(); });
+    }
     copier->setToolTip(tr("Copier toutes les informations (ou seulement les lignes choisies) dans le presse-papiers"));
     connect(copier, &QPushButton::clicked, this, [this, copier] {
         QString t;

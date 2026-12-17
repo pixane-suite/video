@@ -3,6 +3,7 @@
 // Usage : essai_export.exe <vidéo de 150 images à 25 i/s> <dossier de sortie>
 // Renvoie 0 si tout est juste.
 
+#include "../src/etiquettes.h"
 #include "../src/exportation.h"
 #include "../src/moteur.h"
 #include "../src/volume_r128.h"
@@ -168,6 +169,8 @@ void essaiSons(const QString &video, const QDir &dossier)
     const QString s51 = dossier.filePath("notes51.wav"), s2 = dossier.filePath("notes2.wav");
     ecrireWav(s51, 6, 6);
     ecrireWav(s2, 2, 6);
+    const etiquettes::Infos ETIQ{QStringLiteral("Élodie & l'été"), QStringLiteral("Été à Liège : 100% = oui"), QStringLiteral("1995")};
+    int etiquettesJustes = 0;
     bool sonieEssai = false; // les autres essais vérifient des niveaux exacts : pas de volume final
     auto lancer = [&](Moteur &m, const QString &nom, exportation::Reglages r, const QStringList &plus, QString &sortie) {
         r = exportation::Reglages::depuis(r.json());
@@ -181,10 +184,15 @@ void essaiSons(const QString &video, const QDir &dossier)
         QString journal;
         m.enregistrerMontage(montage);
         exportation::adapterTaille(montage, taille);
-        const int code = exporter(montage, sortie, exportation::proprietes(r, taille, m.ips()) + plus, journal);
+        const int code = exporter(montage, sortie, exportation::proprietes(r, taille, m.ips()) + etiquettes::proprietes(ETIQ) + plus, journal);
         QFile::remove(montage);
         if (code)
             std::printf("        %s\n", qPrintable(journal.trimmed()));
+        else if (const etiquettes::Infos i = etiquettes::lire(sortie); etiquettes::formatPossible(r.format) && i.json() != ETIQ.json())
+            verifier(false, QStringLiteral("%1 : étiquettes « %2 | %3 | %4 »").arg(nom, i.artiste, i.titre, i.annee));
+        else if (etiquettes::formatPossible(r.format))
+            ++etiquettesJustes;
+        verifier(!journal.contains(ETIQ.artiste), "étiquettes absentes du journal");
         return code;
     };
     const double V = 8000 / 32768.0;
@@ -394,6 +402,7 @@ void essaiSons(const QString &video, const QDir &dossier)
         verifier(lancer(t, "muet", r, {}, sortie) == 0, "montage sans son : exporté");
         verifier(!t.sonCopiable().possible, "montage sans son : rien à recopier");
     }
+    verifier(etiquettesJustes > 10, QStringLiteral("artiste, titre et année relus dans %1 fichiers").arg(etiquettesJustes));
 }
 } // namespace
 

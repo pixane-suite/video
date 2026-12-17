@@ -24,6 +24,7 @@ const QHash<QString, QString> &commandes()
         {"Fichier/Enregistrer", "=enregistrer"},
         {"Fichier/Enregistrer sous…", R"(<path d="M12.5 20.5h-7A1.5 1.5 0 0 1 4 19V5a1.5 1.5 0 0 1 1.5-1.5h10l4 4v4"/><path d="M7.5 3.5V8h6.5V3.5M7 20.5v-6h4"/><path stroke="A" d="M14 20.5l.6-2.6 4.6-4.6 2 2-4.6 4.6z"/>)"},
         {"Fichier/Importer des médias…", "=importer"},
+        {"Fichier/Artiste, titre et année d'une vidéo…", DOC R"(<path stroke="A" d="M9 13h6M9 16h6M9 19h3"/>)"},
         {"Fichier/Importer un montage (Premiere : XML, EDL)…", DOC R"(<path stroke="A" d="M8.5 13h4M10 16h5.5M8.5 19h3"/>)"},
         {"Fichier/Rassembler le projet…", R"(<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5"/><path stroke="A" d="M12 12v9"/>)"},
         {"Fichier/Packs Pixane…", R"(<path d="M4.5 8.5h15V19a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 19z"/><rect x="3" y="4.5" width="18" height="4" rx="1"/><path stroke="A" d="M10 12.5h4"/>)"},

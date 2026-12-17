@@ -10,6 +10,8 @@
 - Choose a **preset** (**1**): it fills in all the settings. For example **YouTube**, **Instagram / TikTok**
   (vertical), **Family** (small file) or **Sound only**.
 - Type a **File name** (**2**) and choose the **Folder** (**3**).
+- **Artist**, **Title** and **Year** are written into the video: VLC and File Explorer show them. Empty: not written.
+  (For a finished video: **File > Artist, title and year of a video…**)
 - At the bottom, the **summary** gives the file produced and an estimate of its size.
 - Click **Add to export queue** (**4**).
 

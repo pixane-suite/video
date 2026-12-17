@@ -4894,6 +4894,15 @@ void Moteur::pause()
     emit lectureChangee(false);
 }
 
+void Moteur::relancerSon()
+{
+    if (!m_sortie || m_sortie->is_stopped())
+        return;
+    m_sortie->stop();
+    m_sortie->start();
+    m_sortie->set("refresh", 1);
+}
+
 void Moteur::lireOuPause()
 {
     enLecture() ? pause() : lire();

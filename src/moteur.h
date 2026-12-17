@@ -541,6 +541,7 @@ public slots:
     // Lecture à une vitesse (J / L) : -8 à 8 ; 0 = pause.
     void lireVitesse(double vitesse);
     void pause();
+    void relancerSon();                          // sortie son de Windows changée (casque, écran…) : rouverte
     void lireOuPause();
     void fils(bool lecture); // nombre de fils de calcul de l'aperçu (plusieurs en lecture)
     void allerA(int image);
