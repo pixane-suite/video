@@ -4,34 +4,12 @@ Carnet tenu à chaque modification (même méthode que Pixane Photo) : on ne pub
 plusieurs modifications. Ce jour-là, tout ce qui est listé ici sert à écrire le README, les notes de version, etc. ;
 puis le carnet est vidé (en gardant la « Dernière publication » à jour).
 
-**Dernière publication : 0.27.2** (17/12/2026, pré-version « non finie », signée : pixane-maj.json + .sig).
-Installateur 0.28.0 préparé le 17/12/2026, **pas encore publié** (accord et signature de Christophe à demander).
+**Dernière publication : 0.28.0** (18/12/2026, pré-version « non finie », signée : pixane-maj.json + .sig).
+Les installateurs gardent le numéro 0.28.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
-- Pastilles **Moteur IA** et **Assistant IA** colorées en entier : grise (non connecté / en veille), orange qui
-  clignote (démarrage, connexion), verte (prêt / connecté), rouge (problème). L'assistant repasse au gris quand on le ferme.
-- **Occupation du PC** au milieu de la barre du bas : jauges en couleur CPU, GPU, VRAM, RAM (Affichage > Afficher
-  l'occupation du PC) ; moins de 1 % d'un cœur.
-- **Artiste, titre et année** écrits dans la vidéo exportée (proposés d'après le fichier d'origine), ou dans une copie
-  d'une vidéo déjà faite, sans refaire l'image ni le son (Fichier > Artiste, titre et année d'une vidéo…).
-- **Enlever un titre (IA)** : un titre de couleur posé sur un plan presque immobile est découpé à la lettre, avec son
-  ombre et ses éclaboussures ; les visages et les objets derrière ne sont plus refaits inutilement.
-  Si le titre apparaît ou disparaît pendant le plan, le vrai décor est repris dans l'image où il n'est pas là, même
-  quand la lumière change. Sur un fond uni ou flou, le dégradé et le grain de l'image sont prolongés.
-
 ## Corrections
-
-- **Fenêtre figée à l'arrêt de la lecture** quand la sortie son disparaissait (casque débranché, écran éteint) : l'arrêt
-  ne bloque plus, la lecture continue et le son reprend tout seul sur la sortie en cours. Sans aucune sortie son, les
-  images se lisent quand même.
-- Enlever un texte (IA) : le calcul ne plante plus quand un titre reste affiché longtemps.
-- Enlever un texte (IA) : la partie refaite a exactement les couleurs de la vidéo (elle tirait un peu sur le violet dans
-  les roses et les rouges en HD et en 4K). Pour un texte déjà enlevé, refaire le calcul.
-- Enlever un texte (IA) : dans les flashs et les plans de quelques images, le titre est aussi découpé à la lettre.
-- Capture d'écran : couleurs vives enregistrées justes.
-- Sauvegarde automatique juste après l'ajout d'un projet Pixane Motion.
-- Pastilles : texte lisible sur l'orange du thème sombre ; jauges jamais coupées dans une fenêtre étroite.
 
 ## Le jour de la publication
 
