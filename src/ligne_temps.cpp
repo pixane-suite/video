@@ -148,6 +148,66 @@ QVector<int> LigneTemps::selectionMultiple() const
     return l;
 }
 
+void LigneTemps::fusionner(const QVector<int> &ids)
+{
+    if (std::any_of(ids.begin(), ids.end(), [this](int id) { return m_moteur->clipVerrouille(id); })) {
+        emit message(tr("Un des clips choisis est sur une piste verrouillée : cliquez sur son cadenas, puis recommencez."));
+        return;
+    }
+    const QVector<int> crees = m_moteur->fusionner(ids);
+    if (crees.isEmpty()) {
+        emit message(tr("Choisis au moins deux clips d'une même piste (Ctrl + clic, ou clic droit sur la piste > Choisir "
+                        "tous les clips de la piste) pour les fusionner."));
+        return;
+    }
+    choisir(crees.first());
+    emit message(tr("Clips fusionnés en un seul élément (Ctrl+Maj+G pour les remettre)."));
+}
+
+void LigneTemps::defusionner(int id)
+{
+    int element = 0;
+    for (int l : m_moteur->lies(id))
+        if (m_moteur->clip(l).fusionne())
+            element = l;
+    if (!element)
+        return;
+    const ClipPose e = m_moteur->clip(element);
+    Effets neutre;
+    neutre.fusion = e.effets.fusion;
+    if (m_moteur->defusionner(element)) {
+        choisir(0);
+        emit message(e.effets == neutre ? tr("Les clips d'origine sont remis.")
+                                        : tr("Les clips d'origine sont remis, sans les effets posés sur l'élément fusionné "
+                                             "(Ctrl+Z pour revenir)."));
+    }
+}
+
+QVector<int> LigneTemps::groupeChoisi() const
+{
+    QVector<int> g;
+    for (int s : selectionMultiple())
+        for (int x : lies(s))
+            if (!g.contains(x))
+                g << x;
+    return g;
+}
+
+int LigneTemps::choisirPiste(int piste)
+{
+    QVector<int> l;
+    for (const ClipPose &c : std::as_const(m_clips))
+        if (c.piste == piste)
+            l << c.id;
+    if (l.isEmpty())
+        return 0;
+    choisir(0);
+    choisir(l.first());
+    m_autres = l.mid(1);
+    update();
+    return int(l.size());
+}
+
 QVector<int> LigneTemps::groupeDeplace(int id) const
 {
     QVector<int> g = lies(id);
@@ -164,10 +224,14 @@ void LigneTemps::choisir(int id)
 {
     if (id && m_transitionChoisie)
         choisirTransition(0);
-    if (!id || !selectionMultiple().contains(id)) { // un autre clip (ou rien) : la sélection multiple s'arrête
+    if (!id || !groupeChoisi().contains(id)) { // un autre clip (ou rien) : la sélection multiple s'arrête
         if (!m_autres.isEmpty())
             update();
         m_autres.clear();
+    } else if (id != m_selection && !m_autres.isEmpty()) {
+        // un des clips choisis (ou le son lié de l'un d'eux) devient le principal : tous les autres restent choisis
+        m_autres = selectionMultiple();
+        m_autres.removeAll(id);
     }
     if (id == m_selection)
         return;
@@ -459,9 +523,13 @@ LigneTemps::Touche LigneTemps::toucheA(const QPointF &p) const
                 return {s->id, Geste::VolumeLigne};
         }
     }
+    // d'abord le clip vraiment sous la souris ; la marge autour des bords ne sert que s'il n'y en a pas (sinon, entre
+    // deux clips qui se touchent, le bord gauche du second choisissait le premier)
+    for (const bool marge : {false, true})
     for (const ClipPose &c : m_clips) {
         const QRectF r = rectClip(c);
-        if (p.y() < r.top() || p.y() > r.bottom() || p.x() < r.left() - BORD || p.x() > r.right() + BORD)
+        const double m = marge ? BORD : 0;
+        if (p.y() < r.top() || p.y() > r.bottom() || p.x() < r.left() - m || p.x() > r.right() + m)
             continue;
         const double bord = std::min<double>(BORD, r.width() / 3); // petits clips : garder de quoi les attraper
         if (p.x() <= r.left() + bord && p.x() >= r.left() - BORD)
@@ -709,7 +777,7 @@ void LigneTemps::paintEvent(QPaintEvent *)
     // --- clips
     p.save();
     p.setClipRect(QRect(ENTETE, REGLE, width() - ENTETE - BARRE, height() - REGLE - BARRE));
-    const QVector<int> groupe = lies(m_selection);
+    const QVector<int> groupe = groupeChoisi(); // les clips liés de tous les clips choisis
     auto dessinerClip = [&](const ClipPose &clip, bool fantome) {
         const QRectF r = rectClip(clip);
         if (r.isNull() || r.right() < ENTETE || r.left() > width())
@@ -734,7 +802,9 @@ void LigneTemps::paintEvent(QPaintEvent *)
                                      : lie ? (c.sombre ? 0.42f : 0.28f) : (c.sombre ? 0.30f : 0.18f));
         p.fillPath(forme, remplissage);
         // vignettes du fichier sous la ligne du nom (vidéos et photos), si la piste est assez haute
-        if (!clip.estSon && !clip.estTitre && !clip.chemin.isEmpty()) {
+        auto vignettes = [&](const ClipPose &clip, const QRectF &r) {
+            if (clip.estSon || clip.estTitre || clip.chemin.isEmpty())
+                return;
             const double haut = r.top() + p.fontMetrics().lineSpacing() + 5, bas = r.bottom() - 3;
             if (bas - haut >= 14) {
                 const Vignettes::Bande b = Vignettes::instance().bande(clip.chemin, clip.estImage);
@@ -756,6 +826,33 @@ void LigneTemps::paintEvent(QPaintEvent *)
                     p.restore();
                 }
             }
+        };
+        if (clip.fusionne()) { // élément fusionné : les vignettes de chacun de ses clips, et leurs limites
+            p.save();
+            p.setClipPath(forme, Qt::IntersectClip);
+            for (const ClipPose &m : clip.morceaux) {
+                const QRectF rm = rectClip(m);
+                if (rm.right() < ENTETE || rm.left() > width())
+                    continue;
+                if (m.estTitre || clip.estSon) {
+                    QColor t(m.estTitre ? VIOLET : VERT);
+                    t.setAlphaF(0.22f);
+                    p.fillRect(rm.adjusted(0, p.fontMetrics().lineSpacing() + 5, 0, -3), t);
+                }
+                p.save();
+                p.setClipRect(rm, Qt::IntersectClip); // pas sur l'espace qui suit
+                vignettes(m, rm);
+                p.restore();
+                QColor bord(teinte);
+                bord.setAlphaF(0.7f);
+                p.setPen(QPen(bord, 1, Qt::DashLine));
+                for (double x : {rm.left(), rm.right()})
+                    if (x > r.left() + 2 && x < r.right() - 2)
+                        p.drawLine(QPointF(x, r.top() + p.fontMetrics().lineSpacing() + 5), QPointF(x, r.bottom() - 3));
+            }
+            p.restore();
+        } else {
+            vignettes(clip, r);
         }
         // fondus : rampe en diagonale dans le coin
         p.save();
@@ -788,7 +885,7 @@ void LigneTemps::paintEvent(QPaintEvent *)
                        ouverture ? QPointF(r.left() + d, r.top()) : QPointF(r.right() - d, r.top()));
         }
         p.restore();
-        if (clip.estSon && !clip.chemin.isEmpty()) {
+        if (clip.estSon && (!clip.chemin.isEmpty() || clip.fusionne())) {
             ClipPose vol = clip;
             if (clip.id == m_idGeste && (m_geste == Geste::VolumeLigne || m_geste == Geste::VolumePoint)) {
                 vol.volumeDb = m_volDb;
@@ -797,6 +894,7 @@ void LigneTemps::paintEvent(QPaintEvent *)
             p.save();
             p.setClipPath(forme, Qt::IntersectClip);
             const double x0 = std::max<double>(r.left(), ENTETE), x1 = std::min<double>(r.right(), width() - BARRE);
+            auto formeOnde = [&](const ClipPose &clip, const ClipPose &vol, const QRectF &r, double x0, double x1) {
             // voix / musique séparées : la forme d'onde du son vraiment joué
             const QString separe = clip.separation.isEmpty() ? QString() : Separations::fichier(clip.chemin, clip.separation);
             const QByteArray pics = Ondes::instance().pics(separe.isEmpty() ? clip.chemin : separe);
@@ -823,6 +921,16 @@ void LigneTemps::paintEvent(QPaintEvent *)
                     if (h >= 0.5)
                         p.drawLine(QPointF(x, milieu - h), QPointF(x, milieu + h));
                 }
+            }
+            };
+            if (clip.fusionne()) {
+                for (const ClipPose &m : clip.morceaux) {
+                    const QRectF rm = rectClip(m);
+                    if (!m.chemin.isEmpty())
+                        formeOnde(m, m, rm, std::max(x0, rm.left()), std::min(x1, rm.right()));
+                }
+            } else {
+                formeOnde(clip, vol, r, x0, x1);
             }
             // ligne du volume (jaune) et ses points
             const QColor jaune(0xF5, 0xC5, 0x42);
@@ -1229,6 +1337,36 @@ void LigneTemps::mousePressEvent(QMouseEvent *e)
     }
     const ClipPose *sous = estSurClip(t.geste) ? clip(t.id) : nullptr;
     const bool surPistes = e->position().y() >= REGLE && e->position().x() >= ENTETE;
+    // Ctrl + clic ou Maj + clic sur un clip (outil Sélection) : l'ajouter à la sélection, ou l'en retirer
+    // (partout sur le clip, bords et poignées compris ; Ctrl + clic sur la ligne de volume d'un seul clip choisi : un point)
+    const bool ajout = e->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier);
+    const bool surVolume = t.geste == Geste::VolumeLigne || t.geste == Geste::VolumePoint;
+    if (m_outil == Outil::Selection && sous && ajout
+        && (!surVolume || !m_autres.isEmpty() || (e->modifiers() & Qt::ShiftModifier))) {
+        m_geste = Geste::Aucun;
+        QVector<int> choisis = selectionMultiple();
+        if (groupeChoisi().contains(t.id)) { // lui, ou un clip lié à lui
+            choisis.removeAll(t.id);
+            for (int x : lies(t.id))
+                choisis.removeAll(x);
+        } else {
+            choisis << t.id;
+        }
+        const int principal = choisis.isEmpty() ? 0 : choisis.contains(m_selection) ? m_selection : choisis.first();
+        choisis.removeAll(principal);
+        m_autres.clear();
+        if (principal != m_selection) {
+            m_selection = principal;
+            emit selectionChangee(principal);
+        }
+        m_autres = choisis;
+        emit message(m_autres.isEmpty() ? QString()
+                                        : tr("%n clip(s) choisi(s) : Suppr pour les supprimer, glisser l'un d'eux pour "
+                                             "les déplacer ensemble.",
+                                             nullptr, int(selectionMultiple().size())));
+        update();
+        return;
+    }
     if (sous && m_moteur->clipVerrouille(t.id) && t.geste != Geste::Deplacer) {
         // piste verrouillée : on peut choisir le clip (et lire ses réglages), rien changer
         choisir(t.id);
@@ -1296,33 +1434,6 @@ void LigneTemps::mousePressEvent(QMouseEvent *e)
         default:
             break;
         }
-    }
-    // Ctrl + clic ou Maj + clic sur un clip (outil Sélection) : l'ajouter à la sélection, ou l'en retirer
-    if (m_outil == Outil::Selection && sous && t.geste == Geste::Deplacer
-        && (e->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier))) {
-        m_geste = Geste::Aucun;
-        QVector<int> choisis = selectionMultiple();
-        if (choisis.contains(t.id)) {
-            choisis.removeAll(t.id);
-            for (int x : lies(t.id))
-                choisis.removeAll(x);
-        } else {
-            choisis << t.id;
-        }
-        const int principal = choisis.isEmpty() ? 0 : choisis.contains(m_selection) ? m_selection : choisis.first();
-        choisis.removeAll(principal);
-        m_autres.clear();
-        if (principal != m_selection) {
-            m_selection = principal;
-            emit selectionChangee(principal);
-        }
-        m_autres = choisis;
-        emit message(m_autres.isEmpty() ? QString()
-                                        : tr("%n clip(s) choisi(s) : Suppr pour les supprimer, glisser l'un d'eux pour "
-                                             "les déplacer ensemble.",
-                                             nullptr, int(selectionMultiple().size())));
-        update();
-        return;
     }
     switch (t.geste) {
     case Geste::Aucun:
@@ -1800,6 +1911,16 @@ void LigneTemps::contextMenuEvent(QContextMenuEvent *e)
             menu.addAction(info.son.neutre() ? tr("Égaliseur, compresseur et plugins de la piste %1…").arg(info.nom)
                                              : tr("Égaliseur, compresseur et plugins de la piste %1 (réglés)…").arg(info.nom),
                            this, [this, piste] { emit sonPisteDemande(piste); });
+        menu.addAction(tr("Fusionner tous les clips de la piste %1").arg(info.nom), this, [this, piste] {
+            choisirPiste(piste);
+            fusionner(selectionMultiple());
+        })->setEnabled(std::count_if(m_clips.cbegin(), m_clips.cend(), [piste](const ClipPose &c) { return c.piste == piste; }) > 1);
+        menu.addAction(tr("Choisir tous les clips de la piste %1").arg(info.nom), this, [this, piste] {
+            if (const int n = choisirPiste(piste))
+                emit message(tr("%n clip(s) choisi(s) : Suppr pour les supprimer, glisser l'un d'eux pour "
+                                "les déplacer ensemble.",
+                                nullptr, n));
+        });
         auto *a = menu.addAction(icones::icone("supprimer"), tr("Supprimer la piste %1").arg(info.nom), this,
                                  [this, piste] {
                                      if (!m_moteur->supprimerPiste(piste))
@@ -2076,7 +2197,29 @@ void LigneTemps::menuClip(QMenu &menu, int id, int x)
                 if (!groupe.contains(m))
                     groupe << m;
         if (groupe.size() > lies(id).size())
-            menu.addAction(tr("Lier les clips choisis"), this, [this, choisis] { m_moteur->lier(choisis); });
+            menu.addAction(tr("Lier les clips choisis"), this, [this, choisis] {
+                if (!m_moteur->lier(choisis))
+                    emit message(tr("Un des clips choisis est sur une piste verrouillée : cliquez sur son cadenas, puis recommencez."));
+            });
+    }
+    {
+        QVector<int> choisis = selectionMultiple();
+        if (!choisis.contains(id))
+            choisis << id;
+        QHash<int, int> parPiste;
+        bool plusieurs = false, fusionne = false;
+        for (int x : choisis)
+            for (int m : lies(x))
+                if (const ClipPose *q = clip(m)) {
+                    plusieurs = plusieurs || (parPiste.contains(q->piste) && parPiste.value(q->piste) != m);
+                    parPiste.insert(q->piste, m);
+                }
+        for (int m : lies(id))
+            fusionne = fusionne || (clip(m) && clip(m)->fusionne());
+        if (plusieurs)
+            menu.addAction(tr("Fusionner les clips choisis"), this, [this, choisis] { fusionner(choisis); });
+        if (fusionne)
+            menu.addAction(tr("Défusionner"), this, [this, id] { defusionner(id); });
     }
     if (lies(id).size() > 1)
         menu.addAction(tr("Délier l'image et le son"), this, [this, id] { m_moteur->delier(id); });
@@ -2102,8 +2245,8 @@ void LigneTemps::menuClip(QMenu &menu, int id, int x)
     // --- temps
     menu.addAction(icones::icone("couper"), tr("Couper ici"), this, [this, id, position] { m_moteur->couperA(position, id); });
     if (!c.estSon)
-        menu.addAction(tr("Vitesse et durée…"), this, [this, id] { vitesseEtDuree(id); })->setEnabled(!c.estTitre && !c.estImage && c.figee < 0);
-    if (video) {
+        menu.addAction(tr("Vitesse et durée…"), this, [this, id] { vitesseEtDuree(id); })->setEnabled(!c.estTitre && !c.estImage && !c.fusionne() && c.figee < 0);
+    if (video && !c.fusionne()) {
         menu.addAction(tr("Couper aux changements de plan…"), this, [this, id] { emit plansDemande(id); });
         auto *mf = menu.addMenu(tr("Image figée"));
         mf->addAction(tr("Figer tout le clip sur l'image d'ici"), this, [this, id, position] { m_moteur->figerImage(position, id); })
@@ -2149,7 +2292,7 @@ void LigneTemps::menuClip(QMenu &menu, int id, int x)
                 const ClipPose cs = m_moteur->clip(sid);
                 m_moteur->reglerVolume(sid, cs.volumeA(cs.entree), {});
             });
-        ms->addAction(tr("Égaliser le volume…"), this, [this, id] { emit volumeEgaliseDemande(id); });
+        ms->addAction(tr("Égaliser le volume…"), this, [this, id] { emit volumeEgaliseDemande(id); })->setEnabled(!s.fusionne());
         auto *mcan = ms->addMenu(tr("Canaux"));
         const QString canaux[] = {tr("Stéréo (d'origine)"), tr("Gauche seul, sur les deux côtés"), tr("Droite seul, sur les deux côtés"), tr("Mono (gauche et droite mélangés)")};
         for (int k = 0; k < 4; ++k) {
@@ -2165,6 +2308,7 @@ void LigneTemps::menuClip(QMenu &menu, int id, int x)
             a->setChecked(s.debruitage == k);
         }
         auto *mv = ms->addMenu(tr("Voix et musique (IA)"));
+        mv->setEnabled(!s.fusionne()); // se règle sur les clips d'origine
         const QPair<QString, QString> choix[] = {{QStringLiteral("sans_voix"), tr("Enlever la voix (garder la musique)")},
                                                  {QStringLiteral("voix"), tr("Garder seulement la voix")},
                                                  {QString(), tr("Son d'origine")}};
@@ -2174,7 +2318,7 @@ void LigneTemps::menuClip(QMenu &menu, int id, int x)
             a->setChecked(s.separation == ch.first);
         }
         ms->addSeparator();
-        ms->addAction(tr("Marqueurs sur le rythme de la musique…"), this, [this, id] { emit rythmeDemande(id); });
+        ms->addAction(tr("Marqueurs sur le rythme de la musique…"), this, [this, id] { emit rythmeDemande(id); })->setEnabled(!s.fusionne());
         ms->addAction(tr("Ajouter un visualiseur audio"), this, [this, id] { emit visualiseurDemande(id); });
     }
 

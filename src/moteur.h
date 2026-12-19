@@ -248,6 +248,10 @@ struct ClipPose {
     int couleur = 0;      // couleur sur la ligne de temps (0 = celle de son genre, voir LigneTemps::couleursClips)
     int canaux = 0;       // clips de son : 0 stéréo, 1 gauche seul (sur les deux côtés), 2 droite seul, 3 mono
     Effets effets;        // clips d'image
+    // élément fusionné (plusieurs clips d'une piste réunis) : les clips qu'il contient, à leur place sur la ligne de
+    // temps (vide pour un clip ordinaire). Il n'a pas de fichier : « chemin » est vide.
+    QVector<ClipPose> morceaux;
+    bool fusionne() const { return !morceaux.isEmpty(); }
     int duree() const { return sortie - entree + 1; }
     int fin() const { return debut + duree(); } // première image après le clip
     double volumeA(int imageSource) const;      // volume (dB) à une image du fichier
@@ -338,6 +342,11 @@ public:
     // les groupes déjà liés de ces clips sont réunis
     bool lier(const QVector<int> &ids);
     QVector<int> lies(int id) const;                    // le clip et ses clips liés
+    // Fusionner des clips (et leurs liés) : sur chaque piste, ils deviennent un seul élément (espaces compris), et
+    // les éléments de plusieurs pistes restent liés. Les clips d'origine sont gardés dedans : rien n'est recalculé, et
+    // defusionner() les remet (avec ce qui a été coupé ou rogné depuis). Renvoie les éléments créés.
+    QVector<int> fusionner(const QVector<int> &ids);
+    bool defusionner(int id);
     // image du fichier d'un clip (sans ses effets) à une position du montage, réduite à « taille »
     QImage imageDuClip(int id, int position, QSize taille) const;
     bool reglerFondu(int id, bool ouverture, const Fondu &fondu);
@@ -491,6 +500,7 @@ public:
     QString texteRetablir() const;
 
     QVector<ClipPose> clips() const;                    // tous les clips
+    QVector<ClipPose> clipsDeplies() const;             // tous les clips, ceux des éléments fusionnés compris (id : l'élément)
     QVector<ClipPose> clipsV1() const;                  // clips de la piste V1
     QVector<ClipPose> clipsDe(int piste) const;
     ClipPose clip(int id) const;
@@ -561,6 +571,7 @@ public:
     void imageDeMlt(void *trame);
 
 private:
+    struct Contenu;
     struct Clip {
         int id = 0;
         std::shared_ptr<Mlt::Producer> source;
@@ -584,6 +595,7 @@ private:
         int couleur = 0;
         int canaux = 0;
         Effets effets;
+        std::shared_ptr<const Contenu> contenu; // élément fusionné (voir fusionner)
         int duree() const { return sortie - entree + 1; }
         int fin() const { return debut + duree(); }
     };
@@ -592,6 +604,14 @@ private:
         QString genre;
         int duree = 0;
         int lien = 0; // transition jumelle (son)
+    };
+    // Ce que contient un élément fusionné : des clips d'une même piste, placés depuis 0 (le premier à margeAvant).
+    // Les marges sont les images en plus des fichiers, avant le premier et après le dernier clip : elles servent aux
+    // transitions et au rognage de l'élément. Jamais modifié (partagé entre copies et historique) : on le remplace.
+    struct Contenu {
+        QVector<Clip> clips;
+        QVector<Trans> transitions;
+        int margeAvant = 0, margeApres = 0;
     };
     struct Etat {
         QVector<PisteInfo> pistes;
@@ -627,6 +647,14 @@ private:
     void nettoyerTransitions();                  // retire les transitions dont les clips ne se touchent plus
     void nommerPistes();
     QVector<TransitionPose> calculerTransitions() const;
+    // remplit une piste avec ses clips (m_clips, m_transitions) ; renvoie sa longueur. « dedans » : le contenu d'un
+    // élément fusionné (marges au début et à la fin, vides transparents)
+    int remplirPiste(Mlt::Playlist &liste, int piste, bool video, std::vector<std::unique_ptr<Mlt::Filter>> &filtres,
+                     const Contenu *dedans = nullptr);
+    std::shared_ptr<Mlt::Playlist> producteurContenu(const Clip &c); // les clips d'un élément fusionné
+    // clips d'un élément fusionné, à leur place sur la ligne de temps (coupés comme lui) ; transitions entre eux
+    QVector<Clip> deplier(const Clip &c, QVector<Trans> *transitions = nullptr) const;
+    QVector<Clip> tousLesClips() const; // m_clips, éléments fusionnés dépliés (à toutes les profondeurs)
     int indexDe(int id) const;
     int indexPiste(int id) const;
     bool pisteVideoId(int id) const;
@@ -646,6 +674,7 @@ private:
     QHash<int, int> couper(int position, int idPrefere);         // sans mémoriser ; ancien id -> morceau de droite
     int imagesEnPlus(const Clip &c, bool avant) const; // images disponibles avant l'entrée / après la sortie
     static ClipPose versPose(const Clip &c);
+    ClipPose poseComplete(const Clip &c) const; // avec les clips d'un élément fusionné
     Mlt::Producer &apercu(const Clip &c);        // la copie allégée si elle sert, sinon la source
 
     std::unique_ptr<Mlt::Profile> m_profil;
@@ -675,6 +704,8 @@ private:
     bool m_glisse = false;            // tête de lecture déplacée à l'arrêt : copies allégées le temps du geste
     class QTimer *m_finGlisse = nullptr; // une demi-seconde sans déplacement : retour à la pleine qualité
     void basculerProxys(bool avant);
+    QVector<Clip> m_montage; // pendant reconstruire() : tous les clips (m_clips est parfois le contenu d'un élément)
+    int m_decalageContenu = 0; // place sur la ligne de temps du contenu en construction
     bool m_silencieux = false; // reconstruire sans émettre montageChange (rien n'a changé dans le montage)
     std::unique_ptr<Mlt::Event> m_ecoute;
     mutable QHash<QString, QSizeF> m_tailles; // voir tailleAffichee

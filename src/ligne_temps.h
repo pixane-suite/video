@@ -37,6 +37,10 @@ public:
     // tous les clips choisis : le principal (selection(), ses réglages dans PROPRIÉTÉS) et ceux ajoutés par
     // Ctrl + clic ou Maj + clic
     QVector<int> selectionMultiple() const;
+    QVector<int> groupeChoisi() const; // les clips choisis et tous leurs clips liés
+    void fusionner(const QVector<int> &ids); // en un seul élément par piste (avec un message)
+    void defusionner(int id);
+    int choisirPiste(int piste);       // tous les clips d'une piste ; renvoie leur nombre
     int transitionChoisie() const { return m_transitionChoisie; }
     void choisir(int id);
     void choisirTransition(int id);

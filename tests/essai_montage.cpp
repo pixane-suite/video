@@ -269,6 +269,223 @@ QString resume(const Moteur &m)
         s += QStringLiteral("[%1:%2-%3 in%4] ").arg(c.id).arg(c.debut).arg(c.fin()).arg(c.entree);
     return s.trimmed();
 }
+// Plus grand écart moyen par pixel (0 à 255) entre deux séries d'images
+double ecartMax(const QVector<QImage> &a, const QVector<QImage> &b, int *ou = nullptr)
+{
+    double pire = a.size() == b.size() && !a.isEmpty() ? 0 : 999;
+    for (int i = 0; i < std::min(a.size(), b.size()); ++i) {
+        double d = 999;
+        if (!a[i].isNull() && a[i].size() == b[i].size()) {
+            d = 0;
+            for (int y = 0; y < a[i].height(); y += 4)
+                for (int x = 0; x < a[i].width() * 4; x += 4)
+                    d += std::abs(a[i].constScanLine(y)[x] - b[i].constScanLine(y)[x]);
+            d /= double(a[i].height() / 4) * a[i].width();
+        }
+        if (d > pire || i == 0) {
+            pire = std::max(pire, d);
+            if (ou)
+                *ou = i;
+        }
+    }
+    return pire;
+}
+
+// Fusionner des clips en un seul élément : même image et même son qu'avant, réversible, enregistré dans le projet
+void essaiFusion(const QString &video)
+{
+    std::puts("\n--- Fusionner des clips");
+    const QString photo = QDir::temp().filePath(QStringLiteral("pixane-essai-fusion.png"));
+    {
+        QImage i(960, 1280, QImage::Format_RGB32); // en hauteur : pas la forme du montage
+        i.fill(QColor(200, 80, 30));
+        i.save(photo);
+    }
+    Moteur m;
+    const int fond = m.ajouterALaFin(video); // V1, dessous
+    const int v2 = m.pisteVideo(1) ? m.pisteVideo(1) : m.ajouterPiste(true);
+    const int a = m.poserMorceau(video, 20, v2, 80, 119), b = m.poserMorceau(video, 60, v2, 30, 69);
+    const int tr = m.ajouterTransition(a, b, QStringLiteral("fondu"), 12);
+    const int ph = m.poserMorceau(photo, 100, v2, 0, 14);
+    Titre t;
+    t.texte = QStringLiteral("Fusion");
+    const int ti = m.ajouterTitre(t, 125, v2); // un vide de 10 images avant
+    m.rogner(ti, false, 145);
+    Effets e = m.clip(b).effets;
+    e.saturation = 0;
+    e.zoom = 70;
+    m.reglerEffets(b, e);
+    m.reglerFondu(a, true, Fondu{8, QStringLiteral("transparent")});
+    for (int l : m.lies(b))
+        if (m.clip(l).estSon)
+            m.reglerVolume(l, -9, {});
+    verifier(fond && a && b && tr && ph && ti && m.clipsDe(v2).size() == 4 && m.clip(ti).debut == 125, "fusion : montage d'essai (4 clips sur V2)");
+    const QVector<int> positions = {10, 22, 26, 40, 56, 59, 60, 63, 80, 99, 105, 117, 130, 144, 148};
+    auto images = [&](Moteur &x) {
+        QVector<QImage> l;
+        for (int p : positions)
+            l << rendre(x, p);
+        return l;
+    };
+    auto ecartSon = [](const std::vector<double> &x, const std::vector<double> &y) {
+        double d = x.size() == y.size() && !x.empty() ? 0 : 9;
+        for (size_t i = 0; i < std::min(x.size(), y.size()); ++i)
+            d = std::max(d, std::abs(x[i] - y[i]));
+        return d;
+    };
+    const QVector<QImage> avant = images(m);
+    const std::vector<double> sonAvant = volumesSuite(m, 10, 110);
+    const int duree = m.duree(), clipsAvant = int(m.clips().size()), transAvant = int(m.transitions().size());
+
+    QVector<int> choisis;
+    for (const ClipPose &c : m.clipsDe(v2))
+        choisis << c.id;
+    const QVector<int> crees = m.fusionner(choisis);
+    verifier(crees.size() == 2 && m.clipsDe(v2).size() == 1, "fusion : un seul élément sur V2, un pour ses sons sur A2");
+    if (crees.isEmpty())
+        return;
+    int el = m.clipsDe(v2).first().id;
+    verifier(m.clip(el).debut == 20 && m.clip(el).fin() == 145 && m.clip(el).morceaux.size() == 4 && m.duree() == duree
+                 && m.lies(el).size() == 2,
+             "fusion : même place, même durée, image et son liés");
+    int ou = 0;
+    double d = ecartMax(avant, images(m), &ou);
+    std::printf("        plus grand écart d'image : %.3f (image %d)\n", d, positions[ou]);
+    verifier(d < 0.6, "fusion : mêmes images (transition, effets, fondu, vide transparent, photo, titre)");
+    d = ecartSon(sonAvant, volumesSuite(m, 10, 110));
+    std::printf("        plus grand écart de son : %.5f\n", d);
+    verifier(d < 0.004, "fusion : même son (volumes, fondu croisé)");
+
+    // projet enregistré puis relu
+    {
+        const QJsonObject o = m.versJson(QDir::tempPath());
+        Moteur r;
+        QStringList manquants;
+        verifier(r.depuisJson(QJsonDocument::fromJson(QJsonDocument(o).toJson()).object(), QDir::tempPath(), &manquants) && manquants.isEmpty()
+                     && r.clipsDe(v2).size() == 1 && r.clipsDe(v2).first().morceaux.size() == 4,
+                 "fusion : gardée dans le projet");
+        verifier(ecartMax(avant, images(r)) < 0.6, "fusion : projet relu, mêmes images");
+        const auto texte = [](const QJsonObject &x) { return QJsonDocument(QJsonObject{{"c", x.value("clips")}, {"t", x.value("transitions")}}).toJson(); };
+        const QJsonObject o2 = r.versJson(QDir::tempPath());
+        Moteur r2; // (la première relecture complète la durée du fichier des titres, sans effet : 0 -> 1)
+        r2.depuisJson(o2, QDir::tempPath());
+        verifier(texte(o2) == texte(r2.versJson(QDir::tempPath())) && texte(o2).size() == texte(o).size(), "fusion : projet relu, enregistré pareil");
+        verifier(r.defusionner(r.clipsDe(v2).first().id) && ecartMax(avant, images(r)) < 0.6, "fusion : défusionnée après relecture");
+        Moteur seul; // un projet qui n'a plus que l'élément fusionné
+        seul.depuisJson(o, QDir::tempPath());
+        seul.supprimer(seul.clipsV1().first().id, false);
+        const QStringList l = rassembler::fichiers(QJsonObject{{"montage", seul.versJson(QDir::tempPath())}});
+        verifier(l.size() == 2 && l.contains(QDir::cleanPath(photo)), "fusion : ses fichiers comptent dans le projet rassemblé");
+    }
+    // déplacer, effets et fondu sur l'élément entier
+    m.commencerLot();
+    Effets ee = m.clip(el).effets;
+    ee.opacite = 0;
+    verifier(m.reglerEffets(el, ee), "fusion : effet posé sur l'élément");
+    m.finirLot(QStringLiteral("essai"));
+    {
+        Moteur seul;
+        seul.ajouterALaFin(video);
+        QVector<QImage> l1, l2;
+        for (int p : {40, 80, 117, 130}) {
+            l1 << rendre(seul, p);
+            l2 << rendre(m, p);
+        }
+        verifier(ecartMax(l1, l2) < 0.6, "fusion : opacité 0 sur l'élément, on voit V1 partout (espace vide compris)");
+    }
+    m.annuler();
+    // couper l'élément en deux, puis défusionner le morceau de droite
+    verifier(m.couperA(80, el) && m.clipsDe(v2).size() == 2 && ecartMax(avant, images(m)) < 0.6, "fusion : coupée en deux, mêmes images");
+    const int droite = m.clipsDe(v2).last().id;
+    verifier(m.defusionner(droite) && m.clipsDe(v2).size() == 4 && m.clipsDe(v2)[1].debut == 80 && m.clipsDe(v2)[1].fin() == 100,
+             "fusion : le morceau de droite rendu à ses clips (3), coupés au bon endroit");
+    d = ecartMax(avant, images(m), &ou);
+    std::printf("        plus grand écart d'image : %.3f (image %d)\n", d, positions[ou]);
+    verifier(d < 0.6, "fusion : mêmes images après coupe et défusion");
+    m.annuler();
+    m.annuler();
+    // rallonger l'élément : les images en plus du premier clip
+    verifier(m.rogner(el, true, 10) && m.clip(el).debut == 10, "fusion : rallongée de 10 images au début");
+    {
+        const QImage x = rendre(m, 12);
+        verifier(m.defusionner(el) && m.clipsDe(v2).first().debut == 10 && m.clipsDe(v2).first().entree == 70
+                     && ecartMax({x}, {rendre(m, 12)}) < 0.6,
+                 "fusion : rallongée puis défusionnée, même image");
+        m.annuler();
+        m.annuler();
+    }
+    // vitesse et image figée : pas sur un élément
+    verifier(!m.reglerVitesse(el, 2, false), "fusion : pas de vitesse sur un élément (à régler sur ses clips)");
+    // fusion d'une fusion, transition avec un voisin
+    {
+        const int x = m.poserMorceau(video, 145, v2, 100, 149);
+        const int tx = m.ajouterTransition(el, x, QStringLiteral("fondu"), 10);
+        const QVector<QImage> av = images(m);
+        verifier(tx && m.fusionner({el, x}).size() == 2 && m.clipsDe(v2).size() == 1 && m.clipsDe(v2).first().morceaux.size() == 5,
+                 "fusion : un élément fusionné avec un autre clip");
+        d = ecartMax(av, images(m), &ou);
+        std::printf("        plus grand écart d'image : %.3f (image %d)\n", d, positions[ou]);
+        // un niveau de couleur sur 255 d'arrondi dans la transition (même image : vérifié avec ses voisines)
+        verifier(d < 1.1, "fusion dans une fusion : mêmes images");
+        verifier(m.defusionner(m.clipsDe(v2).first().id) && m.clipsDe(v2).size() == 2 && m.clipsDe(v2).first().fusionne()
+                     && ecartMax(av, images(m)) < 0.6,
+                 "fusion dans une fusion : défusionnée d'un niveau");
+        m.annuler();
+        m.annuler();
+        m.annuler();
+        m.annuler();
+    }
+    el = m.clipsDe(v2).first().id;
+    verifier(m.defusionner(el) && m.clips().size() == clipsAvant && m.transitions().size() == transAvant
+                 && m.clipsDe(v2).first().effets == m.clipsDe(v2).first().effets,
+             "défusionner : tous les clips et transitions remis");
+    d = ecartMax(avant, images(m), &ou);
+    std::printf("        plus grand écart d'image : %.3f (image %d)\n", d, positions[ou]);
+    verifier(d < 0.6 && ecartSon(sonAvant, volumesSuite(m, 10, 110)) < 0.004, "défusionner : mêmes images, même son");
+    bool lies = true;
+    for (const ClipPose &c : m.clipsDe(v2))
+        if (!c.estTitre && !c.estImage)
+            lies = lies && m.lies(c.id).size() == 2;
+    verifier(lies, "défusionner : chaque vidéo de nouveau liée à son son seulement");
+    m.annuler();
+    m.annuler();
+    verifier(m.clipsDe(v2).size() == 4 && m.clipsDe(v2).first().id == a, "Ctrl+Z : revenu avant la fusion");
+    // clip entre deux clips choisis : pris aussi ; un seul clip : refusé ; piste verrouillée : refusé
+    verifier(m.fusionner({fond}).isEmpty(), "fusion : un seul clip, rien à faire");
+    verifier(m.fusionner({a, ti}).size() == 2 && m.clipsDe(v2).first().morceaux.size() == 4, "fusion : les clips entre deux clips choisis sont pris aussi");
+    m.annuler();
+    m.verrouillerPiste(v2, true);
+    verifier(m.fusionner({a, b}).isEmpty() && m.clipsDe(v2).size() == 4, "fusion : piste verrouillée, rien ne change");
+    m.verrouillerPiste(v2, false);
+    // vraie exportation, avant et après la fusion
+    const QString xml = QDir::temp().filePath(QStringLiteral("pixane-essai-fusion.mlt")), sortie = QDir::temp().filePath(QStringLiteral("pixane-essai-fusion.mkv"));
+    auto exporter = [&] {
+        QFile::remove(sortie);
+        m.enregistrerMontage(xml);
+        QProcess p;
+        p.start(QCoreApplication::applicationDirPath() + QStringLiteral("/pixane-export.exe"),
+                {xml, sortie, QStringLiteral("f=matroska"), QStringLiteral("vcodec=mjpeg"), QStringLiteral("qscale=2"),
+                 QStringLiteral("pix_fmt=yuvj420p"), QStringLiteral("acodec=pcm_s16le")});
+        p.waitForFinished(120000);
+        Moteur ex;
+        ex.ajouterALaFin(sortie);
+        return p.exitCode() == 0 ? images(ex) : QVector<QImage>();
+    };
+    const QVector<QImage> exporteAvant = exporter();
+    m.fusionner(choisis);
+    d = ecartMax(exporteAvant, exporter(), &ou);
+    std::printf("        plus grand écart d'image : %.3f (image %d)\n", d, positions[ou]);
+    verifier(d < 0.6, "fusion : exportée, mêmes images que sans fusion");
+    m.allerA(0);
+    m.lire();
+    QThread::msleep(1500);
+    m.pause();
+    verifier(m.position() > 10, "fusion : lecture sans plantage");
+    QFile::remove(sortie);
+    QFile::remove(xml);
+    QFile::remove(photo);
+}
+
 } // namespace
 
 int main(int argc, char *argv[])
@@ -281,6 +498,13 @@ int main(int argc, char *argv[])
     std::setlocale(LC_NUMERIC, "C");
     if (QDir(QStringLiteral("D:/dev-pixane/ofx-plugins")).exists()) // plugins OpenFX d'exemple
         qputenv("OFX_PLUGIN_PATH", "D:\\dev-pixane\\ofx-plugins");
+    if (qEnvironmentVariable("PIXANE_ESSAI_SEUL") == QLatin1String("fusion")) {
+        Moteur::demarrer();
+        essaiFusion(QString::fromLocal8Bit(argv[1]));
+        std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);
+        std::fflush(stdout);
+        std::_Exit(g_erreurs ? 1 : 0);
+    }
     if (qEnvironmentVariable("PIXANE_ESSAI_SEUL") == QLatin1String("son_croise")) { // recherche : fondu croisé du son
         Moteur::demarrer();
         Moteur m;
@@ -4991,6 +5215,7 @@ int main(int argc, char *argv[])
         verifier(choixDe(f1).reglages["Artiste"].toString() == QStringLiteral("Essai") && std::abs(choixDe(f1).duree - 9) < 1e-6,
                  "titre Motion : réglages retrouvés");
     }
+    essaiFusion(QString::fromLocal8Bit(argv[1]));
     Moteur::arreter();
     std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);
     std::fflush(stdout);

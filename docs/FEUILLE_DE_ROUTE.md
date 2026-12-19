@@ -47,6 +47,9 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 
 ## Idées notées en passant
 
+- [x] **Fusionner / Défusionner** les clips d'une piste (demande de Christophe, fait le 19/12/2026) et « Lier les clips
+  choisis » corrigé. Reste : le tutoriel ; plus tard, si demandé : vitesse et image figée sur un élément fusionné.
+
 - **Piloter Pixane Video par un assistant IA** (15/12/2026, accord de Christophe, à faire après le lancement des essais Photo du soir) : serveur MCP local (127.0.0.1, jeton), case dans Préférences > IA décochée par défaut, texte d'installation à copier pour Claude Code / Claude Desktop ; commandes de montage, point de restauration par session, tout dans l'historique, panneau « Changements de l'assistant ». Ensuite : effets écrits par l'IA, puis Photo et Motion.
 
 - **Aperçu amélioré par l'IA en direct** (noté le 07/12/2026, pas avant 2027) : DirectX 12 Shader Model 6.10 (« LinAlg Matrix ») donne accès aux unités d'IA des cartes NVIDIA (RTX 20 et plus), AMD (RX 9000) et Intel (Arc B) pendant l'affichage. Idée : agrandissement ou débruitage par IA de l'aperçu pendant la lecture. À regarder quand les pilotes publics et les outils seront prêts ; rien à gagner pour les gros modèles (Qwen, Flux…), déjà calculés par CUDA.

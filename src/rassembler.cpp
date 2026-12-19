@@ -1,5 +1,6 @@
 #include "rassembler.h"
 
+#include <functional>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -58,12 +59,17 @@ QStringList fichiers(const QJsonObject &projet, qint64 *taille)
         vus.insert(cle(c));
         l << QDir::cleanPath(QDir::fromNativeSeparators(c));
     };
-    for (const QJsonValue &v : projet.value("montage").toObject().value("clips").toArray()) {
+    std::function<void(const QJsonObject &)> ajouterClips = [&](const QJsonObject &montage) {
+    for (const QJsonValue &v : montage.value("clips").toArray()) {
         const QJsonObject c = v.toObject();
+        if (c.contains("contenu")) // élément fusionné
+            ajouterClips(c.value("contenu").toObject());
         if (c.value("genre").toString() != QLatin1String("titre"))
             ajouter(c.value("chemin").toString());
         ajouter(c.value("effets").toObject().value("lut").toString()); // LUT de l'étalonnage
     }
+    };
+    ajouterClips(projet.value("montage").toObject());
     for (const QJsonValue &v : projet.value("medias").toArray())
         ajouter(v.toString());
     if (taille) {
@@ -134,9 +140,15 @@ Bilan rassembler(const QJsonObject &projetDepart, const QString &dossier, const 
     QJsonObject projet = projetDepart;
     projet.remove("projet");
     QJsonObject montage = projet.value("montage").toObject();
+    std::function<QJsonArray(const QJsonArray &)> deplacer = [&](const QJsonArray &anciens) {
     QJsonArray clips;
-    for (const QJsonValue &v : montage.value("clips").toArray()) {
+    for (const QJsonValue &v : anciens) {
         QJsonObject c = v.toObject();
+        if (c.contains("contenu")) {
+            QJsonObject k = c.value("contenu").toObject();
+            k.insert("clips", deplacer(k.value("clips").toArray()));
+            c.insert("contenu", k);
+        }
         const QString n = nouveaux.value(cle(c.value("chemin").toString()));
         if (!n.isEmpty()) {
             c.insert("chemin", n);
@@ -149,7 +161,9 @@ Bilan rassembler(const QJsonObject &projetDepart, const QString &dossier, const 
         }
         clips.append(c);
     }
-    montage.insert("clips", clips);
+    return clips;
+    };
+    montage.insert("clips", deplacer(montage.value("clips").toArray()));
     projet.insert("montage", montage);
     QJsonArray medias;
     for (const QJsonValue &v : projet.value("medias").toArray()) {

@@ -58,6 +58,7 @@ public:
     void ouvrirDemande(const QStringList &fichiers); // Pixane Video relancé : passer devant et ouvrir ces fichiers
     void essaiPoser(const QStringList &chemins) { ajouterALaLigneDeTemps(chemins); } // essais (PIXANE_ESSAI_POSER)
     int essaiRouvrir(const QString &video, const QString &dossier); // essai de Ctrl+Z après fermeture : nb d'erreurs
+    int essaiLier(const QString &video); // essai de la sélection multiple et du lien (vrais clics) : nb d'erreurs
     int essaiBarre(const QString &image); // essai de la barre personnalisable (image de la fenêtre de choix) : nb d'erreurs
 
 protected:
@@ -245,7 +246,7 @@ private:
     QAction *m_aCopier, *m_aColler, *m_aCollerEffets;
     void coller();
     QAction *m_aAnnuler, *m_aRetablir, *m_aCouper, *m_aSupprimer, *m_aSupprimerRefermer, *m_aMagnetisme;
-    QAction *m_aTitre, *m_aTransition, *m_aDelier, *m_aLier = nullptr, *m_aFiger, *m_aPisteVideo, *m_aPisteAudio;
+    QAction *m_aTitre, *m_aTransition, *m_aDelier, *m_aLier = nullptr, *m_aFusionner = nullptr, *m_aDefusionner = nullptr, *m_aFiger, *m_aPisteVideo, *m_aPisteAudio;
     QAction *m_aLecture, *m_aPrec, *m_aSuiv, *m_aDebut, *m_aFin;
     QAction *m_aArriere, *m_aStop, *m_aAvant, *m_aPleinEcran;
     QPointer<PleinEcran> *m_pleinEcran = nullptr;

@@ -9,7 +9,15 @@ Les installateurs gardent le numéro 0.28.1 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
+- **Fusionner** (Ctrl+G) : les clips choisis d'une piste, ou toute la piste, deviennent un seul élément, à déplacer, couper
+  ou transformer d'un bloc, sans rien recalculer ni perdre ; **Défusionner** (Ctrl+Maj+G) remet les clips d'origine.
+- Clic droit sur une piste : **Choisir tous les clips de la piste**.
+
 ## Corrections
+
+- **Lier les clips choisis** : tous les clips choisis sont bien liés (un clic droit sur l'un d'eux, ou un Ctrl + clic sur
+  le bord d'un clip, en faisait sortir du choix). Les clips liés de tout le choix sont mis en évidence, et une piste verrouillée
+  est signalée.
 
 ## Le jour de la publication
 

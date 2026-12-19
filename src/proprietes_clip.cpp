@@ -1149,7 +1149,7 @@ void ProprietesClip::majClip()
     m_blocParticules->setVisible(c.estTitre && c.titre.estParticules());
     m_blocVolume->setVisible(c.estSon);
     m_debruitage->setCurrentIndex(std::clamp(c.debruitage, 0, 3));
-    m_blocVitesse->setVisible(!c.estTitre && !c.estImage && c.figee < 0);
+    m_blocVitesse->setVisible(!c.estTitre && !c.estImage && !c.fusionne() && c.figee < 0);
     m_blocEffets->setVisible(!c.estSon && !c.estTitre);
     m_blocEtalonnage->setVisible(!c.estSon && !c.estTitre);
     m_blocPile->setVisible(!c.estTitre); // son : effets du son (écho, salle…)
@@ -1174,6 +1174,8 @@ void ProprietesClip::majClip()
         m_miroirV->setChecked(c.effets.miroir & 2);
         m_blocFin->setVisible(c.effets.anime);
         m_detourer->setChecked(c.effets.detourer);
+        m_detourer->setEnabled(!c.fusionne()); // à régler sur les clips d'origine
+        m_cadrage->setEnabled(!c.fusionne());
         m_incruster->setChecked(c.effets.incruster);
         m_reglagesFond->setVisible(c.effets.incruster);
         peindreCouleur(m_couleurFond, QColor(QRgb(0xFF000000u | uint32_t(c.effets.couleurFond))));

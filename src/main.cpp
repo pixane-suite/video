@@ -240,6 +240,15 @@ int main(int argc, char *argv[])
         // essais : PIXANE_ESSAI_POSER=<vidéo>[|<vidéo>…] : posées sur la ligne de temps au lancement
         if (const QString v = qEnvironmentVariable("PIXANE_ESSAI_POSER"); !v.isEmpty())
             fenetre->essaiPoser(v.split(QLatin1Char('|')));
+        // essais : PIXANE_ESSAI_LIER=<vidéo avec du son> : sélection multiple et lien, puis quitte
+        if (const QString v = qEnvironmentVariable("PIXANE_ESSAI_LIER"); !v.isEmpty()) {
+            fenetre->show();
+            QApplication::processEvents();
+            const int e = fenetre->essaiLier(v);
+            std::printf("\n%s (%d erreur(s))\n", e ? "ÉCHEC" : "TOUT EST JUSTE", e);
+            std::fflush(stdout);
+            std::_Exit(e ? 1 : 0);
+        }
         // essais : PIXANE_ESSAI_BARRE=<png> : barre d'outils personnalisable, puis quitte
         if (qEnvironmentVariableIsSet("PIXANE_ESSAI_BARRE")) {
             fenetre->show();

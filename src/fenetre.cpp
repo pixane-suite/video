@@ -8,6 +8,7 @@
 #include <QPainter>
 #include <QDesktopServices>
 #include <QListWidget>
+#include <QMouseEvent>
 #include "journal_bord.h"
 #include "occupation.h"
 #include "journal_bord_qt.h"
@@ -351,6 +352,11 @@ void Fenetre::majEdition()
     m_aCollerEffets->setEnabled(choisi && m_moteur->peutColler());
     m_aTransition->setEnabled(m_moteur->duree() > 0);
     m_aCouper->setEnabled(m_moteur->duree() > 0);
+    m_aFusionner->setEnabled(choisi);
+    bool fusionne = false;
+    for (int l : m_moteur->lies(m_ligneTemps->selection()))
+        fusionne = fusionne || m_moteur->clip(l).fusionne();
+    m_aDefusionner->setEnabled(fusionne);
     m_aDelier->setEnabled(choisi && m_moteur->lies(m_ligneTemps->selection()).size() > 1);
 }
 
@@ -398,7 +404,7 @@ void Fenetre::importerMontage()
     }
     // les fichiers du montage rejoignent MÉDIAS
     QStringList fichiers;
-    for (const ClipPose &c : m_moteur->clips())
+    for (const ClipPose &c : m_moteur->clipsDeplies())
         if (!c.chemin.isEmpty() && !fichiers.contains(c.chemin) && !m_medias->chemins().contains(c.chemin))
             fichiers << c.chemin;
     if (!fichiers.isEmpty())
@@ -856,7 +862,7 @@ void Fenetre::baisserSousLaVoix()
     reglages.setValue("ducking/baisse", baisse->value());
     reglages.setValue("ducking/remontee", remontee->value());
     QVector<ClipPose> clipsVoix, clipsMusique;
-    for (const ClipPose &c : m_moteur->clips()) {
+    for (const ClipPose &c : m_moteur->clipsDeplies()) {
         if (c.estSon && c.piste == voix->currentData().toInt())
             clipsVoix << c;
         if (c.estSon && c.piste == musique->currentData().toInt())
@@ -921,7 +927,7 @@ void Fenetre::egaliserVolume(int id)
             if (!p.video && p.muette)
                 muettes.insert(p.id);
         for (const ClipPose &c : m_moteur->clips())
-            if (c.estSon && !muettes.contains(c.piste))
+            if (c.estSon && !muettes.contains(c.piste) && !c.fusionne()) // (le son d'un élément fusionné a déjà ses réglages)
                 clips << c;
     }
     if (clips.isEmpty()) {
@@ -1313,11 +1319,23 @@ void Fenetre::creerActions()
     m_aLier->setToolTip(tr("Relier les clips choisis (Ctrl + clic pour en choisir plusieurs), par exemple une image et "
                            "un son : ils se déplacent, se coupent et se rognent ensemble (Ctrl+Maj+L)"));
     connect(m_aLier, &QAction::triggered, this, [this] {
-        if (!m_moteur->lier(m_ligneTemps->selectionMultiple()))
+        const QVector<int> choisis = m_ligneTemps->selectionMultiple();
+        if (std::any_of(choisis.begin(), choisis.end(), [this](int id) { return m_moteur->clipVerrouille(id); }))
+            statusBar()->showMessage(tr("Un des clips choisis est sur une piste verrouillée : cliquez sur son cadenas, puis recommencez."), 6000);
+        else if (!m_moteur->lier(choisis))
             statusBar()->showMessage(tr("Choisis au moins deux clips (Ctrl + clic) pour les lier."), 4000);
         else
-            statusBar()->showMessage(tr("Clips liés : ils bougent ensemble (Ctrl+L pour les délier)."), 4000);
+            statusBar()->showMessage(tr("%n clips liés : ils bougent ensemble (Ctrl+L pour les délier).", nullptr, int(m_ligneTemps->groupeChoisi().size())), 4000);
     });
+    m_aFusionner = new QAction(tr("Fusionner les clips choisis"), this);
+    m_aFusionner->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_G));
+    m_aFusionner->setToolTip(tr("Les clips choisis d'une piste deviennent un seul élément, à déplacer, couper, rogner ou "
+                                "transformer d'un bloc ; rien n'est perdu : Défusionner les remet (Ctrl+G)"));
+    connect(m_aFusionner, &QAction::triggered, this, [this] { m_ligneTemps->fusionner(m_ligneTemps->selectionMultiple()); });
+    m_aDefusionner = new QAction(tr("Défusionner"), this);
+    m_aDefusionner->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_G));
+    m_aDefusionner->setToolTip(tr("Remettre les clips d'origine d'un élément fusionné (Ctrl+Maj+G)"));
+    connect(m_aDefusionner, &QAction::triggered, this, [this] { m_ligneTemps->defusionner(m_ligneTemps->selection()); });
     m_aFiger = new QAction(tr("Figer l'image"), this);
     m_aFiger->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_F));
     m_aFiger->setToolTip(tr("À partir de la tête de lecture, le clip vidéo montre une seule image ; le son continue "
@@ -1604,6 +1622,8 @@ void Fenetre::creerMenus()
     m->addSeparator();
     m->addAction(m_aLier);
     m->addAction(m_aDelier);
+    m->addAction(m_aFusionner);
+    m->addAction(m_aDefusionner);
     m->addAction(m_aFiger);
     {
         auto *prec = m->addAction(tr("Image clé précédente"), QKeySequence(Qt::ALT | Qt::Key_Left), this,
@@ -1943,6 +1963,96 @@ void Fenetre::remplirBarre()
     m_barre->addAction(m_aBasculerTheme);
     if (auto *bouton = qobject_cast<QToolButton *>(m_barre->widgetForAction(m_aBasculerTheme)))
         bouton->setToolButtonStyle(Qt::ToolButtonIconOnly);
+}
+
+int Fenetre::essaiLier(const QString &video)
+{
+    int erreurs = 0;
+    auto verifier = [&](bool ok, const QString &quoi) {
+        std::printf("%s  %s\n", ok ? "OK    " : "ERREUR", qUtf8Printable(quoi));
+        erreurs += !ok;
+    };
+    // quatre morceaux d'une vidéo avec son (huit clips) et un titre au-dessus
+    const int v = m_moteur->ajouterALaFin(video);
+    const int duree = m_moteur->clip(v).duree();
+    for (int k = 1; k < 4; ++k)
+        m_moteur->couperA(duree * k / 4);
+    Titre titre;
+    titre.texte = QStringLiteral("Essai");
+    const int idTitre = m_moteur->ajouterTitre(titre, duree / 8);
+    m_ligneTemps->ajusterAuMontage();
+    QApplication::processEvents();
+    QVector<int> images, sons;
+    for (const ClipPose &c : m_moteur->clipsV1()) {
+        images << c.id;
+        for (int l : m_moteur->lies(c.id))
+            if (m_moteur->clip(l).estSon)
+                sons << l;
+    }
+    verifier(images.size() == 4 && sons.size() == 4 && idTitre, QStringLiteral("montage d'essai : 4 images, 4 sons, 1 titre"));
+    if (erreurs)
+        return erreurs;
+    auto clic = [&](int id, double x, double y, Qt::KeyboardModifiers m) {
+        const QRectF r = m_ligneTemps->rectDuClip(id);
+        const QPointF p(r.left() + r.width() * x, r.top() + r.height() * y);
+        for (auto genre : {QEvent::MouseButtonPress, QEvent::MouseButtonRelease}) {
+            QMouseEvent e(genre, p, m_ligneTemps->mapToGlobal(p), Qt::LeftButton,
+                          genre == QEvent::MouseButtonPress ? Qt::LeftButton : Qt::NoButton, m);
+            QApplication::sendEvent(m_ligneTemps, &e);
+        }
+    };
+    auto choisis = [&] { return int(m_ligneTemps->selectionMultiple().size()); };
+    auto etat = m_moteur->versJson(QDir::tempPath());
+    clic(images[0], 0.5, 0.6, {});
+    clic(images[1], 0.5, 0.6, Qt::ControlModifier);
+    clic(images[2], 0.004, 0.6, Qt::ControlModifier); // tout au bord (zone pour rogner)
+    clic(images[3], 0.996, 0.6, Qt::ShiftModifier);
+    clic(idTitre, 0.5, 0.6, Qt::ControlModifier);
+    verifier(choisis() == 5, QStringLiteral("Ctrl / Maj + clic, bords compris : %1 clips choisis sur 5").arg(choisis()));
+    verifier(m_moteur->versJson(QDir::tempPath()) == etat, QStringLiteral("choisir ne change pas le montage"));
+    m_ligneTemps->choisir(images[3]); // ce que fait le clic droit sur l'un d'eux
+    verifier(choisis() == 5 && m_ligneTemps->selection() == images[3], QStringLiteral("clic droit sur un clip choisi : %1 choisis").arg(choisis()));
+    m_ligneTemps->choisir(sons[1]); // clic droit sur le son lié d'un clip choisi
+    verifier(m_ligneTemps->groupeChoisi().size() == 9, QStringLiteral("clic droit sur un son lié : groupe de %1").arg(m_ligneTemps->groupeChoisi().size()));
+    m_aLier->trigger();
+    verifier(m_moteur->lies(images[0]).size() == 9, QStringLiteral("tout est lié : %1 clips sur 9").arg(m_moteur->lies(images[0]).size()));
+    m_moteur->annuler();
+    verifier(m_moteur->lies(images[0]).size() == 2, QStringLiteral("Ctrl+Z : liens d'avant remis"));
+    m_ligneTemps->choisir(0);
+    clic(images[0], 0.5, 0.6, {});
+    clic(images[1], 0.5, 0.6, Qt::ControlModifier);
+    clic(images[1], 0.5, 0.6, Qt::ControlModifier);
+    verifier(choisis() == 1 && m_ligneTemps->selection() == images[0], QStringLiteral("2e Ctrl + clic : clip retiré du choix"));
+    const int piste = m_moteur->clip(images[0]).piste;
+    verifier(m_ligneTemps->choisirPiste(piste) == 4 && choisis() == 4, QStringLiteral("tous les clips de la piste choisis"));
+    m_aLier->trigger();
+    verifier(m_moteur->lies(images[2]).size() == 8, QStringLiteral("piste entière liée, sons compris : %1").arg(m_moteur->lies(images[2]).size()));
+    m_moteur->annuler();
+    m_moteur->verrouillerPiste(piste, true);
+    m_ligneTemps->choisirPiste(piste);
+    m_aLier->trigger();
+    verifier(m_moteur->lies(images[0]).size() == 2 && statusBar()->currentMessage().contains(QStringLiteral("verrouill")),
+             QStringLiteral("piste verrouillée : rien de lié, et c'est dit"));
+    // fusionner, par les commandes du menu
+    m_moteur->verrouillerPiste(piste, false);
+    m_moteur->supprimer(images[1], false); // un espace au milieu
+    m_ligneTemps->choisirPiste(piste);
+    m_aFusionner->trigger();
+    const int element = m_moteur->clipsDe(piste).first().id;
+    verifier(m_moteur->clipsDe(piste).size() == 1 && m_moteur->clip(element).morceaux.size() == 3 && m_ligneTemps->selection() == element
+                 && m_aDefusionner->isEnabled(),
+             QStringLiteral("fusionner tous les clips de la piste : un seul élément, choisi"));
+    if (const QString png = qEnvironmentVariable("PIXANE_CAPTURE"); !png.isEmpty()) {
+        resize(1500, 950);
+        m_ligneTemps->ajusterAuMontage();
+        QElapsedTimer t;
+        for (t.start(); t.elapsed() < 4000;) // vignettes et formes d'onde
+            QApplication::processEvents(QEventLoop::AllEvents, 50);
+        grab().save(png);
+    }
+    m_aDefusionner->trigger();
+    verifier(m_moteur->clipsDe(piste).size() == 3 && !m_aDefusionner->isEnabled(), QStringLiteral("défusionner : les 3 clips remis"));
+    return erreurs;
 }
 
 int Fenetre::essaiBarre(const QString &image)
@@ -2481,7 +2591,7 @@ void Fenetre::multicam()
     for (const QString &c : m_medias->chemins())
         if (!videos.contains(c) && !pasVideo.contains(QFileInfo(c).suffix().toLower()))
             videos << c;
-    for (const ClipPose &c : m_moteur->clips())
+    for (const ClipPose &c : m_moteur->clipsDeplies())
         if (!c.chemin.isEmpty() && !videos.contains(c.chemin) && !pasVideo.contains(QFileInfo(c.chemin).suffix().toLower()))
             videos << c.chemin;
     if (videos.size() < 2) {
@@ -3222,7 +3332,7 @@ void Fenetre::exporter()
     d.setImageFond(m_moniteur->ecran()->image());
     d.setFichiersEnFile(m_exports->fichiersEnFile());
     { // nom proposé : le premier fichier vidéo posé (souvent le nom du clip), sinon le premier son, sinon le projet
-        const QVector<ClipPose> liste = m_moteur->clips(); // copie gardée : les adresses restent valables
+        const QVector<ClipPose> liste = m_moteur->clipsDeplies(); // copie gardée : les adresses restent valables
         const ClipPose *video = nullptr, *son = nullptr;
         for (const ClipPose &c : liste) {
             if (c.estTitre || c.chemin.isEmpty())

@@ -425,6 +425,15 @@ Right-click a clip on the timeline:
 - **Link selected clips** (Ctrl+Shift+L, Sequence menu or right-click): choose several clips with **Ctrl + click**
   (for example a video and a music, or a picture and its shifted sound), then link them: they are moved, cut, trimmed,
   copied and deleted together, keeping their offset. Ctrl+L unlinks them.
+- **Select a whole track**: right-click the track (or its name), **Select all clips of track**.
+- **Merge selected clips** (Ctrl+G, Sequence menu or right-click; or right-click the track, **Merge all clips of
+  track**): the clips of a same track, gaps and transitions included, become **a single element**. It is moved, cut,
+  trimmed, copied, and takes fades, transitions and effects as one block (for example to enlarge everything or make it all
+  transparent). The linked sound is merged at the same time on its track; a clip lying between two selected clips is taken
+  too. Dashed lines show the clips inside.
+- **Unmerge** (Ctrl+Shift+G): the original clips come back with their settings, cut the way the element was. Effects set on
+  the whole element are removed. Speed, freeze frame, background removal, removed text and voice separation are set on the
+  original clips, before merging.
 - A video or a picture only goes on a video track, a sound (MP3, WAV…) only on an audio track.
 - **Add / delete a track**: right-click on the timeline, or **Sequence > Add a video / audio track**. At least one
   video track and one audio track always remain.
@@ -1477,6 +1486,8 @@ report for the author, below, to send it another way).
 | Add a transition | Ctrl+D |
 | Unlink picture and sound | Ctrl+L |
 | Link selected clips | Ctrl+Shift+L |
+| Merge selected clips | Ctrl+G |
+| Unmerge | Ctrl+Shift+G |
 | Previous / next keyframe | Alt+← / Alt+→ |
 | Freeze frame | Shift+F |
 | Snapping | N |

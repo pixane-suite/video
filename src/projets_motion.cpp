@@ -397,7 +397,18 @@ QJsonObject versJson(const QString &fichier)
 void retrouver(QJsonObject &montage, QWidget *parent)
 {
     QHash<QString, QString> refaits; // ancien chemin -> nouveau (vide : impossible)
-    const QJsonArray clips = montage["clips"].toArray();
+    QJsonArray clips = montage["clips"].toArray();
+    bool dedans = false;
+    for (qsizetype i = 0; i < clips.size(); ++i) // éléments fusionnés : leurs clips aussi
+        if (QJsonObject c = clips[i].toObject(); c.contains("contenu")) {
+            QJsonObject k = c["contenu"].toObject();
+            retrouver(k, parent);
+            c["contenu"] = k;
+            clips[i] = c;
+            dedans = true;
+        }
+    if (dedans)
+        montage["clips"] = clips;
     for (const QJsonValue &v : clips) {
         const QJsonObject c = v.toObject(), m = c["motion"].toObject();
         const QString chemin = c["chemin"].toString();

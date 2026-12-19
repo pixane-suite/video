@@ -331,6 +331,15 @@ Clic droit sur un clip de la ligne de temps :
 - **Lier les clips choisis** (Ctrl+Maj+L, menu Montage ou clic droit) : choisir plusieurs clips avec **Ctrl + clic**
   (par exemple une vidéo et une musique, ou une image et son son décalé), puis les lier : ils se déplacent, se coupent,
   se rognent, se copient et se suppriment ensemble, en gardant leur décalage. Ctrl+L les délie.
+- **Choisir toute une piste** : clic droit sur la piste (ou sur son nom), **Choisir tous les clips de la piste**.
+- **Fusionner les clips choisis** (Ctrl+G, menu Montage ou clic droit ; ou clic droit sur la piste, **Fusionner tous les
+  clips de la piste**) : les clips d'une même piste, espaces et transitions compris, deviennent **un seul élément**. Il se
+  déplace, se coupe, se rogne, se copie, et reçoit fondus, transitions et effets d'un bloc (par exemple tout agrandir ou
+  tout rendre transparent). Le son lié est fusionné en même temps sur sa piste ; un clip placé entre deux clips choisis
+  est pris aussi. Les pointillés montrent les clips qui sont dedans.
+- **Défusionner** (Ctrl+Maj+G) : les clips d'origine reviennent, avec leurs réglages, coupés comme l'élément l'a été. Les
+  effets posés sur l'élément entier sont retirés. La vitesse, l'image figée, le détourage, le texte enlevé et la séparation
+  de la voix se règlent sur les clips d'origine, avant de fusionner.
 - Une vidéo ou une image ne va que sur une piste vidéo, un son (MP3, WAV…) que sur une piste audio.
 - **Ajouter / supprimer une piste** : clic droit sur la ligne de temps, ou **Montage > Ajouter une piste vidéo /
   audio**. Il reste toujours au moins une piste vidéo et une piste audio.
@@ -1419,6 +1428,8 @@ sur **Signaler un bug…** (ou préparez un rapport pour l'auteur, ci-dessous, p
 | Ajouter une transition | Ctrl+D |
 | Délier l'image et le son | Ctrl+L |
 | Lier les clips choisis | Ctrl+Maj+L |
+| Fusionner les clips choisis | Ctrl+G |
+| Défusionner | Ctrl+Maj+G |
 | Image clé précédente / suivante | Alt+← / Alt+→ |
 | Figer l'image | Maj+F |
 | Magnétisme | N |

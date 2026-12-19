@@ -33,6 +33,7 @@
 #include <QSet>
 
 #include <algorithm>
+#include <functional>
 #include <numeric>
 #include <climits>
 #include <cmath>
@@ -975,7 +976,37 @@ int Moteur::remplacerFichier(const QString &ancien, const QString &nouveau, int 
     const int longueur = std::max(1, essai.get_length());
     int n = 0;
     const QVector<int> seulement = id ? membres(id) : QVector<int>();
+    // dans un élément fusionné : le contenu est refait avec le nouveau fichier (la place des clips ne change pas)
+    std::function<std::shared_ptr<const Contenu>(const std::shared_ptr<const Contenu> &)> dansContenu =
+        [&](const std::shared_ptr<const Contenu> &ancienContenu) {
+            auto nv = std::make_shared<Contenu>(*ancienContenu);
+            int faits = 0;
+            for (Clip &c : nv->clips) {
+                if (c.contenu) {
+                    const auto x = dansContenu(c.contenu);
+                    faits += x != c.contenu;
+                    c.contenu = x;
+                } else if (!c.estTitre && !c.chemin.isEmpty() && QFileInfo(c.chemin).absoluteFilePath() == a) {
+                    if (c.nom == QFileInfo(ancien).fileName())
+                        c.nom = QFileInfo(nouveau).fileName();
+                    c.chemin = nouveau;
+                    if (!c.estImage && c.figee < 0) {
+                        const bool vitesse = std::abs(c.vitesse - 1) > 1e-6 || c.inverse;
+                        c.dureeFichier = longueur;
+                        c.dureeSource = std::max(1, int(std::floor(longueur / (vitesse ? c.vitesse : 1.0))));
+                        c.entree = std::min(c.entree, c.dureeSource - 1);
+                        c.sortie = std::clamp(c.sortie, c.entree, c.dureeSource - 1);
+                    }
+                    c.source = creerSource(c);
+                    ++faits;
+                    ++n;
+                }
+            }
+            return faits ? std::shared_ptr<const Contenu>(nv) : ancienContenu;
+        };
     for (Clip &c : m_clips) {
+        if (c.contenu && (!id || seulement.contains(c.id)))
+            c.contenu = dansContenu(c.contenu);
         if (c.estTitre || c.chemin.isEmpty() || QFileInfo(c.chemin).absoluteFilePath() != a || (id && !seulement.contains(c.id)))
             continue;
         const bool entier = c.entree == 0 && c.sortie >= c.dureeSource - 1;
@@ -1014,7 +1045,7 @@ void Moteur::couperSonLecture(bool coupe)
 QStringList Moteur::sonsASeparer() const
 {
     QStringList f;
-    for (const Clip &c : m_clips)
+    for (const Clip &c : tousLesClips())
         if (c.estSon && !c.separation.isEmpty() && !Separations::prete(c.chemin) && !f.contains(c.chemin))
             f << c.chemin;
     return f;
@@ -1023,7 +1054,7 @@ QStringList Moteur::sonsASeparer() const
 QStringList Moteur::fichiersDetoures() const
 {
     QStringList f;
-    for (const Clip &c : m_clips)
+    for (const Clip &c : tousLesClips())
         if (c.effets.detourer && !c.chemin.isEmpty() && !f.contains(c.chemin))
             f << c.chemin;
     return f;
@@ -1085,7 +1116,7 @@ QVector<texteefface::Travail> Moteur::textesAEnlever() const
     // un calcul par fichier de résultat (même fichier, mêmes zones) : la partie du fichier de tous ces clips
     QVector<texteefface::Travail> res;
     const double ips = m_profil && m_profil->fps() > 0 ? m_profil->fps() : 25.0;
-    for (const Clip &c : m_clips) {
+    for (const Clip &c : tousLesClips()) {
         if (c.effets.textes.isEmpty() || c.chemin.isEmpty() || c.estTitre || c.estSon)
             continue;
         const ClipPose p = versPose(c);
@@ -1135,7 +1166,7 @@ void Moteur::actualiser()
 QVector<SousTitre> Moteur::sousTitres() const
 {
     QVector<SousTitre> st;
-    for (const Clip &c : m_clips) {
+    for (const Clip &c : tousLesClips()) {
         if (!c.estTitre || c.titre.modele != QLatin1String("legende"))
             continue;
         const PisteInfo p = piste(c.piste);
@@ -1150,7 +1181,8 @@ QVector<SousTitre> Moteur::sousTitres() const
 Titre Moteur::styleSousTitres() const
 {
     const Clip *premier = nullptr;
-    for (const Clip &c : m_clips)
+    const QVector<Clip> tous = tousLesClips(); // gardée : « premier » pointe dedans
+    for (const Clip &c : tous)
         if (c.estTitre && c.titre.modele == QLatin1String("legende") && !piste(c.piste).masquee
             && (!premier || c.debut < premier->debut))
             premier = &c;
@@ -1725,7 +1757,7 @@ bool Moteur::figerImage(int position, int idPrefere)
 {
     // le clip vidéo sous la position : celui choisi (ou l'image de ses liés), sinon celui de la piste la plus haute
     auto convient = [position](const Clip &c) {
-        return !c.estSon && !c.estTitre && !c.estImage && c.figee < 0 && position >= c.debut && position < c.fin();
+        return !c.estSon && !c.estTitre && !c.estImage && !c.contenu && c.figee < 0 && position >= c.debut && position < c.fin();
     };
     int id = 0;
     for (int m : membres(idPrefere))
@@ -1772,7 +1804,7 @@ bool Moteur::reglerVitesse(int id, double vitesse, bool inverse)
     bool change = false;
     for (int m : ms) {
         const Clip &c = m_clips[indexDe(m)];
-        if (c.estTitre || c.estImage || c.figee >= 0 || c.dureeFichier <= 0)
+        if (c.estTitre || c.estImage || c.contenu || c.figee >= 0 || c.dureeFichier <= 0)
             return false;
         change = change || std::abs(c.vitesse - vitesse) > 1e-6 || c.inverse != inverse;
     }
@@ -2211,7 +2243,7 @@ bool Moteur::morceauCharge(int k) const
         }
         if (!piste(c.piste).masquee)
             images << &c;
-        if (c.estTitre || !c.effets.neutres() || std::abs(c.vitesse - 1) > 1e-6 || c.inverse || c.figee >= 0
+        if (c.contenu || c.estTitre || !c.effets.neutres() || std::abs(c.vitesse - 1) > 1e-6 || c.inverse || c.figee >= 0
             || c.ouverture.duree > 0 || c.fermeture.duree > 0)
             return true;
     }
@@ -2268,7 +2300,22 @@ QByteArray Moteur::empreinteMorceau(int k) const
             continue;
         ici.insert(id);
         h.addData(QJsonDocument(o).toJson(QJsonDocument::Compact));
-        if (!c.estTitre)
+        for (const Clip &x : c.contenu ? deplier(c) : QVector<Clip>()) { // fichiers et calculs de ses clips
+            for (const Clip &y : x.contenu ? deplier(x) : QVector<Clip>{x}) {
+                if (!y.chemin.isEmpty())
+                    fichier(y.chemin);
+                if (y.effets.detourer) {
+                    if (!detourage::pret(y.chemin))
+                        return {};
+                    fichier(detourage::cheminMasque(y.chemin));
+                }
+                for (int r = 0; r < y.effets.textes.size(); ++r)
+                    fichier(texteefface::chemin(y.chemin, y.effets.textes, r));
+                if (!y.effets.lut.isEmpty())
+                    fichier(y.effets.lut);
+            }
+        }
+        if (!c.estTitre && !c.contenu)
             fichier(c.chemin);
         if (c.effets.detourer)
             fichier(detourage::cheminMasque(c.chemin));
@@ -2602,6 +2649,215 @@ bool Moteur::lier(const QVector<int> &ids)
         m_clips[indexDe(m)].lien = lien;
     memoriser(tr("Lier les clips"));
     return true;
+}
+
+QVector<int> Moteur::fusionner(const QVector<int> &ids)
+{
+    // les clips voulus, leurs liés, et ceux qui sont entre eux sur la même piste (un élément couvre tout son passage)
+    QSet<int> dedans;
+    for (int id : ids)
+        for (int m : membres(id))
+            dedans.insert(m);
+    for (qsizetype avant = -1; avant != dedans.size();) {
+        avant = dedans.size();
+        QHash<int, QPair<int, int>> passage; // piste -> du premier au dernier clip
+        for (const Clip &c : std::as_const(m_clips))
+            if (dedans.contains(c.id)) {
+                auto &p = passage.contains(c.piste) ? passage[c.piste] : (passage[c.piste] = {c.debut, c.fin()});
+                p = {std::min(p.first, c.debut), std::max(p.second, c.fin())};
+            }
+        for (const Clip &c : std::as_const(m_clips))
+            if (passage.contains(c.piste) && c.debut < passage[c.piste].second && c.fin() > passage[c.piste].first)
+                for (int m : membres(c.id))
+                    dedans.insert(m);
+    }
+    QMap<int, QVector<Clip>> parPiste; // m_clips est trié : chaque liste l'est aussi
+    for (const Clip &c : std::as_const(m_clips))
+        if (dedans.contains(c.id)) {
+            if (clipVerrouille(c.id))
+                return {};
+            parPiste[c.piste] << c;
+        }
+    if (std::none_of(parPiste.cbegin(), parPiste.cend(), [](const QVector<Clip> &l) { return l.size() > 1; }))
+        return {};
+
+    const int deuxSecondes = std::max(1, int(std::lround(2 * m_profil->fps())));
+    auto marge = [&](const Clip &c, bool avant) { // images en plus ; un titre a son animation : il ne s'allonge pas
+        return c.estTitre || !c.actif ? 0 : std::min(deuxSecondes, imagesEnPlus(c, avant));
+    };
+    QVector<int> crees;
+    QHash<int, int> element; // clip -> élément qui le contient
+    QVector<Clip> elements;
+    const int lien = parPiste.size() > 1 ? m_prochainId++ : 0;
+    for (auto it = parPiste.cbegin(); it != parPiste.cend(); ++it) {
+        const QVector<Clip> &l = it.value();
+        auto contenu = std::make_shared<Contenu>();
+        contenu->margeAvant = marge(l.first(), true);
+        contenu->margeApres = marge(l.last(), false);
+        contenu->clips = l;
+        Clip e;
+        e.id = m_prochainId++;
+        e.piste = it.key();
+        e.estSon = !pisteVideoId(it.key());
+        e.lien = lien;
+        e.nom = l.size() > 1 ? tr("Fusion (%1 clips)").arg(l.size()) : tr("Fusion (1 clip)");
+        e.debut = l.first().debut;
+        e.entree = contenu->margeAvant;
+        e.sortie = e.entree + l.last().fin() - e.debut - 1;
+        e.dureeSource = e.dureeFichier = e.sortie + 1 + contenu->margeApres;
+        bool memeCouleur = true, memeMode = true;
+        for (Clip &c : contenu->clips) {
+            c.debut += e.entree - e.debut;
+            element.insert(c.id, e.id);
+            memeCouleur = memeCouleur && c.couleur == l.first().couleur;
+            memeMode = memeMode && c.effets.fusion == l.first().effets.fusion;
+        }
+        if (memeCouleur)
+            e.couleur = l.first().couleur;
+        if (memeMode && !e.estSon) // tous mélangés pareil avec les pistes du dessous : l'élément aussi
+            e.effets.fusion = l.first().effets.fusion;
+        QVector<Trans> dehors;
+        for (const Trans &t : std::as_const(m_transitions))
+            (element.value(t.gauche) == e.id && element.value(t.droite) == e.id ? contenu->transitions : dehors) << t;
+        m_transitions = dehors;
+        e.contenu = contenu;
+        elements << e;
+        crees << e.id;
+    }
+    for (Trans &t : m_transitions) { // transition avec un voisin resté dehors
+        t.gauche = element.value(t.gauche, t.gauche);
+        t.droite = element.value(t.droite, t.droite);
+    }
+    m_clips.removeIf([&](const Clip &c) { return dedans.contains(c.id); });
+    m_clips << elements;
+    trier();
+    nettoyerTransitions();
+    memoriser(tr("Fusionner les clips"));
+    return crees;
+}
+
+bool Moteur::defusionner(int id)
+{
+    if (clipVerrouille(id))
+        return false;
+    QVector<Clip> elements;
+    for (int m : membres(id))
+        if (const Clip &c = m_clips[indexDe(m)]; c.contenu)
+            elements << c;
+    if (elements.isEmpty())
+        return false;
+    QHash<int, int> liens, jumelles; // anciens numéros -> nouveaux (un élément copié ou coupé a les mêmes clips dedans)
+    for (const Clip &e : std::as_const(elements)) {
+        QVector<Trans> trans;
+        QVector<Clip> l = deplier(e, &trans);
+        QHash<int, int> ids;
+        for (Clip &c : l) {
+            const int n = m_prochainId++;
+            ids.insert(c.id, n);
+            c.id = n;
+            if (c.lien) {
+                if (!liens.contains(c.lien))
+                    liens.insert(c.lien, m_prochainId++);
+                c.lien = liens.value(c.lien);
+            }
+        }
+        for (Trans t : std::as_const(trans)) {
+            if (!ids.contains(t.gauche) || !ids.contains(t.droite))
+                continue;
+            t.gauche = ids.value(t.gauche);
+            t.droite = ids.value(t.droite);
+            for (int *x : {&t.id, &t.lien})
+                if (*x) {
+                    if (!jumelles.contains(*x))
+                        jumelles.insert(*x, m_prochainId++);
+                    *x = jumelles.value(*x);
+                }
+            m_transitions << t;
+        }
+        for (Trans &t : m_transitions) { // transitions de l'élément avec ses voisins
+            if (t.gauche == e.id && !l.isEmpty())
+                t.gauche = l.last().id;
+            if (t.droite == e.id && !l.isEmpty())
+                t.droite = l.first().id;
+        }
+        m_clips.removeAt(indexDe(e.id));
+        m_clips << l;
+    }
+    trier();
+    nettoyerTransitions();
+    memoriser(tr("Défusionner"));
+    return true;
+}
+
+QVector<Moteur::Clip> Moteur::deplier(const Clip &e, QVector<Trans> *transitions) const
+{
+    QVector<Clip> l;
+    if (!e.contenu)
+        return l;
+    const Contenu &k = *e.contenu;
+    const int decalage = e.debut - e.entree, a = e.entree, b = e.sortie + 1; // passage visible du contenu : [a, b[
+    for (int i = 0; i < k.clips.size(); ++i) {
+        Clip c = k.clips[i];
+        // élément rallongé dans ses marges : le premier / le dernier clip est plus long
+        if (i == 0 && a < c.debut) {
+            const int d = std::min(c.debut - a, k.margeAvant);
+            c.debut -= d;
+            if (c.entree >= d)
+                c.entree -= d;
+            else
+                c.sortie += d; // photo : une image fixe, seule sa durée compte
+        }
+        if (i == k.clips.size() - 1 && b > c.fin())
+            c.sortie += std::min(b - c.fin(), k.margeApres);
+        if (c.fin() <= a || c.debut >= b)
+            continue;
+        if (c.debut < a) {
+            c.entree += a - c.debut;
+            c.debut = a;
+            c.ouverture = Fondu{};
+        }
+        if (c.fin() > b) {
+            c.sortie -= c.fin() - b;
+            c.fermeture = Fondu{};
+        }
+        c.debut += decalage;
+        c.piste = e.piste;
+        // réglages simples posés sur l'élément : rendus à ses clips
+        c.actif = c.actif && e.actif;
+        if (c.estSon && std::abs(e.volumeDb) > 1e-6) {
+            c.volumeDb = std::clamp(c.volumeDb + e.volumeDb, VOLUME_MIN, VOLUME_MAX);
+            for (double &v : c.pointsVolume)
+                v = std::clamp(v + e.volumeDb, VOLUME_MIN, VOLUME_MAX);
+        }
+        l << c;
+    }
+    if (!l.isEmpty()) {
+        if (l.first().ouverture.duree <= 0)
+            l.first().ouverture = e.ouverture;
+        if (l.last().fermeture.duree <= 0)
+            l.last().fermeture = e.fermeture;
+        l.first().ouverture.duree = std::min(l.first().ouverture.duree, l.first().duree());
+        l.last().fermeture.duree = std::min(l.last().fermeture.duree, l.last().duree());
+    }
+    if (transitions)
+        *transitions = k.transitions;
+    return l;
+}
+
+QVector<Moteur::Clip> Moteur::tousLesClips() const
+{
+    QVector<Clip> tous;
+    std::function<void(const Clip &)> ajouter = [&](const Clip &c) {
+        if (!c.contenu) {
+            tous << c;
+            return;
+        }
+        for (const Clip &x : deplier(c))
+            ajouter(x);
+    };
+    for (const Clip &c : m_clips)
+        ajouter(c);
+    return tous;
 }
 
 int Moteur::fonduMaximum(int id) const
@@ -3224,14 +3480,14 @@ std::shared_ptr<Mlt::Producer> Moteur::producteurVisualiseur(const Clip &c, int 
     f.set("ips", ips);
 
     // les sons qui jouent pendant le visualiseur (position 0 du filtre = image c.debut - avant du montage)
-    const int zero = c.debut - avant;
+    const int zero = c.debut - avant + m_decalageContenu;
     QSet<int> pistesMuettes;
     for (const PisteInfo &pi : std::as_const(m_pistes))
         if (!pi.video && pi.muette)
             pistesMuettes.insert(pi.id);
     QStringList segments;
-    for (const Clip &s : std::as_const(m_clips)) {
-        if (!s.estSon || pistesMuettes.contains(s.piste) || (t.pisteSon && s.piste != t.pisteSon))
+    for (const Clip &s : std::as_const(m_montage)) {
+        if (!s.estSon || !s.actif || pistesMuettes.contains(s.piste) || (t.pisteSon && s.piste != t.pisteSon))
             continue;
         const int deb = std::max(s.debut, zero), fin = std::min(s.fin(), zero + longueur);
         if (fin <= deb)
@@ -3273,6 +3529,363 @@ std::shared_ptr<Mlt::Producer> Moteur::imageFigee(const Clip &c, int image)
     return p;
 }
 
+int Moteur::remplirPiste(Mlt::Playlist &liste, int piste, bool video, std::vector<std::unique_ptr<Mlt::Filter>> &filtres,
+                         const Contenu *dedans)
+{
+    const QVector<Clip> clips = m_clips; // copie (légère) : construire un élément fusionné échange m_clips un moment
+    const QVector<TransitionPose> trans = calculerTransitions();
+    const QSize taille = tailleImage();
+    // images en plus à prendre avant / après chaque clip pour ses transitions
+    QHash<int, int> enPlusAvant, enPlusApres;
+    QVector<TransitionPose> ici;
+    for (const auto &t : trans)
+        if (t.piste == piste && t.dureeEffective > 0) {
+            enPlusApres[t.gauche] = t.debut + t.dureeEffective - t.coupe;
+            enPlusAvant[t.droite] = t.coupe - t.debut;
+            ici << t;
+        }
+
+    if (dedans) { // images en plus avant le premier et après le dernier clip de l'élément
+        enPlusAvant[clips.first().id] = dedans->margeAvant;
+        enPlusApres[clips.last().id] = dedans->margeApres;
+    }
+    // espace vide ; dans un élément fusionné, une image transparente : il peut recevoir des effets et des transitions
+    auto vide = [&](int n) {
+        if (n <= 0)
+            return;
+        if (!dedans || !video) {
+            liste.blank(n - 1);
+            return;
+        }
+        auto p = std::make_shared<Mlt::Producer>(*m_profil, "color", "#00000000");
+        p->set("length", n);
+        p->set("out", n - 1);
+        m_vivants.push_back(p);
+        liste.append(*p, 0, n - 1);
+    };
+
+    QHash<int, int> indexListe;
+    int t = dedans ? dedans->margeAvant : 0;
+    for (const Clip &c : clips) {
+        if (c.piste != piste)
+            continue;
+        if (c.debut > t)
+            vide(c.debut - t);
+        const int avant = enPlusAvant.value(c.id), apres = enPlusApres.value(c.id);
+        if (!c.actif) { // désactivé : un vide de la même longueur (ni image ni son)
+            vide(avant + c.duree() + apres);
+            indexListe[c.id] = liste.count() - 1;
+            t = c.fin();
+            continue;
+        }
+        // clip avec des effets : posé dans une enveloppe qui porte les filtres (gardés aussi pendant les
+        // transitions, qui recoupent l'enveloppe)
+        std::shared_ptr<Mlt::Playlist> enveloppe;
+        if (!c.estSon && !c.effets.neutres()) { // titres aussi : placés et agrandis à la souris
+            enveloppe = std::make_shared<Mlt::Playlist>(*m_profil);
+            m_vivants.push_back(enveloppe);
+        }
+        Mlt::Playlist *cible = enveloppe ? enveloppe.get() : &liste;
+        const std::shared_ptr<Mlt::Playlist> fusionne = c.contenu ? producteurContenu(c) : nullptr;
+        auto lecteurClip = [&]() -> Mlt::Producer & { return fusionne ? *fusionne : apercu(c); };
+        // première ou dernière image répétée (transition sans images en plus)
+        auto repeter = [&](Mlt::Playlist &ou, int image, int n) {
+            if (!fusionne)
+                ou.append(*imageFigee(c, int(versPose(c).imageFichier(image))), 0, n - 1);
+            else
+                for (int k = 0; k < n; ++k)
+                    ou.append(*fusionne, image, image);
+        };
+        if (c.estTitre) {
+            auto p = c.titre.estVisualiseur()   ? producteurVisualiseur(c, avant, apres)
+                     : c.titre.estParticules() ? producteurParticules(c, avant, apres)
+                                               : producteurTitre(c, avant, apres);
+            cible->append(*p, 0, avant + c.duree() + apres - 1);
+        } else if (c.estImage || c.figee >= 0) {
+            // image fixe : toujours depuis le début du fichier (le filtre « freeze » la répète)
+            cible->append(*c.source, 0, avant + c.duree() + apres - 1);
+        } else {
+            const int dispoAvant = std::min(avant, c.entree);
+            const int dispoApres = std::min(apres, std::max(0, c.dureeSource - 1 - c.sortie));
+            if (dispoAvant == avant && dispoApres == apres) {
+                cible->append(lecteurClip(), c.entree - avant, c.sortie + apres);
+            } else {
+                // il manque des images pour la transition : première / dernière image répétée (son : silence)
+                auto garde = std::make_shared<Mlt::Playlist>(*m_profil);
+                m_vivants.push_back(garde); // gardé en vie (voir m_vivants)
+                Mlt::Playlist &morceaux = *garde;
+                // son : un vrai silence (un morceau du fichier, volume à zéro) ; avec un vide, le mélange de MLT
+                // ne se fait pas et le son serait coupé net au milieu de la transition
+                auto silence = [&](int n) {
+                    if (n <= 0)
+                        return;
+                    const int in = c.entree, out = std::min(c.sortie, c.entree + n - 1);
+                    for (int reste = n; reste > 0;) {
+                        const int k = std::min(reste, out - in + 1);
+                        std::unique_ptr<Mlt::Producer> morceau(lecteurClip().cut(in, in + k - 1));
+                        Mlt::Filter muet(*m_profil, "pixane_volume");
+                        muet.set("gain", 0.0);
+                        morceau->attach(muet);
+                        morceaux.append(*morceau);
+                        reste -= k;
+                    }
+                };
+                if (avant > dispoAvant) {
+                    if (c.estSon)
+                        silence(avant - dispoAvant);
+                    else
+                        repeter(morceaux, 0, avant - dispoAvant);
+                }
+                morceaux.append(lecteurClip(), c.entree - dispoAvant, c.sortie + dispoApres);
+                if (apres > dispoApres) {
+                    if (c.estSon)
+                        silence(apres - dispoApres);
+                    else
+                        repeter(morceaux, c.dureeSource - 1, apres - dispoApres);
+                }
+                cible->append(morceaux, 0, avant + c.duree() + apres - 1);
+            }
+        }
+        if (enveloppe) {
+            for (int k = 0; k < c.effets.textes.size(); ++k) { // d'abord : les textes enlevés de l'image d'origine
+                Mlt::Filter f(*m_profil, "pixane_texte");
+                f.set("texte", texteefface::chemin(c.chemin, c.effets.textes, k).toUtf8().constData());
+                f.set("decalage", c.entree - avant);
+                f.set("vitesse", c.vitesse);
+                f.set("inverse", c.inverse ? 1 : 0);
+                f.set("duree_fichier", c.dureeFichier > 0 ? c.dureeFichier : c.dureeSource);
+                f.set("figee", c.figee);
+                f.set("ips", m_profil->fps());
+                enveloppe->attach(f);
+            }
+            if (c.effets.detourer) { // avant les autres effets : l'image recadrée / tournée garde la découpe
+                Mlt::Filter f(*m_profil, "pixane_detourage");
+                f.set("masque", detourage::cheminMasque(c.chemin).toUtf8().constData());
+                f.set("decalage", c.entree - avant);
+                f.set("vitesse", c.vitesse);
+                f.set("inverse", c.inverse ? 1 : 0);
+                f.set("duree_fichier", c.dureeFichier > 0 ? c.dureeFichier : c.dureeSource);
+                f.set("figee", c.figee);
+                f.set("ips", m_profil->fps());
+                enveloppe->attach(f);
+            }
+            appliquerEffets(*enveloppe, c.effets, avant, c.duree(), c.chemin, c.entree);
+            liste.append(*enveloppe, 0, avant + c.duree() + apres - 1);
+        }
+        // clip vidéo ou titre (effets compris : leur image est déjà à la taille du montage), sans mode de fusion :
+        // pixane_melange le pose tel quel (rapide) quand l'image a la bonne forme, sinon « affine »
+        if (!c.estSon && c.effets.fusion <= 0) {
+            std::unique_ptr<Mlt::Producer> morceau(liste.get_clip(liste.count() - 1));
+            if (morceau && morceau->is_valid()) {
+                Mlt::Filter f(*m_profil, "pixane_mode");
+                f.set("mode", enveloppe ? -3 : -1);
+                morceau->attach(f);
+            }
+        }
+        indexListe[c.id] = liste.count() - 1;
+        t = c.fin();
+    }
+    const int longueur = t;
+
+    // transitions : de la dernière à la première (les numéros des clips précédents ne bougent pas)
+    std::sort(ici.begin(), ici.end(), [](const auto &a, const auto &b) { return a.coupe > b.coupe; });
+    for (const auto &x : std::as_const(ici)) {
+        const int i = indexListe.value(x.gauche, -1);
+        if (i < 0 || indexListe.value(x.droite, -1) != i + 1)
+            continue;
+        if (video) {
+            std::unique_ptr<Mlt::Transition> image(
+                transitions::creer(*m_profil, x.genre, x.dureeEffective, taille));
+            liste.mix(i, x.dureeEffective, image.get());
+        } else { // son : fondu croisé
+            liste.mix(i, x.dureeEffective);
+            Mlt::Transition son(*m_profil, "mix");
+            if (x.genre == QLatin1String("puissance")) {
+                son.set("start", -2.0); // MLT : sinus / cosinus (puissance constante), sur toute la durée
+            } else {
+                son.set("start", 0.0);
+                son.set("end", 1.0);
+            }
+            liste.mix_add(i + 1, &son);
+        }
+    }
+
+    // fondus (posés sur la piste, aux positions de la ligne de temps)
+    auto ajouterFiltre = [&](const char *service, int debut, int duree, const QByteArray &propriete,
+                             const QByteArray &valeurs, const QString &couleur, bool alpha) {
+        auto f = std::make_unique<Mlt::Filter>(*m_profil, service);
+        if (!f->is_valid())
+            return;
+        f->set(propriete.constData(), valeurs.constData());
+        if (!couleur.isEmpty())
+            f->set("couleur", couleur.toUtf8().constData());
+        if (alpha)
+            f->set("mode", "alpha");
+        f->set_in_and_out(debut, debut + duree - 1);
+        liste.attach(*f);
+        filtres.push_back(std::move(f));
+    };
+    // volume des clips de son (constant ou suivant des points)
+    if (!video)
+        for (const Clip &c : clips) {
+            if (c.piste != piste || (c.pointsVolume.isEmpty() && std::abs(c.volumeDb) < 0.01))
+                continue;
+            const ClipPose pose = versPose(c);
+            auto gain = [](double db) {
+                return db <= VOLUME_MIN + 0.01 ? 0.0 : std::min(4.0, std::pow(10.0, db / 20.0));
+            };
+            QByteArray cles;
+            const int n = c.duree();
+            // un point toutes les 6 images entre les points (le volume varie en décibels, pas en gain)
+            const int pas = c.pointsVolume.isEmpty() ? n : 6;
+            for (int k = 0; k < n; k += pas)
+                cles += QByteArray::number(k) + '=' + QByteArray::number(gain(pose.volumeA(c.entree + k)), 'f', 5) + ';';
+            for (auto it = c.pointsVolume.cbegin(); it != c.pointsVolume.cend(); ++it)
+                if (it.key() > c.entree && it.key() < c.sortie && (it.key() - c.entree) % pas)
+                    cles += QByteArray::number(it.key() - c.entree) + '='
+                            + QByteArray::number(gain(it.value()), 'f', 5) + ';';
+            cles += QByteArray::number(n - 1) + '=' + QByteArray::number(gain(pose.volumeA(c.sortie)), 'f', 5);
+            ajouterFiltre("pixane_volume", c.debut, n, "gain", cles, QString(), false);
+        }
+    // canaux : un côté seul recopié sur les deux (filtre channelcopy du module core de MLT, LGPL), ou mono (mono)
+    if (!video)
+        for (const Clip &c : clips) {
+            if (c.piste != piste || c.canaux <= 0 || !c.actif)
+                continue;
+            auto f = std::make_unique<Mlt::Filter>(*m_profil, c.canaux == 3 ? "mono" : "channelcopy");
+            if (!f->is_valid())
+                continue;
+            if (c.canaux == 3) {
+                f->set("channels", 2);
+            } else {
+                f->set("from", c.canaux == 1 ? 0 : 1);
+                f->set("to", c.canaux == 1 ? 1 : 0);
+            }
+            f->set_in_and_out(c.debut, c.fin() - 1);
+            liste.attach(*f);
+            filtres.push_back(std::move(f));
+        }
+    // réduction du bruit de fond : coupe-bas à 80 Hz (FFmpeg, LGPL), puis notre débruiteur (son_calcul.h)
+    if (!video)
+        for (const Clip &c : clips) {
+            if (c.piste != piste || c.debruitage <= 0)
+                continue;
+            auto bas = std::make_unique<Mlt::Filter>(*m_profil, "avfilter.highpass");
+            auto bruit = std::make_unique<Mlt::Filter>(*m_profil, "pixane_debruit");
+            if (!bruit->is_valid())
+                continue;
+            bruit->set("force", c.debruitage);
+            for (auto *f : {bas.get(), bruit.get()}) {
+                if (!f->is_valid())
+                    continue;
+                if (f == bas.get())
+                    f->set("av.f", 80);
+                f->set_in_and_out(c.debut, c.fin() - 1);
+                liste.attach(*f);
+            }
+            filtres.push_back(std::move(bas));
+            filtres.push_back(std::move(bruit));
+        }
+    // effets du son ajoutés au clip (écho, salle, téléphone…) : filtres de FFmpeg (LGPL) sur la durée du clip
+    if (!video)
+        for (const Clip &c : clips) {
+            if (c.piste != piste || !c.actif)
+                continue;
+            for (const EffetAjoute &a : c.effets.pile) {
+                if (!a.actif || !effets::estSon(a.id.toStdString()))
+                    continue;
+                for (const effets::FiltreSon &fs : effets::filtresSon(
+                         a.id.toStdString(), std::vector<double>(a.valeurs.cbegin(), a.valeurs.cend()))) {
+                    auto f = std::make_unique<Mlt::Filter>(*m_profil, ("avfilter." + fs.nom).c_str());
+                    if (!f->is_valid())
+                        continue;
+                    for (const auto &[cle, valeur] : fs.reglages)
+                        f->set(("av." + cle).c_str(), valeur.c_str());
+                    f->set_in_and_out(c.debut, c.fin() - 1);
+                    liste.attach(*f);
+                    filtres.push_back(std::move(f));
+                }
+            }
+        }
+    for (const Clip &c : clips) {
+        if (c.piste != piste)
+            continue;
+        for (bool ouverture : {true, false}) {
+            const Fondu &f = ouverture ? c.ouverture : c.fermeture;
+            const int n = std::min(f.duree, c.duree());
+            if (n <= 0)
+                continue;
+            const int debut = ouverture ? c.debut : c.fin() - n;
+            const QByteArray cles = ouverture ? "0=0;" + QByteArray::number(n) + "=1"
+                                              : "0=1;" + QByteArray::number(n - 1) + "=0";
+            if (video) {
+                const bool alpha = f.genre == QLatin1String("transparent");
+                const QString couleur = f.genre == QLatin1String("blanc") ? QStringLiteral("#ffffff")
+                                                                          : QStringLiteral("#000000");
+                ajouterFiltre("pixane_fondu", debut, n, "niveau", cles, couleur, alpha);
+                if (f.genre == QLatin1String("flou") || f.genre == QLatin1String("film"))
+                    filtres.back()->set("mode", f.genre.toUtf8().constData()); // flou / brûlure de film
+            } else if (f.courbe == 0) {
+                ajouterFiltre("pixane_volume", debut, n, "gain", cles, QString(), false);
+            } else {
+                // puissance constante (sinus : plus doux à l'oreille) ou exponentiel (régulier en décibels) :
+                // une clé toutes les 2 images
+                QByteArray c;
+                const int fin = ouverture ? n : n - 1; // mêmes bornes que le fondu linéaire
+                for (int k = 0;; k += 2) {
+                    const int i = std::min(k, fin);
+                    double t = fin > 0 ? double(i) / fin : 1.0; // avancée du fondu, 0 -> 1
+                    if (!ouverture)
+                        t = 1 - t; // niveau : 1 -> 0
+                    const double g = f.courbe == 1 ? std::sin(t * M_PI / 2)
+                                                   : (t <= 0 ? 0.0 : std::pow(10.0, -50 * (1 - t) / 20));
+                    c += QByteArray::number(i) + '=' + QByteArray::number(g, 'f', 5) + ';';
+                    if (i == fin)
+                        break;
+                }
+                c.chop(1);
+                ajouterFiltre("pixane_volume", debut, n, "gain", c, QString(), false);
+            }
+        }
+    }
+    // passage par le noir / le blanc : l'image s'efface vers la couleur puis revient
+    if (video)
+        for (const auto &x : std::as_const(ici)) {
+            const QString couleur = transitions::couleurPassage(x.genre);
+            if (couleur.isEmpty())
+                continue;
+            const int d = x.dureeEffective, m = d / 2;
+            const QByteArray cles =
+                "0=1;" + QByteArray::number(m) + "=0;" + QByteArray::number(d - 1) + "=1";
+            ajouterFiltre("pixane_fondu", x.debut, d, "niveau", cles, couleur, false);
+        }
+    return longueur;
+}
+
+std::shared_ptr<Mlt::Playlist> Moteur::producteurContenu(const Clip &c)
+{
+    auto liste = std::make_shared<Mlt::Playlist>(*m_profil);
+    m_vivants.push_back(liste);
+    const auto contenu = c.contenu;
+    if (contenu->clips.isEmpty())
+        return liste;
+    // le contenu devient le montage le temps de remplir la liste
+    QVector<Clip> clips = contenu->clips;
+    for (Clip &x : clips)
+        x.piste = c.piste; // l'élément a pu changer de piste
+    QVector<Trans> trans = contenu->transitions;
+    std::swap(m_clips, clips);
+    std::swap(m_transitions, trans);
+    const int decalage = m_decalageContenu;
+    m_decalageContenu += c.debut - c.entree;
+    std::vector<std::unique_ptr<Mlt::Filter>> filtres; // la liste les garde
+    remplirPiste(*liste, c.piste, !c.estSon, filtres, contenu.get());
+    m_decalageContenu = decalage;
+    std::swap(m_clips, clips);
+    std::swap(m_transitions, trans);
+    return liste;
+}
+
 void Moteur::reconstruire()
 {
     appliquerTailleSortie(); // la taille du montage a peut-être changé (premier clip, projet ouvert)
@@ -3281,8 +3894,8 @@ void Moteur::reconstruire()
     m_anciens = std::move(m_vivants);
     m_vivants.clear();
     construireTracteur();
-    const QVector<TransitionPose> trans = calculerTransitions();
-    const QSize taille = tailleImage();
+    m_montage = tousLesClips();
+    m_decalageContenu = 0;
     m_tracteur->lock();
     int finMontage = 0;
     for (const PisteInfo &pisteInfo : std::as_const(m_pistes)) {
@@ -3323,304 +3936,9 @@ void Moteur::reconstruire()
             }
         }
 
-        // images en plus à prendre avant / après chaque clip pour ses transitions
-        QHash<int, int> enPlusAvant, enPlusApres;
-        QVector<TransitionPose> ici;
-        for (const auto &t : trans)
-            if (t.piste == piste && t.dureeEffective > 0) {
-                enPlusApres[t.gauche] = t.debut + t.dureeEffective - t.coupe;
-                enPlusAvant[t.droite] = t.coupe - t.debut;
-                ici << t;
-            }
-
-        QHash<int, int> indexListe;
-        int t = 0;
-        for (const Clip &c : std::as_const(m_clips)) {
-            if (c.piste != piste)
-                continue;
-            if (c.debut > t)
-                liste.blank(c.debut - t - 1); // espace vide
-            const int avant = enPlusAvant.value(c.id), apres = enPlusApres.value(c.id);
-            if (!c.actif) { // désactivé : un vide de la même longueur (ni image ni son)
-                liste.blank(avant + c.duree() + apres - 1);
-                indexListe[c.id] = liste.count() - 1;
-                t = c.fin();
-                continue;
-            }
-            // clip avec des effets : posé dans une enveloppe qui porte les filtres (gardés aussi pendant les
-            // transitions, qui recoupent l'enveloppe)
-            std::shared_ptr<Mlt::Playlist> enveloppe;
-            if (!c.estSon && !c.effets.neutres()) { // titres aussi : placés et agrandis à la souris
-                enveloppe = std::make_shared<Mlt::Playlist>(*m_profil);
-                m_vivants.push_back(enveloppe);
-            }
-            Mlt::Playlist *cible = enveloppe ? enveloppe.get() : &liste;
-            if (c.estTitre) {
-                auto p = c.titre.estVisualiseur()   ? producteurVisualiseur(c, avant, apres)
-                         : c.titre.estParticules() ? producteurParticules(c, avant, apres)
-                                                   : producteurTitre(c, avant, apres);
-                cible->append(*p, 0, avant + c.duree() + apres - 1);
-            } else if (c.estImage || c.figee >= 0) {
-                // image fixe : toujours depuis le début du fichier (le filtre « freeze » la répète)
-                cible->append(*c.source, 0, avant + c.duree() + apres - 1);
-            } else {
-                const int dispoAvant = std::min(avant, c.entree);
-                const int dispoApres = std::min(apres, std::max(0, c.dureeSource - 1 - c.sortie));
-                if (dispoAvant == avant && dispoApres == apres) {
-                    cible->append(apercu(c), c.entree - avant, c.sortie + apres);
-                } else {
-                    // il manque des images pour la transition : première / dernière image répétée (son : silence)
-                    auto garde = std::make_shared<Mlt::Playlist>(*m_profil);
-                    m_vivants.push_back(garde); // gardé en vie (voir m_vivants)
-                    Mlt::Playlist &morceaux = *garde;
-                    // son : un vrai silence (un morceau du fichier, volume à zéro) ; avec un vide, le mélange de MLT
-                    // ne se fait pas et le son serait coupé net au milieu de la transition
-                    auto silence = [&](int n) {
-                        if (n <= 0)
-                            return;
-                        const int in = c.entree, out = std::min(c.sortie, c.entree + n - 1);
-                        for (int reste = n; reste > 0;) {
-                            const int k = std::min(reste, out - in + 1);
-                            std::unique_ptr<Mlt::Producer> morceau(apercu(c).cut(in, in + k - 1));
-                            Mlt::Filter muet(*m_profil, "pixane_volume");
-                            muet.set("gain", 0.0);
-                            morceau->attach(muet);
-                            morceaux.append(*morceau);
-                            reste -= k;
-                        }
-                    };
-                    if (avant > dispoAvant) {
-                        if (c.estSon)
-                            silence(avant - dispoAvant);
-                        else
-                            morceaux.append(*imageFigee(c, int(versPose(c).imageFichier(0))), 0,
-                                            avant - dispoAvant - 1);
-                    }
-                    morceaux.append(apercu(c), c.entree - dispoAvant, c.sortie + dispoApres);
-                    if (apres > dispoApres) {
-                        if (c.estSon)
-                            silence(apres - dispoApres);
-                        else
-                            morceaux.append(*imageFigee(c, int(versPose(c).imageFichier(c.dureeSource - 1))), 0,
-                                            apres - dispoApres - 1);
-                    }
-                    cible->append(morceaux, 0, avant + c.duree() + apres - 1);
-                }
-            }
-            if (enveloppe) {
-                for (int k = 0; k < c.effets.textes.size(); ++k) { // d'abord : les textes enlevés de l'image d'origine
-                    Mlt::Filter f(*m_profil, "pixane_texte");
-                    f.set("texte", texteefface::chemin(c.chemin, c.effets.textes, k).toUtf8().constData());
-                    f.set("decalage", c.entree - avant);
-                    f.set("vitesse", c.vitesse);
-                    f.set("inverse", c.inverse ? 1 : 0);
-                    f.set("duree_fichier", c.dureeFichier > 0 ? c.dureeFichier : c.dureeSource);
-                    f.set("figee", c.figee);
-                    f.set("ips", m_profil->fps());
-                    enveloppe->attach(f);
-                }
-                if (c.effets.detourer) { // avant les autres effets : l'image recadrée / tournée garde la découpe
-                    Mlt::Filter f(*m_profil, "pixane_detourage");
-                    f.set("masque", detourage::cheminMasque(c.chemin).toUtf8().constData());
-                    f.set("decalage", c.entree - avant);
-                    f.set("vitesse", c.vitesse);
-                    f.set("inverse", c.inverse ? 1 : 0);
-                    f.set("duree_fichier", c.dureeFichier > 0 ? c.dureeFichier : c.dureeSource);
-                    f.set("figee", c.figee);
-                    f.set("ips", m_profil->fps());
-                    enveloppe->attach(f);
-                }
-                appliquerEffets(*enveloppe, c.effets, avant, c.duree(), c.chemin, c.entree);
-                liste.append(*enveloppe, 0, avant + c.duree() + apres - 1);
-            }
-            // clip vidéo ou titre (effets compris : leur image est déjà à la taille du montage), sans mode de fusion :
-            // pixane_melange le pose tel quel (rapide) quand l'image a la bonne forme, sinon « affine »
-            if (!c.estSon && c.effets.fusion <= 0) {
-                std::unique_ptr<Mlt::Producer> morceau(liste.get_clip(liste.count() - 1));
-                if (morceau && morceau->is_valid()) {
-                    Mlt::Filter f(*m_profil, "pixane_mode");
-                    f.set("mode", enveloppe ? -3 : -1);
-                    morceau->attach(f);
-                }
-            }
-            indexListe[c.id] = liste.count() - 1;
-            t = c.fin();
-        }
-        finMontage = std::max(finMontage, t);
-
-        // transitions : de la dernière à la première (les numéros des clips précédents ne bougent pas)
-        std::sort(ici.begin(), ici.end(), [](const auto &a, const auto &b) { return a.coupe > b.coupe; });
-        for (const auto &x : std::as_const(ici)) {
-            const int i = indexListe.value(x.gauche, -1);
-            if (i < 0 || indexListe.value(x.droite, -1) != i + 1)
-                continue;
-            if (video) {
-                std::unique_ptr<Mlt::Transition> image(
-                    transitions::creer(*m_profil, x.genre, x.dureeEffective, taille));
-                liste.mix(i, x.dureeEffective, image.get());
-            } else { // son : fondu croisé
-                liste.mix(i, x.dureeEffective);
-                Mlt::Transition son(*m_profil, "mix");
-                if (x.genre == QLatin1String("puissance")) {
-                    son.set("start", -2.0); // MLT : sinus / cosinus (puissance constante), sur toute la durée
-                } else {
-                    son.set("start", 0.0);
-                    son.set("end", 1.0);
-                }
-                liste.mix_add(i + 1, &son);
-            }
-        }
-
-        // fondus (posés sur la piste, aux positions de la ligne de temps)
-        auto ajouterFiltre = [&](const char *service, int debut, int duree, const QByteArray &propriete,
-                                 const QByteArray &valeurs, const QString &couleur, bool alpha) {
-            auto f = std::make_unique<Mlt::Filter>(*m_profil, service);
-            if (!f->is_valid())
-                return;
-            f->set(propriete.constData(), valeurs.constData());
-            if (!couleur.isEmpty())
-                f->set("couleur", couleur.toUtf8().constData());
-            if (alpha)
-                f->set("mode", "alpha");
-            f->set_in_and_out(debut, debut + duree - 1);
-            liste.attach(*f);
-            m_filtres[piste].push_back(std::move(f));
-        };
-        // volume des clips de son (constant ou suivant des points)
-        if (!video)
-            for (const Clip &c : std::as_const(m_clips)) {
-                if (c.piste != piste || (c.pointsVolume.isEmpty() && std::abs(c.volumeDb) < 0.01))
-                    continue;
-                const ClipPose pose = versPose(c);
-                auto gain = [](double db) {
-                    return db <= VOLUME_MIN + 0.01 ? 0.0 : std::min(4.0, std::pow(10.0, db / 20.0));
-                };
-                QByteArray cles;
-                const int n = c.duree();
-                // un point toutes les 6 images entre les points (le volume varie en décibels, pas en gain)
-                const int pas = c.pointsVolume.isEmpty() ? n : 6;
-                for (int k = 0; k < n; k += pas)
-                    cles += QByteArray::number(k) + '=' + QByteArray::number(gain(pose.volumeA(c.entree + k)), 'f', 5) + ';';
-                for (auto it = c.pointsVolume.cbegin(); it != c.pointsVolume.cend(); ++it)
-                    if (it.key() > c.entree && it.key() < c.sortie && (it.key() - c.entree) % pas)
-                        cles += QByteArray::number(it.key() - c.entree) + '='
-                                + QByteArray::number(gain(it.value()), 'f', 5) + ';';
-                cles += QByteArray::number(n - 1) + '=' + QByteArray::number(gain(pose.volumeA(c.sortie)), 'f', 5);
-                ajouterFiltre("pixane_volume", c.debut, n, "gain", cles, QString(), false);
-            }
-        // canaux : un côté seul recopié sur les deux (filtre channelcopy du module core de MLT, LGPL), ou mono (mono)
-        if (!video)
-            for (const Clip &c : std::as_const(m_clips)) {
-                if (c.piste != piste || c.canaux <= 0 || !c.actif)
-                    continue;
-                auto f = std::make_unique<Mlt::Filter>(*m_profil, c.canaux == 3 ? "mono" : "channelcopy");
-                if (!f->is_valid())
-                    continue;
-                if (c.canaux == 3) {
-                    f->set("channels", 2);
-                } else {
-                    f->set("from", c.canaux == 1 ? 0 : 1);
-                    f->set("to", c.canaux == 1 ? 1 : 0);
-                }
-                f->set_in_and_out(c.debut, c.fin() - 1);
-                liste.attach(*f);
-                m_filtres[piste].push_back(std::move(f));
-            }
-        // réduction du bruit de fond : coupe-bas à 80 Hz (FFmpeg, LGPL), puis notre débruiteur (son_calcul.h)
-        if (!video)
-            for (const Clip &c : std::as_const(m_clips)) {
-                if (c.piste != piste || c.debruitage <= 0)
-                    continue;
-                auto bas = std::make_unique<Mlt::Filter>(*m_profil, "avfilter.highpass");
-                auto bruit = std::make_unique<Mlt::Filter>(*m_profil, "pixane_debruit");
-                if (!bruit->is_valid())
-                    continue;
-                bruit->set("force", c.debruitage);
-                for (auto *f : {bas.get(), bruit.get()}) {
-                    if (!f->is_valid())
-                        continue;
-                    if (f == bas.get())
-                        f->set("av.f", 80);
-                    f->set_in_and_out(c.debut, c.fin() - 1);
-                    liste.attach(*f);
-                }
-                m_filtres[piste].push_back(std::move(bas));
-                m_filtres[piste].push_back(std::move(bruit));
-            }
-        // effets du son ajoutés au clip (écho, salle, téléphone…) : filtres de FFmpeg (LGPL) sur la durée du clip
-        if (!video)
-            for (const Clip &c : std::as_const(m_clips)) {
-                if (c.piste != piste || !c.actif)
-                    continue;
-                for (const EffetAjoute &a : c.effets.pile) {
-                    if (!a.actif || !effets::estSon(a.id.toStdString()))
-                        continue;
-                    for (const effets::FiltreSon &fs : effets::filtresSon(
-                             a.id.toStdString(), std::vector<double>(a.valeurs.cbegin(), a.valeurs.cend()))) {
-                        auto f = std::make_unique<Mlt::Filter>(*m_profil, ("avfilter." + fs.nom).c_str());
-                        if (!f->is_valid())
-                            continue;
-                        for (const auto &[cle, valeur] : fs.reglages)
-                            f->set(("av." + cle).c_str(), valeur.c_str());
-                        f->set_in_and_out(c.debut, c.fin() - 1);
-                        liste.attach(*f);
-                        m_filtres[piste].push_back(std::move(f));
-                    }
-                }
-            }
-        for (const Clip &c : std::as_const(m_clips)) {
-            if (c.piste != piste)
-                continue;
-            for (bool ouverture : {true, false}) {
-                const Fondu &f = ouverture ? c.ouverture : c.fermeture;
-                const int n = std::min(f.duree, c.duree());
-                if (n <= 0)
-                    continue;
-                const int debut = ouverture ? c.debut : c.fin() - n;
-                const QByteArray cles = ouverture ? "0=0;" + QByteArray::number(n) + "=1"
-                                                  : "0=1;" + QByteArray::number(n - 1) + "=0";
-                if (video) {
-                    const bool alpha = f.genre == QLatin1String("transparent");
-                    const QString couleur = f.genre == QLatin1String("blanc") ? QStringLiteral("#ffffff")
-                                                                              : QStringLiteral("#000000");
-                    ajouterFiltre("pixane_fondu", debut, n, "niveau", cles, couleur, alpha);
-                    if (f.genre == QLatin1String("flou") || f.genre == QLatin1String("film"))
-                        m_filtres[piste].back()->set("mode", f.genre.toUtf8().constData()); // flou / brûlure de film
-                } else if (f.courbe == 0) {
-                    ajouterFiltre("pixane_volume", debut, n, "gain", cles, QString(), false);
-                } else {
-                    // puissance constante (sinus : plus doux à l'oreille) ou exponentiel (régulier en décibels) :
-                    // une clé toutes les 2 images
-                    QByteArray c;
-                    const int fin = ouverture ? n : n - 1; // mêmes bornes que le fondu linéaire
-                    for (int k = 0;; k += 2) {
-                        const int i = std::min(k, fin);
-                        double t = fin > 0 ? double(i) / fin : 1.0; // avancée du fondu, 0 -> 1
-                        if (!ouverture)
-                            t = 1 - t; // niveau : 1 -> 0
-                        const double g = f.courbe == 1 ? std::sin(t * M_PI / 2)
-                                                       : (t <= 0 ? 0.0 : std::pow(10.0, -50 * (1 - t) / 20));
-                        c += QByteArray::number(i) + '=' + QByteArray::number(g, 'f', 5) + ';';
-                        if (i == fin)
-                            break;
-                    }
-                    c.chop(1);
-                    ajouterFiltre("pixane_volume", debut, n, "gain", c, QString(), false);
-                }
-            }
-        }
-        // passage par le noir / le blanc : l'image s'efface vers la couleur puis revient
-        if (video)
-            for (const auto &x : std::as_const(ici)) {
-                const QString couleur = transitions::couleurPassage(x.genre);
-                if (couleur.isEmpty())
-                    continue;
-                const int d = x.dureeEffective, m = d / 2;
-                const QByteArray cles =
-                    "0=1;" + QByteArray::number(m) + "=0;" + QByteArray::number(d - 1) + "=1";
-                ajouterFiltre("pixane_fondu", x.debut, d, "niveau", cles, couleur, false);
-            }
+        finMontage = std::max(finMontage, remplirPiste(liste, piste, video, m_filtres[piste]));
     }
+    m_montage.clear();
     m_fond->clear();
     if (finMontage > 0)
         m_fond->append(*m_noir, 0, finMontage - 1); // aussi long que le montage
@@ -4125,11 +4443,40 @@ double ClipPose::volumeA(int imageSource) const
     return a.value() + (it.value() - a.value()) * t;
 }
 
+ClipPose Moteur::poseComplete(const Clip &c) const
+{
+    ClipPose p = versPose(c);
+    std::function<void(const Clip &)> ajouter = [&](const Clip &e) {
+        for (const Clip &x : deplier(e))
+            if (x.contenu) {
+                ajouter(x);
+            } else {
+                p.morceaux << versPose(x);
+                p.morceaux.last().id = c.id; // pour l'extérieur, c'est l'élément
+            }
+    };
+    ajouter(c);
+    return p;
+}
+
+QVector<ClipPose> Moteur::clipsDeplies() const
+{
+    QVector<ClipPose> l;
+    for (const Clip &c : m_clips) {
+        const ClipPose p = poseComplete(c);
+        if (c.contenu)
+            l << p.morceaux;
+        else
+            l << p;
+    }
+    return l;
+}
+
 QVector<ClipPose> Moteur::clips() const
 {
     QVector<ClipPose> l;
     for (const Clip &c : m_clips)
-        l << versPose(c);
+        l << poseComplete(c);
     return l;
 }
 
@@ -4138,7 +4485,7 @@ QVector<ClipPose> Moteur::clipsDe(int piste) const
     QVector<ClipPose> l;
     for (const Clip &c : m_clips)
         if (c.piste == piste)
-            l << versPose(c);
+            l << poseComplete(c);
     return l;
 }
 
@@ -4150,7 +4497,7 @@ QVector<ClipPose> Moteur::clipsV1() const
 ClipPose Moteur::clip(int id) const
 {
     const int i = indexDe(id);
-    return i < 0 ? ClipPose{} : versPose(m_clips[i]);
+    return i < 0 ? ClipPose{} : poseComplete(m_clips[i]);
 }
 
 int Moteur::clipA(int position, int piste) const
@@ -4482,8 +4829,18 @@ QJsonObject Moteur::versJson(const QString &dossier) const
         pistes.append(o);
     }
     const QDir d(dossier);
-    QJsonArray clips;
-    for (const Clip &c : m_clips) {
+    auto transVersJson = [](const QVector<Trans> &l) {
+        QJsonArray a;
+        for (const Trans &t : l)
+            a.append(QJsonObject{{"id", t.id},
+                                 {"gauche", t.gauche},
+                                 {"droite", t.droite},
+                                 {"genre", t.genre},
+                                 {"duree", t.duree},
+                                 {"lien", t.lien}});
+        return a;
+    };
+    std::function<QJsonObject(const Clip &)> clipVersJson = [&](const Clip &c) {
         QJsonObject o{{"id", c.id},
                       {"piste", c.piste},
                       {"debut", c.debut},
@@ -4525,6 +4882,16 @@ QJsonObject Moteur::versJson(const QString &dossier) const
         if (c.estTitre) {
             o.insert("genre", "titre");
             o.insert("titre", c.titre.versJson());
+        } else if (c.contenu) { // élément fusionné : ses clips dedans
+            QJsonArray dedans;
+            for (const Clip &x : c.contenu->clips)
+                dedans.append(clipVersJson(x));
+            o.insert("genre", "fusion");
+            o.insert("son", c.estSon);
+            o.insert("contenu", QJsonObject{{"clips", dedans},
+                                            {"transitions", transVersJson(c.contenu->transitions)},
+                                            {"marge_avant", c.contenu->margeAvant},
+                                            {"marge_apres", c.contenu->margeApres}});
         } else {
             o.insert("genre", c.estImage ? "image" : c.estSon ? "son" : "video");
             o.insert("chemin", QDir::fromNativeSeparators(c.chemin));
@@ -4534,8 +4901,11 @@ QJsonObject Moteur::versJson(const QString &dossier) const
                 if (const QJsonObject m = projets_motion::versJson(c.chemin); !m.isEmpty())
                     o.insert("motion", m); // pour le refaire si le dossier de travail est vidé
         }
-        clips.append(o);
-    }
+        return o;
+    };
+    QJsonArray clips;
+    for (const Clip &c : m_clips)
+        clips.append(clipVersJson(c));
     QJsonArray marqueurs;
     for (const Marqueur &m : m_marqueurs) {
         QJsonObject o{{"position", m.position}};
@@ -4545,18 +4915,10 @@ QJsonObject Moteur::versJson(const QString &dossier) const
             o.insert("couleur", m.couleur);
         marqueurs.append(o);
     }
-    QJsonArray trans;
-    for (const Trans &t : m_transitions)
-        trans.append(QJsonObject{{"id", t.id},
-                                 {"gauche", t.gauche},
-                                 {"droite", t.droite},
-                                 {"genre", t.genre},
-                                 {"duree", t.duree},
-                                 {"lien", t.lien}});
     return QJsonObject{{"profil", profil},
                        {"pistes", pistes},
                        {"clips", clips},
-                       {"transitions", trans},
+                       {"transitions", transVersJson(m_transitions)},
                        {"marqueurs", marqueurs},
                        {"position", m_position}};
 }
@@ -4666,11 +5028,28 @@ bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringLis
     QHash<QString, std::shared_ptr<Mlt::Producer>> lecteurs; // un lecteur par fichier et par genre
     QSet<QString> absents;
     const int ips = std::max(1, int(std::lround(m_profil->fps())));
-    for (const QJsonValue &v : o.value("clips").toArray()) {
-        const QJsonObject j = v.toObject();
-        Clip c;
+    auto lireTransitions = [&](const QJsonArray &a) {
+        QVector<Trans> l;
+        for (const QJsonValue &v : a) {
+            const QJsonObject j = v.toObject();
+            Trans t;
+            t.id = j.value("id").toInt();
+            t.gauche = j.value("gauche").toInt();
+            t.droite = j.value("droite").toInt();
+            t.genre = j.value("genre").toString(QStringLiteral("fondu"));
+            t.duree = std::max(2, j.value("duree").toInt(ips));
+            t.lien = j.value("lien").toInt();
+            if (t.id <= 0)
+                continue;
+            maxId = std::max({maxId, t.id, t.lien});
+            l << t;
+        }
+        return l;
+    };
+    // « parent » : clip rangé dans un élément fusionné (sa piste est celle de l'élément)
+    std::function<bool(const QJsonObject &, Clip &, const Clip *)> lireClip = [&](const QJsonObject &j, Clip &c, const Clip *parent) {
         c.id = j.value("id").toInt();
-        c.piste = j.value("piste").toInt();
+        c.piste = parent ? parent->piste : j.value("piste").toInt();
         c.debut = std::max(0, j.value("debut").toInt());
         c.entree = std::max(0, j.value("entree").toInt());
         c.sortie = std::max(c.entree, j.value("sortie").toInt());
@@ -4696,13 +5075,31 @@ bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringLis
                 c.pointsVolume.insert(pt[0].toInt(), std::clamp(pt[1].toDouble(), VOLUME_MIN, VOLUME_MAX));
         }
         if (c.id <= 0 || indexPiste(c.piste) < 0)
-            continue;
+            return false;
         const QString genre = j.value("genre").toString();
         if (genre == QLatin1String("titre")) {
             c.estTitre = true;
             c.titre = Titre::depuisJson(j.value("titre").toObject());
             if (c.nom.isEmpty())
                 c.nom = titres::nomTitre(c.titre);
+        } else if (genre == QLatin1String("fusion")) {
+            c.estSon = j.value("son").toBool();
+            const QJsonObject k = j.value("contenu").toObject();
+            auto contenu = std::make_shared<Contenu>();
+            contenu->margeAvant = std::max(0, k.value("marge_avant").toInt());
+            contenu->margeApres = std::max(0, k.value("marge_apres").toInt());
+            for (const QJsonValue &x : k.value("clips").toArray())
+                if (Clip d; lireClip(x.toObject(), d, &c)) // un fichier absent laisse un vide à sa place
+                    contenu->clips << d;
+            if (contenu->clips.isEmpty())
+                return false;
+            // clip du bord absent : plus d'images en plus de ce côté (la place des autres ne change pas)
+            if (contenu->clips.first().debut != contenu->margeAvant)
+                contenu->margeAvant = 0;
+            if (contenu->clips.last().fin() + contenu->margeApres != c.dureeSource)
+                contenu->margeApres = 0;
+            contenu->transitions = lireTransitions(k.value("transitions").toArray());
+            c.contenu = contenu;
         } else {
             // le fichier : à son chemin complet, sinon à côté du projet (projet déplacé avec ses médias)
             QString chemin = j.value("chemin").toString();
@@ -4712,7 +5109,7 @@ bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringLis
                 chemin = QDir::cleanPath(d.absoluteFilePath(relatif));
             if (!QFileInfo::exists(chemin)) {
                 absents.insert(QDir::toNativeSeparators(j.value("chemin").toString()));
-                continue;
+                return false;
             }
             c.chemin = chemin;
             c.estImage = genre == QLatin1String("image");
@@ -4723,11 +5120,10 @@ bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringLis
                 c.source = creerSource(c);
                 if (!c.source || !c.source->is_valid()) {
                     absents.insert(QDir::toNativeSeparators(chemin));
-                    continue;
+                    return false;
                 }
                 maxId = std::max({maxId, c.id, c.lien});
-                m_clips << c;
-                continue;
+                return true;
             }
             const QString cle = chemin + QLatin1Char('|') + genre;
             auto p = lecteurs.value(cle);
@@ -4735,7 +5131,7 @@ bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringLis
                 p = std::make_shared<Mlt::Producer>(*m_profil, chemin.toUtf8().constData());
                 if (!p->is_valid()) {
                     absents.insert(QDir::toNativeSeparators(chemin));
-                    continue;
+                    return false;
                 }
                 if (c.estImage) {
                     p->set("length", c.dureeSource);
@@ -4754,28 +5150,18 @@ bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringLis
             }
         }
         maxId = std::max({maxId, c.id, c.lien});
-        m_clips << c;
-    }
+        return true;
+    };
+    for (const QJsonValue &v : o.value("clips").toArray())
+        if (Clip c; lireClip(v.toObject(), c, nullptr))
+            m_clips << c;
     // un même endroit ne peut avoir qu'un clip (fichier abîmé) : le dernier lu gagne
     trier();
     for (int i = int(m_clips.size()) - 1; i > 0; --i)
         if (m_clips[i].piste == m_clips[i - 1].piste && m_clips[i - 1].fin() > m_clips[i].debut)
             m_clips.removeAt(i - 1);
 
-    for (const QJsonValue &v : o.value("transitions").toArray()) {
-        const QJsonObject j = v.toObject();
-        Trans t;
-        t.id = j.value("id").toInt();
-        t.gauche = j.value("gauche").toInt();
-        t.droite = j.value("droite").toInt();
-        t.genre = j.value("genre").toString(QStringLiteral("fondu"));
-        t.duree = std::max(2, j.value("duree").toInt(ips));
-        t.lien = j.value("lien").toInt();
-        if (t.id <= 0)
-            continue;
-        maxId = std::max(maxId, t.id);
-        m_transitions << t;
-    }
+    m_transitions = lireTransitions(o.value("transitions").toArray());
     nettoyerTransitions();
     for (const QJsonValue &v : o.value("marqueurs").toArray()) {
         const QJsonObject j = v.toObject();

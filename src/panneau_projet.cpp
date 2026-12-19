@@ -197,7 +197,7 @@ QVector<PanneauProjet::Fichier> PanneauProjet::lire()
         f.infos = m_medias->infos(c);
     }
     QSet<QString> comptes; // image et son liés d'un même fichier : une seule utilisation
-    for (const ClipPose &c : m_moteur->clips()) {
+    for (const ClipPose &c : m_moteur->clipsDeplies()) {
         if (c.estTitre || c.chemin.isEmpty())
             continue;
         Fichier &f = trouver(c.chemin);

@@ -59,6 +59,8 @@ const QHash<QString, QString> &commandes()
         {"Montage/Ajouter une piste audio", R"(<path d="M3 12h1M5.5 9v6M8 6.5v11M10.5 9.5v5M13 8v8"/><path stroke="A" d="M19 9v6M16 12h6"/>)"},
         {"Montage/Délier l'image et le son", R"(<path d="M9.5 14.5l-2 2a3 3 0 0 1-4.2-4.2l2-2M14.5 9.5l2-2a3 3 0 0 1 4.2 4.2l-2 2"/><path stroke="A" d="M8.5 3.5v2.5M3.5 8.5H6M15.5 20.5V18M20.5 15.5H18"/>)"},
         {"Montage/Lier les clips choisis", R"(<path d="M10 13.5a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1 1"/><path stroke="A" d="M14 10.5a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l1-1"/>)"},
+        {"Montage/Fusionner les clips choisis", R"(<rect x="3" y="8" width="18" height="8" rx="1.5"/><path stroke="A" d="M6 12h4M8.5 10.5L10 12l-1.5 1.5M18 12h-4M15.5 10.5L14 12l1.5 1.5"/>)"},
+        {"Montage/Défusionner", R"(<rect x="3" y="8" width="7" height="8" rx="1.5"/><rect x="14" y="8" width="7" height="8" rx="1.5"/><path stroke="A" d="M12 4.5v3M12 10.5v3M12 16.5v3"/>)"},
         {"Montage/Figer l'image", T_ECRAN(R"(<path stroke="A" d="M12 8v8M8.5 10l7 4M15.5 10l-7 4"/>)")},
         {"Montage/Calculer l'aperçu des passages chargés", R"(<rect x="3" y="9" width="18" height="6.5" rx="1"/><path d="M3 19.5h18"/><path stroke="A" d="M3 5.5h10"/><path d="M15.5 5.5h5.5"/>)"},
         {"Montage/Effacer l'aperçu calculé", R"(<rect x="3" y="9" width="18" height="6.5" rx="1"/><path d="M3 19.5h18M3 5.5h7"/><path stroke="A" d="M14 3.5l4 4M18 3.5l-4 4"/>)"},

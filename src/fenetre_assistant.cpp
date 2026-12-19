@@ -442,6 +442,8 @@ assistant::Reponse Fenetre::outilAssistant(const QString &nom, const QJsonObject
                 co.insert("source_in", secondes(c.entree));
                 co.insert("source_length", secondes(c.dureeSource));
             }
+            if (c.fusionne())
+                co.insert("merged_clips", int(c.morceaux.size()));
             if (c.lien)
                 co.insert("link", c.lien);
             if (c.estTitre) {

@@ -257,7 +257,7 @@ void Medias::reglerMotion(const QString &chemin, const QString &motion, int clip
     if (nouveau.isEmpty() || QFileInfo(nouveau) == QFileInfo(chemin))
         return;
     const int n = m_moteur->remplacerFichier(chemin, nouveau, clip);
-    const auto clips = m_moteur->clips(); // l'ancien reste dans la liste tant qu'un autre clip s'en sert
+    const auto clips = m_moteur->clipsDeplies(); // l'ancien reste dans la liste tant qu'un autre clip s'en sert
     if (std::none_of(clips.begin(), clips.end(), [&](const ClipPose &c) { return QFileInfo(c.chemin) == QFileInfo(chemin); }))
         retirer({chemin});
     importer({nouveau});
