@@ -5,6 +5,7 @@
 #include "icones.h"
 #include "moteur.h"
 #include "ofx_hote.h"
+#include "vignettes_panneaux.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -30,27 +31,6 @@
 namespace {
 
 constexpr QSize VIGNETTE(224, 126);
-
-// image d'exemple quand le clip n'en donne pas : dégradé avec des formes claires
-QImage imageExemple()
-{
-    QImage im(VIGNETTE, QImage::Format_RGBA8888);
-    QPainter p(&im);
-    QLinearGradient g(0, 0, 0, im.height());
-    g.setColorAt(0, QColor(40, 70, 120));
-    g.setColorAt(1, QColor(15, 20, 35));
-    p.fillRect(im.rect(), g);
-    p.setRenderHint(QPainter::Antialiasing);
-    p.setBrush(QColor(250, 230, 180));
-    p.setPen(Qt::NoPen);
-    p.drawEllipse(QPointF(70, 45), 18, 18);
-    p.setBrush(QColor(230, 90, 90));
-    p.drawRoundedRect(QRectF(120, 60, 70, 45), 8, 8);
-    p.setBrush(QColor(90, 200, 140));
-    p.drawRect(QRectF(20, 95, 80, 20));
-    p.end();
-    return im;
-}
 
 // image (peut-être transparente, plugin OpenFX) posée sur un damier
 QImage surDamier(const QImage &im)
@@ -186,7 +166,7 @@ DialogueEffets::DialogueEffets(const QImage &image, QWidget *parent, bool son)
     v->addWidget(boutons);
 
     // une vignette par effet : l'image du clip avec l'effet (réglages par défaut)
-    QImage base = image.isNull() ? imageExemple() : image.convertToFormat(QImage::Format_RGBA8888);
+    QImage base = image.isNull() ? vignettes_panneaux::photo(vignettes_panneaux::Photo::Effet, VIGNETTE) : image.convertToFormat(QImage::Format_RGBA8888);
     base = base.scaled(VIGNETTE, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation)
                .copy(QRect(QPoint(0, 0), VIGNETTE))
                .convertToFormat(QImage::Format_RGBA8888);

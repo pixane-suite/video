@@ -47,4 +47,9 @@ QString motif(const QString &cle);
 // Petite image d'aperçu de la transition (panneau TRANSITIONS).
 QImage apercu(const QString &cle, QSize taille);
 
+// La transition de « a » vers « b » (même taille) à l'avancement t (0 à 1), comme au rendu : vignettes animées.
+QImage image(const QString &cle, const QImage &a, const QImage &b, double t);
+// Image arrêtée qui résume la transition (fondus : de gauche à droite).
+QImage resume(const QString &cle, const QImage &a, const QImage &b);
+
 } // namespace transitions

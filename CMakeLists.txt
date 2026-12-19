@@ -141,6 +141,7 @@ add_executable(PixaneVideo WIN32
     src/dialogue_modeles.cpp src/dialogue_modeles.h src/champs_modele.cpp src/champs_modele.h
     src/panneau_transitions.cpp src/panneau_transitions.h
     src/panneau_effets.cpp src/panneau_effets.h
+    src/vignettes_panneaux.cpp src/vignettes_panneaux.h
     src/bouton_couleur.cpp src/bouton_couleur.h
     src/titre_panneau.cpp src/titre_panneau.h
     src/instance_unique.cpp src/instance_unique.h

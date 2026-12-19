@@ -40,6 +40,7 @@ extern "C" {
 #include <QDialogButtonBox>
 #include "spectres.h"
 #include "vignettes.h"
+#include "vignettes_panneaux.h"
 #include "vumetre.h"
 #include "import_montage.h"
 #include "dialogue_sous_titres.h"
@@ -1710,6 +1711,15 @@ void Fenetre::creerMenus()
         occupation::setAffichee(oui);
         m_occupation->montrer(oui);
     });
+    auto *aMesImages = m->addAction(tr("Vignettes avec mes images"));
+    aMesImages->setCheckable(true);
+    aMesImages->setChecked(vignettes_panneaux::mesImages());
+    aMesImages->setToolTip(tr("Panneaux TRANSITIONS et EFFETS : montrer les transitions et les effets sur les images du "
+                              "montage au lieu des photos d'exemple"));
+    connect(aMesImages, &QAction::toggled, this, [this](bool oui) {
+        vignettes_panneaux::setMesImages(oui);
+        majVignettesPanneaux();
+    });
     m->addSeparator();
     auto *mh = m->addMenu(tr("Hauteur des pistes"));
     for (const auto &[pc, nom] : {std::pair{60, tr("Petite")}, std::pair{100, tr("Moyenne")}, std::pair{150, tr("Grande")}}) {
@@ -2212,6 +2222,23 @@ void Fenetre::creerPanneaux()
                     m_ligneTemps->choisirTransition(id);
             });
     connect(m_moteur, &Moteur::montageChange, this, &Fenetre::majEdition);
+    // images du montage dans TRANSITIONS et EFFETS (si choisi) : après un court repos, jamais pendant la lecture
+    m_minuterieVignettes.setSingleShot(true);
+    m_minuterieVignettes.setInterval(400);
+    connect(&m_minuterieVignettes, &QTimer::timeout, this, &Fenetre::majVignettesPanneaux);
+    const auto relancer = [this] {
+        if (vignettes_panneaux::mesImages())
+            m_minuterieVignettes.start();
+    };
+    connect(m_moteur, &Moteur::montageChange, this, relancer);
+    connect(m_moteur, &Moteur::imagePrete, this, relancer);
+    connect(m_moteur, &Moteur::lectureChangee, this, relancer);
+    connect(m_ligneTemps, &LigneTemps::selectionChangee, this, relancer);
+    connect(&Vignettes::instance(), &Vignettes::pretes, this, relancer);
+    for (QWidget *w : {static_cast<QWidget *>(m_transitions), static_cast<QWidget *>(m_panneauEffets)})
+        if (auto *d = qobject_cast<QDockWidget *>(w->parentWidget()))
+            connect(d, &QDockWidget::visibilityChanged, this, relancer);
+    relancer();
     connect(m_ligneTemps, &LigneTemps::message, this, [this](const QString &t) { statusBar()->showMessage(t, 5000); });
 
     resizeDocks({findChild<QDockWidget *>("dock_medias"), findChild<QDockWidget *>("dock_proprietes")}, {360, 340},
@@ -2981,6 +3008,50 @@ void Fenetre::couleursSousTitres()
         return;
     const int n = m_moteur->reglerCouleursSousTitres(piste, texte->couleur(), contour->couleur(), chantee->couleur());
     statusBar()->showMessage(tr("%n sous-titre(s) changé(s).", nullptr, n), 5000);
+}
+
+// TRANSITIONS : les deux clips de la coupe la plus proche de la tête de lecture ; EFFETS : le clip choisi. Les images
+// viennent des vignettes de la ligne de temps, déjà calculées : rien à relire dans les fichiers.
+void Fenetre::majVignettesPanneaux()
+{
+    const bool mes = vignettes_panneaux::mesImages();
+    if (mes && m_moteur->enLecture())
+        return;
+    QString cle;
+    QImage avant, apres, effet;
+    if (mes) {
+        auto image = [&](int id, int position) {
+            const ClipPose c = m_moteur->clip(id);
+            if (!id || c.chemin.isEmpty() || c.estSon || c.estTitre)
+                return QImage();
+            const Vignettes::Bande b = Vignettes::instance().bande(c.chemin, c.estImage);
+            if (!b.valide())
+                return QImage(); // en calcul : « pretes » rappellera
+            const int k = std::clamp(position - c.debut, 0, std::max(0, c.duree() - 1));
+            const double s = c.imageFichier(c.entree + k) / m_moteur->ips();
+            cle += QStringLiteral("%1@%2|").arg(c.chemin).arg(b.pas > 0 ? int(std::lround(s / b.pas)) : 0);
+            return b.a(s);
+        };
+        int gauche = 0, droite = 0;
+        if (m_moteur->coupePres(m_moteur->position(), -1, gauche, droite)) {
+            avant = image(gauche, m_moteur->clip(gauche).fin() - 1);
+            cle += QLatin1Char('/');
+            apres = image(droite, m_moteur->clip(droite).debut);
+        }
+        cle += QLatin1Char('#');
+        int choisi = m_ligneTemps->selection();
+        if (choisi && m_moteur->clip(choisi).estSon)
+            for (int l : m_moteur->lies(choisi))
+                if (!m_moteur->clip(l).estSon)
+                    choisi = l;
+        effet = image(choisi, m_moteur->position());
+    }
+    const QString cleT = cle.section(QLatin1Char('#'), 0, 0), cleE = cle.section(QLatin1Char('#'), 1);
+    if (cleT != m_cleVignettes.section(QLatin1Char('#'), 0, 0))
+        m_transitions->montrer(avant, apres);
+    if (cleE != m_cleVignettes.section(QLatin1Char('#'), 1))
+        m_panneauEffets->montrer(effet);
+    m_cleVignettes = cle;
 }
 
 void Fenetre::poserTransition(const QString &genre)

@@ -2,6 +2,7 @@
 // glisse un sur un clip de la ligne de temps, ou on double-clique dessus pour l'ajouter au clip choisi.
 #pragma once
 
+#include <QImage>
 #include <QWidget>
 
 class QComboBox;
@@ -16,6 +17,8 @@ public:
     static constexpr const char *PREFIXE_FONDU = "fondu:"; // « fondu:<genre> » : ouverture ou fin
     explicit PanneauEffets(QWidget *parent = nullptr);
 
+    void montrer(const QImage &image); // image sur laquelle les effets sont montrés (nulle : photo d'exemple)
+
 signals:
     void appliquer(const QString &id);
 
@@ -24,4 +27,6 @@ private:
     QLineEdit *m_recherche;
     QComboBox *m_genre;
     QListWidget *m_liste;
+    QImage m_base;
+    class AnimateurVignettes *m_animation;
 };

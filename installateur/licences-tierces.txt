@@ -74,11 +74,20 @@ NVIDIA (NVENC) ou par OpenH264).
 No GPL component is shipped (no x264 or x265: H.264 / H.265 export uses the NVIDIA graphics card (NVENC) or
 OpenH264).
 
+PHOTOS D'EXEMPLE / SAMPLE PHOTOS
+--------------------------------
+Vignettes des panneaux TRANSITIONS et EFFETS : images tirées de vidéos de Los Muertos Crew (voilier), Serg Alesenko
+(côte) et K (ville de nuit), sur Pexels (licence Pexels : https://www.pexels.com/license/).
+Thumbnails of the TRANSITIONS and EFFECTS panels: pictures taken from videos by Los Muertos Crew (sailing boat), Serg
+Alesenko (coast) and K (city at night), on Pexels (Pexels licence: https://www.pexels.com/license/).
+
 CORRECTION DE MLT / MLT FIX (LGPL-2.1)
 --------------------------------------
-mlt-pixane.patch : une ligne dans producer_avformat.c (vérifier qu'un fichier est ouvert avant de lire sa rotation)
-et consumer_rtaudio.cpp (équilibrer COM quand le son est fermé depuis un autre fil).
+mlt-pixane.patch : une ligne dans producer_avformat.c (vérifier qu'un fichier est ouvert avant de lire sa rotation),
+consumer_rtaudio.cpp (équilibrer COM quand le son est fermé depuis un autre fil) et filter_freeze.c (photo dans une
+transition).
 Sources de MLT : https://github.com/mltframework/mlt (version v7.42.0), puis `patch -p1 < mlt-pixane.patch`.
-mlt-pixane.patch: one line in producer_avformat.c (check that a file is open before reading its rotation)
-and consumer_rtaudio.cpp (balance COM when the sound is closed from another thread).
+mlt-pixane.patch: one line in producer_avformat.c (check that a file is open before reading its rotation),
+consumer_rtaudio.cpp (balance COM when the sound is closed from another thread) and filter_freeze.c (still picture in a
+transition).
 MLT sources: https://github.com/mltframework/mlt (tag v7.42.0), then `patch -p1 < mlt-pixane.patch`.

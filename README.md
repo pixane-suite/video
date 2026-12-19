@@ -1212,6 +1212,10 @@ exact**. Les accents, les majuscules et la ponctuation ne comptent pas (« ete �
 - Une transition se pose sur une **coupe** entre deux clips qui se touchent sur la même piste.
 - Panneau **TRANSITIONS** (sous MÉDIAS ; cliquer sur son nom pour le déplier) : 17 transitions avec un aperçu. **Glisser** une transition sur
   une coupe, ou **double-cliquer** dessus pour la poser sur la coupe la plus proche de la tête de lecture.
+- Les vignettes montrent la transition entre deux photos. **Passer la souris** dessus : la transition se joue. Elles ne
+  bougent pas si les effets d'animation sont coupés dans Windows.
+- **Affichage > Vignettes avec mes images** : les vignettes de TRANSITIONS prennent les deux clips de la coupe la plus
+  proche de la tête de lecture, celles d'EFFETS prennent le clip choisi. Sans clip, les photos d'exemple restent.
 - **Ctrl+D** (ou **Montage > Ajouter une transition**) : fondu enchaîné sur la coupe la plus proche (une seconde, ou la
   durée choisie pour les nouvelles transitions, voir plus bas).
 - Transitions : fondu enchaîné, passage par le noir, passage par le blanc, volets (droite, gauche, bas, haut,
@@ -1248,6 +1252,8 @@ exponentiel** (le son disparaît surtout à la fin).
 Sous TRANSITIONS, le panneau **EFFETS** réunit tous les effets, avec un aperçu : **Image** (lueur, VHS, flou…),
 **Son** (écho, salle, téléphone…) et **Ouvertures et fins** (fondus). Un champ de recherche et une liste de choix
 aident à trouver le bon.
+- **Passer la souris** sur une vignette : l'image se voit sans l'effet, puis avec ; un fondu se joue. Les effets du son
+  gardent leur onde dessinée.
 - **Glisser** un effet sur un clip de la ligne de temps (le clip visé s'entoure de la couleur d'accent), ou
   **double-cliquer** dessus pour l'ajouter au clip choisi. Ses réglages s'ouvrent dans PROPRIÉTÉS.
 - Un effet de l'image glissé sur un son (ou un effet du son sur une vidéo) va au **clip lié** du bon genre.

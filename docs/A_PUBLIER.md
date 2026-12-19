@@ -9,7 +9,13 @@ Les installateurs gardent le numéro 0.28.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
+- **TRANSITIONS et EFFETS montrés sur de vraies photos** ; sous la souris, la vignette s'anime (la transition ou le
+  fondu se joue, l'image se voit sans puis avec l'effet). Aussi dans la galerie des effets d'un clip.
+- **Affichage > Vignettes avec mes images** : ces vignettes utilisent les clips du montage.
+
 ## Corrections
+
+- **Plantage de l'exportation (et de l'aperçu) avec une transition après une photo** (diaporama) : corrigé dans MLT.
 
 ## Le jour de la publication
 

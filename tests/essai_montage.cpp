@@ -1273,6 +1273,61 @@ int main(int argc, char *argv[])
         verifier(rendues == transitions::genres().size(),
                  qPrintable(QStringLiteral("les %1 transitions se rendent").arg(transitions::genres().size())));
 
+        // vignettes animées du panneau TRANSITIONS : même image que le rendu (deux photos, milieu et quart)
+        {
+            QTemporaryDir d;
+            auto dessin = [](QColor haut, QColor bas, bool rond) {
+                QImage i(640, 360, QImage::Format_RGBA8888);
+                QPainter p(&i);
+                QLinearGradient g(0, 0, 640, 360);
+                g.setColorAt(0, haut);
+                g.setColorAt(1, bas);
+                p.fillRect(i.rect(), g);
+                p.setBrush(QColor(128, 128, 128));
+                rond ? p.drawEllipse(60, 60, 200, 200) : p.drawRect(380, 120, 180, 180);
+                p.end();
+                return i;
+            };
+            const QImage a = dessin(QColor(230, 150, 60), QColor(60, 160, 80), true);
+            const QImage b = dessin(QColor(40, 50, 150), QColor(190, 60, 160), false);
+            a.save(d.filePath("a.png"));
+            b.save(d.filePath("b.png"));
+            Moteur mv;
+            const int ia = mv.ajouterALaFin(d.filePath("a.png")), ib = mv.ajouterALaFin(d.filePath("b.png"));
+            const int tv = mv.ajouterTransition(ia, ib, QStringLiteral("fondu"), 25);
+            verifier(tv != 0, "transition entre deux photos");
+            double pire = 0;
+            QString laquelle;
+            for (const auto &g : transitions::genres()) {
+                mv.modifierTransition(tv, g.cle, 25);
+                const TransitionPose *x = mv.transition(tv);
+                for (int k : {6, 12, 17}) {
+                    const QImage vrai = rendre(mv, x->debut + k).scaled(160, 90, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
+                                            .convertToFormat(QImage::Format_RGBA8888);
+                    const QImage v = transitions::image(g.cle, a, b, k / double(x->dureeEffective - 1))
+                                         .scaled(160, 90, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
+                                         .convertToFormat(QImage::Format_RGBA8888);
+                    if (vrai.isNull() || v.isNull()) {
+                        std::printf("        vignette %s, image %d : pas d'image (rendu %d, vignette %d)\n", qPrintable(g.cle), k,
+                                    !vrai.isNull(), !v.isNull());
+                        pire = 255;
+                        continue;
+                    }
+                    double e = 0;
+                    for (int y = 0; y < 90; ++y)
+                        for (int c = 0; c < 160 * 4; ++c)
+                            e += std::abs(vrai.constScanLine(y)[c] - v.constScanLine(y)[c]);
+                    e /= 160 * 90 * 3;
+                    std::printf("        vignette %s, image %d : écart moyen %.1f\n", qPrintable(g.cle), k, e);
+                    if (e > pire) {
+                        pire = e;
+                        laquelle = g.cle;
+                    }
+                }
+            }
+            verifier(pire < 8, qPrintable(QStringLiteral("vignettes des transitions comme au rendu (pire : %1, %2)").arg(laquelle).arg(pire)));
+        }
+
         // fondu enchaîné de 2 s : la coupe tombe au milieu
         m.modifierTransition(t, QStringLiteral("fondu"), 50);
         verifier(m.transition(t)->debut == 50 && m.transition(t)->dureeEffective == 50, "fondu enchaîné de 2 s");

@@ -72,11 +72,15 @@
 #include "langue.h"
 #include "moteur.h"
 #include "theme.h"
+#include "panneau_transitions.h"
+#include "panneau_effets.h"
+#include "vignettes_panneaux.h"
 #include "tutos_captures.h"
 
 #include <QListWidget>
 #include <QTimer>
 #include <QApplication>
+#include <QDockWidget>
 #include <QComboBox>
 #include <QMessageBox>
 #include <QSettings>
@@ -231,9 +235,9 @@ int main(int argc, char *argv[])
         // essais : PIXANE_ESSAI_FENETRES=<fichier> : attente consultable, boutons des fenêtres (voir fenetres_travail.cpp)
         if (const QString e = qEnvironmentVariable("PIXANE_ESSAI_FENETRES"); !e.isEmpty())
             QTimer::singleShot(2500, fenetre.get(), [f = fenetre.get(), e] { FenetresTravail::essayer(f, e); });
-        // essais : PIXANE_ESSAI_POSER=<vidéo> : posée sur la ligne de temps au lancement
+        // essais : PIXANE_ESSAI_POSER=<vidéo>[|<vidéo>…] : posées sur la ligne de temps au lancement
         if (const QString v = qEnvironmentVariable("PIXANE_ESSAI_POSER"); !v.isEmpty())
-            fenetre->essaiPoser({v});
+            fenetre->essaiPoser(v.split(QLatin1Char('|')));
         // essais : PIXANE_ESSAI_BARRE=<png> : barre d'outils personnalisable, puis quitte
         if (qEnvironmentVariableIsSet("PIXANE_ESSAI_BARRE")) {
             fenetre->show();
@@ -662,6 +666,50 @@ int main(int argc, char *argv[])
                     for (auto *t : titres)
                         t->replier(false);
                     image("-deplies.png");
+                    if (auto *lt = f->findChild<LigneTemps *>(); lt && vignettes_panneaux::mesImages()) {
+                        if (auto *mo = f->findChild<Moteur *>(); mo && !mo->clipsV1().isEmpty())
+                            lt->choisir(mo->clipsV1().last().id); // EFFETS : images du clip choisi
+                        for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < 1200;)
+                            QApplication::processEvents(QEventLoop::AllEvents, 20);
+                    }
+                    {
+                        QElapsedTimer ch;
+                        ch.start();
+                        PanneauTransitions().montrer({}, {});
+                        const qint64 un = ch.restart();
+                        PanneauEffets().montrer({});
+                        std::printf("calcul des vignettes (deux fois) : transitions %lld ms, effets %lld ms\n", un, ch.elapsed());
+                    }
+                    // panneaux TRANSITIONS et EFFETS en grand, puis une vignette animée sous la souris (-vignettes-*.png)
+                    for (const char *nom : {"dock_transitions", "dock_effets"}) {
+                        auto *dock = f->findChild<QDockWidget *>(QLatin1String(nom));
+                        auto *liste = dock ? dock->findChild<QListWidget *>() : nullptr;
+                        if (!liste && dock)
+                            liste = qobject_cast<QListWidget *>(dock->widget());
+                        if (!liste)
+                            continue;
+                        QListWidget copie;
+                        copie.setViewMode(QListView::IconMode);
+                        copie.setIconSize(liste->iconSize());
+                        copie.setGridSize(liste->gridSize());
+                        copie.setWordWrap(true);
+                        copie.resize(liste->gridSize().width() * 8 + 30, liste->gridSize().height() * 8);
+                        for (int i = 0; i < liste->count(); ++i)
+                            copie.addItem(new QListWidgetItem(liste->item(i)->icon(), liste->item(i)->text()));
+                        copie.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-vignettes-%1.png").arg(QLatin1String(nom))));
+                        const QPointF ici(liste->visualItemRect(liste->item(10)).center());
+                        QMouseEvent sm(QEvent::MouseMove, ici, liste->viewport()->mapToGlobal(ici), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+                        const qint64 avant = liste->item(10)->icon().cacheKey();
+                        QApplication::sendEvent(liste->viewport(), &sm);
+                        for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < 900;)
+                            QApplication::processEvents(QEventLoop::AllEvents, 10);
+                        const bool anime = liste->item(10)->icon().cacheKey() != avant;
+                        QEvent sortie(QEvent::Leave);
+                        QApplication::sendEvent(liste->viewport(), &sortie);
+                        std::printf("%s : %d vignettes, animée %d, remise %d\n", nom, int(liste->count()), anime,
+                                    liste->item(10)->icon().cacheKey() == avant);
+                        std::fflush(stdout);
+                    }
                     for (auto *t : titres)
                         t->replier(true);
                     image("-replies.png");

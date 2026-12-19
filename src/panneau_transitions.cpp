@@ -2,6 +2,7 @@
 
 #include "panneau_effets.h"
 #include "transitions.h"
+#include "vignettes_panneaux.h"
 
 #include <cmath>
 
@@ -26,22 +27,19 @@ PanneauTransitions::PanneauTransitions(QWidget *parent)
     setToolTip(tr("Glisser une transition sur une coupe de la ligne de temps, ou double-cliquer dessus pour la "
                   "poser sur la coupe la plus proche de la tête de lecture"));
     for (const auto &g : transitions::genres()) {
-        // aperçu aux coins arrondis
-        const QImage brut = transitions::apercu(g.cle, QSize(96, 54) * 2);
-        QPixmap pm(brut.size());
-        pm.fill(Qt::transparent);
-        QPainter p(&pm);
-        p.setRenderHint(QPainter::Antialiasing);
-        QPainterPath forme;
-        forme.addRoundedRect(QRectF(pm.rect()).adjusted(1, 1, -1, -1), 12, 12);
-        p.setClipPath(forme);
-        p.drawImage(0, 0, brut);
-        p.end();
-        pm.setDevicePixelRatio(2);
-        auto *item = new QListWidgetItem(QIcon(pm), g.nom, this);
+        auto *item = new QListWidgetItem(g.nom, this);
         item->setData(Qt::UserRole, g.cle);
         item->setToolTip(g.nom);
     }
+    // sous la souris : la transition se joue (un court arrêt sur chaque image)
+    m_animation = new AnimateurVignettes(this, [this](QListWidgetItem *it, double s) {
+        const QString cle = it->data(Qt::UserRole).toString();
+        if (cle.startsWith(QLatin1String(transitions::PREFIXE_SON)))
+            return QImage();
+        const double t = std::fmod(s, 2.2);
+        return transitions::image(cle, m_avant, m_apres, (t - 0.25) / 1.4);
+    });
+    montrer({}, {});
     // transitions du son (fin, début ou coupe d'un clip de son) : onde verte
     int k = 0;
     for (const auto &g : transitions::transitionsSon()) {
@@ -75,6 +73,19 @@ PanneauTransitions::PanneauTransitions(QWidget *parent)
     }
     connect(this, &QListWidget::itemDoubleClicked, this,
             [this](QListWidgetItem *item) { emit appliquer(item->data(Qt::UserRole).toString()); });
+}
+
+void PanneauTransitions::montrer(const QImage &avant, const QImage &apres)
+{
+    using namespace vignettes_panneaux;
+    m_animation->arreter();
+    m_avant = avant.isNull() ? photo(Photo::Avant) : cadrer(avant);
+    m_apres = apres.isNull() ? photo(Photo::Apres) : cadrer(apres);
+    for (int i = 0; i < count(); ++i) {
+        const QString cle = item(i)->data(Qt::UserRole).toString();
+        if (!cle.startsWith(QLatin1String(transitions::PREFIXE_SON)))
+            item(i)->setIcon(QIcon(arrondir(transitions::resume(cle, m_avant, m_apres))));
+    }
 }
 
 QMimeData *PanneauTransitions::mimeData(const QList<QListWidgetItem *> &items) const

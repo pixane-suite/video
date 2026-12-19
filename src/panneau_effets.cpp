@@ -2,7 +2,9 @@
 
 #include "effets_image.h"
 #include "effets_noms.h"
+#include "image_calcul.h"
 #include "transitions.h"
+#include "vignettes_panneaux.h"
 
 #include <QComboBox>
 #include <QLineEdit>
@@ -13,10 +15,13 @@
 #include <QVBoxLayout>
 
 #include <cmath>
+#include <cstring>
+#include <functional>
+#include <vector>
 
 namespace {
 
-constexpr QSize APERCU(96, 54);
+constexpr QSize APERCU = vignettes_panneaux::TAILLE;
 
 class ListeEffets : public QListWidget
 {
@@ -32,45 +37,6 @@ protected:
         return m;
     }
 };
-
-// image d'exemple : ciel, soleil, maison, herbe (les effets de l'image sont montrés dessus)
-QImage exemple(QSize t)
-{
-    QImage im(t, QImage::Format_RGBA8888);
-    QPainter p(&im);
-    QLinearGradient ciel(0, 0, 0, t.height());
-    ciel.setColorAt(0, QColor(60, 110, 190));
-    ciel.setColorAt(1, QColor(170, 200, 235));
-    p.fillRect(im.rect(), ciel);
-    p.setRenderHint(QPainter::Antialiasing);
-    p.setPen(Qt::NoPen);
-    const double k = t.width() / 96.0;
-    p.setBrush(QColor(255, 225, 120));
-    p.drawEllipse(QPointF(24 * k, 16 * k), 8 * k, 8 * k);
-    p.setBrush(QColor(80, 160, 90));
-    p.drawRect(QRectF(0, 40 * k, t.width(), t.height()));
-    p.setBrush(QColor(220, 80, 70));
-    p.drawRect(QRectF(56 * k, 26 * k, 24 * k, 16 * k));
-    p.setBrush(QColor(120, 60, 50));
-    p.drawPolygon(QPolygonF({QPointF(53 * k, 27 * k), QPointF(68 * k, 16 * k), QPointF(83 * k, 27 * k)}));
-    p.end();
-    return im;
-}
-
-QPixmap arrondi(const QImage &brut)
-{
-    QPixmap pm(brut.size());
-    pm.fill(Qt::transparent);
-    QPainter p(&pm);
-    p.setRenderHint(QPainter::Antialiasing);
-    QPainterPath forme;
-    forme.addRoundedRect(QRectF(pm.rect()).adjusted(1, 1, -1, -1), 12, 12);
-    p.setClipPath(forme);
-    p.drawImage(0, 0, brut);
-    p.end();
-    pm.setDevicePixelRatio(2);
-    return pm;
-}
 
 // onde de son, différente pour chaque effet
 QImage onde(int n, QColor couleur)
@@ -96,53 +62,40 @@ QImage onde(int n, QColor couleur)
     return im;
 }
 
-// fin d'un clip : l'image d'exemple qui s'efface vers la droite selon le genre
-QImage fin(const QString &genre)
+// fondu d'un clip à un niveau donné (1 : image entière, 0 : fin du fondu), comme le filtre pixane_fondu
+QImage fondre(const QImage &base, const QString &genre, const std::function<double(double)> &niveauA)
 {
-    const QSize t = APERCU * 2;
-    const QImage base = exemple(t);
     QImage im = base.copy();
-    for (int x = 0; x < t.width(); ++x) {
-        const double niveau = std::clamp(1.0 - (x - t.width() * 0.35) / (t.width() * 0.6), 0.0, 1.0);
-        for (int y = 0; y < t.height(); ++y) {
-            QColor c = base.pixelColor(x, y);
-            if (genre == QLatin1String("blanc")) {
-                c = QColor::fromRgbF(c.redF() * niveau + 1 - niveau, c.greenF() * niveau + 1 - niveau, c.blueF() * niveau + 1 - niveau);
-            } else if (genre == QLatin1String("transparent")) {
-                const bool clair = ((x / 12) + (y / 12)) % 2;
-                const double f = clair ? 0.45 : 0.3;
-                c = QColor::fromRgbF(c.redF() * niveau + f * (1 - niveau), c.greenF() * niveau + f * (1 - niveau),
-                                     c.blueF() * niveau + f * (1 - niveau));
-            } else if (genre == QLatin1String("film")) {
-                const double u = 1 - niveau, m = u * u * (3 - 2 * u);
-                auto canal = [&](double v, double teinte, double blanc) {
-                    return std::min(1.0, v * (1 + 3 * u) + teinte * u) * (1 - m) + blanc * m;
-                };
-                c = QColor::fromRgbF(canal(c.redF(), 0.9, 1), canal(c.greenF(), 0.42, 0.93), canal(c.blueF(), 0.1, 0.8));
-            } else {
-                c = QColor::fromRgbF(c.redF() * niveau, c.greenF() * niveau, c.blueF() * niveau);
-            }
-            im.setPixelColor(x, y, c);
+    const bool flou = genre == QLatin1String("flou"), film = genre == QLatin1String("film");
+    const bool transparent = genre == QLatin1String("transparent");
+    const double blanc = genre == QLatin1String("blanc") ? 255 : 0;
+    std::vector<QImage> flous; // images de plus en plus floues
+    if (flou)
+        for (int i = 0; i <= 6; ++i) {
+            QImage f = base.copy();
+            const double t = i / 6.0;
+            image::flou(f.bits(), f.width(), f.height(), std::lround(t * t * f.height() / 10.0) * 1.7);
+            flous.push_back(f);
         }
-    }
-    if (genre == QLatin1String("flou")) { // flou qui grandit vers la droite (petit aperçu : moyenne locale)
-        QImage f = im.copy();
-        for (int x = 0; x < t.width(); ++x) {
-            const int r = int((1 - std::clamp(1.0 - (x - t.width() * 0.35) / (t.width() * 0.6), 0.0, 1.0)) * 7);
-            if (r < 1)
-                continue;
-            for (int y = 0; y < t.height(); ++y) {
-                double s[3] = {0, 0, 0};
-                int n = 0;
-                for (int dy = -r; dy <= r; dy += 2)
-                    for (int dx = -r; dx <= r; dx += 2) {
-                        const QColor q = im.pixelColor(std::clamp(x + dx, 0, t.width() - 1), std::clamp(y + dy, 0, t.height() - 1));
-                        s[0] += q.redF(), s[1] += q.greenF(), s[2] += q.blueF(), ++n;
-                    }
-                f.setPixelColor(x, y, QColor::fromRgbF(s[0] / n, s[1] / n, s[2] / n));
+    for (int x = 0; x < im.width(); ++x) {
+        const double niveau = std::clamp(niveauA((x + 0.5) / im.width()), 0.0, 1.0), t = 1 - niveau;
+        const double m = t * t * (3 - 2 * t), g = std::pow(niveau, 0.8);
+        const QImage &source = flou ? flous[size_t(std::lround(t * 6))] : base;
+        for (int y = 0; y < im.height(); ++y) {
+            const uchar *e = source.constScanLine(y) + x * 4;
+            uchar *o = im.scanLine(y) + x * 4;
+            const double damier = ((x / 12) + (y / 12)) % 2 ? 115 : 77;
+            for (int c = 0; c < 3; ++c) {
+                constexpr double teinte[3] = {230, 108, 27}, chaud[3] = {255, 236, 205};
+                double v = e[c] * niveau + (transparent ? damier : blanc) * t;
+                if (film)
+                    v = std::min(255.0, e[c] * (1 + 3 * t) + teinte[c] * t) * (1 - m) + chaud[c] * m;
+                else if (flou)
+                    v = e[c] * g;
+                o[c] = uchar(std::lround(v));
             }
+            o[3] = 255;
         }
-        im = f;
     }
     return im;
 }
@@ -194,23 +147,20 @@ PanneauEffets::PanneauEffets(QWidget *parent)
     {
         int k = 0;
         for (const auto &g : transitions::transitionsSon())
-            ajouter(arrondi(onde(20 + k++, QColor(0x3F, 0xAE, 0x6A))), g.nom, g.cle, QStringLiteral("transition_son"),
+            ajouter(vignettes_panneaux::arrondir(onde(20 + k++, QColor(0x3F, 0xAE, 0x6A))), g.nom, g.cle, QStringLiteral("transition_son"),
                     transitions::aideTransitionSon());
     }
     // ouvertures et fins (fondus du clip)
     for (const auto &g : transitions::genresFondu())
-        ajouter(arrondi(fin(g.cle)), tr("Fondu : %1").arg(g.nom), QLatin1String(PREFIXE_FONDU) + g.cle,
+        ajouter(QPixmap(), tr("Fondu : %1").arg(g.nom), QLatin1String(PREFIXE_FONDU) + g.cle,
                 QStringLiteral("fondu"),
                 tr("Déposé sur la fin d'un clip : fondu de fermeture ; sur son début : fondu d'ouverture."));
-    // effets de l'image, montrés sur l'image d'exemple
-    const QImage base = exemple(APERCU * 2);
+    // effets de l'image, images posées par montrer()
     for (const QString &cat : EffetsNoms::categories())
         for (const effets::Definition &d : effets::catalogue()) {
             if (cat != QLatin1String(d.categorie))
                 continue;
-            QImage im = base.copy();
-            effets::appliquer(d.id, im.bits(), im.width(), im.height(), {}, 1.3, 7);
-            ajouter(arrondi(im), EffetsNoms::effet(d.id), QString::fromLatin1(d.id), QStringLiteral("image"),
+            ajouter(QPixmap(), EffetsNoms::effet(d.id), QString::fromLatin1(d.id), QStringLiteral("image"),
                     EffetsNoms::description(d.id));
         }
     // effets du son
@@ -218,13 +168,48 @@ PanneauEffets::PanneauEffets(QWidget *parent)
     const QColor accent = palette().color(QPalette::Highlight);
     for (const effets::Definition &d : effets::catalogue())
         if (effets::estSon(d.id))
-            ajouter(arrondi(onde(n++, accent)), EffetsNoms::effet(d.id), QString::fromLatin1(d.id),
+            ajouter(vignettes_panneaux::arrondir(onde(n++, accent)), EffetsNoms::effet(d.id), QString::fromLatin1(d.id),
                     QStringLiteral("son"), EffetsNoms::description(d.id));
+
+    // sous la souris : le fondu se joue ; l'effet se voit sans, puis avec (et il bouge s'il bouge)
+    m_animation = new AnimateurVignettes(m_liste, [this](QListWidgetItem *it, double s) {
+        const QString genre = it->data(Qt::UserRole + 1).toString(), id = it->data(Qt::UserRole).toString();
+        if (genre == QLatin1String("fondu")) {
+            const double niveau = 1 - (std::fmod(s, 2.2) - 0.25) / 1.4;
+            return fondre(m_base, id.mid(int(std::strlen(PREFIXE_FONDU))), [=](double) { return niveau; });
+        }
+        if (genre != QLatin1String("image"))
+            return QImage();
+        QImage im = m_base.copy();
+        if (std::fmod(s, 3.2) > 0.7)
+            effets::appliquer(id.toStdString(), im.bits(), im.width(), im.height(), {}, s, uint32_t(s * 25));
+        return im;
+    });
+    montrer({});
 
     connect(m_recherche, &QLineEdit::textChanged, this, &PanneauEffets::filtrer);
     connect(m_genre, &QComboBox::currentIndexChanged, this, &PanneauEffets::filtrer);
     connect(m_liste, &QListWidget::itemDoubleClicked, this,
             [this](QListWidgetItem *it) { emit appliquer(it->data(Qt::UserRole).toString()); });
+}
+
+void PanneauEffets::montrer(const QImage &image)
+{
+    using namespace vignettes_panneaux;
+    m_animation->arreter();
+    m_base = image.isNull() ? photo(Photo::Effet) : cadrer(image);
+    for (int i = 0; i < m_liste->count(); ++i) {
+        QListWidgetItem *it = m_liste->item(i);
+        const QString genre = it->data(Qt::UserRole + 1).toString(), id = it->data(Qt::UserRole).toString();
+        if (genre == QLatin1String("fondu")) { // fin d'un clip : l'image s'efface vers la droite
+            it->setIcon(QIcon(arrondir(fondre(m_base, id.mid(int(std::strlen(PREFIXE_FONDU))),
+                                              [](double x) { return 1 - (x - 0.35) / 0.6; }))));
+        } else if (genre == QLatin1String("image")) {
+            QImage im = m_base.copy();
+            effets::appliquer(id.toStdString(), im.bits(), im.width(), im.height(), {}, 1.3, 7);
+            it->setIcon(QIcon(arrondir(im)));
+        }
+    }
 }
 
 void PanneauEffets::filtrer()

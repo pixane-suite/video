@@ -1063,6 +1063,10 @@ capitals and punctuation do not matter ("ete" finds "été").
 - A transition goes on a **cut** between two clips touching each other on the same track.
 - **TRANSITIONS** panel (under MEDIA; click its name to expand it): 17 transitions with a preview. **Drag** a transition onto a cut, or
   **double-click** it to put it on the cut nearest the playhead.
+- The thumbnails show the transition between two photos. **Move the mouse** over one: the transition plays. They stay
+  still if animation effects are turned off in Windows.
+- **View > Thumbnails with my pictures**: the TRANSITIONS thumbnails use the two clips of the cut nearest the playhead,
+  the EFFECTS ones use the chosen clip. Without a clip, the sample photos stay.
 - **Ctrl+D** (or **Sequence > Add a transition**): cross dissolve on the nearest cut (one second, or the length chosen
   for new transitions, see below).
 - Transitions: cross dissolve, dip to black, dip to white, wipes (right, left, down, up, diagonal), circle, diamond,
@@ -1098,6 +1102,8 @@ sound mostly fades at the end).
 Below TRANSITIONS, the **EFFECTS** panel gathers every effect, with a preview: **Picture** (glow, VHS, blur…),
 **Sound** (echo, room, telephone…) and **Fade ins and outs**. A search box and a drop-down list help you find the
 right one.
+- **Move the mouse** over a thumbnail: the picture shows without the effect, then with it; a fade plays. Sound effects
+  keep their drawn wave.
 - **Drag** an effect onto a timeline clip (the target clip gets an accent-coloured outline), or **double-click** it
   to add it to the chosen clip. Its settings open in PROPERTIES.
 - A picture effect dropped on a sound (or a sound effect on a video) goes to the **linked clip** of the right kind.

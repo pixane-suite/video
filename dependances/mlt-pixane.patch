@@ -70,6 +70,65 @@ index 32a4be7..0f7b245 100644
  *.jxl=qimage
  *.kdenlivetitle=kdenlivetitle
  *.kino=xml
+diff --git a/src/modules/kdenlive/filter_freeze.c b/src/modules/kdenlive/filter_freeze.c
+index 1cdac86..3a3ec5e 100644
+--- a/src/modules/kdenlive/filter_freeze.c
++++ b/src/modules/kdenlive/filter_freeze.c
+@@ -39,12 +39,17 @@ static int filter_get_image(mlt_frame frame,
+     mlt_properties properties = MLT_FILTER_PROPERTIES(filter);
+     mlt_properties props = MLT_FRAME_PROPERTIES(frame);
+ 
++    // Pixane: the frozen frame itself also goes through this filter (attached to its producer): just its image.
++    // Fetching it again here would free it while it is in use (crash in a transition after a still picture).
++    if (mlt_properties_get_int(props, "_pixane_frozen"))
++        return mlt_frame_get_image(frame, image, format, width, height, 1);
++
+     mlt_frame freeze_frame = NULL;
+     ;
+     int freeze_before = mlt_properties_get_int(properties, "freeze_before");
+     int freeze_after = mlt_properties_get_int(properties, "freeze_after");
+-    mlt_position pos = mlt_properties_get_position(properties, "frame")
+-                       + mlt_producer_get_in(mlt_frame_get_original_producer(frame));
++    // Pixane: position in the file itself, whatever the in point of the cut (transition: the cut starts later)
++    mlt_position pos = mlt_properties_get_position(properties, "frame");
+     mlt_position currentpos = mlt_filter_get_position(filter, frame);
+ 
+     int do_freeze = 0;
+@@ -70,6 +75,7 @@ static int filter_get_image(mlt_frame frame,
+ 
+             mlt_properties freeze_properties = MLT_FRAME_PROPERTIES(freeze_frame);
+             mlt_properties frame_properties = MLT_FRAME_PROPERTIES(frame);
++            mlt_properties_set_int(freeze_properties, "_pixane_frozen", 1);
+ 
+             mlt_properties_set(freeze_properties,
+                                "consumer.rescale",
+@@ -91,12 +97,16 @@ static int filter_get_image(mlt_frame frame,
+                                     NULL);
+             mlt_properties_set_position(properties, "_frame", pos);
+         }
+-        mlt_service_unlock(MLT_FILTER_SERVICE(filter));
+ 
+-        // Get frozen image
++        // Get frozen image (Pixane: still locked, several threads may ask for it at the same time)
+         uint8_t *buffer = NULL;
+         int error = mlt_frame_get_image(freeze_frame, &buffer, format, width, height, 1);
+ 
++        if (error || !buffer) { // Pixane: no picture
++            mlt_service_unlock(MLT_FILTER_SERVICE(filter));
++            return error ? error : 1;
++        }
++
+         // Copy it to current frame
+         int size = mlt_image_format_size(*format, *width, *height, NULL);
+         uint8_t *image_copy = mlt_pool_alloc(size);
+@@ -112,6 +122,7 @@ static int filter_get_image(mlt_frame frame,
+             memcpy(alpha_copy, alpha_buffer, alphasize);
+             mlt_frame_set_alpha(frame, alpha_copy, alphasize, mlt_pool_release);
+         }
++        mlt_service_unlock(MLT_FILTER_SERVICE(filter));
+         return error;
+     }
+ 
 diff --git a/src/modules/rtaudio/consumer_rtaudio.cpp b/src/modules/rtaudio/consumer_rtaudio.cpp
 index 1e081a6..373bd57 100644
 --- a/src/modules/rtaudio/consumer_rtaudio.cpp

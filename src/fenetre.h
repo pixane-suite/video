@@ -14,6 +14,7 @@
 #include <QJsonObject>
 #include <QElapsedTimer>
 #include <QMainWindow>
+#include <QTimer>
 #include <QSet>
 #include <QPointer>
 
@@ -185,6 +186,9 @@ private:
     ProprietesClip *m_proprietes;
     PanneauTransitions *m_transitions;
     class PanneauEffets *m_panneauEffets;
+    QTimer m_minuterieVignettes;
+    QString m_cleVignettes; // images montrées dans TRANSITIONS et EFFETS (vide : photos d'exemple)
+    void majVignettesPanneaux();
     PanneauProjet *m_panneauProjet = nullptr;
     FileExport *m_exports;
     FileProxys *m_proxys = nullptr;
