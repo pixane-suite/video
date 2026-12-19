@@ -2302,7 +2302,7 @@ QByteArray Moteur::empreinteMorceau(int k) const
         h.addData(f.toUtf8());
         h.addData(QByteArray::number(i.size()) + '/' + QByteArray::number(i.lastModified().toMSecsSinceEpoch()));
     };
-    h.addData(QByteArray("v1 ") + QByteArray::number(a) + ' ' + QByteArray::number(b) + ' '
+    h.addData(QByteArray("v2 ") + QByteArray::number(a) + ' ' + QByteArray::number(b) + ' '
               + QByteArray::number(m_profil->width()) + 'x' + QByteArray::number(m_profil->height()) + ' '
               + QByteArray::number(m_profil->frame_rate_num()) + '/' + QByteArray::number(m_profil->frame_rate_den()));
     const QSize t = tailleApercuCalcule();

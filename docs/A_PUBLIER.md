@@ -13,6 +13,8 @@ Les installateurs gardent le numéro 0.29.0 jusqu'à la prochaine publication.
 
 ## Corrections
 
+- Voile gris (« brouillard ») pendant la lecture quand l'aperçu calculé servait : le noir redevient noir. Les exportations
+  n'étaient pas touchées. Même correction pour les copies allégées des PC sans carte NVIDIA.
 - Plantage rare à la fermeture, si un passage de l'aperçu finissait de se calculer à cet instant (rien n'était perdu).
 
 ## Le jour de la publication

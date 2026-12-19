@@ -153,7 +153,8 @@ void CacheApercu::suivant()
     m_processus->setArguments({m_montage, m_fichier + QStringLiteral(".part.mkv"),
                                QStringLiteral("morceau_debut=%1").arg(debut), QStringLiteral("morceau_fin=%1").arg(fin),
                                QStringLiteral("f=matroska"), QStringLiteral("vcodec=mjpeg"), QStringLiteral("qscale=3"),
-                               QStringLiteral("pix_fmt=yuvj420p"), QStringLiteral("acodec=pcm_s16le"),
+                               QStringLiteral("pix_fmt=yuvj420p"), QStringLiteral("color_range=pc"), // sans lui : noir à 16, un voile en lecture
+                               QStringLiteral("acodec=pcm_s16le"),
                                QStringLiteral("width=%1").arg(t.width()), QStringLiteral("height=%1").arg(t.height())});
     // priorité basse : le montage reste fluide pendant le calcul
     m_processus->setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments *a) {

@@ -43,7 +43,7 @@ QString fichier(const QString &source)
 {
     // une vidéo remplacée a une nouvelle copie (nom tiré du chemin, de la taille et de la date)
     return dossiers::travail(QStringLiteral("proxys")) + QLatin1Char('/') + dossiers::empreinte(source)
-           + QStringLiteral(".mkv");
+           + (exportation::nvencDisponible() ? QStringLiteral(".mkv") : QStringLiteral("-2.mkv")); // MJPEG : refait (voile corrigé)
 }
 
 bool prete(const QString &source)
@@ -151,7 +151,7 @@ void FileProxys::suivante()
     if (exportation::nvencDisponible())
         proprietes << "vcodec=h264_nvenc" << "preset=p1" << "rc=vbr" << "cq=30" << "vb=0" << "g=12" << "bf=0";
     else
-        proprietes << "vcodec=mjpeg" << "qscale=6" << "pix_fmt=yuvj422p";
+        proprietes << "vcodec=mjpeg" << "qscale=6" << "pix_fmt=yuvj422p" << "color_range=pc"; // sans lui : noir à 16, un voile en lecture
 
     m_processus = new QProcess(this);
 #ifdef Q_OS_WIN
