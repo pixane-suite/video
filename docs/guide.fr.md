@@ -877,6 +877,17 @@ Un assistant IA (Claude Code, Claude Desktop ou un autre logiciel compatible **M
 place : « coupe la vidéo à 12 secondes, mets un fondu enchaîné, ajoute le titre Vacances 2026 en jaune pendant
 3 secondes, puis exporte pour YouTube ».
 
+**Quels assistants ?** Pas seulement Claude : Pixane Video utilise **MCP**, un protocole ouvert.
+
+| Assistant | Branchement à Pixane Video |
+|---|---|
+| **Claude Code**, **Claude Desktop** (Anthropic) | en un clic |
+| **Codex** (OpenAI), **Gemini CLI** (Google), **Cursor**, **VS Code** avec GitHub Copilot, **LM Studio** (IA sur votre PC) | à la main, avec **Copier le texte d'installation** ; compatibles d'après leur documentation, pas encore essayés avec Pixane Video |
+| Autre logiciel qui accepte un serveur MCP local (« stdio ») | à la main, de la même façon |
+
+Un assistant utilisé seulement dans le navigateur (le site de ChatGPT, par exemple) ne peut pas se brancher directement :
+Pixane Video n'est accessible que depuis votre ordinateur.
+
 - **Préférences > IA** : cliquez **Brancher à Claude Code** ou **Brancher à Claude Desktop**. Pixane Video s'inscrit
   lui-même dans l'assistant (pour tous les dossiers dans Claude Code ; le reste de la configuration de Claude Desktop
   est gardé, avec une copie terminée par `.avant-pixane`) et coche **Laisser un assistant IA piloter Pixane Video**

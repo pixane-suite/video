@@ -12,6 +12,8 @@ Les installateurs gardent le numéro 0.28.1 jusqu'à la prochaine publication.
 - **Fusionner** (Ctrl+G) : les clips choisis d'une piste, ou toute la piste, deviennent un seul élément, à déplacer, couper
   ou transformer d'un bloc, sans rien recalculer ni perdre ; **Défusionner** (Ctrl+Maj+G) remet les clips d'origine.
 - Clic droit sur une piste : **Choisir tous les clips de la piste**.
+- README et guide : liste des assistants IA qui peuvent piloter le logiciel (Claude en un clic ; Codex, Gemini CLI, Cursor,
+  VS Code avec Copilot, LM Studio et autres compatibles MCP à la main).
 
 ## Corrections
 

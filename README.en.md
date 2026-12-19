@@ -51,7 +51,7 @@ Free **video editing** software for Windows, with artificial intelligence that *
 - **Remove a text or an object** from a video (burned-in title, logo, passer-by…), even if it moves (SAM 2.1 + LaMa); a still title is removed letter by letter, keeping the real background between the letters; **video AI** finishing (Wan 2.1 VACE) for a clean rebuilt area
 - **Upscale ×2 / ×4** a video (Real-ESRGAN) and **smooth slow motion** with invented frames (RIFE)
 - Choice of the **graphics card** that does the AI work and of the **power** it uses; the edit can still be viewed during a computation
-- **Control Pixane Video with an AI assistant** (Claude Code, Claude Desktop… MCP-compatible): it reads the edit and changes it, each change can be kept or refused; **connected in one click** (or right at installation), **AI > Open Claude Code** already connected
+- **Control Pixane Video with an AI assistant** (**Claude Code, Claude Desktop** in one click; **Codex, Gemini CLI, Cursor, VS Code with Copilot, LM Studio** and other MCP-compatible assistants, connected by hand): it reads the edit and changes it, each change can be kept or refused; **AI > Open Claude Code** opens it already connected
 
 **Capture and export**
 - Screen, webcam and microphone recording; **zoom that follows the mouse** on each click and **Markers** templates (arrow, circle, box, click) for tutorials
@@ -954,6 +954,17 @@ For a song: remove the voice (keep the music, for karaoke or background music) o
 An AI assistant (Claude Code, Claude Desktop or another **MCP**-compatible program) can do the editing for you: "cut
 the video at 12 seconds, put a crossfade, add the title Holidays 2026 in yellow for 3 seconds, then export for
 YouTube".
+
+**Which assistants?** Not only Claude: Pixane Video uses **MCP**, an open protocol.
+
+| Assistant | Connection to Pixane Video |
+|---|---|
+| **Claude Code**, **Claude Desktop** (Anthropic) | in one click |
+| **Codex** (OpenAI), **Gemini CLI** (Google), **Cursor**, **VS Code** with GitHub Copilot, **LM Studio** (AI on your PC) | by hand, with **Copy the setup text**; compatible according to their documentation, not yet tried with Pixane Video |
+| Any other program that accepts a local MCP server ("stdio") | by hand, in the same way |
+
+An assistant used only in the browser (the ChatGPT website, for example) cannot connect directly: Pixane Video can only be
+reached from your own computer.
 
 - **Preferences > AI**: click **Connect to Claude Code** or **Connect to Claude Desktop**. Pixane Video registers
   itself in the assistant (for all folders in Claude Code; the rest of the Claude Desktop configuration is kept, with

@@ -51,7 +51,7 @@ Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence arti
 - **Enlever un texte ou un élément** d'une vidéo (titre incrusté, logo, passant…), même s'il bouge (SAM 2.1 + LaMa) ; un titre immobile est enlevé lettre par lettre, le vrai décor entre les lettres est gardé ; finition par l'**IA vidéo** (Wan 2.1 VACE) pour une zone refaite sans tache
 - **Agrandir ×2 / ×4** une vidéo (Real-ESRGAN) et **ralenti fluide** par images inventées (RIFE)
 - Choix de la **carte graphique** qui fait les calculs de l'IA et de la **puissance** utilisée ; le montage reste consultable pendant un calcul
-- **Piloter Pixane Video par un assistant IA** (Claude Code, Claude Desktop… compatible MCP) : il lit le montage et le modifie, chaque changement peut être gardé ou refusé ; **branché en un clic** (ou dès l'installation), **IA > Ouvrir Claude Code** déjà branché
+- **Piloter Pixane Video par un assistant IA** (**Claude Code, Claude Desktop** en un clic ; **Codex, Gemini CLI, Cursor, VS Code avec Copilot, LM Studio** et autres assistants compatibles MCP, à brancher à la main) : il lit le montage et le modifie, chaque changement peut être gardé ou refusé ; **IA > Ouvrir Claude Code** l'ouvre déjà branché
 
 **Capture et exportation**
 - Capture de l'écran, de la webcam et du micro ; **zoom qui suit la souris** à chaque clic et modèles **Repères** (flèche, cercle, encadré, clic) pour les tutoriels
@@ -984,6 +984,17 @@ voix.
 Un assistant IA (Claude Code, Claude Desktop ou un autre logiciel compatible **MCP**) peut faire le montage à votre
 place : « coupe la vidéo à 12 secondes, mets un fondu enchaîné, ajoute le titre Vacances 2026 en jaune pendant
 3 secondes, puis exporte pour YouTube ».
+
+**Quels assistants ?** Pas seulement Claude : Pixane Video utilise **MCP**, un protocole ouvert.
+
+| Assistant | Branchement à Pixane Video |
+|---|---|
+| **Claude Code**, **Claude Desktop** (Anthropic) | en un clic |
+| **Codex** (OpenAI), **Gemini CLI** (Google), **Cursor**, **VS Code** avec GitHub Copilot, **LM Studio** (IA sur votre PC) | à la main, avec **Copier le texte d'installation** ; compatibles d'après leur documentation, pas encore essayés avec Pixane Video |
+| Autre logiciel qui accepte un serveur MCP local (« stdio ») | à la main, de la même façon |
+
+Un assistant utilisé seulement dans le navigateur (le site de ChatGPT, par exemple) ne peut pas se brancher directement :
+Pixane Video n'est accessible que depuis votre ordinateur.
 
 - **Préférences > IA** : cliquez **Brancher à Claude Code** ou **Brancher à Claude Desktop**. Pixane Video s'inscrit
   lui-même dans l'assistant (pour tous les dossiers dans Claude Code ; le reste de la configuration de Claude Desktop

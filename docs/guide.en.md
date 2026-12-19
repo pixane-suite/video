@@ -847,6 +847,17 @@ An AI assistant (Claude Code, Claude Desktop or another **MCP**-compatible progr
 the video at 12 seconds, put a crossfade, add the title Holidays 2026 in yellow for 3 seconds, then export for
 YouTube".
 
+**Which assistants?** Not only Claude: Pixane Video uses **MCP**, an open protocol.
+
+| Assistant | Connection to Pixane Video |
+|---|---|
+| **Claude Code**, **Claude Desktop** (Anthropic) | in one click |
+| **Codex** (OpenAI), **Gemini CLI** (Google), **Cursor**, **VS Code** with GitHub Copilot, **LM Studio** (AI on your PC) | by hand, with **Copy the setup text**; compatible according to their documentation, not yet tried with Pixane Video |
+| Any other program that accepts a local MCP server ("stdio") | by hand, in the same way |
+
+An assistant used only in the browser (the ChatGPT website, for example) cannot connect directly: Pixane Video can only be
+reached from your own computer.
+
 - **Preferences > AI**: click **Connect to Claude Code** or **Connect to Claude Desktop**. Pixane Video registers
   itself in the assistant (for all folders in Claude Code; the rest of the Claude Desktop configuration is kept, with
   a copy ending in `.avant-pixane`) and ticks **Let an AI assistant control Pixane Video** (unticked at first): click
