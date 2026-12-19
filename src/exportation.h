@@ -89,6 +89,11 @@ bool suiteImages(const Reglages &r);                     // une image par fichie
 // Tailles proposées : 0 = celle du montage, sinon le petit côté de l'image.
 QVector<int> tailles();
 QSize tailleExport(QSize montage, double rapport, const Reglages &r);
+// Image exportée nettement plus petite que le montage, alors que la taille voulue n'est pas celle d'un réseau
+// (vertical, carré) ni d'un GIF : à signaler dans la fenêtre d'exportation, sans bloquer.
+bool reduit(QSize montage, QSize taille, const Reglages &r);
+// Débit fixe bien trop bas pour la taille (l'image serait abîmée) : débit conseillé en Mb/s, sinon 0.
+double debitConseille(const Reglages &r, QSize taille, double ips);
 
 // Préréglages fournis, puis ceux de l'utilisateur (« perso:<nom> », dans les réglages).
 struct Prereglage {

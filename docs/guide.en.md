@@ -1,6 +1,6 @@
 # Pixane Video guide
 
-*Version 0.28.0 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
+*Version 0.28.1 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
 
 ## The window
 
@@ -1160,6 +1160,10 @@ already small; 1/8 and 1/16 make it lighter still. The choice is remembered; **e
   - **Sound only (MP3)** and **Sound only (WAV)**: the sound of the edit without the picture.
 - **Like the original file** (under the presets): takes the format, video and sound codecs, bit rate, sample rate,
   channels of the first video file placed in the edit; the picture size stays the edit's size (Sequence > Edit settings).
+- The window takes the settings of the last export. If the exported picture is **smaller than the edit** (a 4K edit
+  exported in 1080p), a message says so, with the **Use the edit's size** button. A **fixed bit rate too low** for the
+  chosen size is pointed out too, with a button to set the advised bit rate. Nothing is blocked: export anyway if you
+  mean it.
 - **File name**: the name of the first video file placed is suggested (otherwise the project's name).
 - **Artist**, **Title** and **Year**: three boxes written into the exported file (VLC, File Explorer and music players
   show them). They are suggested from the first file placed: what it already holds, otherwise its name when it is written

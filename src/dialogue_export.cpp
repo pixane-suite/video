@@ -345,6 +345,29 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
     m_resume->setWordWrap(true);
     m_resume->setTextInteractionFlags(Qt::TextSelectableByMouse);
 
+    // avertissements : un trait orange à gauche, le texte, un bouton pour corriger
+    auto alerte = [this](const char *nom, QLabel *&texte, QPushButton *&bouton) {
+        auto *cadre = new QFrame(this);
+        cadre->setObjectName(QLatin1String(nom));
+        cadre->setStyleSheet(QStringLiteral("QFrame#%1 { border: none; border-left: 4px solid #F59E0B; }").arg(QLatin1String(nom)));
+        auto *h = new QHBoxLayout(cadre);
+        h->setContentsMargins(10, 2, 0, 2);
+        texte = new QLabel(cadre);
+        texte->setWordWrap(true);
+        bouton = new QPushButton(cadre);
+        bouton->setAutoDefault(false);
+        h->addWidget(texte, 1);
+        h->addWidget(bouton);
+        cadre->hide();
+        return cadre;
+    };
+    QPushButton *boutonTaille = nullptr;
+    m_alerteTaille = alerte("alerte_taille", m_texteTaille, boutonTaille);
+    boutonTaille->setText(tr("Reprendre la taille du montage"));
+    connect(boutonTaille, &QPushButton::clicked, this, [this] { choisir(m_taille, 0); });
+    m_alerteDebit = alerte("alerte_debit", m_texteDebit, m_boutonDebit);
+    connect(m_boutonDebit, &QPushButton::clicked, this, [this] { m_debit->setValue(m_boutonDebit->property("debit").toDouble()); });
+
     auto *defile = new QScrollArea(this);
     m_defile = defile;
     defile->setWidget(contenu);
@@ -354,6 +377,8 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
     auto *colonne = new QVBoxLayout;
     colonne->setSpacing(10);
     colonne->addWidget(defile, 1);
+    colonne->addWidget(m_alerteTaille);
+    colonne->addWidget(m_alerteDebit);
     colonne->addWidget(section(tr("RÉSUMÉ"), this));
     colonne->addWidget(m_resume);
     // --- tout à droite : l'aperçu (rempli par setApercu)
@@ -769,6 +794,24 @@ void DialogueExport::majResume()
     const QString duree = QStringLiteral("%1:%2").arg(int(secondes) / 60).arg(int(secondes) % 60, 2, 10, QLatin1Char('0'));
     lignes << tr("Durée : %1 · taille du fichier : environ %2").arg(duree, QLocale().formattedDataSize(qint64(octets), 1, QLocale::DataSizeTraditionalFormat));
     m_resume->setText(lignes.join(QLatin1Char('\n')));
+    majAlertes(r, t);
+}
+
+void DialogueExport::majAlertes(const Reglages &r, QSize t)
+{
+    const bool petit = exportation::reduit(m_tailleMontage, t, r);
+    if (petit)
+        m_texteTaille->setText(tr("Le montage est en %1 × %2, la vidéo exportée sera plus petite : %3 × %4.")
+                                   .arg(m_tailleMontage.width()).arg(m_tailleMontage.height()).arg(t.width()).arg(t.height()));
+    m_alerteTaille->setVisible(petit);
+    const double conseil = exportation::debitConseille(r, t, m_ips);
+    if (conseil > 0) {
+        m_texteDebit->setText(tr("Débit de %1 Mb/s : trop bas pour %2 × %3, l'image risque d'être abîmée.")
+                                  .arg(QLocale().toString(r.debit, 'g', 4)).arg(t.width()).arg(t.height()));
+        m_boutonDebit->setText(tr("Mettre %1 Mb/s").arg(QLocale().toString(conseil, 'g', 4)));
+        m_boutonDebit->setProperty("debit", conseil);
+    }
+    m_alerteDebit->setVisible(conseil > 0);
 }
 
 QString DialogueExport::nomExport() const

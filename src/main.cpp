@@ -39,6 +39,8 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QElapsedTimer>
+#include <QFrame>
+#include <QJsonDocument>
 #include <QPushButton>
 #include <QPlainTextEdit>
 #include <QProcess>
@@ -963,6 +965,28 @@ int main(int argc, char *argv[])
                     QFile fr(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-suivi.txt")));
                     if (fr.open(QIODevice::WriteOnly))
                         fr.write(QStringLiteral("zones %1 suivi %2 fin %3").arg(dt.choix().zones.size()).arg(dt.choix().suivi).arg(dt.choix().fin).toUtf8());
+                }
+                // fenêtre d'exportation d'un montage 4K avec les réglages d'un 1080p : -export-alerte-<n>.png
+                {
+                    QSettings s;
+                    const QVariant garde = s.value("export/reglages");
+                    exportation::Reglages r = exportation::prereglage(QStringLiteral("youtube")).r;
+                    r.debit = 5;
+                    r.cote = 1080;
+                    s.setValue("export/reglages", QJsonDocument(r.json()).toJson());
+                    DialogueExport de(QSize(3840, 2160), 16.0 / 9.0, 2250, 25, QString(), f);
+                    de.show();
+                    for (int n = 0; n < 3; ++n) { // au départ, après « Reprendre la taille », après « Mettre 15 Mb/s »
+                        for (int i = 0; i < 10; ++i)
+                            QApplication::processEvents(QEventLoop::AllEvents, 20);
+                        de.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-export-alerte-%1.png").arg(n)));
+                        for (const char *nom : {"alerte_taille", "alerte_debit"})
+                            if (auto *a = de.findChild<QFrame *>(QLatin1String(nom)); a && a->isVisible()) {
+                                a->findChild<QPushButton *>()->click();
+                                break;
+                            }
+                    }
+                    s.setValue("export/reglages", garde);
                 }
                 // fenêtre d'exportation : YouTube, ProRes, son seul (MP3) : -export-<n>.png
                 {

@@ -625,6 +625,27 @@ QVector<int> tailles()
     return {0, 2160, 1440, 1080, 720, 480, -1, -2, -3};
 }
 
+bool reduit(QSize montage, QSize taille, const Reglages &r)
+{
+    if (r.video.isEmpty() || r.video == QLatin1String("gif") || r.cote == 0 || r.cote == -1 || r.cote == -2)
+        return false;
+    return taille.width() * double(taille.height()) < montage.width() * double(montage.height()) * 0.9;
+}
+
+double debitConseille(const Reglages &r, QSize taille, double ips)
+{
+    const QString v = r.video.isEmpty() ? QString() : videoUtilisee(r);
+    if (r.debit <= 0 || !avecQualite(v))
+        return 0;
+    // environ 4 Mb/s en 1080p et 15 Mb/s en 4K (H.264, 25 images/s) ; plus d'images par seconde : un peu plus
+    double mbps = taille.width() * double(taille.height()) * 25 * std::sqrt(std::max(1.0, ips) / 25) * 0.072 / 1e6;
+    if (v == QLatin1String("h265") || v == QLatin1String("vp9"))
+        mbps *= 0.6;
+    else if (v == QLatin1String("av1"))
+        mbps *= 0.5;
+    return r.debit < mbps * 0.6 ? std::max(1.0, std::round(mbps)) : 0;
+}
+
 QSize tailleExport(QSize montage, double rapport, const Reglages &r)
 {
     const int cote = r.cote;

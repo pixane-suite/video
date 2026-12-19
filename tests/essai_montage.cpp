@@ -1328,6 +1328,28 @@ int main(int argc, char *argv[])
             verifier(pire < 8, qPrintable(QStringLiteral("vignettes des transitions comme au rendu (pire : %1, %2)").arg(laquelle).arg(pire)));
         }
 
+        { // avertissements de la fenêtre d'exportation : image plus petite que le montage, débit trop bas
+            exportation::Reglages r;
+            r.video = QStringLiteral("h264");
+            const QSize k4(3840, 2160), hd(1920, 1080);
+            r.cote = 1080;
+            r.debit = 5;
+            const QSize t = exportation::tailleExport(k4, 16.0 / 9.0, r);
+            verifier(t == hd && exportation::reduit(k4, t, r) && exportation::debitConseille(r, t, 23.976) == 0,
+                     "exportation : 4K vers 1080p à 5 Mb/s signalé comme plus petit, débit accepté");
+            verifier(!exportation::reduit(hd, t, r), "exportation : 1080p vers 1080p, rien à signaler");
+            r.cote = 0;
+            verifier(!exportation::reduit(k4, k4, r) && exportation::debitConseille(r, k4, 25) == 15,
+                     "exportation : 4K à 5 Mb/s, 15 Mb/s conseillés");
+            r.debit = 15;
+            verifier(exportation::debitConseille(r, k4, 25) == 0 && exportation::debitConseille(r, k4, 50) == 0,
+                     "exportation : 4K à 15 Mb/s, rien à signaler");
+            r.debit = 0;
+            verifier(exportation::debitConseille(r, k4, 25) == 0, "exportation : qualité constante, rien à signaler");
+            r.cote = -1;
+            verifier(!exportation::reduit(k4, QSize(1080, 1920), r), "exportation : vertical pour les réseaux, rien à signaler");
+        }
+
         // fondu enchaîné de 2 s : la coupe tombe au milieu
         m.modifierTransition(t, QStringLiteral("fondu"), 50);
         verifier(m.transition(t)->debut == 50 && m.transition(t)->dureeEffective == 50, "fondu enchaîné de 2 s");

@@ -5,13 +5,15 @@ plusieurs modifications. Ce jour-là, tout ce qui est listé ici sert à écrire
 puis le carnet est vidé (en gardant la « Dernière publication » à jour).
 
 **Dernière publication : 0.28.0** (18/12/2026, pré-version « non finie », signée : pixane-maj.json + .sig).
-Les installateurs gardent le numéro 0.28.0 jusqu'à la prochaine publication.
+Installateur 0.28.1 préparé le 19/12/2026, **pas encore publié** (accord et signature de Christophe à demander).
 
 ## Nouveautés
 
 - **TRANSITIONS et EFFETS montrés sur de vraies photos** ; sous la souris, la vignette s'anime (la transition ou le
   fondu se joue, l'image se voit sans puis avec l'effet). Aussi dans la galerie des effets d'un clip.
 - **Affichage > Vignettes avec mes images** : ces vignettes utilisent les clips du montage.
+- **Exportation** : un message prévient quand la vidéo sera plus petite que le montage (4K vers 1080p) ou quand le débit fixe
+  est trop bas pour la taille, avec un bouton pour corriger ; rien n'est bloqué.
 
 ## Corrections
 

@@ -28,6 +28,8 @@ class Profile;
 class Producer;
 }
 
+class QFrame;
+
 class DialogueExport : public QDialog
 {
     Q_OBJECT
@@ -140,4 +142,9 @@ private:
     QLabel *m_noteSon;
 
     QLabel *m_resume;
+    // avertissements sous les réglages (rien n'est bloqué) : image plus petite que le montage, débit trop bas
+    QFrame *m_alerteTaille, *m_alerteDebit;
+    QLabel *m_texteTaille, *m_texteDebit;
+    QPushButton *m_boutonDebit;
+    void majAlertes(const exportation::Reglages &r, QSize t);
 };
