@@ -168,11 +168,15 @@ int main(int argc, char *argv[])
                        .arg(p.artiste, p.titre, p.annee, ok ? "copie" : "ECHEC", l.artiste, l.titre, l.annee, erreur).toUtf8().constData(), stdout);
         return ok ? 0 : 1;
     }
-    // essais : PIXANE_ESSAI_BRANCHER=code|desktop|ouvrir (avec PIXANE_ESSAI_CLAUDE / PIXANE_ESSAI_CLAUDE_DESKTOP), sans fenêtre
+    // essais : PIXANE_ESSAI_BRANCHER=code|desktop|codex|gemini|lmstudio|ouvrir (avec PIXANE_ESSAI_CLAUDE,
+    // PIXANE_ESSAI_CLAUDE_DESKTOP, PIXANE_ESSAI_MAISON), sans fenêtre
     if (const QString b = qEnvironmentVariable("PIXANE_ESSAI_BRANCHER"); !b.isEmpty()) {
         qint64 pid = 0;
         const assistant::Branchement r = b == QLatin1String("code")      ? assistant::brancherClaudeCode()
                                          : b == QLatin1String("ouvrir") ? assistant::ouvrirClaudeCode(QDir::tempPath(), &pid)
+                                         : b == QLatin1String("codex")    ? assistant::brancherCodex()
+                                         : b == QLatin1String("gemini")   ? assistant::brancherGemini()
+                                         : b == QLatin1String("lmstudio") ? assistant::brancherLmStudio()
                                                                          : assistant::brancherClaudeDesktop();
         if (pid)
             std::fprintf(stderr, "pid %lld\n", static_cast<long long>(pid));
@@ -764,6 +768,8 @@ int main(int argc, char *argv[])
                     d.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-preferences-deplie.png")));
                     for (auto *b : d.findChildren<QToolButton *>(QStringLiteral("depliable")))
                         b->setChecked(false);
+                    onglets->setCurrentIndex(onglets->count() - 1); // la page la plus longue (IA)
+                    QApplication::processEvents();
                     if (auto *z = qobject_cast<QScrollArea *>(onglets->currentWidget()))
                         z->verticalScrollBar()->setValue(z->verticalScrollBar()->maximum());
                     QApplication::processEvents();

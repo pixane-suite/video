@@ -166,11 +166,7 @@ void Fenetre::majAssistant()
             majPastilleAssistant();
         });
         connect(m_assistant, &assistant::Serveur::connecte, this, [this](const QString &client) {
-            // noms donnés par les assistants connus, sinon tel quel
-            m_clientAssistant = client == QLatin1String("claude-code") ? QStringLiteral("Claude Code")
-                                : client == QLatin1String("claude-ai") ? QStringLiteral("Claude Desktop")
-                                : client.isEmpty()                     ? tr("assistant")
-                                                                       : client;
+            m_clientAssistant = assistant::nomClient(client);
             m_connexionAssistant = QTime::currentTime();
             statusBar()->showMessage(tr("Un assistant IA est connecté à Pixane Video (%1).").arg(m_clientAssistant), 8000);
             majPastilleAssistant();

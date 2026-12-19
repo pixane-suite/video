@@ -1,6 +1,6 @@
 # Guide de Pixane Video
 
-*Version 0.28.1 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
+*Version 0.29.0 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
 
 ## La fenêtre
 
@@ -882,11 +882,16 @@ place : « coupe la vidéo à 12 secondes, mets un fondu enchaîné, ajoute le t
 | Assistant | Branchement à Pixane Video |
 |---|---|
 | **Claude Code**, **Claude Desktop** (Anthropic) | en un clic |
-| **Codex** (OpenAI), **Gemini CLI** (Google), **Cursor**, **VS Code** avec GitHub Copilot, **LM Studio** (IA sur votre PC) | à la main, avec **Copier le texte d'installation** ; compatibles d'après leur documentation, pas encore essayés avec Pixane Video |
+| **Codex** (OpenAI), **Gemini CLI** (Google), **LM Studio** (IA sur votre PC) | en un clic aussi ; réglages faits d'après leur documentation, pas encore essayés en situation réelle |
+| **Cursor**, **VS Code** avec GitHub Copilot | à la main, avec **Copier le texte d'installation** ; compatibles d'après leur documentation, pas encore essayés avec Pixane Video |
 | Autre logiciel qui accepte un serveur MCP local (« stdio ») | à la main, de la même façon |
 
 Un assistant utilisé seulement dans le navigateur (le site de ChatGPT, par exemple) ne peut pas se brancher directement :
 Pixane Video n'est accessible que depuis votre ordinateur.
+
+Pour **Codex**, **Gemini CLI** et **LM Studio** : boutons **Brancher à…** dans les Préférences, puis relancez l'assistant. Le
+reste de sa configuration est gardé, avec une copie terminée par `.avant-pixane`. Dans LM Studio, activez ensuite
+`pixane-video` dans les outils de la conversation, avec un modèle qui sait utiliser des outils.
 
 - **Préférences > IA** : cliquez **Brancher à Claude Code** ou **Brancher à Claude Desktop**. Pixane Video s'inscrit
   lui-même dans l'assistant (pour tous les dossiers dans Claude Code ; le reste de la configuration de Claude Desktop
@@ -898,7 +903,7 @@ Pixane Video n'est accessible que depuis votre ordinateur.
   branché (rien à inscrire ni à redémarrer) ; la case de l'assistant se coche. Claude Code doit être installé (compte
   Claude nécessaire) : sinon, Pixane Video propose sa page d'installation.
 - À l'installation de Pixane Video, la case **Brancher Pixane Video aux assistants IA installés sur ce PC** fait le
-  branchement si Claude Code ou Claude Desktop est déjà là (sinon, rien ne se passe).
+  branchement avec ceux qui sont déjà là (Claude, Codex, Gemini CLI, LM Studio) (sinon, rien ne se passe).
 - En bas de la fenêtre, la pastille **Assistant IA** prend la couleur de son état : grise (non connecté), orange qui
   clignote (Claude Code démarre et se branche), verte (**connecté : Claude Code** ; heures de connexion et de dernière
   action dans la bulle d'aide), rouge (problème : pas de port libre, clé refusée). Quand on ferme l'assistant, elle

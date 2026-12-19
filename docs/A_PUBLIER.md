@@ -5,15 +5,15 @@ plusieurs modifications. Ce jour-là, tout ce qui est listé ici sert à écrire
 puis le carnet est vidé (en gardant la « Dernière publication » à jour).
 
 **Dernière publication : 0.28.1** (19/12/2026, pré-version « non finie », signée : pixane-maj.json + .sig).
-Les installateurs gardent le numéro 0.28.1 jusqu'à la prochaine publication.
+Installateur 0.29.0 préparé le 19/12/2026, pas encore publié (signature et accord de Christophe à demander).
 
 ## Nouveautés
 
 - **Fusionner** (Ctrl+G) : les clips choisis d'une piste, ou toute la piste, deviennent un seul élément, à déplacer, couper
   ou transformer d'un bloc, sans rien recalculer ni perdre ; **Défusionner** (Ctrl+Maj+G) remet les clips d'origine.
 - Clic droit sur une piste : **Choisir tous les clips de la piste**.
-- README et guide : liste des assistants IA qui peuvent piloter le logiciel (Claude en un clic ; Codex, Gemini CLI, Cursor,
-  VS Code avec Copilot, LM Studio et autres compatibles MCP à la main).
+- **Codex, Gemini CLI et LM Studio branchés en un clic** (Préférences > IA, et case de l'installateur), en plus de Claude Code et
+  Claude Desktop ; README et guide : liste des assistants qui peuvent piloter le logiciel.
 
 ## Corrections
 

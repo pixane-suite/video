@@ -29,7 +29,9 @@ constexpr const char *NOM_SERVEUR = "pixane-video";
 
 // Branchement en un clic (Préférences > IA). Claude Code : « claude mcp add -s user » (tous les dossiers), l'ancien
 // branchement du même nom remplacé. Claude Desktop : ajout dans claude_desktop_config.json (le reste gardé, copie
-// .avant-pixane). Essais : PIXANE_ESSAI_CLAUDE=<faux claude>, PIXANE_ESSAI_CLAUDE_DESKTOP=<faux dossier>.
+// .avant-pixane). Codex : table [mcp_servers.pixane-video] dans .codex\config.toml. Gemini CLI : .gemini\settings.json.
+// LM Studio : .lmstudio\mcp.json. Essais : PIXANE_ESSAI_CLAUDE=<faux claude>, PIXANE_ESSAI_CLAUDE_DESKTOP=<faux dossier>,
+// PIXANE_ESSAI_MAISON=<faux dossier de l'utilisateur> (Codex, Gemini CLI, LM Studio).
 struct Branchement {
     bool ok = false;
     QString message;
@@ -38,6 +40,15 @@ QString trouverClaudeCode();          // vide : pas installé
 QStringList dossiersClaudeDesktop();  // vide : pas installé
 Branchement brancherClaudeCode();     // attend la fin de « claude » (quelques secondes)
 Branchement brancherClaudeDesktop();
+QString dossierCodex();               // dossier de réglages ; vide : pas installé (les deux suivants aussi)
+QString dossierGemini();
+QString dossierLmStudio();
+Branchement brancherCodex();
+Branchement brancherGemini();
+Branchement brancherLmStudio();
+QString blocCodex();                  // texte à mettre dans config.toml
+bool inscrireToml(QString &texte);    // ajoute ou remplace ce texte ; faux : écrit autrement, rien de changé
+QString nomClient(const QString &client); // « claude-code » -> « Claude Code »…
 // ouvre Claude Code dans un terminal (Windows Terminal, sinon une console), déjà branché par --mcp-config (fichier
 // claude-code-mcp.json à côté du fichier de connexion) : rien à inscrire ni à redémarrer
 Branchement ouvrirClaudeCode(const QString &dossierTravail, qint64 *pid = nullptr);

@@ -1,6 +1,6 @@
 # Pixane Video guide
 
-*Version 0.28.1 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
+*Version 0.29.0 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
 
 ## The window
 
@@ -852,11 +852,16 @@ YouTube".
 | Assistant | Connection to Pixane Video |
 |---|---|
 | **Claude Code**, **Claude Desktop** (Anthropic) | in one click |
-| **Codex** (OpenAI), **Gemini CLI** (Google), **Cursor**, **VS Code** with GitHub Copilot, **LM Studio** (AI on your PC) | by hand, with **Copy the setup text**; compatible according to their documentation, not yet tried with Pixane Video |
+| **Codex** (OpenAI), **Gemini CLI** (Google), **LM Studio** (AI on your PC) | in one click too; set up according to their documentation, not yet tried in real use |
+| **Cursor**, **VS Code** with GitHub Copilot | by hand, with **Copy the setup text**; compatible according to their documentation, not yet tried with Pixane Video |
 | Any other program that accepts a local MCP server ("stdio") | by hand, in the same way |
 
 An assistant used only in the browser (the ChatGPT website, for example) cannot connect directly: Pixane Video can only be
 reached from your own computer.
+
+For **Codex**, **Gemini CLI** and **LM Studio**: **Connect to…** buttons in the Preferences, then restart the assistant. The
+rest of its configuration is kept, with a copy ending in `.avant-pixane`. In LM Studio, then turn on
+`pixane-video` in the tools of the conversation, with a model that can use tools.
 
 - **Preferences > AI**: click **Connect to Claude Code** or **Connect to Claude Desktop**. Pixane Video registers
   itself in the assistant (for all folders in Claude Code; the rest of the Claude Desktop configuration is kept, with
@@ -871,7 +876,7 @@ reached from your own computer.
   (nothing to register or restart); the assistant box gets ticked. Claude Code must be installed (a Claude account is
   needed): otherwise Pixane Video offers its installation page.
 - When installing Pixane Video, the box **Connect Pixane Video to the AI assistants installed on this PC** makes the
-  connection if Claude Code or Claude Desktop is already there (otherwise nothing happens).
+  connection with those already there (Claude, Codex, Gemini CLI, LM Studio) (otherwise nothing happens).
 - Pixane Video must be open. The connection only works **on this computer** and is protected by a random key. Pixane
   Video sends nothing over the Internet; what you tell the assistant follows the rules of the assistant you chose.
 - The assistant can: read the edit, import and place media, cut, trim, move, delete, add tracks, titles,

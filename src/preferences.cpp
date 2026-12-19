@@ -402,13 +402,13 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
         m_assistant = new QCheckBox(tr("Laisser un assistant IA piloter Pixane Video"), this);
         m_assistant->setChecked(assistant::actif());
         f->addRow(tr("Assistant IA"), m_assistant);
-        f->addRow(QString(), note(tr("Claude Code, Claude Desktop ou un autre assistant compatible MCP peut alors lire le "
+        f->addRow(QString(), note(tr("Claude, Codex, Gemini CLI, LM Studio ou un autre assistant compatible MCP peut alors lire le "
                                      "montage, poser et couper des clips, ajouter des titres, des transitions, des effets, "
                                      "et exporter. Seulement sur cet ordinateur, protégé par une clé. Chaque changement va "
                                      "dans l'historique (Ctrl+Z) et dans le panneau « Changements de l'assistant », où "
                                      "vous pouvez tout refuser.")));
         auto *copier = new QPushButton(tr("Copier le texte d'installation"), this);
-        copier->setToolTip(tr("Texte à coller dans Claude Code ou Claude Desktop pour brancher l'assistant"));
+        copier->setToolTip(tr("Texte à suivre pour brancher vous-même un assistant (Claude, Codex, Gemini CLI, LM Studio, autre)"));
         connect(copier, &QPushButton::clicked, this, [this] {
             QGuiApplication::clipboard()->setText(assistant::texteInstallation());
             QMessageBox::information(this, tr("Assistant IA"),
@@ -446,6 +446,21 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
         ligneBrancher->addWidget(brancherDesktop);
         ligneBrancher->addStretch(1);
         f->addRow(QString(), ligneBrancher);
+        auto *ligneAutres = new QHBoxLayout;
+        const struct {
+            QString titre, nom;
+            assistant::Branchement (*faire)();
+        } autres[] = {{tr("Brancher à Codex"), QStringLiteral("Codex"), &assistant::brancherCodex},
+                      {tr("Brancher à Gemini CLI"), QStringLiteral("Gemini CLI"), &assistant::brancherGemini},
+                      {tr("Brancher à LM Studio"), QStringLiteral("LM Studio"), &assistant::brancherLmStudio}};
+        for (const auto &a : autres) {
+            auto *b = new QPushButton(a.titre, this);
+            b->setToolTip(tr("Ajoute Pixane Video dans la configuration de %1 (le reste est gardé)").arg(a.nom));
+            connect(b, &QPushButton::clicked, this, [=] { brancher(a.titre, a.faire); });
+            ligneAutres->addWidget(b);
+        }
+        ligneAutres->addStretch(1);
+        f->addRow(QString(), ligneAutres);
         auto *ligneAssistant = new QHBoxLayout;
         ligneAssistant->addWidget(copier);
         ligneAssistant->addStretch(1);

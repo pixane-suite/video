@@ -67,6 +67,12 @@ QString texteInstallation()
            + QStringLiteral("\n{\n  \"mcpServers\": {\n    \"%1\": { \"command\": \"%2\" }\n  }\n}\n")
                  .arg(QLatin1String(NOM_SERVEUR), json)
            + tr("puis quittez Claude Desktop (aussi dans la zone de notification) et relancez-le.") + QStringLiteral("\n\n")
+           + tr("Codex : dans un terminal, tapez")
+           + QStringLiteral("\n  codex mcp add %1 -- \"%2\"\n").arg(QLatin1String(NOM_SERVEUR), exe)
+           + tr("ou ajoutez à la fin de .codex\\config.toml (dans votre dossier utilisateur) :") + QLatin1Char('\n') + blocCodex()
+           + QLatin1Char('\n') + tr("Gemini CLI : dans un terminal, tapez")
+           + QStringLiteral("\n  gemini mcp add -s user %1 \"%2\"\n\n").arg(QLatin1String(NOM_SERVEUR), exe)
+           + tr("LM Studio : Install > Edit mcp.json, et le même texte que pour Claude Desktop.") + QStringLiteral("\n\n")
            + tr("Autre assistant compatible MCP : un serveur « stdio » dont la commande est le fichier ci-dessus, sans "
                 "argument.");
 }
@@ -209,44 +215,228 @@ QStringList dossiersClaudeDesktop()
     return dossiers;
 }
 
+namespace {
+// ajoute (ou remplace) Pixane Video dans la liste « mcpServers » d'un fichier JSON ; le reste est gardé. Vide : réussi,
+// sinon le message d'erreur (rien n'a été changé)
+QString inscrireJson(const QString &assistant, const QString &chemin)
+{
+    const QString nChemin = QDir::toNativeSeparators(chemin);
+    const QString illisible = tr("La configuration de %1 (%2) n'est pas lisible : rien n'a été changé. Vous pouvez le faire "
+                                 "vous-même avec « Copier le texte d'installation ».").arg(assistant, nChemin);
+    QJsonObject racine;
+    QFile f(chemin);
+    if (f.exists()) {
+        if (!f.open(QIODevice::ReadOnly))
+            return tr("Impossible de lire %1.").arg(nChemin);
+        QByteArray contenu = f.readAll();
+        f.close();
+        if (contenu.startsWith("\xEF\xBB\xBF"))
+            contenu.remove(0, 3);
+        if (!contenu.trimmed().isEmpty()) {
+            QJsonParseError err;
+            const QJsonDocument doc = QJsonDocument::fromJson(contenu, &err);
+            if (err.error != QJsonParseError::NoError || !doc.isObject())
+                return illisible;
+            racine = doc.object();
+            const QJsonValue v = racine.value(QStringLiteral("mcpServers"));
+            if (!v.isUndefined() && !v.isObject())
+                return illisible;
+            // copie de sécurité, une fois
+            const QString copie = chemin + QStringLiteral(".avant-pixane");
+            if (!QFileInfo::exists(copie))
+                QFile::copy(chemin, copie);
+        }
+    }
+    QJsonObject serveurs = racine.value(QStringLiteral("mcpServers")).toObject();
+    serveurs.insert(QLatin1String(NOM_SERVEUR), QJsonObject{{"command", relais()}});
+    racine.insert(QStringLiteral("mcpServers"), serveurs);
+    QDir().mkpath(QFileInfo(chemin).absolutePath());
+    QSaveFile sortie(chemin);
+    if (!sortie.open(QIODevice::WriteOnly) || sortie.write(QJsonDocument(racine).toJson(QJsonDocument::Indented)) < 0
+        || !sortie.commit())
+        return tr("Impossible d'écrire %1.").arg(nChemin);
+    JB_INFO("assistant : branchement %s", qUtf8Printable(assistant));
+    return {};
+}
+
+// dossier de l'utilisateur ; essais : PIXANE_ESSAI_MAISON (les commandes du PC ne sont alors pas cherchées)
+QString maison()
+{
+    const QString essai = qEnvironmentVariable("PIXANE_ESSAI_MAISON");
+    return essai.isEmpty() ? QDir::homePath() : essai;
+}
+
+// dossier de réglages d'un assistant : celui donné par sa variable, sinon dans le dossier de l'utilisateur ; vide si ni
+// ce dossier ni sa commande n'existent (pas installé)
+QString dossierAssistant(const char *variable, const QString &sousVariable, const QString &sousMaison, const QString &commande)
+{
+    const bool essai = qEnvironmentVariableIsSet("PIXANE_ESSAI_MAISON");
+    const QString v = essai ? QString() : qEnvironmentVariable(variable);
+    const QString d = v.isEmpty() ? maison() + sousMaison : v + sousVariable;
+    if (QFileInfo(d).isDir() || (!essai && !QStandardPaths::findExecutable(commande).isEmpty()))
+        return d;
+    return {};
+}
+} // namespace
+
+QString blocCodex()
+{
+    QString exe = relais();
+    exe.replace(QLatin1Char('\\'), QLatin1String("\\\\"));
+    // 10 minutes par action (60 secondes d'origine : trop court pour un calcul)
+    return QStringLiteral("[mcp_servers.%1]\ncommand = \"%2\"\ntool_timeout_sec = 600\n").arg(QLatin1String(NOM_SERVEUR), exe);
+}
+
+bool inscrireToml(QString &texte)
+{
+    const QString nom = QRegularExpression::escape(QLatin1String(NOM_SERVEUR));
+    static const QRegularExpression entete(QStringLiteral("^\\s*\\[.*\\]\\s*(#.*)?$"));
+    const QRegularExpression notre(QStringLiteral("^\\s*\\[\\s*mcp_servers\\s*\\.\\s*([\"']?)%1\\1\\s*\\]\\s*(#.*)?$").arg(nom));
+    static const QRegularExpression table(QStringLiteral("^\\s*\\[\\s*mcp_servers\\s*\\]\\s*(#.*)?$"));
+    static const QRegularExpression enLigne(QStringLiteral("^\\s*mcp_servers\\s*[=.]"));
+    const QRegularExpression cle(QStringLiteral("^\\s*([\"']?)%1\\1\\s*[=.]").arg(nom));
+    const QString fin = texte.contains(QLatin1String("\r\n")) ? QStringLiteral("\r\n") : QStringLiteral("\n");
+    QStringList lignes = texte.replace(QLatin1String("\r\n"), QLatin1String("\n")).split(QLatin1Char('\n'));
+    int debut = -1, apres = -1;
+    bool dansTable = false, dansRacine = true;
+    for (int i = 0; i < lignes.size(); ++i) {
+        const QString &l = lignes[i];
+        if (entete.match(l).hasMatch()) {
+            if (debut >= 0 && apres < 0)
+                apres = i;
+            dansRacine = false;
+            dansTable = table.match(l).hasMatch();
+            if (debut < 0 && notre.match(l).hasMatch())
+                debut = i;
+        } else if ((dansRacine && enLigne.match(l).hasMatch()) || (dansTable && cle.match(l).hasMatch())) {
+            return false; // écrit d'une autre façon : une deuxième inscription rendrait le fichier illisible
+        }
+    }
+    QString bloc = blocCodex();
+    bloc.chop(1);
+    if (debut >= 0) {
+        if (apres < 0)
+            apres = int(lignes.size());
+        // lignes vides et remarques juste avant la partie suivante : à elle, gardées
+        while (apres > debut + 1 && (lignes[apres - 1].trimmed().isEmpty() || lignes[apres - 1].trimmed().startsWith(QLatin1Char('#'))))
+            --apres;
+        lignes = lignes.mid(0, debut) + bloc.split(QLatin1Char('\n')) + lignes.mid(apres);
+    } else {
+        while (!lignes.isEmpty() && lignes.last().trimmed().isEmpty())
+            lignes.removeLast();
+        if (!lignes.isEmpty())
+            lignes << QString();
+        lignes << bloc.split(QLatin1Char('\n')) << QString();
+    }
+    texte = lignes.join(fin);
+    return true;
+}
+
 Branchement brancherClaudeDesktop()
 {
     const QStringList dossiers = dossiersClaudeDesktop();
     if (dossiers.isEmpty())
         return {false, tr("Claude Desktop n'est pas installé sur cet ordinateur (ou n'a jamais été ouvert).")};
-    for (const QString &d : dossiers) {
-        const QString chemin = d + QStringLiteral("/claude_desktop_config.json");
-        QJsonObject racine;
-        QFile f(chemin);
-        if (f.exists()) {
-            if (!f.open(QIODevice::ReadOnly))
-                return {false, tr("Impossible de lire %1.").arg(QDir::toNativeSeparators(chemin))};
-            const QByteArray contenu = f.readAll();
-            f.close();
-            if (!contenu.trimmed().isEmpty()) {
-                QJsonParseError err;
-                const QJsonDocument doc = QJsonDocument::fromJson(contenu, &err);
-                if (err.error != QJsonParseError::NoError || !doc.isObject())
-                    return {false, tr("La configuration de Claude Desktop (%1) n'est pas lisible : rien n'a été changé.")
-                                       .arg(QDir::toNativeSeparators(chemin))};
-                racine = doc.object();
-                // copie de sécurité, une fois
-                const QString copie = chemin + QStringLiteral(".avant-pixane");
-                if (!QFileInfo::exists(copie))
-                    QFile::copy(chemin, copie);
-            }
-        }
-        QJsonObject serveurs = racine.value(QStringLiteral("mcpServers")).toObject();
-        serveurs.insert(QLatin1String(NOM_SERVEUR), QJsonObject{{"command", relais()}});
-        racine.insert(QStringLiteral("mcpServers"), serveurs);
-        QSaveFile sortie(chemin);
-        if (!sortie.open(QIODevice::WriteOnly) || sortie.write(QJsonDocument(racine).toJson(QJsonDocument::Indented)) < 0
-            || !sortie.commit())
-            return {false, tr("Impossible d'écrire %1.").arg(QDir::toNativeSeparators(chemin))};
-    }
-    JB_INFO("assistant : branchement Claude Desktop (%lld dossier(s))", static_cast<long long>(dossiers.size()));
+    for (const QString &d : dossiers)
+        if (const QString e = inscrireJson(QStringLiteral("Claude Desktop"), d + QStringLiteral("/claude_desktop_config.json"));
+            !e.isEmpty())
+            return {false, e};
     return {true, tr("Pixane Video est branché à Claude Desktop. Quittez Claude Desktop (aussi dans la zone de notification, "
                      "près de l'horloge) et relancez-le pour qu'il le voie.")};
+}
+
+QString dossierCodex()
+{
+    return dossierAssistant("CODEX_HOME", QString(), QStringLiteral("/.codex"), QStringLiteral("codex"));
+}
+
+Branchement brancherCodex()
+{
+    const QString d = dossierCodex();
+    if (d.isEmpty())
+        return {false, tr("%1 n'est pas installé sur cet ordinateur (ou n'a jamais été ouvert).").arg(QStringLiteral("Codex"))};
+    const QString chemin = d + QStringLiteral("/config.toml"), nChemin = QDir::toNativeSeparators(chemin);
+    QString texte;
+    QFile f(chemin);
+    if (f.exists()) {
+        if (!f.open(QIODevice::ReadOnly))
+            return {false, tr("Impossible de lire %1.").arg(nChemin)};
+        QByteArray contenu = f.readAll();
+        f.close();
+        if (contenu.startsWith("\xEF\xBB\xBF"))
+            contenu.remove(0, 3);
+        texte = QString::fromUtf8(contenu);
+    }
+    const bool vide = texte.trimmed().isEmpty();
+    if (!inscrireToml(texte))
+        return {false, tr("La configuration de %1 (%2) n'est pas lisible : rien n'a été changé. Vous pouvez le faire "
+                          "vous-même avec « Copier le texte d'installation ».").arg(QStringLiteral("Codex"), nChemin)};
+    const QString copie = chemin + QStringLiteral(".avant-pixane"); // copie de sécurité, une fois
+    if (!vide && !QFileInfo::exists(copie))
+        QFile::copy(chemin, copie);
+    QDir().mkpath(d);
+    QSaveFile sortie(chemin);
+    if (!sortie.open(QIODevice::WriteOnly) || sortie.write(texte.toUtf8()) < 0 || !sortie.commit())
+        return {false, tr("Impossible d'écrire %1.").arg(nChemin)};
+    JB_INFO("assistant : branchement Codex");
+    return {true, tr("Pixane Video est branché à Codex (terminal, application et extension partagent ce réglage). Fermez Codex "
+                     "et relancez-le pour qu'il le voie.")};
+}
+
+QString dossierGemini()
+{
+    return dossierAssistant("GEMINI_CLI_HOME", QStringLiteral("/.gemini"), QStringLiteral("/.gemini"), QStringLiteral("gemini"));
+}
+
+Branchement brancherGemini()
+{
+    const QString d = dossierGemini();
+    if (d.isEmpty())
+        return {false, tr("%1 n'est pas installé sur cet ordinateur (ou n'a jamais été ouvert).").arg(QStringLiteral("Gemini CLI"))};
+    if (const QString e = inscrireJson(QStringLiteral("Gemini CLI"), d + QStringLiteral("/settings.json")); !e.isEmpty())
+        return {false, e};
+    return {true, tr("Pixane Video est branché à Gemini CLI. Fermez Gemini CLI et relancez « gemini » pour qu'il le voie.")};
+}
+
+QString dossierLmStudio()
+{
+    // l'emplacement peut être changé : LM Studio l'écrit dans ce petit fichier
+    QFile f(maison() + QStringLiteral("/.lmstudio-home-pointer"));
+    if (f.open(QIODevice::ReadOnly)) {
+        const QString d = QDir::fromNativeSeparators(QString::fromUtf8(f.readAll()).trimmed());
+        if (!d.isEmpty() && QFileInfo(d).isDir())
+            return d;
+    }
+    const QString d = maison() + QStringLiteral("/.lmstudio");
+    return QFileInfo(d).isDir() ? d : QString();
+}
+
+Branchement brancherLmStudio()
+{
+    const QString d = dossierLmStudio();
+    if (d.isEmpty())
+        return {false, tr("%1 n'est pas installé sur cet ordinateur (ou n'a jamais été ouvert).").arg(QStringLiteral("LM Studio"))};
+    if (const QString e = inscrireJson(QStringLiteral("LM Studio"), d + QStringLiteral("/mcp.json")); !e.isEmpty())
+        return {false, e};
+    return {true, tr("Pixane Video est branché à LM Studio. Fermez LM Studio et relancez-le, puis activez « pixane-video » dans "
+                     "les outils de la conversation. Choisissez un modèle qui sait utiliser des outils.")};
+}
+
+QString nomClient(const QString &client)
+{
+    // noms donnés par les assistants connus, sinon tel quel
+    const QString c = client.toLower();
+    if (c == QLatin1String("claude-code"))
+        return QStringLiteral("Claude Code");
+    if (c == QLatin1String("claude-ai"))
+        return QStringLiteral("Claude Desktop");
+    if (c.startsWith(QLatin1String("codex")))
+        return QStringLiteral("Codex");
+    if (c.startsWith(QLatin1String("gemini-cli")))
+        return QStringLiteral("Gemini CLI");
+    if (c.startsWith(QLatin1String("lmstudio")) || c.startsWith(QLatin1String("lm-studio")))
+        return QStringLiteral("LM Studio");
+    return client.isEmpty() ? tr("assistant") : client;
 }
 
 int brancherInstallation()
@@ -264,6 +454,12 @@ int brancherInstallation()
         JB_INFO("installation : Claude Desktop %s", b.ok ? "branché" : "non branché");
         faits += b.ok;
     }
+    if (!dossierCodex().isEmpty())
+        faits += brancherCodex().ok;
+    if (!dossierGemini().isEmpty())
+        faits += brancherGemini().ok;
+    if (!dossierLmStudio().isEmpty())
+        faits += brancherLmStudio().ok;
     return faits;
 }
 
