@@ -35,6 +35,7 @@
 #include <algorithm>
 #include <functional>
 #include <tuple>
+#include <utility>
 #include <numeric>
 #include <climits>
 #include <cmath>
@@ -1321,6 +1322,8 @@ void Moteur::liberer(int piste, int debut, int fin, const QVector<int> &sauf)
             Clip apres = c;
             if (c.debut < debut) {
                 apres.id = m_prochainId++; // le clip a été coupé en deux
+                if (c.lien)
+                    m_coupes << Coupe{c.lien, fin, apres.id};
                 for (Trans &t : m_transitions)
                     if (t.gauche == c.id)
                         t.gauche = apres.id;
@@ -1332,6 +1335,25 @@ void Moteur::liberer(int piste, int debut, int fin, const QVector<int> &sauf)
         }
     }
     m_clips = resultat;
+}
+
+void Moteur::separerCoupes()
+{
+    const QVector<Coupe> coupes = std::exchange(m_coupes, {});
+    QHash<QPair<int, int>, QVector<int>> groupes; // (ancien lien, coupe) -> morceaux de droite
+    for (const Coupe &k : coupes) {
+        // un clip lié passe encore d'un côté à l'autre (passage sans son : le son continue dessous) : tout reste lié
+        const bool entier = std::any_of(m_clips.cbegin(), m_clips.cend(), [&k](const Clip &c) {
+            return c.lien == k.lien && c.debut < k.fin && c.fin() > k.fin;
+        });
+        if (const int i = indexDe(k.droite); !entier && i >= 0 && m_clips[i].lien == k.lien)
+            groupes[{k.lien, k.fin}] << k.droite;
+    }
+    for (const QVector<int> &ids : std::as_const(groupes)) {
+        const int lien = ids.size() > 1 ? m_prochainId++ : 0;
+        for (int id : ids)
+            m_clips[indexDe(id)].lien = lien;
+    }
 }
 
 void Moteur::nettoyerTransitions()
@@ -3202,6 +3224,7 @@ void Moteur::finirLot(const QString &action)
 
 void Moteur::memoriser(const QString &action, const QString &fusion)
 {
+    separerCoupes();
     if (m_lot > 0)
         return; // mémorisé en une fois par finirLot()
     const qint64 maintenant = QDateTime::currentMSecsSinceEpoch();

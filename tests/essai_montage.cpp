@@ -306,7 +306,24 @@ void essaiClipPrincipal(const QString &video)
     const int passage = m.poserMorceau(petit, 30, v2, 0, 19);
     m.deplacer(passage, 30, v1); // coupe l'original en deux
     verifier(passage && m.clipsDe(v1).size() == 3, "passage posé : l'original coupé en deux");
-    m.delier(m.clipsDe(v1).first().id); // les deux morceaux de l'original sont restés liés
+    {
+        const QVector<ClipPose> l = m.clipsDe(v1);
+        verifier(m.lies(l[0].id).size() == 2 && m.lies(l[2].id).size() == 2 && l[0].lien != l[2].lien && m.lies(passage).size() == 2,
+                 "passage posé : chaque morceau lié à son propre son seulement");
+        m.annuler();
+        verifier(m.clipsDe(v1).size() == 1 && m.lies(a).size() == 2, "passage posé : annulable");
+        m.retablir();
+        // passage sans son (son supprimé) : le son de l'original continue dessous, tout reste lié
+        Moteur s;
+        const int o = s.ajouterALaFin(video);
+        const int haut = s.pisteVideo(1) ? s.pisteVideo(1) : s.ajouterPiste(true);
+        const int muet = s.poserMorceau(petit, 30, haut, 0, 19);
+        const int sonMuet = s.lies(muet).last();
+        s.delier(muet);
+        s.supprimer(sonMuet, false);
+        s.deplacer(muet, 30, s.clip(o).piste);
+        verifier(s.clipsV1().size() == 3 && s.lies(o).size() == 3, "passage sans son : les deux images restent liées au son qui continue");
+    }
     verifier(m.supprimer(m.clipsDe(v1).first().id, false) && m.clipsDe(v1).first().id == passage
                  && m.clipsDe(v1).last().id > passage,
              "début de l'original supprimé : le passage a le plus petit numéro");

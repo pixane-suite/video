@@ -21,6 +21,7 @@ Les installateurs gardent le numéro 0.28.1 jusqu'à la prochaine publication.
 
 - Exportation : nom, artiste / titre / année et « Comme le fichier d'origine » sont pris sur la vidéo la plus présente dans le
   montage, plus sur un petit passage posé dessus.
+- Un clip coupé en deux par un passage posé dessus : les deux morceaux ne sont plus liés entre eux.
 
 ## Le jour de la publication
 

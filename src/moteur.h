@@ -663,6 +663,13 @@ private:
     bool pisteVideoId(int id) const;
     int rangPiste(int id) const;                 // 0 pour V1 ou A1…
     void liberer(int piste, int debut, int fin, const QVector<int> &sauf); // écrase [debut, fin[ sur une piste
+    // clips coupés en deux par liberer() : le morceau de droite (image et son) devient indépendant de celui de gauche,
+    // comme au rasoir ; fait par memoriser(), quand toutes les pistes ont été libérées
+    struct Coupe {
+        int lien = 0, fin = 0, droite = 0; // ancien lien, début du morceau de droite, son id
+    };
+    QVector<Coupe> m_coupes;
+    void separerCoupes();
     void trier();
     const Clip *voisin(const Clip &c, bool gauche) const;
     const Clip *voisinApres(int piste, int sauf, int debut) const; // le premier clip de la piste qui commence après

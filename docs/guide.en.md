@@ -314,6 +314,8 @@ Right-click a clip on the timeline:
   same number (V2 → A2). They move, trim, split and delete together.
 - **Unlink** (Ctrl+L, Sequence menu or right-click on the clip): picture and sound become independent, for example
   to keep the sound of a video and put another picture over it.
+- A clip **cut in two by a passage placed over it** gives two independent pieces, each with its own sound, as with the
+  razor. If the passage has no sound, the original sound goes on underneath and both pieces stay linked to it.
 - **Link selected clips** (Ctrl+Shift+L, Sequence menu or right-click): choose several clips with **Ctrl + click**
   (for example a video and a music, or a picture and its shifted sound), then link them: they are moved, cut, trimmed,
   copied and deleted together, keeping their offset. Ctrl+L unlinks them.

@@ -434,6 +434,8 @@ Clic droit sur un clip de la ligne de temps :
   A2…, en vert ; leurs sons s'additionnent).
 - Une vidéo avec du son donne **deux clips liés** : l'image sur une piste vidéo, le son sur la piste audio de même
   numéro (V2 → A2). Ils se déplacent, se rognent, se coupent et se suppriment ensemble.
+- Un clip **coupé en deux par un passage posé dessus** donne deux morceaux indépendants, chacun avec son propre son, comme au
+  rasoir. Si le passage n'a pas de son, le son d'origine continue dessous et les deux morceaux y restent liés.
 - **Délier** (Ctrl+L, menu Montage ou clic droit sur le clip) : l'image et le son deviennent indépendants, par
   exemple pour garder le son d'une vidéo et mettre une autre image dessus.
 - **Lier les clips choisis** (Ctrl+Maj+L, menu Montage ou clic droit) : choisir plusieurs clips avec **Ctrl + clic**
