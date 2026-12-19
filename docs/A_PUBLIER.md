@@ -4,26 +4,16 @@ Carnet tenu à chaque modification (même méthode que Pixane Photo) : on ne pub
 plusieurs modifications. Ce jour-là, tout ce qui est listé ici sert à écrire le README, les notes de version, etc. ;
 puis le carnet est vidé (en gardant la « Dernière publication » à jour).
 
-**Dernière publication : 0.28.1** (19/12/2026, pré-version « non finie », signée : pixane-maj.json + .sig).
-Installateur 0.29.0 préparé le 19/12/2026, pas encore publié (signature et accord de Christophe à demander).
+**Dernière publication : 0.29.0** (19/12/2026, pré-version « non finie », signée : pixane-maj.json + .sig).
+Les installateurs gardent le numéro 0.29.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
-- **Fusionner** (Ctrl+G) : les clips choisis d'une piste, ou toute la piste, deviennent un seul élément, à déplacer, couper
-  ou transformer d'un bloc, sans rien recalculer ni perdre ; **Défusionner** (Ctrl+Maj+G) remet les clips d'origine.
-- Clic droit sur une piste : **Choisir tous les clips de la piste**.
-- **Codex, Gemini CLI et LM Studio branchés en un clic** (Préférences > IA, et case de l'installateur), en plus de Claude Code et
-  Claude Desktop ; README et guide : liste des assistants qui peuvent piloter le logiciel.
+(rien pour l'instant)
 
 ## Corrections
 
-- **Lier les clips choisis** : tous les clips choisis sont bien liés (un clic droit sur l'un d'eux, ou un Ctrl + clic sur
-  le bord d'un clip, en faisait sortir du choix). Les clips liés de tout le choix sont mis en évidence, et une piste verrouillée
-  est signalée.
-
-- Exportation : nom, artiste / titre / année et « Comme le fichier d'origine » sont pris sur la vidéo la plus présente dans le
-  montage, plus sur un petit passage posé dessus.
-- Un clip coupé en deux par un passage posé dessus : les deux morceaux ne sont plus liés entre eux.
+(rien pour l'instant)
 
 ## Le jour de la publication
 
