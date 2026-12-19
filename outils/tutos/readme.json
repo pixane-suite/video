@@ -1,0 +1,21 @@
+[
+ {"taille": [1700, 960]},
+ {"panneau": "dock_ligne_temps", "a": 300},
+ {"importer": ["bateau.mp4", "voilier.mp4", "cote.mp4", "musique.mp3"]},
+ {"pause": 3000},
+ {"poser": "bateau.mp4", "piste": "V1", "debut": 0},
+ {"rogner": "V1:0", "gauche": false, "a": 5},
+ {"poser": "voilier.mp4", "piste": "V1", "debut": 5},
+ {"rogner": "V1:1", "gauche": false, "a": 9},
+ {"poser": "cote.mp4", "piste": "V1", "debut": 9},
+ {"rogner": "V1:2", "gauche": false, "a": 14},
+ {"poser": "musique.mp3", "piste": "A1", "debut": 0},
+ {"rogner": "A1:0", "gauche": false, "a": 14},
+ {"assistant": "add_transition", "args": {"time": 5, "duration": 1}},
+ {"assistant": "add_transition", "args": {"time": 9, "duration": 1}},
+ {"assistant": "add_title", "args": {"text": {"fr": "Vacances en mer", "en": "Holiday at sea"}, "start": 0.5, "duration": 4, "size": 130}},
+ {"zoom": "tout"},
+ {"tete": 2.5},
+ {"pause": 4000},
+ {"capture": "readme-1"}
+]

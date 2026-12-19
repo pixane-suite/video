@@ -9,11 +9,11 @@ Les installateurs gardent le numéro 0.29.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
-(rien pour l'instant)
+- Tutoriels 44 (lier et fusionner des clips) et 45 (faire le montage avec un assistant IA), déjà sur GitHub.
 
 ## Corrections
 
-(rien pour l'instant)
+- Plantage rare à la fermeture, si un passage de l'aperçu finissait de se calculer à cet instant (rien n'était perdu).
 
 ## Le jour de la publication
 

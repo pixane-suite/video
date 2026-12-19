@@ -249,6 +249,12 @@ void Fenetre::ouvrirClaudeCode()
     boite.exec();
 }
 
+QString Fenetre::jouerAssistant(const QString &nom, const QJsonObject &args)
+{
+    const assistant::Reponse r = executerAssistant(nom, args);
+    return r.erreur ? r.texte : QString();
+}
+
 assistant::Reponse Fenetre::executerAssistant(const QString &nom, const QJsonObject &a)
 {
     m_actionAssistant = QTime::currentTime();

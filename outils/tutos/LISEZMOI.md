@@ -19,6 +19,8 @@ Il photographie seulement ses propres fenêtres, jamais l'écran.
 | `{"points_volume": "A1:0", "points": [[4, 0], [5, -12]]}` | points de volume (seconde du montage, dB) |
 | `{"enlever": "V1:0", "mode": 1}` | fenêtre « Enlever un texte » (`1`) ou « un élément » (`3`) ; vidéo `incruste.mp4` fabriquée (et `fondvert.mp4` : le logo qui glisse sur du vert) |
 | `{"tracer": [0.4, 0.3, 0.6, 0.7]}` | rectangle tracé sur l'image de la fenêtre « Enlever » |
+| `{"choisir_piste": "V1"}` | tous les clips de la piste |
+| `{"assistant": "add_title", "args": {…}}` | une action de l'assistant IA, sans vrai branchement (`"clip": "V1:0"` donne l'identifiant ; `{"fr": …, "en": …}` : un texte par langue) |
 | `{"voix": "A1:0", "mode": "sans_voix"}` | « Voix et musique (IA) » (`sans_voix`, `voix`, ou vide) |
 | `{"action": "Ctrl+K"}` | un raccourci, ou le texte français du menu |
 | `{"menu": ["&Montage", "Ajouter un titre"]}` | menus montrés dans les captures (`[]` : fermés) |
@@ -56,3 +58,5 @@ Musique : « lo-fi music » de BLESKSOUND (Pixabay, n° 640993). Chansons (Pixab
 « La bêtise humaine » de vjgalaxy (n° 481042) ; anglais, « Meet You Again » de phillbuck (n° 219500).
 Voix (Pixabay, freesound_community) : français, n° 27768 (14 s) ; anglais, n° 56795 (96 s, texte triste vers la
 fin : n'utiliser que les 12 premières secondes).
+
+Captures des README : `captures.py readme`, puis convertir les deux `readme-1.webp` en `installateur/images/capture-fr.png` et `capture-en.png`.

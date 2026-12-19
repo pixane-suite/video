@@ -44,6 +44,8 @@ class Fenetre : public QMainWindow
 {
     Q_OBJECT
 public:
+    // captures des tutoriels : une action de l'assistant IA, sans serveur ni branchement ; vide, ou l'erreur
+    QString jouerAssistant(const QString &nom, const QJsonObject &args);
     explicit Fenetre(QWidget *parent = nullptr);
     ~Fenetre() override;
 

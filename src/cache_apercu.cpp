@@ -35,6 +35,8 @@ CacheApercu::~CacheApercu()
 {
     m_actif = false;
     if (m_processus) {
+        // un calcul fini juste maintenant préviendrait le moteur, déjà détruit (plantage à la fermeture)
+        m_processus->disconnect(this);
         m_processus->kill();
         m_processus->waitForFinished(3000);
     }

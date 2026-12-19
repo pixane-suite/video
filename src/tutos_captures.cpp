@@ -180,6 +180,22 @@ private:
             }
             return 500;
         }
+        if (o.contains("choisir_piste")) { // tous les clips d'une piste : "V1"
+            m_ligne->choisirPiste(piste(o["choisir_piste"].toString()));
+            return 500;
+        }
+        if (o.contains("assistant")) { // action de l'assistant IA : nom de l'outil, "args" ("fr" / "en" : un texte par langue ;
+                                       // "clip": "V1:0" donne clip_id)
+            QJsonObject args = o["args"].toObject();
+            for (const QString &k : args.keys())
+                if (const QJsonObject l = args[k].toObject(); l.contains("fr"))
+                    args[k] = l[langue::actuelle() == QLatin1String("en") ? "en" : "fr"];
+            if (args.contains("clip"))
+                args["clip_id"] = clip(args.take("clip").toString());
+            if (const QString e = m_f->jouerAssistant(o["assistant"].toString(), args); !e.isEmpty())
+                erreur(e);
+            return 1000;
+        }
         if (o.contains("rogner")) { // "V1:0", "gauche": true / false, "a": secondes
             if (!m_moteur->rogner(clip(o["rogner"].toString()), o["gauche"].toBool(), images(o["a"])))
                 erreur(QStringLiteral("rognage refusé"));
@@ -304,7 +320,7 @@ private:
         if (o.contains("page")) { // onglet de la fenêtre ouverte (Préférences) : texte français
             const QString t = sansEt(trad(o["page"].toString()));
             for (auto *b : racine()->findChildren<QTabBar *>())
-                for (int i = 0; b->isVisible() && i < b->count(); ++i)
+                for (int i = 0; (b->isVisible() || b->parentWidget()->isVisible()) && i < b->count(); ++i)
                     if (sansEt(b->tabText(i)) == t) {
                         b->setCurrentIndex(i);
                         return 500;
