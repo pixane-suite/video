@@ -1212,13 +1212,13 @@ Pleine, 1/2 et 1/4 se ressemblent : la copie est déjà petite ; 1/8 et 1/16 all
   - **GIF animé** (480 pixels, sans son) ; **Suite d'images PNG** (une image par fichier, dans un dossier) ;
   - **Son seul (MP3)** et **Son seul (WAV)** : le son du montage sans l'image.
 - **Comme le fichier d'origine** (sous les préréglages) : reprend le format, les codecs vidéo et son, le débit, la
-  fréquence et les canaux du premier fichier vidéo posé dans le montage ; la taille de l'image reste celle du montage
+  fréquence et les canaux du fichier vidéo le plus présent dans le montage ; la taille de l'image reste celle du montage
   (Montage > Réglages du montage).
 - La fenêtre reprend les réglages de la dernière exportation. Si l'image exportée est **plus petite que le montage** (un
   montage en 4K exporté en 1080p), un message le dit, avec le bouton **Reprendre la taille du montage**. Un **débit
   fixe trop bas** pour la taille choisie est signalé aussi, avec un bouton pour mettre le débit conseillé. Rien n'est bloqué :
   exportez quand même si c'est voulu.
-- **Nom du fichier** : le nom du premier fichier vidéo posé est proposé (sinon celui du projet).
+- **Nom du fichier** : le nom du fichier vidéo le plus présent dans le montage est proposé (sinon celui du projet).
 - **Artiste**, **Titre** et **Année** : trois cases écrites dans le fichier exporté (VLC, l'Explorateur et les lecteurs
   de musique les affichent). Elles sont proposées d'après le premier fichier posé : ce qu'il contient déjà, sinon son nom
   s'il est écrit « Artiste - Titre (Année) ». Une case vide n'est pas écrite. Elles sont gardées dans le projet. Pas

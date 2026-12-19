@@ -291,6 +291,36 @@ double ecartMax(const QVector<QImage> &a, const QVector<QImage> &b, int *ou = nu
     return pire;
 }
 
+// Exportation : nom, infos et format pris sur le clip d'origine, pas sur un petit passage posé dessus
+void essaiClipPrincipal(const QString &video)
+{
+    std::puts("\n--- Clip principal (nom et infos de l'exportation)");
+    const QString petit = QDir::temp().filePath(QStringLiteral("pixane-essai-passage.mp4"));
+    QFile::remove(petit);
+    QFile::copy(video, petit);
+    Moteur m;
+    verifier(m.clipPrincipal().chemin.isEmpty(), "montage vide : pas de fichier");
+    const int a = m.ajouterALaFin(video);
+    const int v1 = m.clip(a).piste;
+    const int v2 = m.pisteVideo(1) ? m.pisteVideo(1) : m.ajouterPiste(true);
+    const int passage = m.poserMorceau(petit, 30, v2, 0, 19);
+    m.deplacer(passage, 30, v1); // coupe l'original en deux
+    verifier(passage && m.clipsDe(v1).size() == 3, "passage posé : l'original coupé en deux");
+    m.delier(m.clipsDe(v1).first().id); // les deux morceaux de l'original sont restés liés
+    verifier(m.supprimer(m.clipsDe(v1).first().id, false) && m.clipsDe(v1).first().id == passage
+                 && m.clipsDe(v1).last().id > passage,
+             "début de l'original supprimé : le passage a le plus petit numéro");
+    verifier(m.clipPrincipal().chemin == m.clip(m.clipsDe(v1).last().id).chemin && m.clipPrincipal().chemin != m.clip(passage).chemin,
+             "fichier principal : l'original");
+    const QString original = m.clipPrincipal().chemin;
+    QVector<int> l;
+    for (const ClipPose &c : m.clipsDe(v1))
+        l << c.id;
+    verifier(!m.fusionner(l).isEmpty() && m.clipPrincipal().chemin == original, "fichier principal : l'original, même fusionné");
+    m.vider();
+    QFile::remove(petit);
+}
+
 // Fusionner des clips en un seul élément : même image et même son qu'avant, réversible, enregistré dans le projet
 void essaiFusion(const QString &video)
 {
@@ -500,7 +530,7 @@ int main(int argc, char *argv[])
         qputenv("OFX_PLUGIN_PATH", "D:\\dev-pixane\\ofx-plugins");
     if (qEnvironmentVariable("PIXANE_ESSAI_SEUL") == QLatin1String("fusion")) {
         Moteur::demarrer();
-        essaiFusion(QString::fromLocal8Bit(argv[1]));
+        essaiClipPrincipal(QString::fromLocal8Bit(argv[1])); essaiFusion(QString::fromLocal8Bit(argv[1]));
         std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);
         std::fflush(stdout);
         std::_Exit(g_erreurs ? 1 : 0);
@@ -5215,7 +5245,7 @@ int main(int argc, char *argv[])
         verifier(choixDe(f1).reglages["Artiste"].toString() == QStringLiteral("Essai") && std::abs(choixDe(f1).duree - 9) < 1e-6,
                  "titre Motion : réglages retrouvés");
     }
-    essaiFusion(QString::fromLocal8Bit(argv[1]));
+    essaiClipPrincipal(QString::fromLocal8Bit(argv[1])); essaiFusion(QString::fromLocal8Bit(argv[1]));
     Moteur::arreter();
     std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);
     std::fflush(stdout);

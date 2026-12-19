@@ -500,6 +500,9 @@ public:
     QString texteRetablir() const;
 
     QVector<ClipPose> clips() const;                    // tous les clips
+    // Un clip du fichier le plus présent dans le montage (tous ses morceaux additionnés, éléments fusionnés compris) :
+    // une vidéo, sinon une image, sinon un titre de Pixane Motion, sinon un son ; chemin vide s'il n'y a pas de fichier.
+    ClipPose clipPrincipal() const;
     QVector<ClipPose> clipsDeplies() const;             // tous les clips, ceux des éléments fusionnés compris (id : l'élément)
     QVector<ClipPose> clipsV1() const;                  // clips de la piste V1
     QVector<ClipPose> clipsDe(int piste) const;

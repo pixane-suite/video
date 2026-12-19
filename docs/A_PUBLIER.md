@@ -19,6 +19,9 @@ Les installateurs gardent le numéro 0.28.1 jusqu'à la prochaine publication.
   le bord d'un clip, en faisait sortir du choix). Les clips liés de tout le choix sont mis en évidence, et une piste verrouillée
   est signalée.
 
+- Exportation : nom, artiste / titre / année et « Comme le fichier d'origine » sont pris sur la vidéo la plus présente dans le
+  montage, plus sur un petit passage posé dessus.
+
 ## Le jour de la publication
 
 - [ ] Numéro de version (`CMakeLists.txt` et ligne en tête des guides) selon la règle A.B.C.

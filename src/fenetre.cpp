@@ -3331,27 +3331,19 @@ void Fenetre::exporter()
                      copiable.possible ? copiable.codec : QString(), this);
     d.setImageFond(m_moniteur->ecran()->image());
     d.setFichiersEnFile(m_exports->fichiersEnFile());
-    { // nom proposé : le premier fichier vidéo posé (souvent le nom du clip), sinon le premier son, sinon le projet
-        const QVector<ClipPose> liste = m_moteur->clipsDeplies(); // copie gardée : les adresses restent valables
-        const ClipPose *video = nullptr, *son = nullptr;
-        for (const ClipPose &c : liste) {
-            if (c.estTitre || c.chemin.isEmpty())
-                continue;
-            const ClipPose *&premier = c.estSon ? son : video;
-            if (!premier || c.id < premier->id)
-                premier = &c;
-        }
-        if (video || son)
-            d.setNom(QFileInfo((video ? video : son)->chemin).completeBaseName());
+    { // nom proposé : le fichier le plus présent dans le montage (souvent le clip d'origine), sinon le projet
+        const ClipPose principal = m_moteur->clipPrincipal();
+        if (!principal.chemin.isEmpty())
+            d.setNom(QFileInfo(principal.chemin).completeBaseName());
         else if (!m_projet.isEmpty())
             d.setNom(QFileInfo(m_projet).completeBaseName());
-        if (video && !video->estImage)
-            d.setFichierOrigine(video->chemin);
+        if (!principal.chemin.isEmpty() && !principal.estSon && !principal.estImage)
+            d.setFichierOrigine(principal.chemin);
         // artiste, titre, année : ceux du projet, sinon ceux du fichier d'origine ou de son nom
         if (!m_infos.isEmpty())
             d.setInfos(etiquettes::Infos::depuis(m_infos));
-        else if (video || son)
-            d.setInfos(etiquettes::proposer((video ? video : son)->chemin));
+        else if (!principal.chemin.isEmpty())
+            d.setInfos(etiquettes::proposer(principal.chemin));
     }
     // aperçu dans la fenêtre : le montage tel qu'il est maintenant
     const QString apercu = dossiers::travail(QStringLiteral("exports"))

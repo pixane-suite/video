@@ -34,6 +34,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <tuple>
 #include <numeric>
 #include <climits>
 #include <cmath>
@@ -4470,6 +4471,29 @@ QVector<ClipPose> Moteur::clipsDeplies() const
             l << p;
     }
     return l;
+}
+
+ClipPose Moteur::clipPrincipal() const
+{
+    const QVector<ClipPose> liste = clipsDeplies();
+    QHash<QString, qint64> durees; // par fichier (l'image et le son d'une vidéo comptés à part)
+    auto cle = [](const ClipPose &c) { return (c.estSon ? QStringLiteral("s|") : QStringLiteral("i|")) + c.chemin; };
+    auto rang = [](const ClipPose &c) {
+        return c.estSon ? 0 : !projets_motion::source(c.chemin).isEmpty() ? 1 : c.estImage ? 2 : 3;
+    };
+    for (const ClipPose &c : liste)
+        if (!c.estTitre && !c.chemin.isEmpty())
+            durees[cle(c)] += c.duree();
+    ClipPose p;
+    for (const ClipPose &c : liste) {
+        if (c.estTitre || c.chemin.isEmpty())
+            continue;
+        // à égalité : le premier sur la ligne de temps
+        const auto note = [&](const ClipPose &x) { return std::tuple(rang(x), durees.value(cle(x)), -x.debut, -x.id); };
+        if (p.chemin.isEmpty() || note(c) > note(p))
+            p = c;
+    }
+    return p;
 }
 
 QVector<ClipPose> Moteur::clips() const
