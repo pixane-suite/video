@@ -442,11 +442,13 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
         connect(brancherDesktop, &QPushButton::clicked, this,
                 [=] { brancher(tr("Brancher à Claude Desktop"), &assistant::brancherClaudeDesktop); });
         auto *ligneBrancher = new QHBoxLayout;
+        ligneBrancher->setSpacing(fontMetrics().height() / 2);
         ligneBrancher->addWidget(brancherCode);
         ligneBrancher->addWidget(brancherDesktop);
         ligneBrancher->addStretch(1);
         f->addRow(QString(), ligneBrancher);
         auto *ligneAutres = new QHBoxLayout;
+        ligneAutres->setSpacing(fontMetrics().height() / 2);
         const struct {
             QString titre, nom;
             assistant::Branchement (*faire)();
