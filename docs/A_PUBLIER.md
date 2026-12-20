@@ -34,6 +34,8 @@ Les installateurs gardent le numéro 0.29.0 jusqu'à la prochaine publication.
 - Couleurs un peu ternes pendant la lecture de l'aperçu calculé (l'orange surtout) : maintenant les mêmes qu'à l'arrêt.
 - Rectangle noir autour d'un titre transparent pendant la lecture (Automatique, 1/4, 1/8, 1/16) dans un montage plus haut que
   1080 lignes : la copie allégée du titre perdait la transparence. Les exportations n'étaient pas touchées.
+- Logo à l'exportation parfois remplacé par un rectangle blanc, sur toute la vidéo ou quelques images (au hasard) : le logo
+  est maintenant lu avant le début des calculs.
 - Plantage rare à la fermeture, si un passage de l'aperçu finissait de se calculer à cet instant (rien n'était perdu).
 
 ## Le jour de la publication

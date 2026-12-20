@@ -20,6 +20,10 @@
 
 #include <Mlt.h>
 #include <ebur128.h>
+extern "C" {
+#include <libavutil/pixfmt.h>
+#include <libswscale/swscale.h>
+}
 
 #include <algorithm>
 #include <chrono>
@@ -30,6 +34,7 @@
 #include <cstring>
 #include <filesystem>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <thread>
 
@@ -98,6 +103,116 @@ Sonie mesurerMontage(Mlt::Producer &montage, Mlt::Profile &profil, int total, in
     return m;
 }
 
+// Logo posé sur toute la vidéo. Le fichier est lu une seule fois, avant l'exportation ; ensuite les fils qui calculent
+// les images ne font que le lire. Le filtre « watermark » de MLT partage son lecteur et ses réglages entre les fils :
+// logo remplacé par un rectangle blanc, ou mal placé sur une image, au hasard.
+struct LogoPose
+{
+    struct Taille { int largeur = 0, hauteur = 0, l = 0, h = 0; std::vector<uint8_t> pixels; };
+    std::vector<uint8_t> source; // RGBA, couleurs déjà multipliées par la transparence
+    int sl = 0, sh = 0;
+    double x = 0, y = 0, l = 0, h = 0; // fraction de l'image
+    double opacite = 1;
+    int fondu = 0, total = 0; // images
+    std::mutex verrou;
+    std::vector<std::shared_ptr<const Taille>> tailles; // une par taille d'image demandée (une seule en général)
+
+    bool charger(Mlt::Profile &profil, const std::string &fichier)
+    {
+        Mlt::Producer lecteur(profil, fichier.c_str());
+        if (!lecteur.is_valid())
+            return false;
+        lecteur.seek(0); // un fichier image n'a que cette image-là
+        std::unique_ptr<Mlt::Frame> image(lecteur.get_frame());
+        if (!image || !image->is_valid() || image->get_int("test_image"))
+            return false;
+        sl = lecteur.get_int("meta.media.width");
+        sh = lecteur.get_int("meta.media.height");
+        if (sl < 1 || sh < 1)
+            return false;
+        image->set("consumer.rescale", "none"); // taille d'origine, sans bandes
+        image->set("rescale_width", sl);
+        image->set("rescale_height", sh);
+        mlt_image_format format = mlt_image_rgba;
+        const uint8_t *p = image->get_image(format, sl, sh);
+        if (!p || format != mlt_image_rgba || sl < 1 || sh < 1 || image->get_int("test_image"))
+            return false;
+        source.assign(p, p + size_t(sl) * sh * 4);
+        for (size_t i = 0; i < source.size(); i += 4)
+            for (int c = 0; c < 3; ++c)
+                source[i + c] = uint8_t((source[i + c] * source[i + 3] + 127) / 255);
+        return true;
+    }
+
+    std::shared_ptr<const Taille> pour(int largeur, int hauteur)
+    {
+        const std::lock_guard<std::mutex> garde(verrou);
+        for (const auto &t : tailles)
+            if (t->largeur == largeur && t->hauteur == hauteur)
+                return t;
+        auto t = std::make_shared<Taille>();
+        t->largeur = largeur;
+        t->hauteur = hauteur;
+        t->l = std::max(1, int(std::lround(l * largeur)));
+        t->h = std::max(1, int(std::lround(h * hauteur)));
+        t->pixels.resize(size_t(t->l) * t->h * 4);
+        SwsContext *c = sws_getContext(sl, sh, AV_PIX_FMT_RGBA, t->l, t->h, AV_PIX_FMT_RGBA,
+                                       SWS_BICUBIC | SWS_ACCURATE_RND | SWS_FULL_CHR_H_INT, nullptr, nullptr, nullptr);
+        if (!c)
+            return nullptr;
+        const uint8_t *de[4] = {source.data()};
+        const int pasDe[4] = {sl * 4};
+        uint8_t *vers[4] = {t->pixels.data()};
+        const int pasVers[4] = {t->l * 4};
+        sws_scale(c, de, pasDe, 0, sh, vers, pasVers);
+        sws_freeContext(c);
+        tailles.push_back(t);
+        return t;
+    }
+
+    double opaciteA(int position) const // apparition au début, disparition à la fin
+    {
+        if (fondu <= 0 || total <= 2 * fondu + 2)
+            return opacite;
+        const int bord = std::min(position, total - 1 - position);
+        return opacite * std::clamp(double(bord) / fondu, 0.0, 1.0);
+    }
+
+    static int image(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *largeur, int *hauteur, int)
+    {
+        const int position = int(reinterpret_cast<intptr_t>(mlt_frame_pop_service(trame)));
+        auto *self = static_cast<LogoPose *>(mlt_frame_pop_service(trame));
+        *format = mlt_image_rgba;
+        const int erreur = mlt_frame_get_image(trame, image, format, largeur, hauteur, 1);
+        if (erreur || !*image || *format != mlt_image_rgba)
+            return erreur;
+        const int o = int(std::lround(self->opaciteA(position) * 256));
+        const auto t = o > 0 ? self->pour(*largeur, *hauteur) : nullptr;
+        if (!t)
+            return 0;
+        const int x0 = int(std::lround(self->x * *largeur)), y0 = int(std::lround(self->y * *hauteur));
+        for (int j = std::max(0, -y0); j < t->h && y0 + j < *hauteur; ++j) {
+            for (int i = std::max(0, -x0); i < t->l && x0 + i < *largeur; ++i) {
+                const uint8_t *s = t->pixels.data() + (size_t(j) * t->l + i) * 4;
+                uint8_t *d = *image + (size_t(y0 + j) * *largeur + x0 + i) * 4;
+                const int reste = 255 * 256 - s[3] * o;
+                for (int c = 0; c < 3; ++c)
+                    d[c] = uint8_t(std::min(255, (s[c] * o * 255 + d[c] * reste + 32640) / 65280));
+                d[3] = uint8_t(std::min(255, (s[3] * o * 255 + d[3] * reste + 32640) / 65280));
+            }
+        }
+        return 0;
+    }
+
+    static mlt_frame traiter(mlt_filter filtre, mlt_frame trame)
+    {
+        mlt_frame_push_service(trame, filtre->child);
+        mlt_frame_push_service(trame, reinterpret_cast<void *>(intptr_t(mlt_filter_get_position(filtre, trame))));
+        mlt_frame_push_get_image(trame, image);
+        return trame;
+    }
+};
+
 } // namespace
 
 static int principal(int argc, wchar_t **argv)
@@ -163,6 +278,7 @@ static int principal(int argc, wchar_t **argv)
 
     int code = 0;
     {
+        LogoPose logoPose;   // avant le montage : encore là quand ses dernières images sont rendues
         Mlt::Profile profil; // pris dans le fichier du montage (taille, cadence, proportions)
         Mlt::Producer complet(profil, "xml", montage.c_str());
         if (!complet.is_valid() || complet.get_playtime() <= 0) {
@@ -236,29 +352,26 @@ static int principal(int argc, wchar_t **argv)
         const bool moitie = mesure; // la barre : la mesure a fait la première moitié
         std::unique_ptr<Mlt::Filter> filigrane;
         if (const size_t barre = logo.rfind('|'); barre != std::string::npos) {
-            filigrane = std::make_unique<Mlt::Filter>(profil, "watermark", logo.substr(0, barre).c_str());
-            if (filigrane->is_valid()) {
-                // place « x%/y%:l%xh% » + opacité ; fondu : images clés au début et à la fin
-                std::string place = logo.substr(barre + 1);
-                for (char &c : place)
-                    if (c == '/' || c == ':' || c == 'x')
-                        c = ' ';
-                char o[32];
-                std::snprintf(o, sizeof o, " %.4f", logoOpacite / 100.0);
-                std::string rect = place + o;
-                const int f = int(std::lround(logoFondu * profil.fps()));
-                if (f > 0 && total > 2 * f + 2) {
-                    const std::string zero = place + " 0";
-                    rect = "0=" + zero + ";" + std::to_string(f) + "=" + place + o + ";" + std::to_string(total - 1 - f) + "="
-                           + place + o + ";" + std::to_string(total - 1) + "=" + zero;
-                }
-                filigrane->set("composite.rect", rect.c_str());
-                filigrane->set("composite.distort", 0);
-                filigrane->set("composite.fill", 1);
-                filigrane->set("composite.halign", "left");
-                filigrane->set("composite.valign", "top");
-                montageMlt.attach(*filigrane);
+            double x = 0, y = 0, l = 0, h = 0; // « x%/y%:l%xh% »
+            if (std::sscanf(logo.c_str() + barre + 1, "%lf%%/%lf%%:%lf%%x%lf%%", &x, &y, &l, &h) != 4
+                || !logoPose.charger(profil, logo.substr(0, barre))) {
+                std::fprintf(stderr, "Le logo n'a pas pu etre lu.\n");
+                std::printf("erreur logo\n");
+                return 3; // mieux qu'une vidéo entière sans son logo
             }
+            logoPose.x = x / 100;
+            logoPose.y = y / 100;
+            logoPose.l = l / 100;
+            logoPose.h = h / 100;
+            logoPose.opacite = logoOpacite / 100.0;
+            logoPose.fondu = int(std::lround(logoFondu * profil.fps()));
+            logoPose.total = total;
+            mlt_filter f = mlt_filter_new();
+            f->child = &logoPose;
+            f->process = LogoPose::traiter;
+            filigrane = std::make_unique<Mlt::Filter>(f);
+            mlt_filter_close(f); // Mlt::Filter garde sa propre référence
+            montageMlt.attach(*filigrane);
         }
         encodeur.connect(montageMlt);
         montageMlt.set_speed(1);
