@@ -2,6 +2,7 @@
 #pragma once
 
 #include "moteur.h"
+#include "projets_motion.h"
 
 #include <QHash>
 #include <QWidget>
@@ -18,6 +19,9 @@ public:
     explicit Medias(Moteur *moteur, QWidget *parent = nullptr);
 
     // Importe des fichiers ; renvoie le nombre de fichiers refusés (illisibles).
+    // titre de Pixane Motion calculé à la taille du montage (net en 4K…) ; chemin : fichier déjà posé, pour son cadrage
+    projets_motion::Choix aLaTaille(const QString &motion, projets_motion::Choix choix, const QString &chemin = {}) const;
+    void tailleMotion(); // montage qui a changé de taille : ses titres de Pixane Motion sont recalculés
     int importer(const QStringList &chemins);
     void choisirFichiers();
     void majIcones();

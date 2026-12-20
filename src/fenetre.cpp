@@ -2970,7 +2970,7 @@ void Fenetre::choisirTitreMotion()
             return;
         choix = reglages.choix();
     }
-    const QString f = projets_motion::calculer(pixmot, this, choix);
+    const QString f = projets_motion::calculer(pixmot, this, m_medias->aLaTaille(pixmot, choix));
     if (f.isEmpty())
         return;
     m_medias->importer({f});

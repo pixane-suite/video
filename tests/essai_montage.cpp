@@ -291,6 +291,66 @@ double ecartMax(const QVector<QImage> &a, const QVector<QImage> &b, int *ou = nu
     return pire;
 }
 
+// Netteté dans un montage 4K : chaque élément du menu Montage est comparé au même élément d'un montage 1080p agrandi deux
+// fois (1 = simplement agrandi, donc flou ; plus = redessiné en 4K). PIXANE_ESSAI_SEUL=nettete : cet essai seulement.
+void essaiNettete()
+{
+    const QString noir = QDir::temp().filePath(QStringLiteral("pixane-essai-nettete.png"));
+    QImage n(320, 180, QImage::Format_RGB32);
+    n.fill(Qt::black);
+    n.save(noir);
+    const QString json = QDir::temp().filePath(QStringLiteral("pixane-essai-nettete.json"));
+    {
+        QFile f(json);
+        f.open(QIODevice::WriteOnly);
+        f.write(R"({"v":"5.7.0","fr":25,"ip":0,"op":50,"w":200,"h":200,"nm":"essai","ddd":0,"assets":[],"layers":[{"ddd":0,"ind":1,"ty":4,"nm":"carre","sr":1,"ks":{"o":{"a":0,"k":100},"r":{"a":0,"k":30},"p":{"a":0,"k":[100,100,0]},"a":{"a":0,"k":[0,0,0]},"s":{"a":0,"k":[100,100,100]}},"ao":0,"shapes":[{"ty":"gr","it":[{"ty":"rc","d":1,"s":{"a":0,"k":[50,50]},"p":{"a":0,"k":[0,0]},"r":{"a":0,"k":0}},{"ty":"fl","c":{"a":0,"k":[1,0,0,1]},"o":{"a":0,"k":100}},{"ty":"tr","p":{"a":0,"k":[0,0]},"a":{"a":0,"k":[0,0]},"s":{"a":0,"k":[100,100]},"r":{"a":0,"k":0},"o":{"a":0,"k":100}}]}],"ip":0,"op":50,"st":0,"bm":0}]})");
+    }
+    auto bords = [](const QImage &im) { // force des bords : somme des écarts au carré entre voisins
+        const QImage x = im.convertToFormat(QImage::Format_RGB888);
+        double t = 0;
+        for (int y = 0; y < x.height(); ++y) {
+            const uchar *l = x.constScanLine(y);
+            for (int i = 3; i < x.width() * 3; ++i)
+                t += (l[i] - l[i - 3]) * (l[i] - l[i - 3]);
+        }
+        return t;
+    };
+    auto mesurer = [&](const QString &nom, const std::function<int(Moteur &)> &poser, int position, double mini) {
+        QImage im[2];
+        bool pose = true;
+        for (int k = 0; k < 2; ++k) {
+            Moteur m;
+            m.reglerMontage(k ? QSize(3840, 2160) : QSize(1920, 1080), 25, 1, false);
+            m.poser(noir, 0, m.pisteVideo(0));
+            pose = pose && poser(m);
+            im[k] = rendre(m, position);
+        }
+        const double a = im[0].isNull() ? 0 : bords(im[0].scaled(3840, 2160, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+        const double r = a > 0 && !im[1].isNull() ? bords(im[1]) / a : 0;
+        verifier(pose && im[1].size() == QSize(3840, 2160) && r > mini,
+                 qPrintable(QStringLiteral("netteté en 4K : %1 (%2)").arg(nom).arg(r, 0, 'f', 2)));
+    };
+    for (const auto &m : titres::modeles()) {
+        Titre t = titres::parDefaut(m.cle);
+        if (!m.nom.contains(qEnvironmentVariable("PIXANE_ESSAI_NOM")) || m.cle == QLatin1String("visualiseur") || m.cle == QLatin1String("particules"))
+            continue;
+        if (t.texte.isEmpty())
+            t.texte = QStringLiteral("Pixane");
+        mesurer(QStringLiteral("titre « %1 »").arg(m.nom), [t](Moteur &x) { return x.ajouterTitre(t, 0); }, 60, 1.25);
+    }
+    for (const auto &e : modeles::tous()) {
+        if (e.amoi || !e.nom.contains(qEnvironmentVariable("PIXANE_ESSAI_NOM")))
+            continue;
+        const Titre t = e.titre;
+        mesurer(QStringLiteral("modèle « %1 »").arg(e.nom), [t](Moteur &x) { return x.ajouterTitre(t, 0); },
+                std::min(60, int(modeles::secondes(t) * 25 / 2)), 1.25); // au milieu, s'il est court
+    }
+    mesurer(QStringLiteral("animation Lottie"), [&](Moteur &x) { return x.poser(json, 0, x.ajouterPiste(true)); }, 10, 1.25);
+    mesurer(QStringLiteral("particules"), [](Moteur &x) { return x.ajouterParticules(titres::parDefaut(QStringLiteral("particules")), 0, 100); }, 60, 0.8);
+    QFile::remove(json);
+    QFile::remove(noir);
+}
+
 // Exportation : nom, infos et format pris sur le clip d'origine, pas sur un petit passage posé dessus
 void essaiClipPrincipal(const QString &video)
 {
@@ -550,6 +610,12 @@ int main(int argc, char *argv[])
         essaiClipPrincipal(QString::fromLocal8Bit(argv[1])); essaiFusion(QString::fromLocal8Bit(argv[1]));
         std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);
         std::fflush(stdout);
+        std::_Exit(g_erreurs ? 1 : 0);
+    }
+    if (qEnvironmentVariable("PIXANE_ESSAI_SEUL") == QLatin1String("nettete")) {
+        Moteur::demarrer();
+        essaiNettete();
+        std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);
         std::_Exit(g_erreurs ? 1 : 0);
     }
     if (qEnvironmentVariable("PIXANE_ESSAI_SEUL") == QLatin1String("son_croise")) { // recherche : fondu croisé du son
@@ -1793,7 +1859,7 @@ int main(int argc, char *argv[])
                          "modèle : enregistré sous un nom");
                 int n = 0;
                 for (const auto &e : modeles::tous())
-                    if (e.amoi) {
+                    if (e.amoi || !e.nom.contains(qEnvironmentVariable("PIXANE_ESSAI_NOM"))) {
                         ++n;
                         verifier(e.titre == b && modeles::supprimer(e.id), "modèle : relu à l'identique, puis enlevé");
                     }
@@ -5261,6 +5327,30 @@ int main(int argc, char *argv[])
                  "titre Motion : refait à l'ouverture du projet");
         verifier(choixDe(f1).reglages["Artiste"].toString() == QStringLiteral("Essai") && std::abs(choixDe(f1).duree - 9) < 1e-6,
                  "titre Motion : réglages retrouvés");
+        // net à toutes les tailles de montage (le modèle d'essai est une composition 1920 × 1080)
+        const struct { QSize t; const char *cadrage; double e; } tailles[] = {
+            {{1920, 1080}, "", 1}, {{3840, 2160}, "", 2}, {{4096, 2160}, "", 2}, {{4096, 2160}, "remplir", 4096 / 1920.0},
+            {{2560, 1440}, "", 2560 / 1920.0}, {{1280, 720}, "", 1}, {{1080, 1920}, "", 1}, {{1080, 1920}, "remplir", 1920 / 1080.0},
+            {{1080, 1080}, "", 1}, {{1080, 1350}, "remplir", 1.25}, {{2160, 3840}, "", 2160 / 1920.0}, {{3456, 2160}, "", 1.8},
+            {{3840, 1600}, "", 1600 / 1080.0}, {{7680, 4320}, "", 4}, {{3840, 2160}, "origine", 1}, {{0, 0}, "", 1}};
+        for (const auto &x : tailles)
+            verifier(std::abs(echelle(pm, x.t, QLatin1String(x.cadrage)) - x.e) < 1e-6,
+                     qPrintable(QStringLiteral("titre Motion : échelle dans un montage %1 × %2 %3")
+                                    .arg(x.t.width()).arg(x.t.height()).arg(QLatin1String(x.cadrage))));
+        Choix grand = choixDe(f1);
+        grand.echelle = echelle(pm, {3840, 2160});
+        const QString f4 = calculer(pm, nullptr, grand);
+        verifier(!f4.isEmpty() && f4 != f1 && mt.tailleAffichee(f4).toSize() == QSize(3840, 2160), "titre Motion : calculé en 4K");
+        verifier(std::abs(choixDe(f4).echelle - 2) < 1e-6 && rendu(pm, choixDe(f4)) == f4 && std::abs(choixDe(f1).echelle - 1) < 1e-6,
+                 "titre Motion : taille gardée avec ses réglages");
+        Moteur m4;
+        m4.reglerMontage({3840, 2160}, 25, 1, false);
+        verifier(m4.poser(f4, 0, m4.pisteVideo(0)) && !m4.tailleDifferente(f4) && m4.tailleDifferente(f1),
+                 "titre Motion : à la taille du montage 4K");
+        QJsonObject p4 = m4.versJson(QDir::tempPath());
+        QFile::remove(f4);
+        retrouver(p4, nullptr);
+        verifier(QFileInfo::exists(f4), "titre Motion : refait en 4K à l'ouverture du projet");
     }
     essaiClipPrincipal(QString::fromLocal8Bit(argv[1])); essaiFusion(QString::fromLocal8Bit(argv[1]));
     Moteur::arreter();

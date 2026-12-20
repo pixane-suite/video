@@ -22,6 +22,7 @@
 #include <QSaveFile>
 #include <QSettings>
 
+#include <algorithm>
 #include <memory>
 
 namespace projets_motion {
@@ -104,10 +105,21 @@ Reglables reglables(const QString &pixmot)
             r.protege_fin = c["protege_fin"].toDouble();
             r.ips = c["ips"].toDouble(30);
             r.largeur = c["largeur"].toInt(1920);
+            r.hauteur = c["hauteur"].toInt(1080);
             break;
         }
     }
     return r;
+}
+
+double echelle(const QString &pixmot, QSize montage, const QString &cadrage)
+{
+    const Reglables r = reglables(pixmot);
+    if (montage.isEmpty() || r.largeur <= 0 || r.hauteur <= 0 || cadrage == QLatin1String("origine"))
+        return 1;
+    const double x = double(montage.width()) / r.largeur, y = double(montage.height()) / r.hauteur;
+    const double e = std::clamp(cadrage == QLatin1String("remplir") ? std::max(x, y) : std::min(x, y), 1.0, 4.0); // 4 : limite de Motion
+    return e < 1.01 ? 1 : e;
 }
 
 QString rendu(const QString &pixmot, const Choix &choix)
@@ -116,6 +128,8 @@ QString rendu(const QString &pixmot, const Choix &choix)
     QByteArray c;
     if (!choix.vide())                          // d'autres choix : un autre fichier calculé
         c = QJsonDocument(choix.reglages).toJson(QJsonDocument::Compact) + "|" + QByteArray::number(choix.duree, 'g', 12);
+    if (choix.echelle > 1)
+        c += "|x" + QByteArray::number(choix.echelle, 'f', 4);
     if (const QString motion = dossierMotion(); !motion.isEmpty()) // Pixane Motion mis à jour : son dessin a pu changer
         c += "|" + dossiers::empreinte(QDir(motion).filePath(QStringLiteral("pixane-motion-export.exe"))).toUtf8();
     if (!c.isEmpty()) {
@@ -133,6 +147,7 @@ Choix choixDe(const QString &fichier)
         const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
         c.reglages = o["reglages"].toObject();
         c.duree = o["duree"].toDouble();
+        c.echelle = std::max(1.0, o["echelle"].toDouble(1));
     }
     return c;
 }
@@ -170,7 +185,7 @@ QString calculer(const QString &pixmot, QWidget *parent, const Choix &choix)
             return {};
         // ProRes 4444 : transparence gardée, qualité de montage ; le son seulement si la composition en a
         f.write(QJsonDocument(QJsonObject{{"format", "mov_prores_4444"}, {"fichier", QDir::toNativeSeparators(sortie)},
-                                          {"alpha", true}, {"son", true}, {"qualite", 90}, {"echelle", 1.0},
+                                          {"alpha", true}, {"son", true}, {"qualite", 90}, {"echelle", choix.echelle},
                                           {"reglages", choix.reglages}, {"duree", choix.duree}})
                     .toJson());
     }
@@ -215,7 +230,7 @@ QString calculer(const QString &pixmot, QWidget *parent, const Choix &choix)
     if (avance)
         QObject::connect(avance.get(), &QProgressDialog::canceled, &p, [&] {
             QFile s(stop);
-            s.open(QIODevice::WriteOnly); // pixane-motion-export s'arrête entre deux images
+            (void)s.open(QIODevice::WriteOnly); // pixane-motion-export s'arrête entre deux images
         });
     p.setWorkingDirectory(motion);
     p.start(QDir(motion).filePath(QStringLiteral("pixane-motion-export.exe")),
@@ -230,10 +245,10 @@ QString calculer(const QString &pixmot, QWidget *parent, const Choix &choix)
         QFile f(QDir(dossier).filePath(QStringLiteral("source.txt")));
         if (f.open(QIODevice::WriteOnly))
             f.write(QDir::fromNativeSeparators(QFileInfo(pixmot).absoluteFilePath()).toUtf8());
-        if (!choix.vide()) {
+        if (!choix.vide() || choix.echelle > 1) {
             QFile c(QDir(dossier).filePath(QStringLiteral("choix.json")));
             if (c.open(QIODevice::WriteOnly))
-                c.write(QJsonDocument(QJsonObject{{"reglages", choix.reglages}, {"duree", choix.duree}}).toJson());
+                c.write(QJsonDocument(QJsonObject{{"reglages", choix.reglages}, {"duree", choix.duree}, {"echelle", choix.echelle}}).toJson());
         }
         jb::ecrire(jb::Partie::Projet, jb::Niveau::Info, "projet Pixane Motion calculé : %s", qUtf8Printable(sortie));
         ++g_calculs;
@@ -391,7 +406,7 @@ QJsonObject versJson(const QString &fichier)
     if (s.isEmpty())
         return {};
     const Choix c = choixDe(fichier);
-    return {{"source", s}, {"reglages", c.reglages}, {"duree", c.duree}};
+    return {{"source", s}, {"reglages", c.reglages}, {"duree", c.duree}, {"echelle", c.echelle}};
 }
 
 void retrouver(QJsonObject &montage, QWidget *parent)
@@ -417,6 +432,7 @@ void retrouver(QJsonObject &montage, QWidget *parent)
         Choix choix;
         choix.reglages = m["reglages"].toObject();
         choix.duree = m["duree"].toDouble();
+        choix.echelle = std::max(1.0, m["echelle"].toDouble(1));
         const QString s = m["source"].toString();
         refaits[chemin] = QFileInfo::exists(s) && !dossierMotion().isEmpty() ? calculer(s, parent, choix) : QString();
     }

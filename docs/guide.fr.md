@@ -177,6 +177,10 @@ comme modèle de titre pour Pixane Video), en vignettes. Un double-clic ouvre la
 - **Ajouter un modèle…** prend un fichier .pixmot reçu ou téléchargé ; **Enregistrer une copie…** en fait un seul fichier à
   donner, images comprises ; **Enlever** le retire de la liste. **Ouvrir le dossier** montre où ils sont rangés.
 
+Le titre est calculé **à la taille du montage** (4K, 2K, vertical, taille libre…) : il reste net, et il est recalculé si vous
+changez la taille du montage. En 4K, ce calcul est plus long. Un titre posé avec une version plus ancienne : **Mettre à jour
+depuis Pixane Motion** (clic droit dans MÉDIAS).
+
 Le projet retient les réglages : si le dossier de travail a été vidé, les titres sont recalculés à l'ouverture (Pixane
 Motion et le modèle doivent être là).
 

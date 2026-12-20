@@ -169,6 +169,10 @@ on a free video track above the video.
 - **Add a template…** takes a .pixmot file you received or downloaded; **Save a copy…** makes a single file to give away,
   pictures included; **Remove** takes it off the list. **Open the folder** shows where they are stored.
 
+The title is rendered **at the size of the sequence** (4K, 2K, vertical, custom size...): it stays sharp, and it is rendered again
+if you change the size of the sequence. In 4K this takes longer. For a title added with an older version: **Update from
+Pixane Motion** (right-click in MEDIA).
+
 The project remembers the settings: if the work folder has been emptied, the titles are rendered again when it opens
 (Pixane Motion and the template must be there).
 

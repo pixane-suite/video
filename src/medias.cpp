@@ -1,5 +1,6 @@
 #include "medias.h"
 
+#include "cadrage.h"
 #include "pixane_photo.h"
 
 #include "dialogue_infos_fichier.h"
@@ -11,6 +12,7 @@
 #include "temps.h"
 
 #include <algorithm>
+#include <cmath>
 #include <QActionGroup>
 #include <QApplication>
 #include <QDir>
@@ -195,7 +197,7 @@ int Medias::importer(const QStringList &cheminsDonnes)
     for (const QString &c : cheminsDonnes) {
         if (!projets_motion::estProjet(c)) {
             chemins << c;
-        } else if (const QString f = projets_motion::calculer(QFileInfo(c).absoluteFilePath(), window()); !f.isEmpty()) {
+        } else if (const QString f = projets_motion::calculer(QFileInfo(c).absoluteFilePath(), window(), aLaTaille(c, {})); !f.isEmpty()) {
             chemins << f;
         }
     }
@@ -230,10 +232,47 @@ int Medias::importer(const QStringList &cheminsDonnes)
     return refuses;
 }
 
+projets_motion::Choix Medias::aLaTaille(const QString &motion, projets_motion::Choix choix, const QString &chemin) const
+{
+    QString place = cadrage::reglage() == QLatin1String("remplir") ? QStringLiteral("remplir") : QString();
+    if (!chemin.isEmpty())
+        for (const ClipPose &c : m_moteur->clipsDeplies())
+            if (!c.estTitre && QFileInfo(c.chemin) == QFileInfo(chemin)) {
+                place = c.effets.cadrage;
+                break;
+            }
+    // montage vide et automatique : sa taille n'est pas encore connue
+    choix.echelle = m_moteur->profilFixe() ? projets_motion::echelle(motion, m_moteur->tailleImage(), place) : 1;
+    return choix;
+}
+
+void Medias::tailleMotion()
+{
+    QStringList faits;
+    const auto clips = m_moteur->clipsDeplies();
+    for (const ClipPose &c : clips) {
+        if (c.estTitre || c.estSon || faits.contains(c.chemin))
+            continue;
+        faits << c.chemin;
+        const QString motion = projets_motion::source(c.chemin);
+        if (motion.isEmpty() || !QFileInfo::exists(motion) || projets_motion::dossierMotion().isEmpty())
+            continue;
+        const projets_motion::Choix avant = projets_motion::choixDe(c.chemin), choix = aLaTaille(motion, avant, c.chemin);
+        if (std::abs(choix.echelle - avant.echelle) < 1e-4)
+            continue;
+        const QString nouveau = projets_motion::calculer(motion, window(), choix);
+        if (nouveau.isEmpty() || QFileInfo(nouveau) == QFileInfo(c.chemin))
+            continue;
+        m_moteur->remplacerFichier(c.chemin, nouveau);
+        retirer({c.chemin});
+        importer({nouveau});
+    }
+}
+
 void Medias::majMotion(const QString &chemin, const QString &motion)
 {
     // le projet a changé depuis le calcul : nouvelle empreinte, donc nouveau fichier calculé
-    const QString nouveau = projets_motion::calculer(motion, window(), projets_motion::choixDe(chemin));
+    const QString nouveau = projets_motion::calculer(motion, window(), aLaTaille(motion, projets_motion::choixDe(chemin), chemin));
     if (nouveau.isEmpty())
         return;
     if (QFileInfo(nouveau) == QFileInfo(chemin)) {
@@ -253,7 +292,7 @@ void Medias::reglerMotion(const QString &chemin, const QString &motion, int clip
     DialogueTitreMotion d(motion, projets_motion::choixDe(chemin), false, window());
     if (d.exec() != QDialog::Accepted)
         return;
-    const QString nouveau = projets_motion::calculer(motion, window(), d.choix());
+    const QString nouveau = projets_motion::calculer(motion, window(), aLaTaille(motion, d.choix(), chemin));
     if (nouveau.isEmpty() || QFileInfo(nouveau) == QFileInfo(chemin))
         return;
     const int n = m_moteur->remplacerFichier(chemin, nouveau, clip);

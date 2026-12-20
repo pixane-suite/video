@@ -223,6 +223,7 @@ void Fenetre::reglagesMontage(bool nouveau)
     if (!m_moteur->reglerMontage(d.taille(), d.ipsNum(), d.ipsDen(), d.automatique()))
         return;
     if (!vide && m_moteur->tailleImage() != avant) {
+        m_medias->tailleMotion(); // titres de Pixane Motion : recalculés à la nouvelle taille, pas agrandis
         // clips déjà posés qui n'ont plus la taille du montage : demander comment les placer (comme à la pose)
         QVector<ClipPose> autres;
         QString premier;

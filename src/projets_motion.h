@@ -7,6 +7,7 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QPixmap>
+#include <QSize>
 #include <QString>
 #include <QStringList>
 
@@ -20,6 +21,7 @@ QString dossierMotion();                            // dossier de Pixane Motion 
 struct Choix {
     QJsonObject reglages;
     double duree = 0;
+    double echelle = 1; // titre calculé plus grand que sa composition (montage en 4K…) : voir echelle()
     bool vide() const { return reglages.isEmpty() && duree <= 0; }
 };
 // Ce que la composition active du projet laisse régler : valeurs publiées (nom, chemin, valeur), durée, début et
@@ -28,9 +30,12 @@ struct Reglables {
     QJsonArray publiees;
     double duree = 0, protege_debut = 0, protege_fin = 0;
     double ips = 30;
-    int largeur = 1920;
+    int largeur = 1920, hauteur = 1080;
 };
 Reglables reglables(const QString &pixmot);
+// Échelle de calcul pour qu'un titre soit net dans un montage de cette taille (n'importe laquelle) : 2 pour une composition
+// 1080p dans un montage 4K. Jamais sous 1 ; « cadrage » : celui du clip (« », « remplir », « origine » = un pixel pour un pixel).
+double echelle(const QString &pixmot, QSize montage, const QString &cadrage = {});
 enum class Genre { Texte, Image, Police, Couleur, Nombres };
 Genre genre(const QString &chemin);                 // d'après le chemin d'une valeur publiée
 // Choix pour un titre neuf : options gardées de la dernière fois (garderOptions), et l'artiste, le titre et l'année lus
