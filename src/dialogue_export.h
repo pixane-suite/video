@@ -30,6 +30,8 @@ class Producer;
 
 class QFrame;
 
+#include "controle_pistes.h"
+
 class DialogueExport : public QDialog
 {
     Q_OBJECT
@@ -53,6 +55,7 @@ public:
     void setInfos(const etiquettes::Infos &i);        // artiste, titre, année proposés
     etiquettes::Infos infos() const;
     void setNom(const QString &nom);                   // nom proposé pour le fichier
+    void setPistes(const ControlePistes &c);           // pistes coupées ou masquées, vidéos sans son : signalées
     void setFichierOrigine(const QString &chemin);     // pour « Comme le fichier d'origine »
     void setApercu(const QString &montage, int position); // montage enregistré (.mlt) : aperçu dans la fenêtre
     // fichiers des exportations pas finies de la file : un nom déjà pris est signalé (remplacer, renommer, annuler)
@@ -143,8 +146,9 @@ private:
 
     QLabel *m_resume;
     // avertissements sous les réglages (rien n'est bloqué) : image plus petite que le montage, débit trop bas
-    QFrame *m_alerteTaille, *m_alerteDebit;
-    QLabel *m_texteTaille, *m_texteDebit;
+    QFrame *m_alerteTaille, *m_alerteDebit, *m_alertePistes;
+    QLabel *m_texteTaille, *m_texteDebit, *m_textePistes;
+    ControlePistes m_pistes;
     QPushButton *m_boutonDebit;
     void majAlertes(const exportation::Reglages &r, QSize t);
 };

@@ -2342,6 +2342,26 @@ int main(int argc, char *argv[])
         const double son = volume(m, 50);
         std::printf("        volume du son à l'image 50 : %.4f\n", son);
         verifier(son > 0.001, "le son sort (piste A1)");
+        {   // ce que la fenêtre d'exportation signale ; chaque changement est annulé
+            const int a1 = m.pisteAudio(0), v1 = m.pisteVideo(0), sonDeA = m.lies(a).last();
+            const QString nomA1 = m.piste(a1).nom, nomV1 = m.piste(v1).nom, nomVideo = QFileInfo(video).fileName();
+            verifier(m.controlePistes() == ControlePistes{}, "exportation : rien à signaler");
+            m.reglerPiste(a1, false, true);
+            verifier(m.controlePistes() == ControlePistes{true, {nomA1}, {}, {}}, "exportation : A1 coupée, aucun son");
+            m.annuler();
+            m.reglerPiste(v1, true, false);
+            verifier(m.controlePistes() == ControlePistes{false, {}, {nomV1}, {}}, "exportation : V1 masquée");
+            m.annuler();
+            m.reglerPiste(m.pisteAudio(1), false, true);
+            verifier(m.controlePistes() == ControlePistes{}, "exportation : piste coupée mais vide, pas signalée");
+            m.annuler();
+            m.delier(sonDeA);
+            m.supprimer(sonDeA, false);
+            verifier(m.controlePistes() == ControlePistes{false, {}, {}, {nomVideo}}, "exportation : une vidéo sans son");
+            m.annuler();
+            m.annuler();
+            verifier(m.controlePistes() == ControlePistes{} && m.clips().size() == 4, "exportation : tout est remis");
+        }
         m.reglerPiste(m.pisteAudio(0), false, true);
         verifier(volume(m, 50) >= 0 && volume(m, 50) < 0.0001, "A1 coupée : silence");
         m.annuler();

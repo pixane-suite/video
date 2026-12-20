@@ -9,7 +9,8 @@ Les installateurs gardent le numéro 0.31.1 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
-(rien pour l'instant)
+- **Exporter** : la fenêtre signale un montage sans aucun son, les pistes son coupées, les pistes image masquées et les
+  vidéos sans son (rien n'est bloqué) ; l'assistant IA reçoit les mêmes avertissements.
 
 ## Corrections
 

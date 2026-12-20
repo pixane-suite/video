@@ -1267,6 +1267,10 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
   montage en 4K exporté en 1080p), un message le dit, avec le bouton **Reprendre la taille du montage**. Un **débit
   fixe trop bas** pour la taille choisie est signalé aussi, avec un bouton pour mettre le débit conseillé. Rien n'est bloqué :
   exportez quand même si c'est voulu.
+- **Pistes oubliées** : la fenêtre signale aussi, avant d'exporter, un montage où **aucun son** ne joue, les **pistes son
+  coupées** et les **pistes image masquées** qui portent des clips (elles ne seront pas dans le fichier), et les **vidéos
+  sans son** (aucun clip de son pendant qu'on les voit). Pour corriger : **Annuler**, puis le bouton du son ou de l'œil de
+  la piste. Les pistes vides et celles des caméras d'un montage multicaméra ne sont pas signalées.
 - **Nom du fichier** : le nom du fichier vidéo le plus présent dans le montage est proposé (sinon celui du projet).
 - **Artiste**, **Titre** et **Année** : trois cases écrites dans le fichier exporté (VLC, l'Explorateur et les lecteurs
   de musique les affichent). Elles sont proposées d'après le premier fichier posé : ce qu'il contient déjà, sinon son nom

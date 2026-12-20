@@ -3439,6 +3439,7 @@ void Fenetre::exporter()
                      copiable.possible ? copiable.codec : QString(), this);
     d.setImageFond(m_moniteur->ecran()->image());
     d.setFichiersEnFile(m_exports->fichiersEnFile());
+    d.setPistes(m_moteur->controlePistes());
     { // nom proposé : le fichier le plus présent dans le montage (souvent le clip d'origine), sinon le projet
         const ClipPose principal = m_moteur->clipPrincipal();
         if (!principal.chemin.isEmpty())

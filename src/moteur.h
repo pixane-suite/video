@@ -7,6 +7,7 @@
 // Pistes MLT : 0 = fond noir, puis les pistes vidéo (V1 en dessous), puis les pistes audio. Les pistes vidéo sont
 // superposées au fond par la transition « affine » (gère la transparence), le son des pistes audio est additionné.
 #pragma once
+#include "controle_pistes.h"
 
 #include "couleurs_calcul.h"
 #include "sous_titres.h"
@@ -431,6 +432,7 @@ public:
         double entree = 0, duree = 0, debut = 0; // secondes : dans le fichier, longueur, dans le montage
     };
     SonCopiable sonCopiable() const;
+    ControlePistes controlePistes() const; // pistes coupées ou masquées, vidéos sans son (avant d'exporter)
     QVector<texteefface::Travail> textesAEnlever() const; // calculs nécessaires aux clips dont un texte est enlevé
     // Voix et musique (IA) : le son du clip (ou de ses clips de son liés) joue sans la voix (« sans_voix »), la voix
     // seule (« voix ») ou d'origine (« »). Tant que la séparation n'est pas prête, le son d'origine est joué.

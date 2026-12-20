@@ -769,11 +769,26 @@ assistant::Reponse Fenetre::outilAssistant(const QString &nom, const QJsonObject
             dock->show();
             dock->raise();
         }
+        // ce qui manquera dans le fichier : l'assistant le dit à l'utilisateur
+        const ControlePistes pistes = m_moteur->controlePistes();
+        const QString separateur = QStringLiteral(", ");
+        QString alertes;
+        if (!r.son.isEmpty()) {
+            if (pistes.aucunSon)
+                alertes += QStringLiteral("\nWarning: no sound plays in the edit, the exported file will be silent.");
+            if (!pistes.coupees.isEmpty())
+                alertes += QStringLiteral("\nWarning: muted audio tracks, not exported: %1.").arg(pistes.coupees.join(separateur));
+            if (!pistes.aucunSon && !pistes.videosSansSon.isEmpty() && !r.video.isEmpty())
+                alertes += QStringLiteral("\nWarning: videos without any sound: %1.").arg(pistes.videosSansSon.join(separateur));
+        }
+        if (!r.video.isEmpty() && !pistes.masquees.isEmpty())
+            alertes += QStringLiteral("\nWarning: hidden video tracks, not exported: %1.").arg(pistes.masquees.join(separateur));
         return Reponse::ok(QStringLiteral("Export added to the queue (%1, %2×%3): %4").arg(p.nom).arg(taille.width())
                                .arg(taille.height()).arg(QDir::toNativeSeparators(fichier))
                            + (m_exports->attendDemarrage()
                                   ? QStringLiteral("\nNot started: the user must press Start in the EXPORTS panel.")
-                                  : QString()));
+                                  : QString())
+                           + alertes);
     }
     if (nom == QLatin1String("open_tool")) {
         const QString outil = a.value("tool").toString();

@@ -1222,6 +1222,10 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
   exported in 1080p), a message says so, with the **Use the edit's size** button. A **fixed bit rate too low** for the
   chosen size is pointed out too, with a button to set the advised bit rate. Nothing is blocked: export anyway if you
   mean it.
+- **Forgotten tracks**: before exporting, the window also points out an edit where **no sound** plays, **muted audio
+  tracks** and **hidden video tracks** that hold clips (they will not be in the file), and **videos without sound** (no
+  sound clip while they are shown). To fix it: **Cancel**, then the track's sound or eye button. Empty tracks and the
+  camera tracks of a multicamera edit are not pointed out.
 - **File name**: the name of the video file most present in the edit is suggested (otherwise the project's name).
 - **Artist**, **Title** and **Year**: three boxes written into the exported file (VLC, File Explorer and music players
   show them). They are suggested from the first file placed: what it already holds, otherwise its name when it is written

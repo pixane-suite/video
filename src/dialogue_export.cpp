@@ -368,6 +368,10 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
     m_alerteDebit = alerte("alerte_debit", m_texteDebit, m_boutonDebit);
     connect(m_boutonDebit, &QPushButton::clicked, this, [this] { m_debit->setValue(m_boutonDebit->property("debit").toDouble()); });
 
+    QPushButton *sansBouton = nullptr;
+    m_alertePistes = alerte("alerte_pistes", m_textePistes, sansBouton);
+    sansBouton->hide(); // rien à corriger ici : les pistes se règlent sur la ligne de temps
+
     auto *defile = new QScrollArea(this);
     m_defile = defile;
     defile->setWidget(contenu);
@@ -377,6 +381,7 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
     auto *colonne = new QVBoxLayout;
     colonne->setSpacing(10);
     colonne->addWidget(defile, 1);
+    colonne->addWidget(m_alertePistes);
     colonne->addWidget(m_alerteTaille);
     colonne->addWidget(m_alerteDebit);
     colonne->addWidget(section(tr("RÉSUMÉ"), this));
@@ -812,6 +817,31 @@ void DialogueExport::majAlertes(const Reglages &r, QSize t)
         m_boutonDebit->setProperty("debit", conseil);
     }
     m_alerteDebit->setVisible(conseil > 0);
+
+    // pistes : seulement ce qui concerne le fichier demandé (son seul, image sans son…)
+    auto noms = [](const QStringList &l) { // trois noms au plus
+        return l.size() <= 3 ? l.join(QStringLiteral(", "))
+                             : tr("%1… (%2 en tout)").arg(l.mid(0, 3).join(QStringLiteral(", "))).arg(l.size());
+    };
+    QStringList pistes;
+    if (!r.son.isEmpty()) {
+        if (m_pistes.aucunSon)
+            pistes << tr("Aucun son ne joue dans le montage : le fichier exporté sera muet.");
+        if (!m_pistes.coupees.isEmpty())
+            pistes << tr("Son coupé, absent de l'exportation : %1.").arg(m_pistes.coupees.join(QStringLiteral(", ")));
+        if (!m_pistes.aucunSon && !m_pistes.videosSansSon.isEmpty() && !r.video.isEmpty())
+            pistes << tr("Vidéo sans son : %1.").arg(noms(m_pistes.videosSansSon));
+    }
+    if (!r.video.isEmpty() && !m_pistes.masquees.isEmpty())
+        pistes << tr("Piste masquée, absente de l'exportation : %1.").arg(m_pistes.masquees.join(QStringLiteral(", ")));
+    m_textePistes->setText(pistes.join(QLatin1Char('\n')));
+    m_alertePistes->setVisible(!pistes.isEmpty());
+}
+
+void DialogueExport::setPistes(const ControlePistes &c)
+{
+    m_pistes = c;
+    majResume();
 }
 
 QString DialogueExport::nomExport() const

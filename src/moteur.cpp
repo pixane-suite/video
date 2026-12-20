@@ -1087,6 +1087,45 @@ QStringList Moteur::fichiersDetoures() const
     return f;
 }
 
+ControlePistes Moteur::controlePistes() const
+{
+    ControlePistes r;
+    QVector<const Clip *> sons; // tous les clips de son actifs, même sur une piste coupée (signalée à part)
+    QSet<int> pistesUtiles;     // pistes qui portent au moins un clip actif
+    r.aucunSon = true;
+    for (const Clip &c : m_clips) {
+        if (!c.actif)
+            continue;
+        pistesUtiles.insert(c.piste);
+        if (c.estSon) {
+            sons << &c;
+            if (!piste(c.piste).muette)
+                r.aucunSon = false;
+        }
+    }
+    for (const PisteInfo &p : m_pistes) {
+        // multicaméra : les pistes des caméras sont masquées et coupées exprès
+        if (p.angle > 0 || !pistesUtiles.contains(p.id))
+            continue;
+        if (p.video && p.masquee)
+            r.masquees << p.nom;
+        else if (!p.video && p.muette)
+            r.coupees << p.nom;
+    }
+    for (const Clip &c : m_clips) {
+        if (!c.actif || c.estSon || c.estTitre || c.estImage || c.figee >= 0 || c.chemin.isEmpty())
+            continue;
+        const PisteInfo p = piste(c.piste);
+        if (p.masquee || p.angle > 0)
+            continue;
+        const bool sonore = std::any_of(sons.cbegin(), sons.cend(),
+                                        [&c](const Clip *s) { return s->debut < c.fin() && s->fin() > c.debut; });
+        if (const QString nom = QFileInfo(c.chemin).fileName(); !sonore && !r.videosSansSon.contains(nom))
+            r.videosSansSon << nom;
+    }
+    return r;
+}
+
 Moteur::SonCopiable Moteur::sonCopiable() const
 {
     SonCopiable r;

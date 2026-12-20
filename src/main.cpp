@@ -1034,6 +1034,8 @@ int main(int argc, char *argv[])
                     r.cote = 1080;
                     s.setValue("export/reglages", QJsonDocument(r.json()).toJson());
                     DialogueExport de(QSize(3840, 2160), 16.0 / 9.0, 2250, 25, QString(), f);
+                    de.setPistes({false, {QStringLiteral("A1")}, {QStringLiteral("V2"), QStringLiteral("V3")},
+                                  {QStringLiteral("a.mp4"), QStringLiteral("b.mp4"), QStringLiteral("c.mp4"), QStringLiteral("d.mp4")}});
                     de.show();
                     for (int n = 0; n < 3; ++n) { // au départ, après « Reprendre la taille », après « Mettre 15 Mb/s »
                         for (int i = 0; i < 10; ++i)
