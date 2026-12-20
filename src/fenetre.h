@@ -57,6 +57,7 @@ public:
     QStringList ouvrirPacks(const QStringList &fichiers);
     // Au lancement : sauvegarde automatique à récupérer, projet (.pixvid) ou médias donnés.
     void demarrerAvec(const QStringList &arguments);
+    bool fermee() const { return m_fermee; } // fermée pendant une question du démarrage : ne pas lancer la boucle du programme
     void ouvrirDemande(const QStringList &fichiers); // Pixane Video relancé : passer devant et ouvrir ces fichiers
     void essaiPoser(const QStringList &chemins) { ajouterALaLigneDeTemps(chemins); } // essais (PIXANE_ESSAI_POSER)
     int essaiRouvrir(const QString &video, const QString &dossier); // essai de Ctrl+Z après fermeture : nb d'erreurs
@@ -159,6 +160,8 @@ private:
     void notifierFileFinie(const QString &dernier, bool reussi, int reussis, int echecs); // + petite mélodie
     void notification(const QString &titre, const QString &texte, const QString &fichier, bool reussi);
     void eteindreOrdinateur();                                // case sous la liste des exportations
+    bool m_fermee = false;
+    bool m_questionMontage = false; // « Récupérer le montage ? » affichée : la sauvegarde automatique reste
     bool m_extinction = false;
     bool m_attenteFin = false; // fermeture demandée : le fichier en cours d'exportation se finit
     bool attendreFinExport();  // faux : rester ouvert (demandé, ou exportation en échec)

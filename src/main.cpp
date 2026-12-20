@@ -237,6 +237,14 @@ int main(int argc, char *argv[])
         if (tutoscaptures::demande())
             tutoscaptures::jouer(fenetre.get());
         QObject::connect(&unique, &InstanceUnique::demande, fenetre.get(), &Fenetre::ouvrirDemande, Qt::QueuedConnection);
+        // essais : PIXANE_ESSAI_FERMER_DEMARRAGE=1 : fermeture pendant une question du démarrage (mise à jour du 20/12/2026) ;
+        // le programme doit vraiment se quitter, sans perdre ce qui était proposé
+        if (qEnvironmentVariableIsSet("PIXANE_ESSAI_FERMER_DEMARRAGE"))
+            QTimer::singleShot(1500, fenetre.get(), [f = fenetre.get()] {
+                std::printf("question ouverte : %s\n", QApplication::activeModalWidget() ? "oui" : "non");
+                std::fflush(stdout);
+                f->close();
+            });
         fenetre->demarrerAvec(demandes);
         // essais : PIXANE_ESSAI_FENETRES=<fichier> : attente consultable, boutons des fenêtres (voir fenetres_travail.cpp)
         if (const QString e = qEnvironmentVariable("PIXANE_ESSAI_FENETRES"); !e.isEmpty())
@@ -1420,7 +1428,8 @@ int main(int argc, char *argv[])
                     }
                 QApplication::exit(0);
             });
-        code = app.exec();
+        if (!fenetre->fermee())
+            code = app.exec();
     } // la fenêtre (et la lecture) s'arrête avant MLT
     Moteur::arreter();
     aide::MisesAJour::installerSiPrete();

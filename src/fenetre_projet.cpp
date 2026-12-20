@@ -668,12 +668,16 @@ void Fenetre::demarrerAvec(const QStringList &arguments)
     const QString autoSauve = fichierAuto();
     if (QFileInfo::exists(autoSauve)) {
         const QString quand = QLocale().toString(QFileInfo(autoSauve).lastModified(), QLocale::ShortFormat);
+        m_questionMontage = true;
         const auto r = QMessageBox::question(
             this, QStringLiteral("Pixane Video"),
             tr("Pixane Video ne s'est pas fermé normalement.\n"
                "Récupérer le montage sauvegardé automatiquement (%1) ?")
                 .arg(quand),
             QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
+        m_questionMontage = false;
+        if (m_fermee) // fermé sans réponse (mise à jour, arrêt de Windows) : la question revient au prochain démarrage
+            return;
         if (r == QMessageBox::Yes && chargerProjet(autoSauve, true)) {
             projet.clear(); // le montage récupéré passe avant
         } else if (r == QMessageBox::No) {
@@ -702,6 +706,8 @@ void Fenetre::reprendreExports()
         tr("%n exportation(s) n'ont pas été terminées la dernière fois.\n"
            "Les reprendre ? (Celle qui était en cours recommence depuis le début.)", nullptr, n),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
+    if (m_fermee) // fermé sans réponse : les listes restent, la question revient au prochain démarrage
+        return;
     for (const QString &l : listes) {
         if (r == QMessageBox::Yes)
             m_exports->reprendre(l);

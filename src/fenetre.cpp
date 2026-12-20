@@ -3856,7 +3856,7 @@ void Fenetre::closeEvent(QCloseEvent *e)
     Spectres::instance().arreter();
     Separations::instance().arreter();
     Vignettes::instance().arreter();
-    if (!garderAuto)
+    if (!garderAuto && !m_questionMontage)
         QFile::remove(fichierAuto()); // fermeture normale : rien à récupérer au prochain lancement
     QSettings reglages;
     reglages.setValue("fenetre/geometrie", saveGeometry());
@@ -3865,6 +3865,11 @@ void Fenetre::closeEvent(QCloseEvent *e)
         if (auto *t = titrePanneau(nom))
             reglages.setValue(QStringLiteral("fenetre/replie_") + QLatin1String(nom), t->replie());
     m_moteur->pause();
+    m_fermee = true;
+    // une question du démarrage encore affichée disparaît avec la fenêtre mais retenait le programme, invisible (20/12/2026)
+    for (QWidget *w : QApplication::topLevelWidgets())
+        if (auto *q = qobject_cast<QMessageBox *>(w); q && q->isVisible() && q->parentWidget() == this)
+            q->done(0);
     e->accept();
 }
 

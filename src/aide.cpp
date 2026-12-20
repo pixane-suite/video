@@ -919,8 +919,10 @@ void MisesAJour::installer(const Version &version)
                != QMessageBox::Ok)
         return;
     g_prete = fini;
-    if (!f->close())
+    if (!f->close()) {
         g_prete.clear(); // fermeture refusée (montage pas enregistré, exportation en cours) : rien
+        jb::ecrire(jb::Partie::MisesAJour, jb::Niveau::Info, "Mise à jour : fermeture refusée, rien d'installé");
+    }
 }
 
 MisesAJour::MisesAJour(QWidget *fenetre)
@@ -934,6 +936,10 @@ void MisesAJour::chercher(bool silencieux)
 {
     if (m_enCours)
         return;
+    if (silencieux && QApplication::activeModalWidget()) { // une question est affichée : attendre la réponse, jamais par-dessus
+        QTimer::singleShot(2000, this, [this] { chercher(true); });
+        return;
+    }
     m_enCours = true;
     QString adresse = QStringLiteral("https://api.github.com/repos/%1/releases?per_page=50").arg(DEPOT);
     const bool essai = qEnvironmentVariableIsSet("PIXANE_ESSAI_MAJ") && qEnvironmentVariableIsSet("PIXANE_REGLAGES");
@@ -973,6 +979,10 @@ void MisesAJour::chercher(bool silencieux)
         if (versions.isEmpty()) {
             if (!silencieux)
                 QMessageBox::information(f, tr("Mise à jour"), tr("Pixane Video est à jour."));
+            return;
+        }
+        if (silencieux && QApplication::activeModalWidget()) { // question ouverte pendant la recherche
+            QTimer::singleShot(2000, this, [this] { chercher(true); });
             return;
         }
         if (essai) {

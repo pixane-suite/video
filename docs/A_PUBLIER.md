@@ -13,7 +13,10 @@ Les installateurs gardent le numéro 0.31.0 jusqu'à la prochaine publication.
 
 ## Corrections
 
-(rien pour l'instant)
+- **Mise à jour** : quand elle s'affichait par-dessus une question du démarrage (reprendre les exportations, récupérer le montage),
+  Pixane Video disparaissait sans se quitter et rien ne s'installait. La recherche attend maintenant la réponse, et le programme
+  se quitte vraiment.
+- Fermer Pixane Video pendant une de ces questions ne perd plus le montage à récupérer : elle revient au prochain démarrage.
 
 ## Le jour de la publication
 
