@@ -4,8 +4,8 @@ Carnet tenu à chaque modification (même méthode que Pixane Photo) : on ne pub
 plusieurs modifications. Ce jour-là, tout ce qui est listé ici sert à écrire le README, les notes de version, etc. ;
 puis le carnet est vidé (en gardant la « Dernière publication » à jour).
 
-**Dernière publication : 0.31.0** (20/12/2026, pré-version « non finie », signée : pixane-maj.json + .sig).
-Les installateurs gardent le numéro 0.31.0 jusqu'à la prochaine publication.
+**Dernière publication : 0.31.1** (20/12/2026, pré-version « non finie », signée : pixane-maj.json + .sig).
+Les installateurs gardent le numéro 0.31.1 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
@@ -13,10 +13,7 @@ Les installateurs gardent le numéro 0.31.0 jusqu'à la prochaine publication.
 
 ## Corrections
 
-- **Mise à jour** : quand elle s'affichait par-dessus une question du démarrage (reprendre les exportations, récupérer le montage),
-  Pixane Video disparaissait sans se quitter et rien ne s'installait. La recherche attend maintenant la réponse, et le programme
-  se quitte vraiment.
-- Fermer Pixane Video pendant une de ces questions ne perd plus le montage à récupérer : elle revient au prochain démarrage.
+(rien pour l'instant)
 
 ## Le jour de la publication
 
