@@ -1145,6 +1145,7 @@ void FileExport::pauser(int id, bool pause)
         t->pauseDebut = m_horloge.elapsed();
         jb::ecrire(jb::Partie::Exportation, jb::Niveau::Info, "exportation en pause (%s)", (QStringLiteral(".") + QFileInfo(t->fichier).suffix().toLower()).toUtf8().constData());
     } else if (!pause && t->etat == Etat::EnPause) {
+        m_demarree = true; // reprise demandée à la main
         if (t->commencee && m_processus && t->id == m_enCours) {
             suspendreProcessus(m_processus->processId(), false);
             t->pauseMs += m_horloge.elapsed() - t->pauseDebut;
@@ -1176,6 +1177,54 @@ void FileExport::toutPauser(bool pause)
         pauser(id, pause);
 }
 
+void FileExport::signalerAttente()
+{
+    QVector<int> ids;
+    for (const Tache &t : std::as_const(m_taches))
+        if (t.etat == Etat::Attente || t.etat == Etat::EnCours)
+            ids << t.id;
+    for (int id : ids)
+        emit tacheChangee(id);
+}
+
+void FileExport::demarrer(int premiere)
+{
+    m_demarree = true;
+    if (!m_enCours)
+        suivante(premiere);
+    signalerAttente();
+}
+
+void FileExport::finirPuisArreter()
+{
+    if (!m_enCours)
+        return;
+    m_demarree = false; // suivante() ne lancera plus rien ; le fichier en cours n'est pas touché
+    jb::ecrire(jb::Partie::Exportation, jb::Niveau::Info, "file : finir le fichier en cours puis attendre");
+    signalerAttente();
+}
+
+int FileExport::enAttente() const
+{
+    return int(std::count_if(m_taches.begin(), m_taches.end(), [](const Tache &t) { return t.etat == Etat::Attente; }));
+}
+
+bool FileExport::calcule() const
+{
+    const Tache *t = m_enCours ? tache(m_enCours) : nullptr;
+    return t && t->etat == Etat::EnCours;
+}
+
+bool FileExport::attendDemarrage() const
+{
+    return !m_demarree && !m_enCours && enAttente() > 0;
+}
+
+bool FileExport::finitPuisArrete() const
+{
+    return !m_demarree && m_enCours;
+}
+
 bool FileExport::enPause() const
 {
     for (const auto &t : m_taches)
@@ -1196,7 +1245,25 @@ QStringList FileExport::fichiersEnFile() const
 bool FileExport::modifiable(int id) const
 {
     const Tache *t = tache(id);
-    return t && t->etat != Etat::Annule && QFileInfo::exists(t->montage);
+    return t && QFileInfo::exists(t->montage) && !(t->etat == Etat::Annule && t->id == m_enCours);
+}
+
+bool FileExport::refaisable(int id) const
+{
+    const Tache *t = tache(id);
+    return t && (t->etat == Etat::Fini || t->etat == Etat::Erreur || t->etat == Etat::Annule) && modifiable(id);
+}
+
+bool FileExport::refaire(int id)
+{
+    if (!refaisable(id))
+        return false;
+    const Tache t = *tache(id);
+    if (!modifier(id, t.fichier, t.proprietes, t.prereglage, t.reglages))
+        return false;
+    if (!m_enCours) // demandée à la main : pas besoin de « Démarrer » en plus
+        demarrer(id);
+    return true;
 }
 
 bool FileExport::modifier(int id, const QString &fichier, const QStringList &proprietes, const QString &prereglage,
@@ -1309,16 +1376,23 @@ int FileExport::ouvrirFile(const QString &fichier, QString *erreur)
     return n;
 }
 
-void FileExport::suivante()
+void FileExport::suivante(int premiere)
 {
-    Tache *t = nullptr;
-    for (auto &x : m_taches)
-        if (x.etat == Etat::Attente) {
-            t = &x;
-            break;
-        }
-    if (!t)
+    if (!m_demarree) // attend « Démarrer »
         return;
+    Tache *t = trouver(premiere);
+    if (t && t->etat != Etat::Attente)
+        t = nullptr;
+    for (auto &x : m_taches) {
+        if (t)
+            break;
+        if (x.etat == Etat::Attente)
+            t = &x;
+    }
+    if (!t) { // plus rien à faire : la prochaine exportation ajoutée attendra « Démarrer »
+        m_demarree = false;
+        return;
+    }
     m_enCours = t->id;
     m_journal.clear();
     t->etat = Etat::EnCours;
@@ -1388,14 +1462,15 @@ void FileExport::termine(int code)
         QFile::remove(t->fichier);
         QFile::remove(t->fichier + QStringLiteral(".image.part"));
         emit tacheChangee(t->id);
-        suivante();
+        const bool suite = m_demarree; // « Modifier… » pendant « finir puis arrêter » : celle-ci repart, pas les suivantes
+        m_demarree = true;
+        suivante(t->id);
+        m_demarree = suite;
         enregistrerListe();
         return;
     }
     if (t) {
-        // montage gardé tant que la tâche est dans la liste (« Modifier… » refait l'exportation) ; effacé en la retirant
-        if (t->etat == Etat::Annule)
-            QFile::remove(t->montage);
+        // montage gardé tant que la tâche est dans la liste (« Modifier… », « Refaire ») ; effacé en la retirant
         t->dureeMs = m_horloge.elapsed() - t->debutMs - t->pauseMs;
         if (t->etat == Etat::Annule) {
             jb::ecrire(jb::Partie::Exportation, jb::Niveau::Info, "exportation arrêtée (%s)", (QStringLiteral(".") + QFileInfo(t->fichier).suffix().toLower()).toUtf8().constData());
@@ -1427,8 +1502,7 @@ void FileExport::annuler(int id)
     if (!t)
         return;
     if (t->etat == Etat::Attente || (t->etat == Etat::EnPause && t->id != m_enCours)) {
-        t->etat = Etat::Annule;
-        QFile::remove(t->montage);
+        t->etat = Etat::Annule; // montage gardé pour « Refaire », effacé en retirant la ligne
         emit tacheChangee(id);
         enregistrerListe();
     } else if ((t->etat == Etat::EnCours || t->etat == Etat::EnPause) && m_processus && t->id == m_enCours) {
@@ -1455,7 +1529,7 @@ void FileExport::toutArreter()
     if (m_garder) // « reprendre au prochain démarrage » : montages et liste gardés
         return;
     for (auto &t : m_taches)
-        if (t.etat == Etat::Attente || t.etat == Etat::EnPause || t.etat == Etat::Fini || t.etat == Etat::Erreur) {
+        if (t.etat != Etat::EnCours) {
             if (t.etat == Etat::Attente || t.etat == Etat::EnPause)
                 t.etat = Etat::Annule;
             if (t.id != m_enCours)

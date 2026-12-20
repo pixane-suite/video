@@ -7,6 +7,7 @@
 
 #include <QFileDialog>
 #include <QMessageBox>
+#include <QPushButton>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QCheckBox>
@@ -97,7 +98,15 @@ PanneauExports::PanneauExports(FileExport *file, QWidget *parent)
         haut->addWidget(m_enregistrer);
         haut->addWidget(m_ouvrirFile);
         v->addLayout(haut);
-        connect(m_toutPause, &QToolButton::clicked, this, [this] { m_file->toutPauser(!m_file->enPause()); majBarre(); });
+        connect(m_toutPause, &QToolButton::clicked, this, [this] {
+            if (m_file->enPause())
+                m_file->toutPauser(false);
+            else if (m_file->attendDemarrage() || (m_file->finitPuisArrete() && m_file->enAttente() > 0))
+                m_file->demarrer();
+            else
+                demanderPause(0);
+            majBarre();
+        });
         connect(m_enregistrer, &QToolButton::clicked, this, [this] {
             QSettings r;
             const QString dossier = r.value("export/dossier_files",
@@ -179,8 +188,17 @@ void PanneauExports::ajouter(int id)
     });
     l.pause = new QToolButton(l.cadre);
     connect(l.pause, &QToolButton::clicked, this, [this, id] {
-        if (const auto *t = m_file->tache(id))
-            m_file->pauser(id, t->etat != FileExport::Etat::EnPause);
+        const auto *t = m_file->tache(id);
+        if (!t)
+            return;
+        if (t->etat == FileExport::Etat::EnPause)
+            m_file->pauser(id, false);
+        else if (t->etat == FileExport::Etat::Attente && m_file->attendDemarrage())
+            m_file->demarrer(id); // la file commence par celle-ci
+        else if (t->etat == FileExport::Etat::EnCours)
+            demanderPause(id);
+        else
+            m_file->pauser(id, true);
         majBarre();
     });
     l.modifier = new QToolButton(l.cadre);
@@ -188,24 +206,31 @@ void PanneauExports::ajouter(int id)
     l.modifier->setToolTip(tr("Modifier : nom, dossier, format, qualité… (une exportation finie est refaite, celle en "
                               "cours repart de zéro)"));
     connect(l.modifier, &QToolButton::clicked, this, [this, id] { emit modifierDemande(id); });
+    l.refaire = new QToolButton(l.cadre);
+    l.refaire->setIcon(icones::icone("retablir"));
+    l.refaire->setToolTip(tr("Refaire cette exportation (même montage, mêmes réglages)"));
+    connect(l.refaire, &QToolButton::clicked, this, [this, id] { demanderRefaire(id); });
     l.fermer = new QToolButton(l.cadre);
     l.fermer->setIcon(icones::icone("fermer"));
     connect(l.fermer, &QToolButton::clicked, this, [this, id] {
         const auto *t = m_file->tache(id);
         if (!t)
             return;
-        if (t->etat == FileExport::Etat::EnCours || t->etat == FileExport::Etat::Attente || t->etat == FileExport::Etat::EnPause)
+        if (t->etat == FileExport::Etat::EnCours)
+            demanderArret(id);
+        else if (t->etat == FileExport::Etat::Attente || t->etat == FileExport::Etat::EnPause)
             m_file->annuler(id);
         else
             m_file->retirer(id);
     });
     g->addWidget(l.nom, 0, 0);
     g->addWidget(l.pause, 0, 1, 2, 1, Qt::AlignVCenter);
-    g->addWidget(l.modifier, 0, 2, 2, 1, Qt::AlignVCenter);
-    g->addWidget(l.ouvrir, 0, 3, 2, 1, Qt::AlignVCenter);
-    g->addWidget(l.fermer, 0, 4, 2, 1, Qt::AlignVCenter);
+    g->addWidget(l.refaire, 0, 2, 2, 1, Qt::AlignVCenter);
+    g->addWidget(l.modifier, 0, 3, 2, 1, Qt::AlignVCenter);
+    g->addWidget(l.ouvrir, 0, 4, 2, 1, Qt::AlignVCenter);
+    g->addWidget(l.fermer, 0, 5, 2, 1, Qt::AlignVCenter);
     g->addWidget(l.etat, 1, 0);
-    g->addWidget(l.barre, 2, 0, 1, 5);
+    g->addWidget(l.barre, 2, 0, 1, 6);
     g->setColumnStretch(0, 1);
     m_liste->insertWidget(m_liste->count() - 1, l.cadre); // avant le ressort
     m_lignes.insert(id, l);
@@ -223,7 +248,7 @@ void PanneauExports::maj(int id)
     QString etat;
     switch (t->etat) {
     case FileExport::Etat::Attente:
-        etat = tr("%1 · en attente").arg(t->prereglage);
+        etat = (m_file->attendDemarrage() ? tr("%1 · prête, à démarrer") : tr("%1 · en attente")).arg(t->prereglage);
         break;
     case FileExport::Etat::EnCours: {
         etat = tr("%1 · %2 %").arg(t->prereglage, QLocale().toString(pour1000 / 10.0, 'f', 1));
@@ -231,6 +256,8 @@ void PanneauExports::maj(int id)
         const QString reste = m_file->tempsRestant(*t);
         if (!reste.isEmpty())
             etat += QStringLiteral(" · ") + tr("reste %1").arg(reste);
+        if (m_file->finitPuisArrete() && m_file->enAttente() > 0)
+            etat += QStringLiteral(" · ") + tr("la file s'arrêtera après ce fichier");
         break;
     }
     case FileExport::Etat::Fini:
@@ -280,9 +307,13 @@ void PanneauExports::maj(int id)
     l.ouvrir->setVisible(t->etat == FileExport::Etat::Fini);
     const bool enPause = t->etat == FileExport::Etat::EnPause;
     l.pause->setVisible(t->etat == FileExport::Etat::EnCours || t->etat == FileExport::Etat::Attente || enPause);
-    l.pause->setIcon(icones::icone(enPause ? "lecture" : "pause"));
-    l.pause->setToolTip(enPause ? tr("Reprendre cette exportation") : tr("Mettre cette exportation en pause"));
+    const bool aDemarrer = t->etat == FileExport::Etat::Attente && m_file->attendDemarrage();
+    l.pause->setIcon(icones::icone(enPause || aDemarrer ? "lecture" : "pause"));
+    l.pause->setToolTip(enPause     ? tr("Reprendre cette exportation")
+                        : aDemarrer ? tr("Démarrer la file par cette exportation")
+                                    : tr("Mettre cette exportation en pause"));
     l.modifier->setVisible(m_file->modifiable(id));
+    l.refaire->setVisible(m_file->refaisable(id));
     l.nom->setText(QStringLiteral("<b>%1</b>").arg(QFileInfo(t->fichier).fileName().toHtmlEscaped()));
     l.nom->setToolTip(QDir::toNativeSeparators(t->fichier));
     majBarre();
@@ -326,13 +357,102 @@ void PanneauExports::majVide()
 void PanneauExports::majBarre()
 {
     const bool pause = m_file->enPause();
-    m_toutPause->setText(pause ? tr("Tout reprendre") : tr("Tout en pause"));
-    m_toutPause->setIcon(icones::icone(pause ? "lecture" : "pause"));
+    const bool demarrer = !pause && m_file->attendDemarrage();
+    const bool continuer = !pause && m_file->finitPuisArrete() && m_file->enAttente() > 0;
+    m_toutPause->setText(pause       ? tr("Tout reprendre")
+                         : demarrer  ? tr("Démarrer")
+                         : continuer ? tr("Continuer la file")
+                                     : tr("Tout en pause"));
+    m_toutPause->setToolTip(demarrer    ? tr("Lance les exportations de la file, l'une après l'autre")
+                            : continuer ? tr("Les exportations suivantes partiront après le fichier en cours")
+                                        : tr("Met toute la file en pause (le calcul s'arrête là où il en est) ; "
+                                             "cliquer à nouveau pour reprendre"));
+    m_toutPause->setIcon(icones::icone(pause || demarrer || continuer ? "lecture" : "pause"));
     m_toutPause->setEnabled(m_file->occupe());
     bool aFinir = false;
     for (const auto &t : m_file->taches())
         aFinir = aFinir || (t.etat != FileExport::Etat::Fini && t.etat != FileExport::Etat::Annule);
     m_enregistrer->setEnabled(aFinir);
+}
+
+void PanneauExports::demanderPause(int id)
+{
+    auto pauser = [this, id] { id ? m_file->pauser(id, true) : m_file->toutPauser(true); };
+    if (!m_file->calcule()) {
+        pauser();
+        return;
+    }
+    QMessageBox boite(QMessageBox::Question, tr("Mettre en pause"),
+                      tr("Un fichier est en cours d'exportation. Le finir d'abord ?"), QMessageBox::NoButton, this);
+    boite.setInformativeText(tr("Finir : ce fichier se termine, puis la file attend que vous cliquiez sur « Démarrer ».\n"
+                                "Tout de suite : le calcul s'arrête là où il en est et reprendra au même endroit, si Pixane "
+                                "Video reste ouvert."));
+    auto *finir = boite.addButton(tr("Finir ce fichier, puis pause"), QMessageBox::AcceptRole);
+    auto *maintenant = boite.addButton(tr("Pause tout de suite"), QMessageBox::DestructiveRole);
+    boite.addButton(QMessageBox::Cancel);
+    boite.setDefaultButton(finir);
+    boite.exec();
+    if (boite.clickedButton() == finir)
+        m_file->finirPuisArreter(); // rien si le fichier s'est fini pendant la question et que la file est vide
+    else if (boite.clickedButton() == maintenant)
+        pauser();
+    majBarre();
+}
+
+void PanneauExports::demanderRefaire(int id)
+{
+    const auto *t = m_file->tache(id);
+    if (!t)
+        return;
+    const QString fichier = t->fichier, nom = QFileInfo(fichier).fileName();
+    if (m_file->fichiersEnFile().contains(QDir::cleanPath(fichier))) { // une autre ligne l'écrit déjà
+        QMessageBox::information(this, tr("Refaire l'exportation"),
+                                 tr("Une autre exportation de la file écrit déjà « %1 ». Changez le nom avec « Modifier ».").arg(nom));
+        return;
+    }
+    if (QFileInfo::exists(fichier)) {
+        QMessageBox boite(QMessageBox::Question, tr("Refaire l'exportation"),
+                          tr("Refaire « %1 » ? Le fichier actuel sera remplacé.").arg(nom), QMessageBox::NoButton, this);
+        boite.setInformativeText(tr("C'est le montage tel qu'il était au moment de l'ajout à la file. Pour garder aussi le "
+                                    "fichier actuel : « Modifier », puis un autre nom."));
+        auto *oui = boite.addButton(tr("Refaire"), QMessageBox::AcceptRole);
+        boite.addButton(QMessageBox::Cancel);
+        boite.setDefaultButton(oui);
+        boite.exec();
+        if (boite.clickedButton() != oui)
+            return;
+    }
+    m_file->refaire(id);
+    majBarre();
+}
+
+void PanneauExports::demanderArret(int id)
+{
+    const auto *t = m_file->tache(id);
+    if (!t)
+        return;
+    const bool suite = m_file->enAttente() > 0;
+    QMessageBox boite(QMessageBox::Question, tr("Arrêter l'exportation"),
+                      tr("« %1 » est en cours d'exportation. Le finir d'abord ?").arg(QFileInfo(t->fichier).fileName()),
+                      QMessageBox::NoButton, this);
+    boite.setInformativeText(
+        (suite ? tr("Finir : ce fichier se termine, puis la file attend que vous cliquiez sur « Démarrer ».")
+               : tr("Finir : ce fichier se termine normalement."))
+        + QLatin1Char('\n')
+        + (suite ? tr("Tout de suite : le fichier commencé est effacé et l'exportation suivante commence.")
+                 : tr("Tout de suite : le fichier commencé est effacé.")));
+    auto *finir = boite.addButton(suite ? tr("Finir ce fichier, puis arrêter") : tr("Finir ce fichier"), QMessageBox::AcceptRole);
+    auto *maintenant = boite.addButton(tr("Arrêter tout de suite"), QMessageBox::DestructiveRole);
+    boite.addButton(QMessageBox::Cancel);
+    boite.setDefaultButton(finir);
+    boite.exec();
+    t = m_file->tache(id); // elle a pu se finir pendant la question
+    if (boite.clickedButton() == finir)
+        m_file->finirPuisArreter();
+    else if (boite.clickedButton() == maintenant && t
+             && (t->etat == FileExport::Etat::EnCours || t->etat == FileExport::Etat::EnPause))
+        m_file->annuler(id);
+    majBarre();
 }
 
 void PanneauExports::majIcones()
@@ -341,6 +461,7 @@ void PanneauExports::majIcones()
         it->ouvrir->setIcon(icones::icone("dossier"));
         it->fermer->setIcon(icones::icone("fermer"));
         it->modifier->setIcon(icones::icone("reglages"));
+        it->refaire->setIcon(icones::icone("retablir"));
         maj(it.key());
     }
     m_enregistrer->setIcon(icones::icone("enregistrer"));

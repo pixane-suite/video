@@ -473,6 +473,8 @@ private:
         }
         if (o.contains("attendre_export")) {
             auto *file = m_f->findChild<FileExport *>();
+            if (file && file->attendDemarrage())
+                file->demarrer(); // comme le bouton « Démarrer »
             return file && file->occupe() ? -1 : 800;
         }
         if (o.contains("capture")) {
@@ -560,6 +562,9 @@ private:
     {
         for (auto *b : racine()->findChildren<QAbstractButton *>())
             if (b->isVisible() && sansEt(b->text()) == sansEt(trad(t)))
+                return b;
+        for (auto *b : racine()->findChildren<QAbstractButton *>()) // bouton sans texte : sa bulle d'aide
+            if (b->isVisible() && b->text().isEmpty() && !t.isEmpty() && b->toolTip() == trad(t))
                 return b;
         return nullptr;
     }

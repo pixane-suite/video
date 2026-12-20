@@ -476,6 +476,11 @@ int main(int argc, char *argv[])
             FileExport f;
             const int id = f.ajouter(fa, mf, pr, QStringLiteral("Essai"), r.json());
             verifier(f.fichiersEnFile().contains(QDir::cleanPath(fa)), "file : fichier en cours connu (noms déjà pris)");
+            attendre([] { return false; }, 1000);
+            verifier(f.attendDemarrage() && !f.calcule() && f.tache(id)->etat == FileExport::Etat::Attente && !QFileInfo::exists(fa),
+                     "file : la première exportation ne part pas toute seule");
+            f.demarrer();
+            verifier(f.calcule() && !f.attendDemarrage(), "file : « Démarrer » la lance");
             verifier(attendre([&] { const auto *t = f.tache(id); return t && t->image > 3; }, 60000), "file : l'exportation avance");
             f.pauser(id, true);
             const int arret = f.tache(id)->image;
@@ -488,8 +493,52 @@ int main(int argc, char *argv[])
             verifier(attendre([&] { return f.tache(id)->etat == FileExport::Etat::Fini; }, 120000) && QFileInfo(fa).size() > 1000,
                      "file : reprise, puis finie");
             verifier(f.modifiable(id) && f.modifier(id, fb, pr, QStringLiteral("Essai"), r.json()), "file : exportation finie modifiée");
+            verifier(f.attendDemarrage(), "file vidée : la suivante attend de nouveau « Démarrer »");
+            f.demarrer();
             verifier(attendre([&] { return f.tache(id)->etat == FileExport::Etat::Fini; }, 120000) && QFileInfo(fb).size() > 1000,
                      "file : refaite sous un autre nom");
+            {   // finir le fichier en cours, puis arrêter ; ajout pendant le calcul ; démarrer par une exportation choisie
+                FileExport h;
+                QStringList noms;
+                QVector<int> ids;
+                for (int k = 0; k < 3; ++k) {
+                    noms << dossier.filePath(QStringLiteral("file_h%1.mp4").arg(k));
+                    QFile::remove(noms[k]);
+                    const QString mk = dossier.filePath(QStringLiteral("file_h%1.mlt").arg(k));
+                    QFile::remove(mk);
+                    QFile::copy(mf, mk);
+                    if (k < 2)
+                        ids << h.ajouter(noms[k], mk, pr, QStringLiteral("Essai"), r.json());
+                }
+                auto etat = [&](int k) { return h.tache(ids[k])->etat; };
+                h.demarrer(ids[1]);
+                verifier(etat(1) == FileExport::Etat::EnCours && etat(0) == FileExport::Etat::Attente, "file : démarrée par la 2e");
+                ids << h.ajouter(noms[2], dossier.filePath(QStringLiteral("file_h2.mlt")), pr, QStringLiteral("Essai"), r.json());
+                h.finirPuisArreter();
+                verifier(h.calcule() && h.finitPuisArrete(), "finir puis arrêter : le fichier en cours continue");
+                verifier(attendre([&] { return etat(1) == FileExport::Etat::Fini; }, 120000) && QFileInfo(noms[1]).size() > 1000,
+                         "finir puis arrêter : fichier en cours fini");
+                attendre([] { return false; }, 1000);
+                verifier(h.attendDemarrage() && etat(0) == FileExport::Etat::Attente && etat(2) == FileExport::Etat::Attente
+                             && !QFileInfo::exists(noms[0]),
+                         "finir puis arrêter : les suivantes attendent");
+                h.demarrer();
+                verifier(attendre([&] { return etat(0) == FileExport::Etat::Fini && etat(2) == FileExport::Etat::Fini; }, 240000),
+                         "file redémarrée : les suivantes s'enchaînent");
+                verifier(!h.attendDemarrage() && !h.calcule() && !h.occupe(), "file : plus rien à faire");
+                QFile::remove(noms[0]); // refaire une exportation finie : même fichier, mêmes réglages, sans « Démarrer »
+                verifier(h.refaisable(ids[0]) && h.refaire(ids[0]) && h.calcule() && !h.refaisable(ids[0]), "refaire : relancée aussitôt");
+                h.refaire(ids[1]);
+                h.annuler(ids[1]);
+                verifier(etat(1) == FileExport::Etat::Annule && h.refaisable(ids[1]), "refaire : une exportation annulée peut l'être aussi");
+                verifier(attendre([&] { return etat(0) == FileExport::Etat::Fini; }, 120000) && QFileInfo(noms[0]).size() > 1000,
+                         "refaire : fichier écrit de nouveau");
+                verifier(h.refaire(ids[1]) && attendre([&] { return etat(1) == FileExport::Etat::Fini; }, 120000),
+                         "refaire : l'annulée est finie");
+                const QString montage0 = h.tache(ids[0])->montage;
+                h.retirer(ids[0]);
+                verifier(!QFileInfo::exists(montage0), "ligne retirée : son montage est effacé");
+            }
             FileExport g;
             const int n = g.ouvrirFile(liste, &err);
             verifier(n == 1 && !g.taches().isEmpty() && g.taches().first().etat == FileExport::Etat::EnPause

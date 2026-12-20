@@ -86,7 +86,7 @@ the second video has sound.
 - Click **Export…** or press **Ctrl+M**.
 - Choose **YouTube** (**1**): this preset suits almost everything.
 - Type the file name (**2**) and check the folder (**3**).
-- Click **Add to export queue** (**4**).
+- Click **Add to export queue** (**4**), then **Start** in the **EXPORTS** panel.
 
 ![The Export window](images/01-9.webp)
 

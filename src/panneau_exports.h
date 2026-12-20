@@ -32,7 +32,7 @@ private:
         QWidget *cadre;
         QLabel *nom, *etat;
         QProgressBar *barre;
-        QToolButton *ouvrir, *fermer, *pause, *modifier;
+        QToolButton *ouvrir, *fermer, *pause, *modifier, *refaire;
         QString couleur; // couleur de l'état déjà posée
     };
     void ajouter(int id);
@@ -49,4 +49,7 @@ private:
     QCheckBox *m_eteindre;
     QToolButton *m_toutPause, *m_enregistrer, *m_ouvrirFile;
     void majBarre();
+    void demanderPause(int id);  // 0 : toute la file ; propose de finir d'abord le fichier en cours
+    void demanderRefaire(int id);
+    void demanderArret(int id);  // celle qui calcule ; propose de finir d'abord ce fichier
 };

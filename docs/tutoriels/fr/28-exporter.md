@@ -13,7 +13,7 @@
 - **Artiste**, **Titre** et **Année** sont écrits dans la vidéo : VLC et l'Explorateur les affichent. Vide : pas écrit.
   (Pour une vidéo déjà faite : **Fichier > Artiste, titre et année d'une vidéo…**)
 - En bas, le **résumé** donne le fichier produit et une estimation de sa taille.
-- Cliquer sur **Ajouter à la file d'exportation** (**4**).
+- Cliquer sur **Ajouter à la file d'exportation** (**4**), puis sur **Démarrer** dans le panneau **EXPORTATIONS**.
 
 ![La fenêtre d'exportation](images/28-1.webp)
 

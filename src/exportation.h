@@ -151,12 +151,22 @@ public:
     int ajouter(const QString &fichier, const QString &montage, const QStringList &proprietes,
                 const QString &prereglage, const QJsonObject &reglages = {});
     // nouveaux réglages d'une exportation (en attente, en cours : relancée, finie ou en échec : refaite) ; faux si son
-    // montage n'existe plus (annulée)
+    // montage n'existe plus
     bool modifier(int id, const QString &fichier, const QStringList &proprietes, const QString &prereglage,
                   const QJsonObject &reglages);
     bool modifiable(int id) const;
+    bool refaisable(int id) const;   // finie, en échec ou annulée, et son montage est encore là
+    bool refaire(int id);            // la même exportation, mêmes réglages, lancée (ou à la suite si la file calcule)
     void pauser(int id, bool pause);  // pause (le calcul est suspendu, ou l'exportation attendra) ou reprise
     void toutPauser(bool pause);
+    // La file ne part pas toute seule (Christophe, 20/12/2026) : la première exportation attend « Démarrer » ; ensuite
+    // elles s'enchaînent, y compris celles ajoutées entre-temps, jusqu'à ce qu'il n'y ait plus rien à faire.
+    void demarrer(int premiere = 0);  // « premiere » : celle-là d'abord
+    void finirPuisArreter();          // le fichier en cours est fini, puis la file attend « Démarrer »
+    bool attendDemarrage() const;     // rien ne calcule et des exportations attendent « Démarrer »
+    bool finitPuisArrete() const;     // un fichier se finit, les suivants attendront « Démarrer »
+    bool calcule() const;             // un fichier est en train d'être écrit (pas en pause)
+    int enAttente() const;            // nombre d'exportations en attente
     bool enPause() const;             // au moins une exportation en pause
     QStringList fichiersEnFile() const; // fichiers des exportations pas finies (en attente, en cours, en pause)
     // File enregistrée pour la finir plus tard : liste (.pixfile) + montages recopiés à côté ; ouverte : remise dans la file
@@ -195,7 +205,8 @@ signals:
     void tacheRetiree(int id);
 
 private:
-    void suivante();
+    void suivante(int premiere = 0);
+    void signalerAttente(); // les lignes en attente ont changé de sens (file démarrée ou arrêtée)
     void lireSortie();
     void termine(int code);
     Tache *trouver(int id);
@@ -206,6 +217,7 @@ private:
     QHash<int, std::vector<std::shared_ptr<class FichierTenu>>> m_proteges; // par exportation
     QProcess *m_processus = nullptr;
     int m_enCours = 0;
+    bool m_demarree = false; // les exportations en attente partent l'une après l'autre
     int m_prochainId = 1;
     QString m_journal;      // ce que l'encodeur a écrit (pour expliquer une erreur)
     QElapsedTimer m_horloge;

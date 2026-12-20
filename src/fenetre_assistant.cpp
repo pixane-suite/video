@@ -385,10 +385,12 @@ void Fenetre::creerOutilsAssistant()
         Outil{"go_to", "Move the playhead to a time.", schema({{"time", nombre("Seconds")}}, {"time"}), false},
         Outil{"view_frame", "See the picture of the edit at a time (with effects and titles), as a small PNG image.",
               schema({{"time", nombre("Seconds (default: playhead)")}}), false},
-        Outil{"export", QStringLiteral("Add the edit to the export queue (runs in the background). Presets: %1.")
+        Outil{"export", QStringLiteral("Add the edit to the export queue. The queue does not start by itself: the user presses Start in the "
+                                           "EXPORTS panel, or pass start=true when the user asked to launch the export now. Presets: %1.")
                             .arg(prereglages.join(QStringLiteral(", "))),
               schema({{"preset", texte("Preset key (default: youtube)")},
-                      {"file", texte("Full path of the video to write (default: in the exports folder, named after the first clip)")}}),
+                      {"file", texte("Full path of the video to write (default: in the exports folder, named after the first clip)")},
+                      {"start", QJsonObject{{"type", "boolean"}, {"description", "Start the export queue now (default: false)"}}}}),
               false},
         Outil{"open_tool", "Open a window for the user (heavy AI tools ask the user to confirm): \"subtitles\" (automatic "
               "subtitles), \"remove_text\" (remove a text or an element from a clip, needs clip_id), \"export\" (export "
@@ -760,13 +762,18 @@ assistant::Reponse Fenetre::outilAssistant(const QString &nom, const QJsonObject
         exportation::Reglages r = p.r;
         if (r.son == QLatin1String("copie"))
             r.son = QStringLiteral("aac");
-        m_exports->ajouter(fichier, montage, exportation::proprietes(r, taille, ips), p.nom, r.json());
+        const int idExport = m_exports->ajouter(fichier, montage, exportation::proprietes(r, taille, ips), p.nom, r.json());
+        if (a.value("start").toBool())
+            m_exports->demarrer(idExport);
         if (auto *dock = findChild<QDockWidget *>("dock_exports")) {
             dock->show();
             dock->raise();
         }
         return Reponse::ok(QStringLiteral("Export added to the queue (%1, %2×%3): %4").arg(p.nom).arg(taille.width())
-                               .arg(taille.height()).arg(QDir::toNativeSeparators(fichier)));
+                               .arg(taille.height()).arg(QDir::toNativeSeparators(fichier))
+                           + (m_exports->attendDemarrage()
+                                  ? QStringLiteral("\nNot started: the user must press Start in the EXPORTS panel.")
+                                  : QString()));
     }
     if (nom == QLatin1String("open_tool")) {
         const QString outil = a.value("tool").toString();

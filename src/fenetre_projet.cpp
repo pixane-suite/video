@@ -708,9 +708,11 @@ void Fenetre::reprendreExports()
         else
             FileExport::oublierListe(l);
     }
-    if (r == QMessageBox::Yes)
+    if (r == QMessageBox::Yes) {
+        m_exports->demarrer(); // « Oui, les reprendre » : lancées à la main
         if (auto *dock = findChild<QDockWidget *>("dock_exports")) {
             dock->show();
             dock->raise();
         }
+    }
 }

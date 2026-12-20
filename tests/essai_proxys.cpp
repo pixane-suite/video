@@ -66,6 +66,8 @@ int main(int argc, char *argv[])
             QFile::copy(montage, m2);
             const int id2 = f.ajouter(travail + "/sortie2.mkv", m2, {"f=matroska", "vcodec=mjpeg"}, "essai");
             f.pauser(id2, true);
+            verifier(!libre(), "exportation pas encore démarrée : fichier protégé");
+            f.demarrer();
             verifier(!libre(), "exportation en cours : fichier protégé");
             QElapsedTimer t;
             t.start();

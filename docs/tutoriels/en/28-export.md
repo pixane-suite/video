@@ -13,7 +13,7 @@
 - **Artist**, **Title** and **Year** are written into the video: VLC and File Explorer show them. Empty: not written.
   (For a finished video: **File > Artist, title and year of a video…**)
 - At the bottom, the **summary** gives the file produced and an estimate of its size.
-- Click **Add to export queue** (**4**).
+- Click **Add to export queue** (**4**), then **Start** in the **EXPORTS** panel.
 
 ![The export window](images/28-1.webp)
 

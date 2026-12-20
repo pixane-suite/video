@@ -228,7 +228,7 @@ Fenetre::Fenetre(QWidget *parent)
     });
     // les copies allégées d'abord : le calcul part d'elles (bien plus rapide qu'avec les originaux 4K)
     // et jamais pendant une exportation : elle passe avant (Christophe, 06/12/2026 : export de Coolio ralenti)
-    auto attente = [this] { m_cacheApercu->setEnAttente(m_proxys->restantes() > 0 || m_exports->occupe()); };
+    auto attente = [this] { m_cacheApercu->setEnAttente(m_proxys->restantes() > 0 || (m_exports->occupe() && !m_exports->attendDemarrage())); };
     connect(m_proxys, &FileProxys::avance, m_cacheApercu, attente);
     connect(m_exports, &FileExport::tacheAjoutee, m_cacheApercu, attente);
     connect(m_exports, &FileExport::tacheChangee, m_cacheApercu, attente);
@@ -3481,7 +3481,10 @@ void Fenetre::exporter()
         dock->show();
         dock->raise();
     }
-    statusBar()->showMessage(tr("Exportation ajoutée à la file : %1").arg(QFileInfo(d.fichier()).fileName()), 5000);
+    statusBar()->showMessage((m_exports->attendDemarrage() ? tr("Exportation ajoutée à la file : %1. Cliquez sur « Démarrer » "
+                                                                "dans EXPORTATIONS pour la lancer.")
+                                                           : tr("Exportation ajoutée à la file : %1"))
+                                 .arg(QFileInfo(d.fichier()).fileName()), 8000);
 }
 
 void Fenetre::garderInfos(const etiquettes::Infos &i)

@@ -88,7 +88,7 @@ deuxième vidéo en a un.
 - Cliquer sur **Exporter…** ou appuyer sur **Ctrl+M**.
 - Choisir **YouTube** (**1**) : ce préréglage convient à presque tout.
 - Écrire le nom du fichier (**2**) et vérifier le dossier (**3**).
-- Cliquer sur **Ajouter à la file d'exportation** (**4**).
+- Cliquer sur **Ajouter à la file d'exportation** (**4**), puis sur **Démarrer** dans le panneau **EXPORTATIONS**.
 
 ![La fenêtre Exporter](images/01-9.webp)
 

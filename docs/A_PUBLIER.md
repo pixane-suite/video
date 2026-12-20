@@ -19,6 +19,10 @@ Les installateurs gardent le numéro 0.29.0 jusqu'à la prochaine publication.
   titres et effets calculés à part (ProRes, WAV).
 - Import d'un montage XML : la musique stéréo n'est plus posée deux fois, et l'image juste après un fondu est la bonne.
 - Les fichiers d'une exportation en attente ou en cours sont protégés : Windows refuse de les effacer avant la fin.
+- File d'exportation : elle ne part plus toute seule, la première exportation attend le bouton **Démarrer** ; ensuite elles
+  s'enchaînent. Pause ou arrêt pendant le calcul : Pixane Video propose de finir d'abord le fichier en cours.
+- EXPORTATIONS : bouton **Refaire** sur une exportation finie, en échec ou annulée (même montage, mêmes réglages).
+- Assistant IA : l'outil « export » ajoute à la file sans la lancer, sauf si on lui demande de démarrer (start).
 
 ## Corrections
 
