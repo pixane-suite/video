@@ -61,6 +61,7 @@ public:
     void essaiPoser(const QStringList &chemins) { ajouterALaLigneDeTemps(chemins); } // essais (PIXANE_ESSAI_POSER)
     int essaiRouvrir(const QString &video, const QString &dossier); // essai de Ctrl+Z après fermeture : nb d'erreurs
     int essaiLier(const QString &video); // essai de la sélection multiple et du lien (vrais clics) : nb d'erreurs
+    int essaiQuitter(const QString &video, const QString &dossier); // fermeture pendant une exportation : nb d'erreurs
     int essaiBarre(const QString &image); // essai de la barre personnalisable (image de la fenêtre de choix) : nb d'erreurs
 
 protected:
@@ -159,6 +160,8 @@ private:
     void notification(const QString &titre, const QString &texte, const QString &fichier, bool reussi);
     void eteindreOrdinateur();                                // case sous la liste des exportations
     bool m_extinction = false;
+    bool m_attenteFin = false; // fermeture demandée : le fichier en cours d'exportation se finit
+    bool attendreFinExport();  // faux : rester ouvert (demandé, ou exportation en échec)
     void reglerSauvegardeAuto();
     void preferences();
     void couleursSousTitres(); // texte, contour, karaoké : tous les sous-titres de la piste choisie (ou de toutes)

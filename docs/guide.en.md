@@ -1289,9 +1289,14 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
 - **Save the queue…**: unfinished exports go into a **.pixfile** file (their edits are copied next to it, in a
   “…-montages” folder); **Open a queue…** puts them back in the queue, even days later (**Start** runs them;
   those that were paused stay paused: **Resume all** starts them).
-- In the panel: the **folder** button shows the finished file in Explorer; the **cross** cancels an export or
-  removes a finished line. While encoding, it offers **Finish this file, then stop** (the next ones wait for **Start**)
-  or **Stop right now** (the unfinished file is deleted, the next one begins).
+- **Stop** (square, top of the panel): stops the whole queue. **Finish this file, then stop** lets the current file be
+  completed; **Stop right now** deletes the unfinished file, which will start again from zero. Nothing is removed:
+  unfinished exports stay in the list and wait for **Start**.
+- **Square** on a started line: stops that export only. Pixane Video offers **Finish this file, then stop** (the next
+  ones wait for **Start**) or **Stop right now** (the unfinished file is deleted, the next one begins). If it is paused,
+  it asks before the work already done is lost.
+- In the panel: the **folder** button shows the finished file in Explorer; the **cross** removes a line from the list
+  (with a question if the export is not done yet).
 - **Shut down the computer when all exports are finished** (box under the list): tick it each time. When the last
   export is finished, a window counts down one minute (**Do not shut down** stops it), then Pixane Video closes and the
   computer shuts down. An unsaved sequence is kept by the automatic backup and offered at the next start.
@@ -1299,8 +1304,12 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
   queue is finished, a single notification says so (with the number of files) and a **short tune** plays. Turn them
   off in **Edit > Preferences > Edit > Export**.
 - **The export queue is kept**: after a power cut or a crash, Pixane Video offers at the next start to **resume** the
-  unfinished exports (the one in progress starts again from the beginning; finished exports are not redone). When you
-  quit during an export, **Quit and resume at next start** does the same; **Quit and stop everything** drops the queue.
+  unfinished exports (the one in progress starts again from the beginning; finished exports are not redone). **Quit and
+  resume at next start** does the same; **Quit and stop everything** drops the queue.
+- **Quitting during an export**: **Finish the current file, then quit** lets that file be completed, then Pixane Video
+  closes by itself; the next ones are offered at the next start. A small window shows the progress: **Do not quit** goes
+  back to the edit, **Quit now** does not wait for the end. If the export fails, Pixane Video stays open and the panel
+  says why.
 - With a **graphics card** (NVIDIA or Intel Quick Sync), H.264 and H.265 are encoded by the card (very fast). Without
   one, H.264 is encoded by the processor (OpenH264) and H.265 is replaced by H.264.
 - The "x264 / x265" encoders are not included (GPL licence, not compatible with the Pixane Licence).

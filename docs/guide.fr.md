@@ -1321,9 +1321,14 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
 - **Démarrer** (en haut du panneau) : la file ne part pas toute seule, l'exportation ajoutée attend. **Démarrer** lance
   toute la file ; la flèche d'une ligne la lance en commençant par cette exportation. Ensuite elles passent l'une après
   l'autre, même celles ajoutées pendant le calcul. Une fois la file finie, la prochaine exportation attend de nouveau.
-- Dans le panneau : le bouton **dossier** montre le fichier fini dans l'Explorateur ; la **croix** annule un export
-  ou retire une ligne terminée. Pendant le calcul, elle propose **Finir ce fichier, puis arrêter** (les suivantes
-  attendent **Démarrer**) ou **Arrêter tout de suite** (le fichier commencé est effacé, la suivante commence).
+- **Arrêter** (carré, en haut du panneau) : arrête toute la file. **Finir ce fichier, puis arrêter** laisse le fichier en
+  cours se terminer ; **Arrêter tout de suite** efface le fichier commencé, qui repartira de zéro. Rien n'est retiré :
+  les exportations pas finies restent dans la liste et attendent **Démarrer**.
+- **Carré** d'une ligne commencée : arrête seulement cette exportation. Pixane Video propose **Finir ce fichier, puis
+  arrêter** (les suivantes attendent **Démarrer**) ou **Arrêter tout de suite** (le fichier commencé est effacé, la
+  suivante commence). Si elle est en pause, il demande avant de perdre le travail déjà fait.
+- Dans le panneau : le bouton **dossier** montre le fichier fini dans l'Explorateur ; la **croix** retire une ligne de la
+  liste (avec une question si l'exportation n'est pas encore faite).
 - **Pause** (bouton de la ligne) : le calcul s'arrête là où il en est et l'ordinateur est libéré ; **Reprendre** le
   continue au même endroit. **Tout en pause / Tout reprendre** (en haut du panneau) fait de même pour toute la file. Une
   exportation en attente mise en pause est sautée jusqu'à sa reprise. Pendant le calcul, Pixane Video propose d'abord
@@ -1349,8 +1354,12 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
   **petite mélodie** sonne. Les deux se coupent dans **Édition > Préférences > Montage > Exportation**.
 - **La liste d'exportation est gardée** : après une coupure de courant ou un plantage, Pixane Video propose au
   démarrage suivant de **reprendre** les exportations pas finies (celle qui était en cours recommence depuis le début ;
-  les exportations déjà finies ne sont pas refaites). En quittant pendant une exportation, **Quitter et reprendre au
-  prochain démarrage** fait de même ; **Quitter et tout arrêter** abandonne la liste.
+  les exportations déjà finies ne sont pas refaites). **Quitter et reprendre au prochain démarrage** fait de même ;
+  **Quitter et tout arrêter** abandonne la liste.
+- **Quitter pendant une exportation** : **Finir le fichier en cours, puis quitter** laisse ce fichier se terminer, puis
+  Pixane Video se ferme tout seul ; les suivantes sont proposées au prochain démarrage. Une petite fenêtre montre
+  l'avancement : **Ne plus quitter** revient au montage, **Quitter maintenant** n'attend pas la fin. Si l'exportation
+  échoue, Pixane Video reste ouvert et le panneau dit pourquoi.
 - Avec une **carte graphique** (NVIDIA ou Intel Quick Sync), le H.264 et le H.265 sont calculés par la carte (très
   rapide). Sans elle, le H.264 est calculé par le processeur (OpenH264) et le H.265 est remplacé par du H.264.
 - Les encodeurs « x264 / x265 » ne sont pas fournis (licence GPL, incompatible avec la Licence Pixane).

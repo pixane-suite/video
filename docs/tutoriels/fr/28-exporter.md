@@ -24,7 +24,8 @@ Les réglages de droite sont tous modifiables. **Enregistrer…** les garde comm
 
 - Le panneau **EXPORTATIONS** (**1**) montre l'avancement et le temps restant. On peut continuer à monter.
 - On peut ajouter plusieurs exports : ils passent l'un après l'autre.
-- Le bouton **dossier** montre le fichier fini ; la **croix** annule ou retire la ligne.
+- Le bouton **dossier** montre le fichier fini ; le **carré** arrête l'exportation, la
+  **croix** retire la ligne.
 
 ![L'exportation terminée](images/28-2.webp)
 

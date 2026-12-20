@@ -535,6 +535,27 @@ int main(int argc, char *argv[])
                          "refaire : fichier écrit de nouveau");
                 verifier(h.refaire(ids[1]) && attendre([&] { return etat(1) == FileExport::Etat::Fini; }, 120000),
                          "refaire : l'annulée est finie");
+                // arrêter toute la file : rien n'est retiré, tout attend « Démarrer »
+                QFile::remove(noms[0]);
+                h.refaire(ids[0]);
+                h.refaire(ids[1]);
+                h.refaire(ids[2]);
+                h.pauser(ids[2], true);
+                verifier(attendre([&] { return h.tache(ids[0])->image > 3; }, 60000), "arrêter la file : le calcul avance");
+                h.arreterFile(false);
+                verifier(attendre([&] { return h.enCours() == 0; }, 20000) && h.attendDemarrage() && h.enAttente() == 3
+                             && !QFileInfo::exists(noms[0]) && h.tache(ids[0])->image == 0,
+                         "arrêter la file tout de suite : les 3 attendent, fichier commencé effacé");
+                attendre([] { return false; }, 500);
+                verifier(!h.calcule(), "arrêter la file : rien ne repart tout seul");
+                h.demarrer();
+                verifier(attendre([&] { return h.tache(ids[0])->image > 3; }, 60000), "file redémarrée après l'arrêt");
+                h.toutPauser(true);
+                h.arreterFile(true);
+                verifier(h.calcule() && h.finitPuisArrete() && h.enAttente() == 2, "en pause, « finir puis arrêter » : reprise, les autres attendent");
+                verifier(attendre([&] { return etat(0) == FileExport::Etat::Fini; }, 120000) && QFileInfo(noms[0]).size() > 1000
+                             && h.attendDemarrage() && h.enAttente() == 2,
+                         "« finir puis arrêter » : fichier fini, les 2 autres attendent");
                 const QString montage0 = h.tache(ids[0])->montage;
                 h.retirer(ids[0]);
                 verifier(!QFileInfo::exists(montage0), "ligne retirée : son montage est effacé");

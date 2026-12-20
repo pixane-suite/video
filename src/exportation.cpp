@@ -1204,6 +1204,27 @@ void FileExport::finirPuisArreter()
     signalerAttente();
 }
 
+void FileExport::arreterFile(bool finir)
+{
+    if (Tache *t = trouver(m_enCours); t && m_processus) {
+        if (t->etat == Etat::EnPause)
+            pauser(t->id, false); // pour la finir, ou pour que l'arrêt se fasse normalement
+        if (!finir) {
+            t->remettre = true;
+            m_processus->kill(); // termine() la remet en attente
+        }
+    }
+    m_demarree = false; // après la reprise, qui redémarre la file
+    for (Tache &t : m_taches)
+        if (t.etat == Etat::EnPause) {
+            t.etat = Etat::Attente;
+            t.commencee = false;
+        }
+    jb::ecrire(jb::Partie::Exportation, jb::Niveau::Info, "file arrêtée (%s)", finir ? "après le fichier en cours" : "tout de suite");
+    signalerAttente();
+    enregistrerListe();
+}
+
 int FileExport::enAttente() const
 {
     return int(std::count_if(m_taches.begin(), m_taches.end(), [](const Tache &t) { return t.etat == Etat::Attente; }));
@@ -1469,6 +1490,22 @@ void FileExport::termine(int code)
         enregistrerListe();
         return;
     }
+    if (t && t->remettre) {
+        t->remettre = false;
+        if (code != 0 && t->etat == Etat::EnCours) { // (code 0 : elle s'est finie juste avant l'arrêt)
+            t->etat = Etat::Attente;
+            t->commencee = false;
+            t->image = t->total = 0;
+            t->pauseMs = 0;
+            QFile::remove(t->fichier);
+            QFile::remove(t->fichier + QStringLiteral(".image.part"));
+            emit tacheChangee(t->id);
+            suivante(); // seulement si « Démarrer » a été cliqué entre-temps
+            signalerAttente();
+            enregistrerListe();
+            return;
+        }
+    }
     if (t) {
         // montage gardé tant que la tâche est dans la liste (« Modifier… », « Refaire ») ; effacé en la retirant
         t->dureeMs = m_horloge.elapsed() - t->debutMs - t->pauseMs;
@@ -1515,6 +1552,8 @@ void FileExport::retirer(int id)
 {
     for (int i = 0; i < m_taches.size(); ++i)
         if (m_taches[i].id == id) {
+            if (id == m_enCours) // arrêt pas encore fini : termine() doit effacer le fichier commencé
+                return;
             if (m_taches[i].etat == Etat::EnCours || m_taches[i].etat == Etat::Attente || m_taches[i].etat == Etat::EnPause)
                 return;
             QFile::remove(m_taches[i].montage);

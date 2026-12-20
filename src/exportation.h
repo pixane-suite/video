@@ -141,6 +141,7 @@ public:
         QString erreur;
         QJsonObject reglages; // réglages de la fenêtre d'exportation (pour « Modifier… »)
         bool relancer = false; // modifiée pendant le calcul : repart de zéro avec les nouveaux réglages
+        bool remettre = false; // file arrêtée : son fichier commencé est effacé, elle attend de nouveau
         bool commencee = false; // en pause après avoir commencé (le processus est suspendu)
         qint64 pauseMs = 0, pauseDebut = 0; // temps passé en pause (temps écoulé et restant justes)
     };
@@ -163,6 +164,10 @@ public:
     // elles s'enchaînent, y compris celles ajoutées entre-temps, jusqu'à ce qu'il n'y ait plus rien à faire.
     void demarrer(int premiere = 0);  // « premiere » : celle-là d'abord
     void finirPuisArreter();          // le fichier en cours est fini, puis la file attend « Démarrer »
+    // Toute la file s'arrête et attend « Démarrer », rien n'est retiré : le fichier commencé est fini d'abord (« finir »),
+    // sinon effacé (il repartira de zéro). Les exportations en pause attendent elles aussi « Démarrer ».
+    void arreterFile(bool finir);
+    int enCours() const { return m_enCours; } // celle qui calcule, ou qui est en pause après avoir commencé ; 0 : aucune
     bool attendDemarrage() const;     // rien ne calcule et des exportations attendent « Démarrer »
     bool finitPuisArrete() const;     // un fichier se finit, les suivants attendront « Démarrer »
     bool calcule() const;             // un fichier est en train d'être écrit (pas en pause)

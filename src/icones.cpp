@@ -38,6 +38,7 @@ const QHash<QString, QString> &dessins()
         {"importer", R"(<path d="M3.5 18.5V6a1.5 1.5 0 0 1 1.5-1.5h4l2 2.5h8A1.5 1.5 0 0 1 20.5 8.5v10A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5z"/><path stroke="A" d="M12 9.5v7M9 13.5l3 3 3-3"/>)"},
         {"lecture", R"(<path stroke="A" d="M8 5.5v13l10.5-6.5z"/>)"},
         {"pause", R"(<path stroke="A" d="M9 5.5v13M15 5.5v13"/>)"},
+        {"arret", R"(<rect stroke="A" x="6.5" y="6.5" width="11" height="11" rx="1.2"/>)"},
         {"debut", R"(<path d="M6 5.5v13"/><path stroke="A" d="M18 5.5v13L9 12z"/>)"},
         {"fin", R"(<path d="M18 5.5v13"/><path stroke="A" d="M6 5.5v13L15 12z"/>)"},
         {"image_prec", R"(<path d="M14.5 6.5 9 12l5.5 5.5"/>)"},

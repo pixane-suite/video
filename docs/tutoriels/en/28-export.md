@@ -24,7 +24,8 @@ part, **Final loudness** (-14 LUFS recommended) gives all your videos the same l
 
 - The **EXPORTS** panel (**1**) shows the progress and the time left. You can carry on editing.
 - You can add several exports: they run one after the other.
-- The **folder** button shows the finished file; the **cross** cancels or removes the line.
+- The **folder** button shows the finished file; the **square** stops the export, the
+  **cross** removes the line.
 
 ![The finished export](images/28-2.webp)
 

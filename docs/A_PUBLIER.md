@@ -9,11 +9,13 @@ Les installateurs gardent le numéro 0.30.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
-(rien pour l'instant)
+- **File d'exportation** : bouton **Arrêter** (carré) pour toute la file, après le fichier en cours ou tout de suite ; rien n'est
+  retiré, tout attend Démarrer. Carré sur la ligne commencée (avant : une croix) ; la croix retire seulement une ligne.
+- **Quitter pendant une exportation** : « Finir le fichier en cours, puis quitter ».
 
 ## Corrections
 
-(rien pour l'instant)
+- Une exportation en pause déjà commencée était annulée sans question : Pixane Video demande maintenant.
 
 ## Le jour de la publication
 

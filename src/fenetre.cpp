@@ -53,6 +53,7 @@ extern "C" {
 #include "dialogue_packs.h"
 #include <QClipboard>
 #include <QInputDialog>
+#include <QProgressBar>
 #include <QProgressDialog>
 #include "rythme.h"
 #include <QPointer>
@@ -3663,22 +3664,169 @@ void Fenetre::eteindreOrdinateur()
     QProcess::startDetached(QStringLiteral("shutdown.exe"), {QStringLiteral("/s"), QStringLiteral("/t"), QStringLiteral("5")});
 }
 
+bool Fenetre::attendreFinExport()
+{
+    const int id = m_exports->enCours();
+    if (!id) // fini pendant la question d'enregistrement
+        return true;
+    const bool suivantes = !m_exports->finitPuisArrete(); // la file devait continuer
+    m_exports->arreterFile(true);
+    QDialog d(this);
+    d.setWindowTitle(QStringLiteral("Pixane Video"));
+    auto *v = new QVBoxLayout(&d);
+    auto *texte = new QLabel(&d);
+    auto *barre = new QProgressBar(&d);
+    barre->setRange(0, 1000);
+    barre->setTextVisible(false);
+    auto *detail = new QLabel(&d);
+    detail->setObjectName("discret");
+    auto *boutons = new QDialogButtonBox(&d);
+    auto *rester = boutons->addButton(tr("Ne plus quitter"), QDialogButtonBox::RejectRole);
+    auto *maintenant = boutons->addButton(tr("Quitter maintenant"), QDialogButtonBox::DestructiveRole);
+    maintenant->setToolTip(tr("Le fichier commencé est effacé ; l'exportation sera proposée au prochain démarrage"));
+    v->addWidget(texte);
+    v->addWidget(barre);
+    v->addWidget(detail);
+    v->addWidget(boutons);
+    connect(rester, &QPushButton::clicked, &d, &QDialog::reject);
+    connect(maintenant, &QPushButton::clicked, &d, &QDialog::accept);
+    auto maj = [&] {
+        const auto *t = m_exports->tache(id);
+        if (!t || m_exports->enCours() != id) {
+            d.done(t && t->etat == FileExport::Etat::Erreur ? QDialog::Rejected : QDialog::Accepted);
+            return;
+        }
+        texte->setText(tr("Pixane Video se fermera dès que « %1 » sera fini.").arg(QFileInfo(t->fichier).fileName()));
+        barre->setValue(t->total > 0 ? int(1000LL * t->image / t->total) : 0);
+        const QString reste = m_exports->tempsRestant(*t);
+        detail->setText(reste.isEmpty() ? QStringLiteral(" ") : tr("reste %1").arg(reste));
+    };
+    connect(m_exports, &FileExport::tacheChangee, &d, maj);
+    maj();
+    m_attenteFin = true;
+    const bool quitter = d.exec() == QDialog::Accepted;
+    m_attenteFin = false;
+    if (quitter)
+        return true;
+    if (m_exports->enCours() == id && suivantes) // on reste : la file continue comme avant
+        m_exports->demarrer();
+    if (auto *dock = findChild<QDockWidget *>("dock_exports")) { // en échec : la raison est dans le panneau
+        dock->show();
+        dock->raise();
+    }
+    return false;
+}
+
+// Essai (PIXANE_ESSAI_QUITTER) : fermer pendant une exportation, avec de vrais boutons ; images dans « dossier ».
+int Fenetre::essaiQuitter(const QString &video, const QString &dossier)
+{
+    int erreurs = 0;
+    auto verifier = [&](bool ok, const char *quoi) {
+        std::printf("%s  %s\n", ok ? "ok    " : "ERREUR", quoi);
+        std::fflush(stdout);
+        erreurs += ok ? 0 : 1;
+    };
+    QDir().mkpath(dossier);
+    for (int n = 0; n < 4; ++n)
+        m_moteur->ajouterALaFin(video);
+    const exportation::Reglages r = exportation::prereglage(QStringLiteral("youtube")).r;
+    const QSize taille = exportation::tailleExport(m_moteur->tailleImage(), m_moteur->rapportAffichage(), r);
+    QVector<int> ids;
+    QStringList noms;
+    for (int n = 0; n < 3; ++n) {
+        noms << dossier + QStringLiteral("/quitter_%1.mp4").arg(n);
+        QFile::remove(noms[n]);
+        const QString montage = dossier + QStringLiteral("/quitter_%1.mlt").arg(n);
+        m_moteur->enregistrerMontage(montage);
+        exportation::adapterTaille(montage, taille);
+        ids << m_exports->ajouter(noms[n], montage, exportation::proprietes(r, taille, m_moteur->ips()), QStringLiteral("Essai"), r.json());
+    }
+    if (auto *dock = findChild<QDockWidget *>("dock_exports")) {
+        dock->show();
+        dock->raise();
+    }
+    // clique les boutons voulus, un par fenêtre, dans l'ordre
+    QStringList aCliquer;
+    int image = 0;
+    QWidget *derniere = nullptr;
+    QTimer clics;
+    connect(&clics, &QTimer::timeout, this, [&] {
+        QWidget *w = QApplication::activeModalWidget();
+        if (!w || w == derniere || aCliquer.isEmpty())
+            return;
+        for (QPushButton *b : w->findChildren<QPushButton *>())
+            if (b->text().remove(QLatin1Char('&')) == aCliquer.first()) {
+                w->grab().save(dossier + QStringLiteral("/fenetre_%1.png").arg(++image));
+                derniere = w;
+                aCliquer.removeFirst();
+                QTimer::singleShot(0, b, &QPushButton::click);
+                return;
+            }
+    });
+    clics.start(50);
+    auto fermer = [&](const QStringList &boutons) {
+        aCliquer = boutons;
+        derniere = nullptr;
+        return close();
+    };
+    auto attendre = [&](const std::function<bool()> &fait) {
+        for (QElapsedTimer c = [] { QElapsedTimer x; x.start(); return x; }(); !fait() && c.elapsed() < 60000;)
+            QApplication::processEvents(QEventLoop::AllEvents, 20);
+        return fait();
+    };
+    m_exports->demarrer();
+    verifier(attendre([&] { return m_exports->tache(ids[0])->image > 3; }), "l'exportation avance");
+    m_panneauExports->grab().save(dossier + QStringLiteral("/panneau.png"));
+    const QString finir = tr("Finir le fichier en cours, puis quitter"), sans = tr("Ne pas enregistrer");
+    verifier(!fermer({finir, sans, tr("Ne plus quitter")}) && aCliquer.isEmpty(), "« Ne plus quitter » : la fenêtre reste ouverte");
+    verifier(m_exports->calcule() && !m_exports->finitPuisArrete(), "la file continue comme avant");
+    m_exports->toutPauser(true); // en pause : « finir » la reprend
+    verifier(m_exports->enPause(), "file en pause");
+    const int enCours = m_exports->enCours();
+    const QString fini = m_exports->tache(enCours)->fichier;
+    const QString liste = dossiers::travail(QStringLiteral("exports")) + QStringLiteral("/liste-%1.json").arg(QCoreApplication::applicationPid());
+    verifier(fermer({finir, sans}) && aCliquer.isEmpty(), "« Finir, puis quitter » : fermé tout seul");
+    verifier(m_exports->tache(enCours)->etat == FileExport::Etat::Fini && QFileInfo(fini).size() > 1000, "le fichier en cours est fini");
+    int autres = 0;
+    for (int n = 0; n < 3; ++n)
+        autres += m_exports->tache(ids[n])->etat == FileExport::Etat::Attente && !QFileInfo::exists(noms[n]) ? 1 : 0;
+    verifier(autres > 0 && FileExport::nombreDansListe(liste) == autres, "les suivantes sont gardées pour le prochain démarrage");
+    FileExport::oublierListe(liste);
+    return erreurs;
+}
+
 void Fenetre::closeEvent(QCloseEvent *e)
 {
-    // exportations pas finies : les reprendre au prochain démarrage (liste gardée) ou tout arrêter ; appliqué
+    if (m_attenteFin && !m_extinction) { // déjà en train d'attendre la fin du fichier
+        e->ignore();
+        return;
+    }
+    // exportations pas finies : finir le fichier en cours (Christophe, 20/12/2026), les reprendre au prochain démarrage (liste gardée) ou tout arrêter ; appliqué
     // seulement une fois la fermeture sûre (après la question d'enregistrement du montage)
-    int choixExports = 0; // 0 : rien en cours ; 1 : reprendre plus tard ; 2 : tout arrêter
+    int choixExports = 0; // 0 : rien en cours ; 1 : reprendre plus tard ; 2 : tout arrêter ; 3 : finir, puis quitter
     if (m_exports->occupe()) {
         QMessageBox boite(QMessageBox::Question, QStringLiteral("Pixane Video"),
-                          tr("Des exportations ne sont pas terminées.\n"
-                             "Celle en cours sera arrêtée et son fichier commencé effacé."),
-                          QMessageBox::NoButton, this);
+                          tr("Des exportations ne sont pas terminées."), QMessageBox::NoButton, this);
+        QPushButton *finir = nullptr;
+        if (const auto *t = m_exports->tache(m_exports->enCours())) {
+            boite.setInformativeText(tr("Finir : « %1 » se termine, puis Pixane Video se ferme tout seul. Les exportations "
+                                        "suivantes seront proposées au prochain démarrage.\n"
+                                        "Les deux autres choix effacent le fichier commencé.")
+                                         .arg(QFileInfo(t->fichier).fileName()));
+            finir = boite.addButton(tr("Finir le fichier en cours, puis quitter"), QMessageBox::AcceptRole);
+        }
         auto *plusTard = boite.addButton(tr("Quitter et reprendre au prochain démarrage"), QMessageBox::AcceptRole);
         auto *arreter = boite.addButton(tr("Quitter et tout arrêter"), QMessageBox::DestructiveRole);
         boite.addButton(QMessageBox::Cancel);
-        boite.setDefaultButton(plusTard);
+        boite.setDefaultButton(finir ? finir : plusTard);
+        for (QAbstractButton *x : boite.buttons()) { // quatre boutons longs : sans cela, serrés et coupés
+            x->ensurePolished();
+            x->setMinimumWidth(x->sizeHint().width() + x->fontMetrics().averageCharWidth() * 3);
+        }
         boite.exec();
-        if (boite.clickedButton() == plusTard) {
+        if (finir && boite.clickedButton() == finir) {
+            choixExports = 3;
+        } else if (boite.clickedButton() == plusTard) {
             choixExports = 1;
         } else if (boite.clickedButton() == arreter) {
             choixExports = 2;
@@ -3695,7 +3843,11 @@ void Fenetre::closeEvent(QCloseEvent *e)
         e->ignore();
         return;
     }
-    if (choixExports == 1)
+    if (choixExports == 3 && !attendreFinExport()) {
+        e->ignore();
+        return;
+    }
+    if (choixExports == 1 || (choixExports == 3 && m_exports->occupe()))
         m_exports->garderPourPlusTard();
     else if (choixExports == 2)
         m_exports->toutArreter();
