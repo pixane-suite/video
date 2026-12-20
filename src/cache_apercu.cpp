@@ -25,6 +25,10 @@ CacheApercu::CacheApercu(Moteur *moteur, QObject *parent)
         if (m_actif && !m_processus)
             m_attente->start();
     });
+    connect(m_moteur, &Moteur::qualiteChangee, this, [this] {
+        if (m_actif && !m_processus)
+            m_attente->start();
+    });
     connect(m_moteur, &Moteur::lectureChangee, this, [this](bool lecture) {
         if (m_actif && !lecture && !m_processus)
             m_attente->start();
@@ -137,7 +141,7 @@ void CacheApercu::suivant()
     }
     // le montage tel qu'il est maintenant (l'empreinte vient d'être calculée sur ce même état)
     m_montage = QDir(dossiers::travail(QStringLiteral("apercu"))).filePath(QStringLiteral("montage-en-cours.mlt"));
-    // avec les copies allégées quand elles existent : l'aperçu calculé est petit (décoder la 4K prenait
+    // avec les copies allégées quand elles existent et que la qualité choisie le permet : l'aperçu calculé est petit (décoder la 4K prenait
     // presque tout le temps : 6,4 s → 0,85 s pour 4 s de montage, même image à l'écran)
     if (!m_moteur->enregistrerMontage(m_montage, false)) {
         emit avance(QString());
@@ -152,7 +156,7 @@ void CacheApercu::suivant()
     // images JPEG (chacune se lit seule : sauts instantanés), son PCM
     m_processus->setArguments({m_montage, m_fichier + QStringLiteral(".part.mkv"),
                                QStringLiteral("morceau_debut=%1").arg(debut), QStringLiteral("morceau_fin=%1").arg(fin),
-                               QStringLiteral("f=matroska"), QStringLiteral("vcodec=mjpeg"), QStringLiteral("qscale=3"),
+                               QStringLiteral("f=matroska"), QStringLiteral("vcodec=mjpeg"), m_moteur->qualiteAutomatique() ? QStringLiteral("qscale=3") : QStringLiteral("qscale=2"),
                                QStringLiteral("pix_fmt=yuvj420p"), QStringLiteral("color_range=pc"), // sans lui : noir à 16, un voile en lecture
                                QStringLiteral("acodec=pcm_s16le"),
                                QStringLiteral("width=%1").arg(t.width()), QStringLiteral("height=%1").arg(t.height())});

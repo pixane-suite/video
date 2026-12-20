@@ -559,14 +559,18 @@ public slots:
     void fils(bool lecture); // nombre de fils de calcul de l'aperçu (plusieurs en lecture)
     void allerA(int image);
     void avancer(int images);
-    // qualité de l'aperçu : images calculées à 1 / diviseur de la taille du montage (1, 2, 4, 8 ou 16), plus fluide
+    // qualité de la lecture : images à 1 / diviseur de la taille du montage (1, 2, 4, 8 ou 16), jamais moins nettes que ce
+    // choix : copies allégées et aperçu calculé plus petits seulement si le choix le permet. 0 = automatique (le plus fluide).
     void reglerQualiteApercu(int diviseur);
+    bool copiesPourApercu() const;               // la qualité choisie permet-elle de lire les copies allégées ?
+    bool qualiteAutomatique() const { return m_qualiteAuto; }
 
 signals:
     void imagePrete(const QImage &image, int position);
     void montageChange();
     void lectureChangee(bool enLecture);
     void niveauSon(double gauche, double droite); // pendant la lecture (crête de chaque canal, 1 = maximum)
+    void qualiteChangee(); // qualité de la lecture : l'aperçu calculé n'a plus la bonne taille
     void apercuChange(); // morceaux d'aperçu calculés (prêts ou non)
 
 public:
@@ -696,6 +700,7 @@ private:
     std::vector<std::unique_ptr<Mlt::Transition>> m_melanges;       // superposition et son des pistes
     std::unordered_map<int, std::vector<std::unique_ptr<Mlt::Filter>>> m_filtres; // fondus posés sur les pistes
     std::unique_ptr<Mlt::Consumer> m_sortie;
+    bool m_qualiteAuto = true;
     int m_qualite = 1;                     // diviseur de la taille des images de l'aperçu
     std::unique_ptr<Mlt::Profile> m_profilSortie; // profil de la sortie de l'aperçu (sa taille seule diffère)
     QSize tailleSortie() const;            // taille des images de l'aperçu (montage / m_qualite, paire)
@@ -709,7 +714,7 @@ private:
     // À l'arrêt, pleine qualité (Christophe, 06/12/2026) : originaux, pas d'aperçu calculé ; en lecture, copies
     // allégées et passages calculés (plus fluide).
     void qualiteArret(bool arret);
-    bool proxysUtilises() const { return m_proxysActifs && (!m_arret || m_glisse); }
+    bool proxysUtilises() const { return m_arret ? m_proxysActifs && m_glisse : copiesPourApercu(); }
     bool m_arret = true;
     bool m_glisse = false;            // tête de lecture déplacée à l'arrêt : copies allégées le temps du geste
     class QTimer *m_finGlisse = nullptr; // une demi-seconde sans déplacement : retour à la pleine qualité

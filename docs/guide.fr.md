@@ -565,7 +565,8 @@ calculer, un **trait vert** un passage prêt, lu tout seul et parfaitement fluid
 Il est **coché d'origine** : le calcul se fait tout seul, après les copies allégées, et une pastille dans la barre
 d'état montre ce qui reste. Décoché, Pixane Video s'en souvient. Une fois coché, le calcul reprend tout seul après chaque modification (quelques secondes après la dernière retouche,
 quand la lecture est arrêtée). Seuls les passages modifiés sont refaits ; **Annuler** retrouve aussitôt ce qui avait
-déjà été calculé. L'aperçu calculé est plus petit que l'image finale (il ne sert qu'à l'écran) : il part des
+déjà été calculé. L'aperçu calculé suit la **qualité de la lecture** (voir plus bas) : en **Pleine**, il a
+la taille du montage ; en **Automatique**, il est plus petit que l'image finale et part des
 **copies allégées** quand elles sont prêtes, ce qui le rend plusieurs fois plus rapide avec des vidéos 4K. L'exportation,
 elle, calcule toujours tout en pleine qualité, avec les originaux. **Montage > Effacer l'aperçu calculé** libère la place (les fichiers sont
 dans le dossier de travail).
@@ -1185,16 +1186,20 @@ aident à trouver le bon.
 
 ## Aperçu fluide : les copies allégées
 
-**Qualité de l'aperçu** (liste sous l'aperçu, à côté du bouton Recadrer) : **Pleine**, **1/2**, **1/4**, **1/8** ou
-**1/16**. L'aperçu calcule alors des images 2, 4, 8 ou 16 fois plus petites (en largeur et en hauteur) : la lecture
-reste fluide avec des effets lourds ou des vidéos 4K, au prix d'une image plus floue **pendant la lecture** : dès qu'on
-arrête, l'image redevient nette. Pendant la lecture d'une vidéo qui a sa copie allégée (voir ci-dessous, 540 lignes),
-Pleine, 1/2 et 1/4 se ressemblent : la copie est déjà petite ; 1/8 et 1/16 allègent encore. Le choix est gardé d'une fois
-à l'autre ; **l'exportation est toujours en pleine qualité**.
+**Qualité de la lecture** (liste sous l'aperçu, à côté du bouton Recadrer). Le choix est gardé d'une fois à l'autre.
+
+- **Automatique** (réglage de base) : le plus fluide. Pendant la lecture, l'image est allégée (copies de 540 lignes, aperçu
+  calculé plus petit), donc un peu floue.
+- **Pleine** : toujours nette, à la taille du montage, avec les vidéos d'origine. Si l'ordinateur ne suit pas (4K, effets), la
+  lecture **saute des images** mais ne devient pas floue. L'aperçu calculé prend plus de temps et de place.
+- **1/2**, **1/4**, **1/8**, **1/16** : images 2 à 16 fois plus petites (en largeur et en hauteur), pour alléger. Les copies
+  allégées ne servent que si elles sont au moins aussi nettes que ce choix (1/4 pour un montage 4K, 1/2 en 1080p).
+
+Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine qualité**.
 
 - Une vidéo 4K est lourde à lire : l'aperçu peut saccader. Pixane Video fabrique donc en arrière-plan une **copie
   allégée** (540 lignes, sans le son) de chaque grosse vidéo importée. Dès qu'elle est prête, l'aperçu la lit à la
-  place de l'original **pendant la lecture**. **À l'arrêt (pause), l'image est toujours en pleine qualité** : l'aperçu
+  place de l'original **pendant la lecture** (en qualité Automatique). **À l'arrêt (pause), l'image est toujours en pleine qualité** : l'aperçu
   reprend les originaux et le montage complet, pour juger la netteté. Pendant qu'on déplace la tête de lecture, les copies
   allégées restent utilisées (rapide) ; une demi-seconde après, l'image passe en pleine qualité. L'avancement est montré en bas de la fenêtre (« Copies allégées : 1 à faire (45 %) »).
 - **L'exportation utilise toujours les originaux** : la qualité du film n'est jamais réduite.

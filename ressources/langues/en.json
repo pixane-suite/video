@@ -1872,7 +1872,7 @@
   "Titres de Pixane Motion…": "Pixane Motion titles…",
   "Titres enregistrés dans Pixane Motion comme modèles : posés à la tête de lecture": "Titles saved in Pixane Motion as templates: placed at the playhead",
   "Pleine": "Full",
-  "Qualité de l'aperçu : 1/2, 1/4… calcule des images plus petites pour une lecture plus fluide (effets lourds, vidéos 4K). L'exportation garde toujours la pleine qualité.": "Preview quality: 1/2, 1/4… computes smaller images for smoother playback (heavy effects, 4K videos). Export always keeps full quality.",
+  "Qualité de la lecture. Automatique : le plus fluide (image allégée pendant la lecture). Pleine : toujours nette, la lecture peut sauter des images. 1/2, 1/4… : images plus petites. À l'arrêt et à l'exportation : toujours la pleine qualité.": "Playback quality. Automatic: the smoothest (lighter picture during playback). Full: always sharp, playback may skip frames. 1/2, 1/4…: smaller pictures. When stopped and when exporting: always full quality.",
   "Une seconde en arrière": "One second back",
   "Une seconde en avant": "One second forward",
   "Durée : en secondes (« 1,5 »), en images (« 12 i ») ou en temps (« 1:12 » = 1 seconde et 12 images) :": "Length: in seconds (“1.5”), in frames (“12 f”) or as a time (“1:12” = 1 second and 12 frames):",

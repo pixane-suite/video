@@ -304,12 +304,13 @@ Moniteur::Moniteur(Moteur *moteur, QWidget *parent)
     connect(m_cadreur, &Cadreur::recadrerChange, m_recadrer, &QToolButton::setChecked);
     // qualité de l'aperçu : images calculées plus petites, lecture plus fluide (l'exportation garde la pleine qualité)
     m_qualite = new QComboBox(this);
-    for (const auto &[nom, d] : {std::pair{tr("Pleine"), 1}, {QStringLiteral("1/2"), 2}, {QStringLiteral("1/4"), 4},
+    for (const auto &[nom, d] : {std::pair{tr("Automatique"), 0}, {tr("Pleine"), 1}, {QStringLiteral("1/2"), 2}, {QStringLiteral("1/4"), 4},
                                  {QStringLiteral("1/8"), 8}, {QStringLiteral("1/16"), 16}})
         m_qualite->addItem(nom, d);
-    m_qualite->setToolTip(tr("Qualité de l'aperçu : 1/2, 1/4… calcule des images plus petites pour une lecture plus "
-                             "fluide (effets lourds, vidéos 4K). L'exportation garde toujours la pleine qualité."));
-    m_qualite->setCurrentIndex(std::max(0, m_qualite->findData(QSettings().value("apercu/qualite", 1).toInt())));
+    m_qualite->setToolTip(tr("Qualité de la lecture. Automatique : le plus fluide (image allégée pendant la lecture). Pleine : "
+                             "toujours nette, la lecture peut sauter des images. 1/2, 1/4… : images plus petites. À l'arrêt et à "
+                             "l'exportation : toujours la pleine qualité."));
+    m_qualite->setCurrentIndex(std::max(0, m_qualite->findData(QSettings().value("apercu/qualite", 0).toInt())));
     m_moteur->reglerQualiteApercu(m_qualite->currentData().toInt());
     connect(m_qualite, &QComboBox::activated, this, [this] {
         const int d = m_qualite->currentData().toInt();

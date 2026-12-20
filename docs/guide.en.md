@@ -542,7 +542,8 @@ render, a **green line** a passage that is ready, played on its own and perfectl
 It is **ticked by default**: rendering happens by itself, after the light copies, and a badge in the status bar
 shows what is left. If you untick it, Pixane Video remembers. Once ticked, rendering resumes by itself after each change (a few seconds after the last edit, when playback is
 stopped). Only changed passages are redone; **Undo** immediately finds what was already rendered. The rendered
-preview is smaller than the final picture (it is only for the screen): it starts from the **light copies** when they
+preview follows the **playback quality** (see below): in **Full** it has the size of the sequence; in **Automatic** it is smaller
+than the final picture and starts from the **light copies** when they
 are ready, which makes it several times faster with 4K videos. Exporting always computes everything at full quality,
 from the originals. **Sequence > Delete the rendered preview** frees the space (the files are in the work folder).
 
@@ -1143,15 +1144,20 @@ right one.
 
 ## Smooth preview: the lighter copies
 
-**Preview quality** (list under the preview, next to the Crop button): **Full**, **1/2**, **1/4**, **1/8** or
-**1/16**. The preview then computes images 2, 4, 8 or 16 times smaller (in width and height): playback stays smooth with
-heavy effects or 4K videos, at the cost of a blurrier image **during playback**: as soon as you stop, the image is sharp again.
-While playing a video that has its lighter copy (see below, 540 lines), Full, 1/2 and 1/4 look alike: the copy is
-already small; 1/8 and 1/16 make it lighter still. The choice is remembered; **export is always at full quality**.
+**Playback quality** (list under the preview, next to the Crop button). The choice is remembered.
+
+- **Automatic** (default): the smoothest. During playback the picture is lighter (540-line copies, smaller rendered preview),
+  so a little blurry.
+- **Full**: always sharp, at the size of the sequence, with the original videos. If the computer cannot keep up (4K, effects),
+  playback **skips frames** but does not become blurry. The rendered preview takes more time and space.
+- **1/2**, **1/4**, **1/8**, **1/16**: pictures 2 to 16 times smaller (in width and height), to make it lighter. The lighter
+  copies are used only if they are at least as sharp as this choice (1/4 for a 4K sequence, 1/2 in 1080p).
+
+As soon as you stop, the picture is sharp, and **export is always at full quality**.
 
 - A 4K video is heavy to play: the preview may stutter. So Pixane Video makes, in the background, a **lighter copy**
   (540 lines, without sound) of each big imported video. As soon as it is ready, the preview plays it instead of the
-  original **during playback**. **When stopped (paused), the picture is always at full quality**: the preview goes back
+  original **during playback** (in Automatic quality). **When stopped (paused), the picture is always at full quality**: the preview goes back
   to the originals and the full sequence, to judge sharpness. While you move the playhead, the lighter copies are still
   used (fast); half a second later, the picture switches to full quality. Progress is shown at the bottom of the window ("Lighter copies: 1 to do (45 %)").
 - **Export always uses the originals**: the quality of the film is never reduced.

@@ -618,6 +618,50 @@ int main(int argc, char *argv[])
         std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);
         std::_Exit(g_erreurs ? 1 : 0);
     }
+    // lecture d'un montage 4K selon la qualité : vidéo (argument 1) et titre par-dessus (PIXANE_ESSAI_TITRE) ; images montrées
+    // par seconde, taille de l'aperçu calculé, place et durée du calcul
+    if (qEnvironmentVariable("PIXANE_ESSAI_SEUL") == QLatin1String("qualite")) {
+        Moteur::demarrer();
+        Moteur m;
+        m.ajouterALaFin(QString::fromLocal8Bit(argv[1]));
+        m.poser(qEnvironmentVariable("PIXANE_ESSAI_TITRE"), 0, m.ajouterPiste(true));
+        auto lire = [&](const char *nom) {
+            int images = 0;
+            QImage im;
+            auto lien = QObject::connect(&m, &Moteur::imagePrete, [&](const QImage &i, int p) { ++images; if (p <= 70) im = i; });
+            m.allerA(0);
+            m.lire();
+            QElapsedTimer t;
+            t.start();
+            while (t.elapsed() < 6000 && m.position() < m.longueurMorceau() * 2 - 5)
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+            const double s = t.elapsed() / 1000.0;
+            m.pause();
+            QObject::disconnect(lien);
+            std::printf("%s : %.1f images/s montrees (montage a %.2f), position %d en %.1f s, image %dx%d\n", nom, images / s, m.ips(),
+                        m.position(), s, im.width(), im.height());
+            im.save(QDir::temp().filePath(QStringLiteral("pixane-qualite-%1.png").arg(QLatin1String(nom))));
+        };
+        for (const auto &[q, nom] : {std::pair{0, "automatique"}, {1, "pleine"}}) {
+            m.reglerQualiteApercu(q);
+            if (q)
+                lire("pleine-avant-calcul");
+            CacheApercu cache(&m);
+            QElapsedTimer t;
+            t.start();
+            cache.demarrer();
+            while (m.morceauxPrets().count(true) < 2 && t.elapsed() < 120000)
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+            const qint64 ms = t.elapsed();
+            cache.arreter();
+            const QSize z = m.tailleApercuCalcule();
+            std::printf("%s : apercu calcule %dx%d, 2 passages de 4 s en %.1f s, %.1f Mo par passage\n", nom, z.width(), z.height(), ms / 1000.0,
+                        QFileInfo(m.fichierMorceau(0)).size() / 1048576.0);
+            lire(nom);
+        }
+        std::fflush(stdout);
+        std::_Exit(0);
+    }
     if (qEnvironmentVariable("PIXANE_ESSAI_SEUL") == QLatin1String("son_croise")) { // recherche : fondu croisé du son
         Moteur::demarrer();
         Moteur m;
@@ -4833,6 +4877,24 @@ int main(int argc, char *argv[])
             QObject::disconnect(lien);
             verifier(images > 20 && ma.position() > 20 && !derniere.isNull() && lumiere(derniere) > 10,
                      qPrintable(QStringLiteral("aperçu : la lecture passe par les morceaux calculés (%1 images, position %2)").arg(images).arg(ma.position())));
+        }
+        {   // qualité de la lecture : jamais plus petit que le choix
+            const QSize plein = ma.tailleImage();
+            ma.reglerQualiteApercu(1);
+            verifier(ma.tailleApercuCalcule() == plein && !ma.morceauxPrets().value(0) && ma.empreinteMorceau(0) != e1,
+                     "qualité Pleine : aperçu calculé à la taille du montage");
+            ma.reglerQualiteApercu(2);
+            verifier(ma.tailleApercuCalcule() == QSize(plein.width() / 4 * 2, plein.height() / 4 * 2), "qualité 1/2 : moitié");
+            ma.reglerQualiteApercu(0);
+            verifier(ma.empreinteMorceau(0) == e1 && ma.morceauxPrets().value(0), "qualité Automatique : morceau d'avant retrouvé");
+            Moteur m4;
+            m4.reglerMontage({3840, 2160}, 25, 1, false);
+            bool juste = m4.copiesPourApercu() && m4.tailleApercuCalcule() == QSize(960, 540);
+            for (const auto &[q, copies] : {std::pair{1, false}, {2, false}, {4, true}, {8, true}}) {
+                m4.reglerQualiteApercu(q);
+                juste = juste && m4.copiesPourApercu() == copies && m4.tailleApercuCalcule() == QSize(3840 / q / 2 * 2, 2160 / q / 2 * 2);
+            }
+            verifier(juste, "qualité en 4K : copies allégées seulement en Automatique et à partir de 1/4");
         }
         e.luminosite = 30;
         ma.reglerEffets(id, e);

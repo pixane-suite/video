@@ -1,4 +1,5 @@
 #include "moteur.h"
+#include "proxys.h"
 #include "projets_motion.h"
 #include "effets_image.h"
 
@@ -2284,9 +2285,11 @@ bool Moteur::morceauCharge(int k) const
 
 QSize Moteur::tailleApercuCalcule() const
 {
-    // la moitié au-delà de 1280 de large (l'aperçu est petit à l'écran) ; tailles paires
+    // qualité choisie : cette taille-là, pas plus petit ; automatique : la moitié au-delà de 1280 de large ; tailles paires
     QSize t = tailleImage();
-    while (t.width() > 1280)
+    if (!m_qualiteAuto)
+        t = QSize(t.width() / m_qualite, t.height() / m_qualite);
+    while (m_qualiteAuto && t.width() > 1280)
         t /= 2;
     return QSize(std::max(16, t.width() / 2 * 2), std::max(16, t.height() / 2 * 2));
 }
@@ -2307,6 +2310,8 @@ QByteArray Moteur::empreinteMorceau(int k) const
               + QByteArray::number(m_profil->frame_rate_num()) + '/' + QByteArray::number(m_profil->frame_rate_den()));
     const QSize t = tailleApercuCalcule();
     h.addData(QByteArray::number(t.width()) + 'x' + QByteArray::number(t.height()));
+    if (!m_qualiteAuto && !copiesPourApercu())
+        h.addData("originaux"); // pas fait à partir des copies allégées
     const QJsonObject tout = versJson(QString());
     h.addData(QJsonDocument(tout.value("pistes").toArray()).toJson(QJsonDocument::Compact));
     QSet<int> ici;
@@ -2381,6 +2386,13 @@ void Moteur::lacherApercu()
     majLecture(true);
 }
 
+// Fichiers MJPEG de Pixane Video (aperçu calculé, copies allégées sans carte NVIDIA) : écrits avec les couleurs du montage
+// (709), mais un JPEG se dit toujours en 601 : l'orange ressortait plus terne en lecture. Relus avec les bonnes couleurs.
+static void couleursMjpeg(Mlt::Producer &p, int espace)
+{
+    p.set("force_colorspace", espace);
+}
+
 void Moteur::majLecture(bool sans)
 {
     // morceaux prêts : le fichier calculé pour le contenu actuel existe
@@ -2410,6 +2422,7 @@ void Moteur::majLecture(bool sans)
             const int a = k * lm;
             if (prets[k]) {
                 auto p = std::make_unique<Mlt::Producer>(*m_profil, fichiers[k].toUtf8().constData());
+                couleursMjpeg(*p, m_profil->colorspace());
                 const int longueur = std::min(lm, d - a);
                 if (p->is_valid() && p->get_length() >= longueur - 1) {
                     lecture->append(*p, 0, longueur - 1);
@@ -4671,7 +4684,7 @@ bool Moteur::enregistrerMontage(const QString &chemin, bool originaux)
     if (QFileInfo(chemin).size() <= 0)
         return false;
     // l'exportation se fait TOUJOURS avec les originaux : les copies allégées sont remplacées par leurs sources
-    if (originaux && !m_cheminsProxys.isEmpty()) {
+    if ((originaux || !copiesPourApercu()) && !m_cheminsProxys.isEmpty()) {
         QFile f(chemin);
         if (!f.open(QIODevice::ReadOnly))
             return false;
@@ -4682,7 +4695,7 @@ bool Moteur::enregistrerMontage(const QString &chemin, bool originaux)
         if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate))
             return false;
         f.write(xmlTexte.toUtf8());
-    } else if (!originaux && m_proxysActifs && !proxysUtilises() && !m_cheminsProxys.isEmpty()) {
+    } else if (!originaux && !proxysUtilises() && !m_cheminsProxys.isEmpty()) {
         // à l'arrêt, le montage lit les originaux : l'aperçu calculé prend quand même les copies allégées, pour les
         // images seulement (un lecteur de son a video_index = -1 et garde l'original)
         QFile f(chemin);
@@ -4755,6 +4768,8 @@ void Moteur::ajouterProxy(const QString &source, const QString &copie)
     if (!p->is_valid())
         return;
     p->set("audio_index", -1);
+    if (copie.endsWith(QLatin1String("-2.mkv"))) // MJPEG (voir proxys::fichier)
+        couleursMjpeg(*p, 709);
     // la copie remplace l'ancienne (gardée en vie une reconstruction de plus, comme les pistes)
     if (auto ancien = m_proxys.value(source))
         m_vivants.push_back(ancien);
@@ -4780,6 +4795,8 @@ void Moteur::cadenceChangee()
         if (!p->is_valid())
             continue;
         p->set("audio_index", -1);
+        if (m_cheminsProxys.value(it.key()).endsWith(QLatin1String("-2.mkv")))
+            couleursMjpeg(*p, 709);
         m_vivants.push_back(it.value()); // gardé en vie une reconstruction de plus
         it.value() = p;
     }
@@ -5411,12 +5428,23 @@ void Moteur::appliquerTailleSortie()
 
 void Moteur::reglerQualiteApercu(int diviseur)
 {
+    const bool automatique = diviseur <= 0;
     diviseur = std::clamp(diviseur, 1, 16);
-    if (diviseur == m_qualite)
+    if (diviseur == m_qualite && automatique == m_qualiteAuto)
         return;
+    const bool avant = proxysUtilises();
     m_qualite = diviseur;
+    m_qualiteAuto = automatique;
     appliquerTailleSortie();
+    if (m_tracteur)
+        basculerProxys(avant);
     rafraichir();
+    emit qualiteChangee();
+}
+
+bool Moteur::copiesPourApercu() const
+{
+    return m_proxysActifs && (m_qualiteAuto || m_profil->height() / m_qualite <= proxys::HAUTEUR);
 }
 
 void Moteur::avancer(int images)

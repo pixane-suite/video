@@ -18,6 +18,9 @@ Les installateurs gardent le numéro 0.29.0 jusqu'à la prochaine publication.
 - Titres de Pixane Motion nets dans tous les formats de montage (4K, 4K cinéma, 2K, vertical 4K, taille libre) : ils sont
   calculés à la taille du montage au lieu d'être agrandis, et recalculés si le montage change de taille. Dans un montage 4K
   déjà fait : clic droit sur le titre dans MÉDIAS > Mettre à jour depuis Pixane Motion.
+- Qualité de lecture « Pleine » : l'image n'est plus floue pendant la lecture (l'aperçu calculé et les copies allégées étaient
+  plus petits que le choix). Nouveau choix « Automatique » (réglage de base) : allégé et fluide, comme avant.
+- Couleurs un peu ternes pendant la lecture de l'aperçu calculé (l'orange surtout) : maintenant les mêmes qu'à l'arrêt.
 - Plantage rare à la fermeture, si un passage de l'aperçu finissait de se calculer à cet instant (rien n'était perdu).
 
 ## Le jour de la publication
