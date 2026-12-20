@@ -1132,7 +1132,7 @@ Moteur::SonCopiable Moteur::sonCopiable() const
     const double ips = m_profil && m_profil->fps() > 0 ? m_profil->fps() : 25.0;
     QVector<const Clip *> sons;
     for (const Clip &c : m_clips)
-        if (c.estSon && !piste(c.piste).muette)
+        if (c.estSon && c.actif && !piste(c.piste).muette) // désactivé : muet, comme un trou
             sons << &c;
     if (sons.isEmpty())
         return r;

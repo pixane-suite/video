@@ -347,6 +347,28 @@ void essaiSons(const QString &video, const QDir &dossier)
     m.couperA(25 + 50, id);
     verifier(m.clips().size() > 2 && m.sonCopiable().possible, "clip coupé sans rien enlever : recopiable");
     m.annuler();
+    {   // morceau désactivé : le son ne doit pas être recopié tel quel (on l'entendrait sur l'image noire)
+        m.couperA(25 + 50, id);
+        m.couperA(25 + 100);
+        int milieu = 0, dernier = 0;
+        for (const ClipPose &k : m.clips())
+            if (!k.estSon && k.debut == 25 + 50)
+                milieu = k.id;
+            else if (!k.estSon && k.debut == 25 + 100)
+                dernier = k.id;
+        verifier(m.clips().size() == 6 && milieu && dernier, "coupé en trois morceaux");
+        m.reglerActif(milieu, false);
+        verifier(!m.sonCopiable().possible, "morceau du milieu désactivé : pas recopiable");
+        m.annuler();
+        m.reglerActif(dernier, false);
+        c = m.sonCopiable();
+        verifier(c.possible && std::abs(c.duree - 100 / m.ips()) < 0.01,
+                 QStringLiteral("dernier morceau désactivé : recopié jusqu'à lui (%1 s)").arg(c.duree));
+        m.annuler();
+        m.annuler();
+        m.annuler();
+        verifier(m.clips().size() == 2 && m.sonCopiable().possible, "morceaux désactivés : tout est remis");
+    }
     for (const ClipPose &k : m.clips())
         if (k.estSon)
             m.reglerVolume(k.id, -3, {});
