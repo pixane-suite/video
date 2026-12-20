@@ -20,8 +20,8 @@ namespace proxys {
 QString mode();
 void setMode(const QString &m);
 bool utile(const InfosMedia &infos);          // faut-il une copie pour ce fichier ?
-QString fichier(const QString &source);       // chemin de la copie (qu'elle existe ou non)
-bool prete(const QString &source);
+QString fichier(const QString &source, bool transparente = false); // chemin de la copie (qu'elle existe ou non)
+bool prete(const QString &source, bool transparente = false);
 constexpr int HAUTEUR = 540;
 
 } // namespace proxys
@@ -51,6 +51,7 @@ private:
         QString source;
         int largeur = 0, hauteur = 0;
         double ips = 25;
+        bool transparente = false;
     };
     QVector<Demande> m_file;
     Demande m_actuelle;

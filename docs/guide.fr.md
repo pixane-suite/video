@@ -1197,6 +1197,8 @@ aident à trouver le bon.
 
 Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine qualité**.
 
+- Une vidéo **transparente** (titre de Pixane Motion, ProRes 4444, WebM…) a une copie allégée à part, qui garde sa
+  transparence. Elle est faite en premier, en quelques secondes.
 - Une vidéo 4K est lourde à lire : l'aperçu peut saccader. Pixane Video fabrique donc en arrière-plan une **copie
   allégée** (540 lignes, sans le son) de chaque grosse vidéo importée. Dès qu'elle est prête, l'aperçu la lit à la
   place de l'original **pendant la lecture** (en qualité Automatique). **À l'arrêt (pause), l'image est toujours en pleine qualité** : l'aperçu

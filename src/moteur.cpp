@@ -18,6 +18,10 @@
 
 #include <Mlt.h>
 
+extern "C" {
+#include <libavutil/pixdesc.h>
+}
+
 #include <QScopeGuard>
 #include <QThread>
 #include <QTimer>
@@ -204,6 +208,10 @@ InfosMedia Moteur::analyser(const QString &chemin, QSize tailleVignette)
             infos.codecVideo = codec;
             infos.largeur = p.get_int(cle + ".codec.width");
             infos.hauteur = p.get_int(cle + ".codec.height");
+            const char *nomPixels = p.get(cle + ".codec.pix_fmt"); // absent pour une animation Lottie
+            const AVPixFmtDescriptor *pixels = nomPixels ? av_pix_fmt_desc_get(av_get_pix_fmt(nomPixels)) : nullptr;
+            infos.transparence = (pixels && (pixels->flags & AV_PIX_FMT_FLAG_ALPHA))
+                                 || p.get_int("meta.attr." + QByteArray::number(i) + ".stream.alpha_mode.markup") == 1; // WebM
             const double cadence = p.get_double(cle + ".stream.frame_rate");
             if (cadence > 0)
                 infos.ips = cadence;
@@ -2305,7 +2313,7 @@ QByteArray Moteur::empreinteMorceau(int k) const
         h.addData(f.toUtf8());
         h.addData(QByteArray::number(i.size()) + '/' + QByteArray::number(i.lastModified().toMSecsSinceEpoch()));
     };
-    h.addData(QByteArray("v2 ") + QByteArray::number(a) + ' ' + QByteArray::number(b) + ' '
+    h.addData(QByteArray("v3 ") + QByteArray::number(a) + ' ' + QByteArray::number(b) + ' '
               + QByteArray::number(m_profil->width()) + 'x' + QByteArray::number(m_profil->height()) + ' '
               + QByteArray::number(m_profil->frame_rate_num()) + '/' + QByteArray::number(m_profil->frame_rate_den()));
     const QSize t = tailleApercuCalcule();

@@ -14,6 +14,7 @@
 
 #include "journal_bord.h"
 #include <windows.h>
+#include "copie_transparente.h"
 #include "copie_son.h"
 #include "filtres_pixane.h"
 
@@ -108,6 +109,12 @@ static int principal(int argc, wchar_t **argv)
     }
     const std::string montage = utf8(argv[1]);
     const std::string sortie = utf8(argv[2]);
+    if (const std::string a = argc > 3 ? utf8(argv[3]) : std::string(); a.rfind("copie_transparente=", 0) == 0) {
+        std::string erreur;
+        const bool ok = copierTransparente(montage, sortie, std::clamp(std::atoi(a.c_str() + 19), 16, 4320), erreur);
+        std::printf("%s\n", ok ? "fini" : ("erreur " + erreur).c_str());
+        return ok ? 0 : 3;
+    }
     // son recopié : l'image est d'abord encodée seule, dans un fichier à côté
     std::string copier;
     MorceauSon morceau;

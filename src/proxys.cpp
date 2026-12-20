@@ -39,16 +39,18 @@ bool utile(const InfosMedia &infos)
     return infos.hauteur > (m == QLatin1String("toutes") ? HAUTEUR : 1080);
 }
 
-QString fichier(const QString &source)
+QString fichier(const QString &source, bool transparente)
 {
+    if (transparente) // H.264 et MJPEG n'ont pas de transparence : un titre deviendrait un rectangle noir (copie_transparente.*)
+        return dossiers::travail(QStringLiteral("proxys")) + QLatin1Char('/') + dossiers::empreinte(source) + QStringLiteral("-t.mov");
     // une vidéo remplacée a une nouvelle copie (nom tiré du chemin, de la taille et de la date)
     return dossiers::travail(QStringLiteral("proxys")) + QLatin1Char('/') + dossiers::empreinte(source)
            + (exportation::nvencDisponible() ? QStringLiteral(".mkv") : QStringLiteral("-2.mkv")); // MJPEG : refait (voile corrigé)
 }
 
-bool prete(const QString &source)
+bool prete(const QString &source, bool transparente)
 {
-    return QFileInfo(fichier(source)).size() > 0;
+    return QFileInfo(fichier(source, transparente)).size() > 0;
 }
 
 } // namespace proxys
@@ -67,8 +69,8 @@ void FileProxys::demander(const InfosMedia &infos)
 {
     if (!proxys::utile(infos))
         return;
-    if (proxys::prete(infos.chemin)) {
-        emit prete(infos.chemin, proxys::fichier(infos.chemin));
+    if (proxys::prete(infos.chemin, infos.transparence)) {
+        emit prete(infos.chemin, proxys::fichier(infos.chemin, infos.transparence));
         return;
     }
     if (m_actuelle.source == infos.chemin)
@@ -76,7 +78,11 @@ void FileProxys::demander(const InfosMedia &infos)
     for (const auto &d : std::as_const(m_file))
         if (d.source == infos.chemin)
             return;
-    m_file << Demande{infos.chemin, infos.largeur, infos.hauteur, infos.ips > 0 ? infos.ips : 25};
+    const Demande d{infos.chemin, infos.largeur, infos.hauteur, infos.ips > 0 ? infos.ips : 25, infos.transparence};
+    if (d.transparente)
+        m_file.prepend(d); // un titre : deux ou trois secondes, avant les longues vidéos
+    else
+        m_file << d;
     emit avance();
     if (!m_processus)
         suivante();
@@ -114,7 +120,7 @@ void FileProxys::suivante()
     }
     m_actuelle = m_file.takeFirst();
     m_pourcent = 0;
-    const QString copie = proxys::fichier(m_actuelle.source);
+    const QString copie = proxys::fichier(m_actuelle.source, m_actuelle.transparente);
     m_partiel = copie.left(copie.size() - 4) + QStringLiteral(".partiel.mkv");
     m_montage = copie.left(copie.size() - 4) + QStringLiteral(".mlt");
 
@@ -128,10 +134,11 @@ void FileProxys::suivante()
         den = 1001;
     }
     QFile f(m_montage);
-    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+    if (!m_actuelle.transparente && !f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         termine(false);
         return;
     }
+    if (f.isOpen())
     f.write(QStringLiteral("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<mlt LC_NUMERIC=\"C\">\n"
                            "  <profile width=\"%1\" height=\"%2\" progressive=\"1\" sample_aspect_num=\"1\" "
                            "sample_aspect_den=\"1\" display_aspect_num=\"%1\" display_aspect_den=\"%2\" "
@@ -175,7 +182,10 @@ void FileProxys::suivante()
             termine(false);
     });
     QFile::remove(m_partiel);
-    m_processus->start(exportation::programme(), QStringList{m_montage, m_partiel} + proprietes);
+    m_processus->start(exportation::programme(),
+                       m_actuelle.transparente
+                           ? QStringList{m_actuelle.source, m_partiel, QStringLiteral("copie_transparente=%1").arg(proxys::HAUTEUR)}
+                           : QStringList{m_montage, m_partiel} + proprietes);
     exportation::attacherAuLogiciel(m_processus->processId());
     emit avance();
 }
@@ -186,7 +196,7 @@ void FileProxys::termine(bool ok)
         m_processus->deleteLater();
         m_processus = nullptr;
     }
-    const QString copie = proxys::fichier(m_actuelle.source);
+    const QString copie = proxys::fichier(m_actuelle.source, m_actuelle.transparente);
     QFile::remove(m_montage);
     if (ok && QFileInfo(m_partiel).size() > 0) {
         QFile::remove(copie);

@@ -1155,6 +1155,8 @@ right one.
 
 As soon as you stop, the picture is sharp, and **export is always at full quality**.
 
+- A **transparent** video (Pixane Motion title, ProRes 4444, WebM…) gets its own kind of lighter copy, which keeps its
+  transparency. It is made first, in a few seconds.
 - A 4K video is heavy to play: the preview may stutter. So Pixane Video makes, in the background, a **lighter copy**
   (540 lines, without sound) of each big imported video. As soon as it is ready, the preview plays it instead of the
   original **during playback** (in Automatic quality). **When stopped (paused), the picture is always at full quality**: the preview goes back

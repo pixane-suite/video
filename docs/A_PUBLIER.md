@@ -11,6 +11,9 @@ Les installateurs gardent le numéro 0.29.0 jusqu'à la prochaine publication.
 
 - Tutoriels 44 (lier et fusionner des clips) et 45 (faire le montage avec un assistant IA), déjà sur GitHub.
 
+- Aperçu calculé bien plus vite après l'ajout d'un titre dans un montage 4K : copie allégée transparente faite en quelques
+  secondes, deux passages calculés à la fois si le PC le permet, départ plus tôt après une modification.
+
 ## Corrections
 
 - Voile gris (« brouillard ») pendant la lecture quand l'aperçu calculé servait : le noir redevient noir. Les exportations
@@ -21,6 +24,8 @@ Les installateurs gardent le numéro 0.29.0 jusqu'à la prochaine publication.
 - Qualité de lecture « Pleine » : l'image n'est plus floue pendant la lecture (l'aperçu calculé et les copies allégées étaient
   plus petits que le choix). Nouveau choix « Automatique » (réglage de base) : allégé et fluide, comme avant.
 - Couleurs un peu ternes pendant la lecture de l'aperçu calculé (l'orange surtout) : maintenant les mêmes qu'à l'arrêt.
+- Rectangle noir autour d'un titre transparent pendant la lecture (Automatique, 1/4, 1/8, 1/16) dans un montage plus haut que
+  1080 lignes : la copie allégée du titre perdait la transparence. Les exportations n'étaient pas touchées.
 - Plantage rare à la fermeture, si un passage de l'aperçu finissait de se calculer à cet instant (rien n'était perdu).
 
 ## Le jour de la publication

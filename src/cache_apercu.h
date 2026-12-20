@@ -6,6 +6,7 @@
 
 #include <QObject>
 #include <QString>
+#include <QVector>
 
 class Moteur;
 class QProcess;
@@ -31,11 +32,20 @@ signals:
 
 private:
     void suivant();
-    void termine(int code);
+    struct Calcul { // un passage en cours de calcul
+        QProcess *processus = nullptr;
+        int morceau = -1;
+        QString fichier, montage;
+    };
+    void termine(QProcess *p, int code);
+    void annuler();          // arrêter les calculs en cours (leurs passages seront refaits)
+    void oublierPerimes();   // arrêter ceux qui ne correspondent plus au montage
+    bool enCours(const QString &fichier) const;
+    int ensemble() const;
     Moteur *m_moteur;
-    QProcess *m_processus = nullptr;
+    QVector<Calcul> m_calculs;
+    int m_numero = 0;        // un fichier de montage par calcul
     QTimer *m_attente;
-    QString m_fichier, m_montage;
     bool m_actif = false;
     bool m_enAttente = false;
     int m_faits = 0;

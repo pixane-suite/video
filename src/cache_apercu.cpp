@@ -9,7 +9,10 @@
 #include <QDirIterator>
 #include <QFile>
 #include <QProcess>
+#include <QThread>
 #include <QTimer>
+
+#include <algorithm>
 
 #include <windows.h>
 
@@ -19,18 +22,21 @@ CacheApercu::CacheApercu(Moteur *moteur, QObject *parent)
 {
     m_attente = new QTimer(this);
     m_attente->setSingleShot(true);
-    m_attente->setInterval(2500); // après une modification : attendre un peu (d'autres retouches suivent souvent)
-    connect(m_attente, &QTimer::timeout, this, &CacheApercu::suivant);
+    m_attente->setInterval(800); // après une modification : attendre un peu (d'autres retouches suivent souvent)
+    connect(m_attente, &QTimer::timeout, this, [this] {
+        oublierPerimes(); // le montage a changé pendant un calcul : ne pas finir un passage qui ne servira plus
+        suivant();
+    });
     connect(m_moteur, &Moteur::montageChange, this, [this] {
-        if (m_actif && !m_processus)
+        if (m_actif)
             m_attente->start();
     });
     connect(m_moteur, &Moteur::qualiteChangee, this, [this] {
-        if (m_actif && !m_processus)
+        if (m_actif)
             m_attente->start();
     });
     connect(m_moteur, &Moteur::lectureChangee, this, [this](bool lecture) {
-        if (m_actif && !lecture && !m_processus)
+        if (m_actif && !lecture)
             m_attente->start();
     });
 }
@@ -38,13 +44,42 @@ CacheApercu::CacheApercu(Moteur *moteur, QObject *parent)
 CacheApercu::~CacheApercu()
 {
     m_actif = false;
-    if (m_processus) {
+    for (const Calcul &c : std::as_const(m_calculs)) {
         // un calcul fini juste maintenant préviendrait le moteur, déjà détruit (plantage à la fermeture)
-        m_processus->disconnect(this);
-        m_processus->kill();
-        m_processus->waitForFinished(3000);
+        c.processus->disconnect(this);
+        c.processus->kill();
+        c.processus->waitForFinished(3000);
+        QFile::remove(c.montage);
     }
-    QFile::remove(m_montage);
+}
+
+// Passages calculés en même temps : deux si le processeur et la mémoire libre suffisent (chacun calcule déjà plusieurs
+// images à la fois), sinon un seul.
+int CacheApercu::ensemble() const
+{
+    MEMORYSTATUSEX m{};
+    m.dwLength = sizeof m;
+    const double libre = GlobalMemoryStatusEx(&m) ? double(m.ullAvailPhys) / (1 << 30) : 0;
+    const QSize t = m_moteur->tailleImage();
+    const bool originaux4K = !m_moteur->copiesPourApercu() && t.height() > 1080; // images quatre fois plus lourdes
+    return QThread::idealThreadCount() >= 8 && libre >= (originaux4K ? 8 : 4) ? 2 : 1;
+}
+
+void CacheApercu::annuler()
+{
+    for (const Calcul &c : std::as_const(m_calculs)) {
+        c.processus->setProperty("annule", true);
+        c.processus->kill();
+    }
+}
+
+void CacheApercu::oublierPerimes()
+{
+    for (const Calcul &c : std::as_const(m_calculs))
+        if (c.morceau >= m_moteur->nombreMorceaux() || m_moteur->fichierMorceau(c.morceau) != c.fichier) {
+            c.processus->setProperty("annule", true);
+            c.processus->kill();
+        }
 }
 
 int CacheApercu::restants() const
@@ -71,8 +106,7 @@ void CacheApercu::demarrer()
 {
     m_actif = true;
     m_faits = 0;
-    if (!m_processus)
-        suivant();
+    suivant();
 }
 
 void CacheApercu::setEnAttente(bool oui)
@@ -80,18 +114,17 @@ void CacheApercu::setEnAttente(bool oui)
     if (oui == m_enAttente)
         return;
     m_enAttente = oui;
-    if (oui && m_processus) // un morceau en cours : arrêté (il sera refait plus tard)
-        m_processus->kill();
-    if (!oui && m_actif && !m_processus)
-        m_attente->start();
+    if (oui) // les morceaux en cours : arrêtés (ils seront refaits plus tard)
+        annuler();
+    else if (m_actif)
+        QTimer::singleShot(100, this, &CacheApercu::suivant); // les copies sont prêtes : tout de suite
 }
 
 void CacheApercu::arreter()
 {
     m_actif = false;
     m_attente->stop();
-    if (m_processus)
-        m_processus->kill();
+    annuler();
     emit avance(QString());
 }
 
@@ -99,8 +132,9 @@ void CacheApercu::effacer()
 {
     const bool etait = m_actif;
     arreter();
-    if (m_processus)
-        m_processus->waitForFinished(3000);
+    const QVector<Calcul> calculs = m_calculs; // « termine » retire de la liste
+    for (const Calcul &c : calculs)
+        c.processus->waitForFinished(3000);
     m_moteur->lacherApercu(); // fichiers ouverts par la lecture : les relâcher d'abord
     QDir(dossiers::travail(QStringLiteral("apercu"))).removeRecursively();
     m_moteur->rafraichirApercu();
@@ -109,7 +143,7 @@ void CacheApercu::effacer()
 
 void CacheApercu::suivant()
 {
-    if (!m_actif || m_processus)
+    if (!m_actif || m_calculs.size() >= ensemble())
         return;
     if (m_enAttente) { // copies allégées pas encore prêtes : on reprendra après (setEnAttente)
         emit avance(QString());
@@ -130,61 +164,80 @@ void CacheApercu::suivant()
             if (k < 0 || k >= n || prets.value(k) || !m_moteur->morceauCharge(k))
                 continue;
             fichier = m_moteur->fichierMorceau(k);
-            if (fichier.isEmpty() || QFile::exists(fichier))
+            if (fichier.isEmpty() || QFile::exists(fichier) || enCours(fichier))
                 continue;
             choisi = k;
             break;
         }
     if (choisi < 0) {
+        if (!m_calculs.isEmpty())
+            return; // le dernier passage se termine
         emit avance(m_faits > 0 ? tr("Aperçu calculé : tous les passages chargés sont prêts.") : QString());
         return;
     }
     // le montage tel qu'il est maintenant (l'empreinte vient d'être calculée sur ce même état)
-    m_montage = QDir(dossiers::travail(QStringLiteral("apercu"))).filePath(QStringLiteral("montage-en-cours.mlt"));
+    Calcul c;
+    c.morceau = choisi;
+    c.fichier = fichier;
+    c.montage = QDir(dossiers::travail(QStringLiteral("apercu"))).filePath(QStringLiteral("montage-en-cours-%1.mlt").arg(++m_numero));
     // avec les copies allégées quand elles existent et que la qualité choisie le permet : l'aperçu calculé est petit (décoder la 4K prenait
     // presque tout le temps : 6,4 s → 0,85 s pour 4 s de montage, même image à l'écran)
-    if (!m_moteur->enregistrerMontage(m_montage, false)) {
+    if (!m_moteur->enregistrerMontage(c.montage, false)) {
         emit avance(QString());
         return;
     }
-    m_fichier = fichier;
     const int lm = m_moteur->longueurMorceau();
     const int debut = choisi * lm, fin = std::min(debut + lm, m_moteur->duree()) - 1;
     const QSize t = m_moteur->tailleApercuCalcule();
-    m_processus = new QProcess(this);
-    m_processus->setProgram(QCoreApplication::applicationDirPath() + QStringLiteral("/pixane-export.exe"));
+    c.processus = new QProcess(this);
+    QProcess *p = c.processus;
+    p->setProgram(QCoreApplication::applicationDirPath() + QStringLiteral("/pixane-export.exe"));
     // images JPEG (chacune se lit seule : sauts instantanés), son PCM
-    m_processus->setArguments({m_montage, m_fichier + QStringLiteral(".part.mkv"),
+    p->setArguments({c.montage, c.fichier + QStringLiteral(".part.mkv"),
                                QStringLiteral("morceau_debut=%1").arg(debut), QStringLiteral("morceau_fin=%1").arg(fin),
                                QStringLiteral("f=matroska"), QStringLiteral("vcodec=mjpeg"), m_moteur->qualiteAutomatique() ? QStringLiteral("qscale=3") : QStringLiteral("qscale=2"),
                                QStringLiteral("pix_fmt=yuvj420p"), QStringLiteral("color_range=pc"), // sans lui : noir à 16, un voile en lecture
                                QStringLiteral("acodec=pcm_s16le"),
                                QStringLiteral("width=%1").arg(t.width()), QStringLiteral("height=%1").arg(t.height())});
     // priorité basse : le montage reste fluide pendant le calcul
-    m_processus->setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments *a) {
+    p->setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments *a) {
         a->flags |= BELOW_NORMAL_PRIORITY_CLASS;
     });
-    connect(m_processus, &QProcess::finished, this, &CacheApercu::termine);
+    connect(p, &QProcess::finished, this, [this, p](int code) { termine(p, code); });
+    m_calculs << c;
     emit avance(tr("Calcul de l'aperçu : %n passage(s) chargé(s) restant(s)…", nullptr, restants()));
-    m_processus->start();
-    exportation::attacherAuLogiciel(m_processus->processId());
+    p->start();
+    exportation::attacherAuLogiciel(p->processId());
+    if (m_calculs.size() < ensemble())
+        QTimer::singleShot(0, this, &CacheApercu::suivant);
 }
 
-void CacheApercu::termine(int code)
+bool CacheApercu::enCours(const QString &fichier) const
 {
-    QProcess *p = m_processus;
-    m_processus = nullptr;
+    return std::any_of(m_calculs.cbegin(), m_calculs.cend(), [&](const Calcul &c) { return c.fichier == fichier; });
+}
+
+void CacheApercu::termine(QProcess *p, int code)
+{
+    const auto ici = std::find_if(m_calculs.cbegin(), m_calculs.cend(), [p](const Calcul &c) { return c.processus == p; });
+    if (ici == m_calculs.cend())
+        return;
+    const QString fichier = ici->fichier;
+    QFile::remove(ici->montage);
+    m_calculs.erase(ici);
+    const bool annule = p->property("annule").toBool();
     p->deleteLater();
-    const QString part = m_fichier + QStringLiteral(".part.mkv");
-    if (code == 0 && QFile(part).size() > 0) {
-        QFile::remove(m_fichier);
-        QFile::rename(part, m_fichier);
+    const QString part = fichier + QStringLiteral(".part.mkv");
+    if (!annule && code == 0 && QFile(part).size() > 0) {
+        QFile::remove(fichier);
+        QFile::rename(part, fichier);
         ++m_faits;
         m_moteur->rafraichirApercu();
     } else {
         QFile::remove(part);
-        if (m_actif && code != 0 && !m_enAttente) { // un morceau qui ne se calcule pas : ne pas boucler dessus
+        if (m_actif && code != 0 && !m_enAttente && !annule) { // un morceau qui ne se calcule pas : ne pas boucler dessus
             m_actif = false;
+            annuler();
             emit avance(tr("Le calcul de l'aperçu s'est arrêté (erreur %1).").arg(code));
             return;
         }

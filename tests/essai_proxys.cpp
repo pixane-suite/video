@@ -3,12 +3,15 @@
 // l'original (jamais la copie). Le dossier de travail utilisé est un dossier d'essai à part.
 #include "../src/moteur.h"
 #include "../src/proxys.h"
+#include "../src/exportation.h"
 
 #include <QCoreApplication>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
+#include <QFileInfo>
+#include <QProcess>
 #include <QSettings>
 #include <QTimer>
 
@@ -47,6 +50,8 @@ int main(int argc, char *argv[])
         Moteur m;
         const InfosMedia i = m.analyser(source);
         verifier(i.valide && i.hauteur > 1080, QStringLiteral("source %1 × %2, %3 images").arg(i.largeur).arg(i.hauteur).arg(i.duree));
+        if (!i.valide)
+            return 1; // fichier absent : inutile d'attendre
         verifier(proxys::utile(i), "copie utile pour une vidéo 4K");
         InfosMedia petite = i;
         petite.hauteur = 1080;
@@ -105,6 +110,63 @@ int main(int argc, char *argv[])
         m.setProxysActifs(false);
         verifier(!m.proxysActifs(), "aperçu avec les originaux (copies désactivées)");
         m.pause();
+    }
+    if (argc > 2) { // titre transparent plus haut que 1080 lignes : sa copie garde la transparence (en H.264 : rectangle noir)
+        const QString titre = QDir::fromNativeSeparators(QString::fromLocal8Bit(argv[2]));
+        Moteur m;
+        const InfosMedia i = m.analyser(titre);
+        verifier(i.valide && i.hauteur > 1080 && i.transparence, QStringLiteral("titre transparent %1 × %2").arg(i.largeur).arg(i.hauteur));
+        verifier(!m.analyser(source).transparence, "vidéo ordinaire : pas de transparence");
+        FileProxys file;
+        QString copie;
+        QEventLoop boucle;
+        QObject::connect(&file, &FileProxys::prete, &boucle, [&](const QString &, const QString &c) { copie = c; });
+        QObject::connect(&file, &FileProxys::avance, &boucle, [&] {
+            if (file.restantes() == 0)
+                boucle.quit();
+        });
+        QElapsedTimer chrono;
+        chrono.start();
+        file.demander(i);
+        QTimer::singleShot(120 * 1000, &boucle, &QEventLoop::quit);
+        boucle.exec();
+        const qint64 ms = chrono.elapsed();
+        const InfosMedia c = m.analyser(copie);
+        verifier(c.valide && c.hauteur == proxys::HAUTEUR && c.transparence && std::abs(c.duree - i.duree) <= 1,
+                 QStringLiteral("copie transparente %1 × %2, %3 images (%4), %5 Ko, %6, faite en %7 ms")
+                     .arg(c.largeur).arg(c.hauteur).arg(c.duree).arg(i.duree).arg(QFileInfo(copie).size() / 1024).arg(c.codecVideo).arg(ms));
+        // aperçu calculé en petit avec les deux copies : le fond se voit toujours derrière le titre
+        const QString fond = proxys::fichier(source);
+        m.poser(source, 0, m.pisteVideo(0));
+        const int v2 = m.ajouterPiste(true);
+        auto calculer = [&](const QString &nom) {
+            const QString mlt = travail + "/" + nom + ".mlt", mkv = travail + "/" + nom + ".mkv";
+            m.enregistrerMontage(mlt, false);
+            QFile x(mlt);
+            x.open(QIODevice::ReadOnly);
+            const QString xml = QString::fromUtf8(x.readAll());
+            QProcess p;
+            QElapsedTimer t;
+            t.start();
+            p.start(exportation::programme(), {mlt, mkv, "morceau_debut=60", "morceau_fin=155", "f=matroska", "vcodec=mjpeg", "qscale=3",
+                                               "pix_fmt=yuvj420p", "color_range=pc", "an=1", "width=960", "height=540"});
+            p.waitForFinished(120000);
+            std::printf("        passage %s : %lld ms\n", qPrintable(nom), t.elapsed());
+            return std::pair{xml, m.analyser(mkv, QSize(320, 180)).vignette};
+        };
+        m.ajouterProxy(source, fond);
+        const QImage sans = calculer("sans").second;
+        m.poser(titre, 0, v2);
+        m.ajouterProxy(titre, copie);
+        const auto [xml, avec] = calculer("avec");
+        verifier(xml.contains(copie.toHtmlEscaped()) && xml.contains(fond.toHtmlEscaped()), "aperçu calculé à partir des deux copies");
+        int pareils = 0, total = 0;
+        for (int y = 2; y < std::min(sans.height(), avec.height()); y += 4)
+            for (int x = 2; x < std::min(sans.width(), avec.width()); x += 4, ++total)
+                pareils += std::abs(qGray(sans.pixel(x, y)) - qGray(avec.pixel(x, y))) < 12;
+        verifier(total > 1000 && pareils > total * 0.8 && pareils < total,
+                 QStringLiteral("fond visible derrière le titre (%1 % de l'image inchangée)").arg(total ? 100 * pareils / total : 0));
+        avec.save(QDir::temp().filePath("pixane-titre-copie.png"));
     }
     Moteur::arreter();
     QSettings().remove("");

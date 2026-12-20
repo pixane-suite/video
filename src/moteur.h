@@ -53,6 +53,7 @@ struct InfosMedia {
     double ips = 0;       // images par seconde du fichier
     int largeur = 0, hauteur = 0;
     QString codecVideo, codecAudio;
+    bool transparence = false; // vidéo avec une couche de transparence (ProRes 4444, WebM VP9 alpha…)
     QImage vignette;
 };
 
