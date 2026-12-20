@@ -24,7 +24,7 @@ Free **video editing** software for Windows, with artificial intelligence that *
 - **Multi-camera**: several takes synced automatically by their sound, camera chosen during playback (keys 1 to 9)
 - J / K / L playback, full-screen preview or in a separate window, zoom in the preview; lightweight copies (proxies) and a **rendered preview** computed in the background for smooth playback; adjustable **preview quality** (full to 1/16)
 - Horizontal, **vertical 9:16**, square or 4:5 edits, with **automatic reframing** that follows people
-- Import of a **Final Cut Pro XML / EDL** edit (exported by other editing programs)
+- Import of a **Final Cut Pro XML / EDL** edit (exported by other editing programs) and **export of the edit as Final Cut Pro XML**
 
 **Picture**
 - Colours, **colour grading** (wheels, curves, .cube LUT), histogram and vectorscope
@@ -35,7 +35,7 @@ Free **video editing** software for Windows, with artificial intelligence that *
 - Fades and 17 transitions; **particles** (snow, rain, confetti, sparks…, trial)
 
 **Titles**
-- Simple and animated titles, scrolling text, **end credits**, 11 letter-by-letter entrances, 25 text effects (neon, chrome, gold, glitch…)
+- **Add a font** (.ttf, .otf, .ttc or the downloaded .zip); simple and animated titles, scrolling text, **end credits**, 11 letter-by-letter entrances, 25 text effects (neon, chrome, gold, glitch…)
 - **Pixane Motion titles**: templates saved in Pixane Motion, placed at the playhead and adjustable with an animated preview (texts, logo, font, colours, sizes)
 - Title templates (name and role, place and date, social media, 3D logo), **36 lower thirds**, "artist and title" banner with logo for music videos (Pixels, Vinyl, Sound wave styles)
 - **Karaoke**: words light up as they are sung; **audio visualizer** (bars, circle, wave)
@@ -57,7 +57,7 @@ Free **video editing** software for Windows, with artificial intelligence that *
 - Screen, webcam and microphone recording; **zoom that follows the mouse** on each click and **Markers** templates (arrow, circle, box, click) for tutorials
 - **Open a photo in Pixane Photo** or send it the displayed frame of a video
 - Background **export queue** with presets (YouTube, Instagram, TikTok, family…): MP4, MOV, MKV, WebM, GIF, PNG sequence, sound only; H.264, H.265, AV1, VP9, ProRes… by the graphics card (NVIDIA, Intel Quick Sync) or the processor; stereo or 5.1 sound; **final loudness** set (-14, -16 or -23 LUFS) so every video sounds equally loud
-- Export queue: **pause and resume**, **change** an export (even a finished one), **save the queue** to finish it later, name already taken flagged; **logo** placed with the mouse; notification and PC shutdown at the end
+- Export queue started when you want (**Start**): **pause and resume**, finish the current file before stopping, **change** or **redo** a finished export, **save the queue** to finish it later, name already taken flagged; **logo** placed with the mouse; notification and PC shutdown at the end
 
 **Comfort**
 - Interface in **French** and **English**, **translatable by anyone into their language** (an Excel workbook to fill in, tried right away); light or dark theme, **font and text size** of your choice, interface size from 75 % to 200 %; **PC usage** (processor, graphics card, memory) at the bottom of the window
@@ -81,7 +81,7 @@ Pixane Video was tested on an **RTX 3060 Ti (8 GB) with 32 GB of memory**. Witho
 
 ## Download
 
-**[Pixane Video for Windows](../../releases)** (64-bit installer, `Pixane-Video-Setup-<version>-64bits.exe`, about 65 MB). 0.x versions are marked "Pre-release": they are not finished.
+**[Pixane Video for Windows](../../releases)** (64-bit installer, `Pixane-Video-Setup-<version>-64bits.exe`, about 77 MB). 0.x versions are marked "Pre-release": they are not finished.
 
 The installer offers to download the AI models, each with its own box (and changeable later in the Preferences): automatic subtitles (Whisper large-v3-turbo, 574 MB, MIT), cut-out (MODNet, 26 MB, Apache-2.0), voice and music (HT-Demucs, 166 MB, MIT), remove a text (PP-OCRv4 and LaMa, 213 MB, Apache-2.0), track an object (SAM 2.1 tiny, 165 MB, Apache-2.0).
 
@@ -108,7 +108,7 @@ Welcome to all future Pixane Video users!
 What follows is the full guide. It is the same text as the `docs\guide.en.md` file shipped with the program and shown in its **Help > Pixane Video guide** window (with a search; **F1** opens it on the shortcuts). The tutorials are in [`docs/tutoriels/en`](docs/tutoriels/en).
 
 <!-- guide -->
-*Version 0.29.0 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
+*Version 0.30.0 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
 
 ## The window
 
@@ -118,6 +118,10 @@ What follows is the full guide. It is the same text as the `docs\guide.en.md` fi
 - **PC usage** (in the middle of the bottom bar): gauges for the processor (CPU), the graphics card (GPU), its memory
   (VRAM) and the PC memory (RAM), measured every second; green up to 60 %, orange up to 85 %, red above. Details in the
   tooltip; can be hidden in **View > Show PC usage**.
+  Right-click > **Remove unused media** takes everything that is not on the timeline off the list (the files stay on the disk).
+  Windows cannot delete or rename a video or sound while it is **in the open edit**, or while an **export** that uses it is not
+  finished. Otherwise it is released at once. If you delete it and then go back with Ctrl+Z, its clip is removed and
+  Pixane Video tells you.
 - **PROJECT** (under MEDIA): the project file and the list of all the files it uses.
 - **TRANSITIONS** (under PROJECT): the transitions, to drag onto the timeline.
 - These three panels are one above the other. Click the **arrow** or the **name** of a panel to **collapse** it to its
@@ -276,6 +280,10 @@ on a free video track above the video.
   Only that title changes; Ctrl+Z undoes it.
 - **Add a template…** takes a .pixmot file you received or downloaded; **Save a copy…** makes a single file to give away,
   pictures included; **Remove** takes it off the list. **Open the folder** shows where they are stored.
+
+The title is rendered **at the size of the sequence** (4K, 2K, vertical, custom size...): it stays sharp, and it is rendered again
+if you change the size of the sequence. In 4K this takes longer. For a title added with an older version: **Update from
+Pixane Motion** (right-click in MEDIA).
 
 The project remembers the settings: if the work folder has been emptied, the titles are rendered again when it opens
 (Pixane Motion and the template must be there).
@@ -646,7 +654,8 @@ render, a **green line** a passage that is ready, played on its own and perfectl
 It is **ticked by default**: rendering happens by itself, after the light copies, and a badge in the status bar
 shows what is left. If you untick it, Pixane Video remembers. Once ticked, rendering resumes by itself after each change (a few seconds after the last edit, when playback is
 stopped). Only changed passages are redone; **Undo** immediately finds what was already rendered. The rendered
-preview is smaller than the final picture (it is only for the screen): it starts from the **light copies** when they
+preview follows the **playback quality** (see below): in **Full** it has the size of the sequence; in **Automatic** it is smaller
+than the final picture and starts from the **light copies** when they
 are ready, which makes it several times faster with 4K videos. Exporting always computes everything at full quality,
 from the originals. **Sequence > Delete the rendered preview** frees the space (the files are in the work folder).
 
@@ -1006,6 +1015,9 @@ rest of its configuration is kept, with a copy ending in `.avant-pixane`. In LM 
   **boxed text**, **rolling credits** (bottom to top, for the end of the film), **typewriter** (letters appear one by
   one) and **scrolling text** (one line crossing the picture from right to left, like a news ticker; several lines
   of text are put end to end).
+- **Add a font**: **File > Add a font…**, or the **+** button next to the **Font** list. Choose one or more .ttf, .otf or .ttc
+  files, or the downloaded **.zip** as it is. The font is installed for your Windows account: it can be used in other
+  applications too, and is removed in **Windows Settings > Personalisation > Fonts**.
 - **Sequence > Title templates…**: animated titles ready to fill in. Choose a template on the left, set your
   **logo**, your **colours**, your **texts**, the font, size and position: the animation is shown right away, then **Add**.
   The logo, colours and font are kept for next time; everything can be changed later in **PROPERTIES**. Without a logo,
@@ -1247,15 +1259,22 @@ right one.
 
 ## Smooth preview: the lighter copies
 
-**Preview quality** (list under the preview, next to the Crop button): **Full**, **1/2**, **1/4**, **1/8** or
-**1/16**. The preview then computes images 2, 4, 8 or 16 times smaller (in width and height): playback stays smooth with
-heavy effects or 4K videos, at the cost of a blurrier image **during playback**: as soon as you stop, the image is sharp again.
-While playing a video that has its lighter copy (see below, 540 lines), Full, 1/2 and 1/4 look alike: the copy is
-already small; 1/8 and 1/16 make it lighter still. The choice is remembered; **export is always at full quality**.
+**Playback quality** (list under the preview, next to the Crop button). The choice is remembered.
 
+- **Automatic** (default): the smoothest. During playback the picture is lighter (540-line copies, smaller rendered preview),
+  so a little blurry.
+- **Full**: always sharp, at the size of the sequence, with the original videos. If the computer cannot keep up (4K, effects),
+  playback **skips frames** but does not become blurry. The rendered preview takes more time and space.
+- **1/2**, **1/4**, **1/8**, **1/16**: pictures 2 to 16 times smaller (in width and height), to make it lighter. The lighter
+  copies are used only if they are at least as sharp as this choice (1/4 for a 4K sequence, 1/2 in 1080p).
+
+As soon as you stop, the picture is sharp, and **export is always at full quality**.
+
+- A **transparent** video (Pixane Motion title, ProRes 4444, WebM…) gets its own kind of lighter copy, which keeps its
+  transparency. It is made first, in a few seconds.
 - A 4K video is heavy to play: the preview may stutter. So Pixane Video makes, in the background, a **lighter copy**
   (540 lines, without sound) of each big imported video. As soon as it is ready, the preview plays it instead of the
-  original **during playback**. **When stopped (paused), the picture is always at full quality**: the preview goes back
+  original **during playback** (in Automatic quality). **When stopped (paused), the picture is always at full quality**: the preview goes back
   to the originals and the full sequence, to judge sharpness. While you move the playhead, the lighter copies are still
   used (fast); half a second later, the picture switches to full quality. Progress is shown at the bottom of the window ("Lighter copies: 1 to do (45 %)").
 - **Export always uses the originals**: the quality of the film is never reduced.
@@ -1277,6 +1296,18 @@ already small; 1/8 and 1/16 make it lighter still. The choice is remembered; **e
   already imported (useful for an EDL, which only gives clip names).
 - Not brought over: effects, titles, speed changes and the Premiere project (.prproj, whose format is not
   published). A video's sound follows its picture; sound-only clips (music…) go on separate audio tracks.
+
+## Carry on editing in another application
+
+- **File > Export to another application (XML)…** writes the edit as **Final Cut Pro XML**, a format read by Adobe Premiere Pro
+  (**File > Import**) and DaVinci Resolve (**File > Import > Timeline**).
+- **Still editable**: clips, cuts and tracks, cross dissolves, fade-ins and fade-outs, opacity, zoom, size in the frame, volume and
+  its points, markers.
+- **The rest** (titles, effects, speed, merged items, other transitions, processed sounds) exists only in Pixane Video. It can be
+  **rendered** as ProRes videos and WAV sounds, in a “… - items” folder next to the XML file; titles keep their transparency.
+  These files are large: the space needed is shown before starting.
+- The XML file **refers** to your videos, it does not contain them: keep them in the same place.
+- Blend modes have to be set again in the other application. .mkv and .webm files are reported: many applications cannot read them.
 
 ## Export
 
@@ -1347,21 +1378,28 @@ already small; 1/8 and 1/16 make it lighter still. The choice is remembered; **e
   settings used come back the next time.
 - **Add to export queue**: the export runs in the background, in the **EXPORTS** panel (preset, frame size and rate, progress, elapsed time, time left; a coloured line on the left: accent colour while
   encoding, green once finished, red on failure). You
-  can keep editing meanwhile: the edit is exported as it was when you clicked. Several exports run one after the
-  other.
+  can keep editing meanwhile: the edit is exported as it was when you clicked.
+- **Start** (top of the panel): the queue does not start by itself, an added export waits. **Start** runs the whole
+  queue; the arrow on a line starts it with that export. They then run one after the other, including those added while
+  encoding. Once the queue is finished, the next export waits again.
 - **Pause** (button on the line): the encoding stops where it is and frees the computer; **Resume** continues from the
   same point. **Pause all / Resume all** (top of the panel) does the same for the whole queue. A waiting export that is
-  paused is skipped until it is resumed.
+  paused is skipped until it is resumed. While encoding, Pixane Video first offers **Finish this file, then pause**: the
+  current file is completed and the next ones wait (**Continue the queue** changes your mind before the end).
 - **Change** (settings button on the line): reopens the export window with its settings (name, folder, preset, format,
-  quality, size…). Waiting: it starts with the new settings; **in progress**: it starts again from zero; **finished** or
+  quality, size…). Waiting: it will start with the new settings; **in progress**: it starts again from zero; **finished** or
   failed: it is redone. It is always the edit as it was when the export was added.
+- **Redo** (round arrow on a finished, failed or cancelled line): runs the same export again, with the same edit and the
+  same settings. If the file exists, Pixane Video asks before replacing it. Possible as long as the line is in the list
+  (it is emptied when Pixane Video closes).
 - **Name already taken**: if an export in the queue (not finished yet) already writes the same file, Pixane Video says
   so before adding: **Rename automatically** (“name (2)”), **Keep this name** or **Change the name myself**.
 - **Save the queue…**: unfinished exports go into a **.pixfile** file (their edits are copied next to it, in a
-  “…-montages” folder); **Open a queue…** puts them back in the queue, even days later (those that were paused stay
-  paused: **Resume all** starts them).
-- In the panel: the **folder** button shows the finished file in Explorer; the **cross** cancels an export (the
-  unfinished file is deleted) or removes a finished line.
+  “…-montages” folder); **Open a queue…** puts them back in the queue, even days later (**Start** runs them;
+  those that were paused stay paused: **Resume all** starts them).
+- In the panel: the **folder** button shows the finished file in Explorer; the **cross** cancels an export or
+  removes a finished line. While encoding, it offers **Finish this file, then stop** (the next ones wait for **Start**)
+  or **Stop right now** (the unfinished file is deleted, the next one begins).
 - **Shut down the computer when all exports are finished** (box under the list): tick it each time. When the last
   export is finished, a window counts down one minute (**Do not shut down** stops it), then Pixane Video closes and the
   computer shuts down. An unsaved sequence is kept by the automatic backup and offered at the next start.

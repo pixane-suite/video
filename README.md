@@ -24,7 +24,7 @@ Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence arti
 - **Multicaméra** : plusieurs prises calées toutes seules par leur son, choix de la caméra pendant la lecture (touches 1 à 9)
 - Lecture J / K / L, aperçu en plein écran ou dans une fenêtre à part, zoom dans l'aperçu ; copies allégées (proxys) et **aperçu calculé** en tâche de fond pour une lecture fluide ; **qualité de l'aperçu** réglable (pleine à 1/16)
 - Montage horizontal, **vertical 9:16**, carré ou 4:5, avec **recadrage automatique** qui suit les personnes
-- Import d'un montage **Final Cut Pro XML / EDL** (exporté par d'autres logiciels de montage)
+- Import d'un montage **Final Cut Pro XML / EDL** (exporté par d'autres logiciels de montage) et **export du montage en Final Cut Pro XML**
 
 **Image**
 - Couleurs, **étalonnage** (roues, courbes, LUT .cube), histogramme et vectorscope
@@ -35,7 +35,7 @@ Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence arti
 - Fondus et 17 transitions ; **particules** (neige, pluie, confettis, étincelles…, à l'essai)
 
 **Titres**
-- Titres simples et animés, texte défilant, **générique**, 11 arrivées lettre par lettre, 25 effets du texte (néon, chrome, doré, glitch…)
+- **Ajouter une police** (.ttf, .otf, .ttc ou le .zip téléchargé) ; titres simples et animés, texte défilant, **générique**, 11 arrivées lettre par lettre, 25 effets du texte (néon, chrome, doré, glitch…)
 - **Titres de Pixane Motion** : modèles enregistrés dans Pixane Motion, posés à la tête de lecture et réglables avec un aperçu animé (textes, logo, police, couleurs, tailles)
 - Modèles de titres (nom et fonction, lieu et date, réseaux sociaux, logo en 3D), **36 bandeaux**, bandeau « artiste et titre » avec logo pour les clips musicaux (styles Pixels, Vinyle, Onde sonore)
 - **Karaoké** : les mots se colorent au moment où ils sont chantés ; **visualiseur audio** (barres, cercle, onde)
@@ -57,7 +57,7 @@ Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence arti
 - Capture de l'écran, de la webcam et du micro ; **zoom qui suit la souris** à chaque clic et modèles **Repères** (flèche, cercle, encadré, clic) pour les tutoriels
 - **Ouvrir une photo dans Pixane Photo** ou lui envoyer l'image affichée d'une vidéo
 - **File d'exportation** en arrière-plan avec préréglages (YouTube, Instagram, TikTok, famille…) : MP4, MOV, MKV, WebM, GIF, suite PNG, son seul ; H.264, H.265, AV1, VP9, ProRes… par la carte graphique (NVIDIA, Intel Quick Sync) ou le processeur ; son stéréo ou 5.1 ; **volume final** réglé (-14, -16 ou -23 LUFS) pour que chaque vidéo sonne aussi fort
-- File d'exportation : **pause et reprise**, **modifier** un export (même fini), **enregistrer la file** pour la finir plus tard, nom déjà pris signalé ; **logo** placé à la souris ; notification et extinction du PC à la fin
+- File d'exportation lancée quand vous le voulez (**Démarrer**) : **pause et reprise**, finir le fichier en cours avant de s'arrêter, **modifier** ou **refaire** un export fini, **enregistrer la file** pour la finir plus tard, nom déjà pris signalé ; **logo** placé à la souris ; notification et extinction du PC à la fin
 
 **Confort**
 - Interface en **français** et en **anglais**, **traduisible par chacun dans sa langue** (classeur Excel à remplir, essayé tout de suite) ; thème clair ou sombre, **police et taille du texte** au choix, taille de l'interface de 75 % à 200 % ; **occupation du PC** (processeur, carte graphique, mémoires) en bas de la fenêtre
@@ -81,7 +81,7 @@ Pixane Video a été testé sur une **RTX 3060 Ti (8 Go) avec 32 Go de mémoire 
 
 ## Télécharger
 
-**[Pixane Video pour Windows](../../releases)** (installateur 64 bits, `Pixane-Video-Setup-<version>-64bits.exe`, environ 65 Mo). Les versions 0.x sont marquées « Pre-release » : elles ne sont pas finies.
+**[Pixane Video pour Windows](../../releases)** (installateur 64 bits, `Pixane-Video-Setup-<version>-64bits.exe`, environ 77 Mo). Les versions 0.x sont marquées « Pre-release » : elles ne sont pas finies.
 
 L'installateur propose de télécharger les modèles d'IA, chacun avec sa case (et modifiable ensuite dans les Préférences) : sous-titres automatiques (Whisper large-v3-turbo, 574 Mo, MIT), détourage (MODNet, 26 Mo, Apache-2.0), voix et musique (HT-Demucs, 166 Mo, MIT), enlever un texte (PP-OCRv4 et LaMa, 213 Mo, Apache-2.0), suivre un élément (SAM 2.1 tiny, 165 Mo, Apache-2.0).
 
@@ -108,7 +108,7 @@ Bienvenue à tous les futurs utilisateurs de Pixane Video !
 Ce qui suit est le guide complet. C'est le même texte que le fichier `docs\guide.fr.md` livré avec le programme et affiché dans sa fenêtre **Aide > Guide de Pixane Video** (avec une recherche ; **F1** l'ouvre sur les raccourcis). Les tutoriels sont dans [`docs/tutoriels/fr`](docs/tutoriels/fr).
 
 <!-- guide -->
-*Version 0.29.0 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
+*Version 0.30.0 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
 
 ## La fenêtre
 
@@ -118,6 +118,10 @@ Ce qui suit est le guide complet. C'est le même texte que le fichier `docs\guid
 - **Occupation du PC** (au milieu de la barre du bas) : jauges du processeur (CPU), de la carte graphique (GPU), de sa
   mémoire (VRAM) et de la mémoire du PC (RAM), une mesure par seconde ; verte jusqu'à 60 %, orange jusqu'à 85 %, rouge
   au-delà. Détail dans la bulle d'aide ; masquable dans **Affichage > Afficher l'occupation du PC**.
+  Clic droit > **Retirer les médias non utilisés** enlève de la liste tout ce qui n'est pas sur la ligne de temps (les fichiers
+  restent sur le disque). Un fichier ne peut pas être effacé ni renommé dans Windows tant qu'une vidéo ou un son est **dans le
+  montage ouvert**, ou tant qu'une **exportation** qui l'utilise n'est pas finie. Ailleurs, il est libéré aussitôt. Si vous
+  l'effacez puis revenez en arrière avec Ctrl+Z, son clip est enlevé et Pixane Video le signale.
 - **PROJET** (sous MÉDIAS) : le fichier du projet et la liste de tous les fichiers qu'il utilise.
 - **TRANSITIONS** (sous PROJET) : les transitions, à glisser sur la ligne de temps.
 - Ces trois panneaux sont l'un au-dessus de l'autre. Un clic sur la **flèche** ou le **nom** d'un panneau le **réduit** à
@@ -284,6 +288,10 @@ comme modèle de titre pour Pixane Video), en vignettes. Un double-clic ouvre la
   dans PROPRIÉTÉS. Seul ce titre change ; Ctrl+Z l'annule.
 - **Ajouter un modèle…** prend un fichier .pixmot reçu ou téléchargé ; **Enregistrer une copie…** en fait un seul fichier à
   donner, images comprises ; **Enlever** le retire de la liste. **Ouvrir le dossier** montre où ils sont rangés.
+
+Le titre est calculé **à la taille du montage** (4K, 2K, vertical, taille libre…) : il reste net, et il est recalculé si vous
+changez la taille du montage. En 4K, ce calcul est plus long. Un titre posé avec une version plus ancienne : **Mettre à jour
+depuis Pixane Motion** (clic droit dans MÉDIAS).
 
 Le projet retient les réglages : si le dossier de travail a été vidé, les titres sont recalculés à l'ouverture (Pixane
 Motion et le modèle doivent être là).
@@ -669,7 +677,8 @@ calculer, un **trait vert** un passage prêt, lu tout seul et parfaitement fluid
 Il est **coché d'origine** : le calcul se fait tout seul, après les copies allégées, et une pastille dans la barre
 d'état montre ce qui reste. Décoché, Pixane Video s'en souvient. Une fois coché, le calcul reprend tout seul après chaque modification (quelques secondes après la dernière retouche,
 quand la lecture est arrêtée). Seuls les passages modifiés sont refaits ; **Annuler** retrouve aussitôt ce qui avait
-déjà été calculé. L'aperçu calculé est plus petit que l'image finale (il ne sert qu'à l'écran) : il part des
+déjà été calculé. L'aperçu calculé suit la **qualité de la lecture** (voir plus bas) : en **Pleine**, il a
+la taille du montage ; en **Automatique**, il est plus petit que l'image finale et part des
 **copies allégées** quand elles sont prêtes, ce qui le rend plusieurs fois plus rapide avec des vidéos 4K. L'exportation,
 elle, calcule toujours tout en pleine qualité, avec les originaux. **Montage > Effacer l'aperçu calculé** libère la place (les fichiers sont
 dans le dossier de travail).
@@ -1038,6 +1047,9 @@ reste de sa configuration est gardé, avec une copie terminée par `.avant-pixan
   encadré**, **générique qui défile** (de bas en haut, pour la fin du film), **machine à écrire** (les lettres
   apparaissent une à une) et **texte défilant** (une ligne qui traverse l'image de droite à gauche, comme une info en
   continu ; plusieurs lignes du texte sont mises bout à bout).
+- **Ajouter une police** : **Fichier > Ajouter une police…**, ou le bouton **+** à côté de la liste **Police**. Choisissez un ou
+  plusieurs fichiers .ttf, .otf ou .ttc, ou directement le **.zip** téléchargé. La police est installée pour votre compte Windows :
+  elle sert aussi dans les autres logiciels, et se retire dans **Paramètres de Windows > Personnalisation > Polices**.
 - **Montage > Modèles de titres…** : des titres animés prêts à remplir. Choisissez un modèle à gauche, mettez votre
   **logo**, vos **couleurs**, vos **textes**, la police, la taille et la position : l'animation se voit tout de suite, puis
   **Ajouter**. Le logo, les couleurs et la police sont gardés pour la fois suivante ; tout se change ensuite dans
@@ -1289,16 +1301,22 @@ aident à trouver le bon.
 
 ## Aperçu fluide : les copies allégées
 
-**Qualité de l'aperçu** (liste sous l'aperçu, à côté du bouton Recadrer) : **Pleine**, **1/2**, **1/4**, **1/8** ou
-**1/16**. L'aperçu calcule alors des images 2, 4, 8 ou 16 fois plus petites (en largeur et en hauteur) : la lecture
-reste fluide avec des effets lourds ou des vidéos 4K, au prix d'une image plus floue **pendant la lecture** : dès qu'on
-arrête, l'image redevient nette. Pendant la lecture d'une vidéo qui a sa copie allégée (voir ci-dessous, 540 lignes),
-Pleine, 1/2 et 1/4 se ressemblent : la copie est déjà petite ; 1/8 et 1/16 allègent encore. Le choix est gardé d'une fois
-à l'autre ; **l'exportation est toujours en pleine qualité**.
+**Qualité de la lecture** (liste sous l'aperçu, à côté du bouton Recadrer). Le choix est gardé d'une fois à l'autre.
 
+- **Automatique** (réglage de base) : le plus fluide. Pendant la lecture, l'image est allégée (copies de 540 lignes, aperçu
+  calculé plus petit), donc un peu floue.
+- **Pleine** : toujours nette, à la taille du montage, avec les vidéos d'origine. Si l'ordinateur ne suit pas (4K, effets), la
+  lecture **saute des images** mais ne devient pas floue. L'aperçu calculé prend plus de temps et de place.
+- **1/2**, **1/4**, **1/8**, **1/16** : images 2 à 16 fois plus petites (en largeur et en hauteur), pour alléger. Les copies
+  allégées ne servent que si elles sont au moins aussi nettes que ce choix (1/4 pour un montage 4K, 1/2 en 1080p).
+
+Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine qualité**.
+
+- Une vidéo **transparente** (titre de Pixane Motion, ProRes 4444, WebM…) a une copie allégée à part, qui garde sa
+  transparence. Elle est faite en premier, en quelques secondes.
 - Une vidéo 4K est lourde à lire : l'aperçu peut saccader. Pixane Video fabrique donc en arrière-plan une **copie
   allégée** (540 lignes, sans le son) de chaque grosse vidéo importée. Dès qu'elle est prête, l'aperçu la lit à la
-  place de l'original **pendant la lecture**. **À l'arrêt (pause), l'image est toujours en pleine qualité** : l'aperçu
+  place de l'original **pendant la lecture** (en qualité Automatique). **À l'arrêt (pause), l'image est toujours en pleine qualité** : l'aperçu
   reprend les originaux et le montage complet, pour juger la netteté. Pendant qu'on déplace la tête de lecture, les copies
   allégées restent utilisées (rapide) ; une demi-seconde après, l'image passe en pleine qualité. L'avancement est montré en bas de la fenêtre (« Copies allégées : 1 à faire (45 %) »).
 - **L'exportation utilise toujours les originaux** : la qualité du film n'est jamais réduite.
@@ -1321,6 +1339,19 @@ Pleine, 1/2 et 1/4 se ressemblent : la copie est déjà petite ; 1/8 et 1/16 all
 - Ne sont pas repris : les effets, les titres, les changements de vitesse et le projet Premiere (.prproj, dont le
   format n'est pas publié). Le son d'une vidéo suit son image ; les sons seuls (musique…) vont sur des pistes audio à
   part.
+
+## Continuer le montage dans un autre logiciel
+
+- **Fichier > Exporter vers un autre logiciel (XML)…** écrit le montage en **Final Cut Pro XML**, un format que lisent Adobe
+  Premiere Pro (**Fichier > Importer**) et DaVinci Resolve (**File > Import > Timeline**).
+- **Restent modifiables** : les clips, coupes et pistes, les fondus enchaînés, les fondus d'ouverture et de fermeture,
+  l'opacité, le zoom, la taille dans l'image, le volume et ses points, les marqueurs.
+- **Le reste** (titres, effets, vitesse, éléments fusionnés, autres transitions, sons traités) n'existe que dans Pixane Video. Il
+  peut être **calculé** en vidéos ProRes et en sons WAV, dans un dossier « … - éléments » à côté du fichier XML ; les titres
+  gardent leur transparence. Ces fichiers sont gros : la place demandée est indiquée avant de commencer.
+- Le fichier XML **cite** vos vidéos, il ne les contient pas : gardez-les à la même place.
+- Les modes de fusion sont à remettre dans l'autre logiciel. Les fichiers .mkv et .webm sont signalés : beaucoup de logiciels ne
+  les lisent pas.
 
 ## Exporter
 
@@ -1394,20 +1425,29 @@ Pleine, 1/2 et 1/4 se ressemblent : la copie est déjà petite ; 1/8 et 1/16 all
 - **Ajouter à la file d'exportation** : l'export se fait en arrière-plan, dans le panneau **EXPORTATIONS**
   (préréglage, taille de l'image et cadence, progression, temps écoulé, temps restant ; un trait de couleur à gauche :
   couleur d'accent pendant le calcul, vert une fois finie, rouge en cas d'échec). On peut continuer à monter pendant ce temps : c'est le montage tel qu'il était au
-  moment du clic qui est exporté. Plusieurs exports passent l'un après l'autre.
+  moment du clic qui est exporté.
+- **Démarrer** (en haut du panneau) : la file ne part pas toute seule, l'exportation ajoutée attend. **Démarrer** lance
+  toute la file ; la flèche d'une ligne la lance en commençant par cette exportation. Ensuite elles passent l'une après
+  l'autre, même celles ajoutées pendant le calcul. Une fois la file finie, la prochaine exportation attend de nouveau.
 - Dans le panneau : le bouton **dossier** montre le fichier fini dans l'Explorateur ; la **croix** annule un export
-  (le fichier commencé est effacé) ou retire une ligne terminée.
+  ou retire une ligne terminée. Pendant le calcul, elle propose **Finir ce fichier, puis arrêter** (les suivantes
+  attendent **Démarrer**) ou **Arrêter tout de suite** (le fichier commencé est effacé, la suivante commence).
 - **Pause** (bouton de la ligne) : le calcul s'arrête là où il en est et l'ordinateur est libéré ; **Reprendre** le
   continue au même endroit. **Tout en pause / Tout reprendre** (en haut du panneau) fait de même pour toute la file. Une
-  exportation en attente mise en pause est sautée jusqu'à sa reprise.
+  exportation en attente mise en pause est sautée jusqu'à sa reprise. Pendant le calcul, Pixane Video propose d'abord
+  **Finir ce fichier, puis pause** : le fichier en cours se termine et les suivants attendent (**Continuer la file**
+  change d'avis avant la fin).
 - **Modifier** (bouton réglages de la ligne) : rouvre la fenêtre d'exportation avec ses réglages (nom, dossier,
-  préréglage, format, qualité, taille…). En attente : elle part avec les nouveaux réglages ; **en cours** : elle repart de
-  zéro ; **finie** ou en échec : elle est refaite. C'est toujours le montage tel qu'il était au moment de l'ajout.
+  préréglage, format, qualité, taille…). En attente : elle partira avec les nouveaux réglages ; **en cours** : elle repart de
+  zéro ; **finie** ou en échec : elle est refaite (après **Démarrer** si la file est arrêtée). C'est toujours le montage tel qu'il était au moment de l'ajout.
+- **Refaire** (flèche ronde d'une ligne finie, en échec ou annulée) : relance la même exportation, avec le même montage
+  et les mêmes réglages. Si le fichier existe, Pixane Video demande avant de le remplacer. Possible tant que la ligne est
+  dans la liste (elle est vidée en fermant Pixane Video).
 - **Nom déjà pris** : si une exportation de la file (pas encore finie) écrit déjà le même fichier, Pixane Video le dit
   avant l'ajout : **Renommer automatiquement** (« nom (2) »), **Garder ce nom** ou **Changer le nom moi-même**.
 - **Enregistrer la file…** : les exportations pas finies vont dans un fichier **.pixfile** (leurs montages sont recopiés
   à côté, dans un dossier « …-montages ») ; **Ouvrir une file…** les remet dans la file, même des jours plus tard
-  (celles qui étaient en pause le restent : **Tout reprendre** les lance).
+  (**Démarrer** les lance ; celles qui étaient en pause le restent : **Tout reprendre** les lance).
 - **Éteindre l'ordinateur quand toutes les exportations sont finies** (case sous la liste) : à cocher à chaque fois.
   Quand la dernière exportation est finie, une fenêtre compte une minute (**Ne pas éteindre** l'arrête), puis Pixane
   Video se ferme et l'ordinateur s'éteint. Un montage non enregistré est gardé par la sauvegarde automatique et proposé
