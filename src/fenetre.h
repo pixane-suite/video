@@ -236,6 +236,7 @@ private:
     void importerSrt();
     void exporterSrt();
     void importerMontage();
+    void exporterMontageXml(); // Final Cut Pro XML, pour un autre logiciel de montage
     QAction *m_aNouveau, *m_aOuvrir, *m_aEnregistrer, *m_aEnregistrerSous, *m_aPreferences, *m_aFermer;
     class QMenu *m_menuRecents = nullptr;
     class QTimer *m_autoSauvegarde = nullptr;

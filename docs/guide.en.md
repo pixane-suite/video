@@ -10,6 +10,10 @@
 - **PC usage** (in the middle of the bottom bar): gauges for the processor (CPU), the graphics card (GPU), its memory
   (VRAM) and the PC memory (RAM), measured every second; green up to 60 %, orange up to 85 %, red above. Details in the
   tooltip; can be hidden in **View > Show PC usage**.
+  Right-click > **Remove unused media** takes everything that is not on the timeline off the list (the files stay on the disk).
+  Windows cannot delete or rename a video or sound while it is **in the open edit**, or while an **export** that uses it is not
+  finished. Otherwise it is released at once. If you delete it and then go back with Ctrl+Z, its clip is removed and
+  Pixane Video tells you.
 - **PROJECT** (under MEDIA): the project file and the list of all the files it uses.
 - **TRANSITIONS** (under PROJECT): the transitions, to drag onto the timeline.
 - These three panels are one above the other. Click the **arrow** or the **name** of a panel to **collapse** it to its
@@ -903,6 +907,9 @@ rest of its configuration is kept, with a copy ending in `.avant-pixane`. In LM 
   **boxed text**, **rolling credits** (bottom to top, for the end of the film), **typewriter** (letters appear one by
   one) and **scrolling text** (one line crossing the picture from right to left, like a news ticker; several lines
   of text are put end to end).
+- **Add a font**: **File > Add a font…**, or the **+** button next to the **Font** list. Choose one or more .ttf, .otf or .ttc
+  files, or the downloaded **.zip** as it is. The font is installed for your Windows account: it can be used in other
+  applications too, and is removed in **Windows Settings > Personalisation > Fonts**.
 - **Sequence > Title templates…**: animated titles ready to fill in. Choose a template on the left, set your
   **logo**, your **colours**, your **texts**, the font, size and position: the animation is shown right away, then **Add**.
   The logo, colours and font are kept for next time; everything can be changed later in **PROPERTIES**. Without a logo,
@@ -1181,6 +1188,18 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
   already imported (useful for an EDL, which only gives clip names).
 - Not brought over: effects, titles, speed changes and the Premiere project (.prproj, whose format is not
   published). A video's sound follows its picture; sound-only clips (music…) go on separate audio tracks.
+
+## Carry on editing in another application
+
+- **File > Export to another application (XML)…** writes the edit as **Final Cut Pro XML**, a format read by Adobe Premiere Pro
+  (**File > Import**) and DaVinci Resolve (**File > Import > Timeline**).
+- **Still editable**: clips, cuts and tracks, cross dissolves, fade-ins and fade-outs, opacity, zoom, size in the frame, volume and
+  its points, markers.
+- **The rest** (titles, effects, speed, merged items, other transitions, processed sounds) exists only in Pixane Video. It can be
+  **rendered** as ProRes videos and WAV sounds, in a “… - items” folder next to the XML file; titles keep their transparency.
+  These files are large: the space needed is shown before starting.
+- The XML file **refers** to your videos, it does not contain them: keep them in the same place.
+- Blend modes have to be set again in the other application. .mkv and .webm files are reported: many applications cannot read them.
 
 ## Export
 

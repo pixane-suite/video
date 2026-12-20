@@ -88,6 +88,26 @@ void FileProxys::demander(const InfosMedia &infos)
         suivante();
 }
 
+void FileProxys::garderSeulement(const QStringList &sources)
+{
+    const qsizetype avant = m_file.size();
+    m_file.removeIf([&](const Demande &d) { return !sources.contains(d.source); });
+    if (m_processus && !sources.contains(m_actuelle.source)) {
+        QProcess *p = m_processus;
+        m_processus = nullptr;
+        p->disconnect(this);
+        p->kill();
+        p->waitForFinished(3000);
+        p->deleteLater();
+        QFile::remove(m_partiel);
+        QFile::remove(m_montage);
+        m_pourcent = 0;
+        suivante();
+    } else if (m_file.size() != avant) {
+        emit avance();
+    }
+}
+
 int FileProxys::restantes() const
 {
     return m_file.size() + (m_processus ? 1 : 0);

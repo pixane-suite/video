@@ -33,6 +33,7 @@
 #include <QMenu>
 #include <QMimeData>
 #include <QPainter>
+#include <QSet>
 #include <QPushButton>
 #include <QSettings>
 #include <QStandardPaths>
@@ -174,6 +175,7 @@ Medias::Medias(Moteur *moteur, QWidget *parent)
                 l << item->data(Qt::UserRole).toString();
             retirer(l);
         });
+        menu.addAction(tr("Retirer les médias non utilisés"), this, &Medias::retirerInutilises)->setEnabled(!inutilises().isEmpty());
         menu.exec(m_liste->viewport()->mapToGlobal(pos));
     });
 }
@@ -331,6 +333,23 @@ void Medias::retirer(const QStringList &chemins)
         delete m_liste->takeItem(i);
     }
     emit change();
+}
+
+QStringList Medias::inutilises() const
+{
+    QSet<QString> montage;
+    for (const QString &f : m_moteur->fichiersDuMontage())
+        montage.insert(QFileInfo(f).absoluteFilePath());
+    QStringList l = chemins();
+    l.removeIf([&](const QString &c) { return montage.contains(QFileInfo(c).absoluteFilePath()); });
+    return l;
+}
+
+void Medias::retirerInutilises()
+{
+    const QStringList l = inutilises();
+    retirer(l);
+    emit message(tr("%n média(s) retiré(s) de la liste. Les fichiers restent sur le disque.", nullptr, int(l.size())));
 }
 
 bool Medias::montrer(const QString &chemin)

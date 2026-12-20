@@ -15,6 +15,7 @@
 
 #include <QColor>
 #include <QHash>
+#include <QSet>
 #include <QJsonObject>
 #include <QMap>
 #include <QImage>
@@ -571,6 +572,8 @@ signals:
     void montageChange();
     void lectureChangee(bool enLecture);
     void niveauSon(double gauche, double droite); // pendant la lecture (crête de chaque canal, 1 = maximum)
+    void fichiersLiberes();                       // des fichiers retirés du montage ont été refermés
+    void fichiersAbsents(const QStringList &chemins); // Ctrl+Z : clips enlevés, leur fichier n'existe plus
     void qualiteChangee(); // qualité de la lecture : l'aperçu calculé n'a plus la bonne taille
     void apercuChange(); // morceaux d'aperçu calculés (prêts ou non)
 
@@ -643,6 +646,12 @@ public:
     using Instantane = Etat;
     Instantane instantane() const { return m_historique.value(m_etat); }
     bool restaurer(const Instantane &e, const QString &action);
+    // Fichiers ouverts : Windows refuse d'effacer un fichier ouvert. Ceux du montage restent ouverts (donc protégés) ; ceux
+    // qui n'y sont plus (clip supprimé, projet fermé) sont refermés, et rouverts si Ctrl+Z les ramène.
+    QStringList fichiersDuMontage() const;
+    void libererFichiers();
+    static void refermer(Historique &h);       // projet fermé qu'on peut rouvrir : rien n'est gardé ouvert
+    void refermer(Instantane &e) const;        // garde ouverts les fichiers du montage actuel
     int numeroEtat() const { return m_etat; } // change à chaque modification, annulation ou rétablissement
 
 private:
@@ -685,6 +694,14 @@ private:
     std::shared_ptr<Mlt::Producer> producteurVisualiseur(const Clip &c, int avant, int apres);
     std::shared_ptr<Mlt::Producer> imageFigee(const Clip &c, int image); // une image du fichier, répétée
     std::shared_ptr<Mlt::Producer> creerSource(const Clip &c);
+    using Lecteurs = QHash<QString, std::shared_ptr<Mlt::Producer>>;
+    std::shared_ptr<Mlt::Producer> lecteurPartage(const Clip &c, Lecteurs &lecteurs); // un lecteur par fichier et par genre
+    void rouvrirSources();                     // clips repris de l'historique : rouvre ce qui avait été refermé
+    static void listerFichiers(const QVector<Clip> &clips, QSet<QString> &fichiers, bool images = true);
+    static bool refermer(QVector<Clip> &clips, const QSet<QString> &garder);
+    void tenirFichiers();                      // protège les vidéos et les sons du montage actuel
+    QHash<QString, std::shared_ptr<class FichierTenu>> m_tenus;
+    class QTimer *m_liberation = nullptr;
     void appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int duree, const QString &chemin, int entree); // filtres des effets  // lecteur selon la vitesse / l'image figée
     QHash<int, int> couper(int position, int idPrefere);         // sans mémoriser ; ancien id -> morceau de droite
     int imagesEnPlus(const Clip &c, bool avant) const; // images disponibles avant l'entrée / après la sortie

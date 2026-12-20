@@ -46,6 +46,37 @@ int main(int argc, char *argv[])
     QSettings().setValue("proxys/mode", "grandes");
 
     verifier(Moteur::demarrer(), "démarrer MLT");
+    {   // exportation en attente : ses fichiers ne peuvent pas être effacés, même retirés du montage
+        const QString copie = travail + "/a-exporter.mp4", montage = travail + "/a-exporter.mlt";
+        QDir().mkpath(travail);
+        QFile::copy(QStringLiteral("D:/dev-pixane/essais/essai_son.mp4"), copie);
+        {
+            Moteur m;
+            const int id = m.ajouterALaFin(copie);
+            m.reglerVitesse(id, 0.5, false);
+            m.enregistrerMontage(montage);
+            m.vider();
+        }
+        auto libre = [&] { return QFile::rename(copie, copie + ".x") && QFile::rename(copie + ".x", copie); };
+        verifier(libre(), "avant l'exportation : fichier libre");
+        {
+            FileExport f;
+            f.ajouter(travail + "/sortie1.mkv", montage, {"f=matroska", "vcodec=mjpeg", "pix_fmt=yuvj420p", "color_range=pc", "an=1"}, "essai");
+            const QString m2 = travail + "/a-exporter2.mlt";
+            QFile::copy(montage, m2);
+            const int id2 = f.ajouter(travail + "/sortie2.mkv", m2, {"f=matroska", "vcodec=mjpeg"}, "essai");
+            f.pauser(id2, true);
+            verifier(!libre(), "exportation en cours : fichier protégé");
+            QElapsedTimer t;
+            t.start();
+            while (t.elapsed() < 120000 && f.taches().first().etat != FileExport::Etat::Fini && f.taches().first().etat != FileExport::Etat::Erreur)
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+            verifier(f.taches().first().etat == FileExport::Etat::Fini, "première exportation réussie " + f.taches().first().erreur);
+            verifier(!libre(), "la suivante est en pause : toujours protégé");
+            f.annuler(id2);
+            verifier(libre(), "exportations finies : fichier libéré");
+        }
+    }
     {
         Moteur m;
         const InfosMedia i = m.analyser(source);

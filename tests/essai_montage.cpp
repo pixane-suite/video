@@ -28,6 +28,7 @@
 #include "../src/particules.h"
 #include <QPainter>
 #include "../src/dossiers.h"
+#include "../src/export_montage.h"
 #include "../src/import_montage.h"
 #include "../src/sous_titres.h"
 #include "../src/traduction.h"
@@ -3227,6 +3228,103 @@ int main(int argc, char *argv[])
         m.pause();
     }
 
+    // --- export en Final Cut Pro XML, puis relu par notre import
+    {
+        QTemporaryDir d;
+        const QString xml = d.filePath(QStringLiteral("Essai & accents é.xml"));
+        Moteur m;
+        const int a = m.ajouterALaFin(video), b = m.ajouterALaFin(video), c = m.ajouterALaFin(video), e = m.ajouterALaFin(video);
+        m.couperA(m.clip(a).debut + 100, a);
+        const int v1 = m.pisteVideo(0);
+        auto surV1 = [&] {
+            QVector<ClipPose> l = m.clipsDe(v1);
+            std::sort(l.begin(), l.end(), [](const ClipPose &x, const ClipPose &y) { return x.debut < y.debut; });
+            return l;
+        };
+        (void)b;
+        m.ajouterTransition(surV1()[0].id, surV1()[1].id, QStringLiteral("fondu"), 20);
+        Effets ef = m.clip(c).effets;
+        ef.opacite = 50;
+        m.reglerEffets(c, ef);
+        Fondu fo;
+        fo.duree = 10;
+        m.reglerFondu(c, true, fo);
+        ef = m.clip(e).effets;
+        ef.saturation = 0; // noir et blanc : à calculer
+        m.reglerEffets(e, ef);
+        Titre t;
+        t.texte = QStringLiteral("Essai XML");
+        const int titre = m.ajouterTitre(t, 10, m.pisteVideo(1) ? m.pisteVideo(1) : m.ajouterPiste(true));
+        m.ajouterMarqueur(33, QStringLiteral("Repère"));
+        const int nV1 = int(surV1().size());
+        const auto p = exportmontage::preparer(m, xml);
+        std::printf("        export XML : %d clips modifiables, %d calculés, %d Mo au plus\n", p.clips, int(p.elements.size()), int(p.octets >> 20));
+        verifier(titre && p.elements.size() == 2 && p.ecartes == 0 && p.sansEffets == 0, "export XML : le titre et le clip en noir et blanc sont à calculer");
+        for (const auto &x : p.elements) {
+            QString err;
+            double vu = 0;
+            verifier(exportmontage::calculer(x, [&](double k) { vu = std::max(vu, k); return true; }, &err) && QFileInfo::exists(x.fichier),
+                     qPrintable(QStringLiteral("export XML : %1 calculé %2").arg(QFileInfo(x.fichier).fileName(), err)));
+            Mlt::Profile profil;
+            Mlt::Producer lu(profil, x.fichier.toUtf8().constData());
+            profil.from_producer(lu);
+            Mlt::Producer pr(profil, x.fichier.toUtf8().constData());
+            verifier(pr.is_valid() && std::abs(pr.get_length() - (x.fin - x.debut + 1)) <= 1, "export XML : durée de l'élément");
+            pr.seek((x.fin - x.debut) / 2);
+            std::unique_ptr<Mlt::Frame> im(pr.get_frame());
+            mlt_image_format format = mlt_image_rgba;
+            int l = profil.width(), h = profil.height();
+            const uint8_t *o = im->get_image(format, l, h);
+            int vides = 0, pleins = 0;
+            double couleur = 0;
+            for (int i = 0; o && i < l * h; ++i) {
+                vides += o[i * 4 + 3] < 8;
+                pleins += o[i * 4 + 3] > 247;
+                couleur = std::max(couleur, double(std::abs(o[i * 4] - o[i * 4 + 2])));
+            }
+            std::printf("        %s : transparent %.1f %%, opaque %.1f %%, écart de couleur %.0f\n", qPrintable(QFileInfo(x.fichier).fileName()),
+                        100.0 * vides / (l * h), 100.0 * pleins / (l * h), couleur);
+            if (x.transparent)
+                verifier(vides > l * h / 2 && pleins > 0, "export XML : titre sur fond transparent");
+            else
+                verifier(pleins > l * h * 0.99 && couleur < 12, "export XML : effet dans l'image (noir et blanc)");
+        }
+        {
+            bool continuer = true;
+            QString err;
+            verifier(!exportmontage::calculer(p.elements.first(), [&](double) { return std::exchange(continuer, false); }, &err) && err.isEmpty()
+                         && !QFileInfo::exists(p.elements.first().fichier + QStringLiteral(".part")) && QFileInfo::exists(p.elements.first().fichier),
+                     "export XML : arrêt demandé, rien d'abîmé");
+        }
+        QFile f(xml);
+        verifier(f.open(QIODevice::WriteOnly) && f.write(p.xml) == p.xml.size(), "export XML : écrit");
+        f.close();
+        if (const QString copie = qEnvironmentVariable("PIXANE_ESSAI_SORTIE_XML"); !copie.isEmpty()) {
+            QFile::remove(copie);
+            QFile::copy(xml, copie);
+        }
+        const QString lu = QString::fromUtf8(p.xml);
+        verifier(lu.contains(QLatin1String("<effectid>opacity</effectid>")) && lu.contains(QLatin1String("<keyframe>"))
+                     && lu.contains(QStringLiteral("<name>Repère</name>")) && lu.count(QLatin1String("<pathurl>")) == 3,
+                 "export XML : opacité, fondu, marqueur, chaque fichier décrit une fois");
+        Moteur m2;
+        const auto r = importation::importer(xml, m2, 0);
+        std::printf("        relu : %d clips, %d transition(s), %d manquant(s) %s\n", r.clips, r.transitions, int(r.manquants.size()), qPrintable(r.erreur));
+        verifier(r.lu && r.manquants.isEmpty() && r.ignores == 0 && r.clips == nV1 + 1 && r.transitions == 1 && m2.duree() == m.duree(),
+                 "export XML relu : tous les clips, le fondu, la même durée");
+        QVector<ClipPose> l1 = surV1(), l2 = m2.clipsDe(m2.pisteVideo(0));
+        std::sort(l2.begin(), l2.end(), [](const ClipPose &x, const ClipPose &y) { return x.debut < y.debut; });
+        bool pareil = l1.size() == l2.size();
+        for (int i = 0; pareil && i < l1.size(); ++i) {
+            pareil = l1[i].debut == l2[i].debut && l1[i].duree() == l2[i].duree() && (l1[i].id == e || std::abs(l1[i].entree - l2[i].entree) <= 1);
+            if (!pareil)
+                std::printf("        clip %d : %d+%d (de %d) devient %d+%d (de %d)\n", i, l1[i].debut, l1[i].duree(), l1[i].entree, l2[i].debut, l2[i].duree(), l2[i].entree);
+        }
+        verifier(pareil, "export XML relu : places et passages justes, aussi après le fondu");
+        const auto sans = exportmontage::preparer(m, xml, false);
+        verifier(sans.elements.isEmpty() && sans.ecartes == 1 && sans.sansEffets == 1, "export XML sans calcul : titre laissé de côté, effet signalé");
+    }
+
     // --- import d'un montage Premiere : Final Cut Pro XML et EDL
     {
         const QString url = QStringLiteral("file://localhost/")
@@ -5010,6 +5108,69 @@ int main(int argc, char *argv[])
         verifier(im.valide && im.largeur == 200, "Lottie : reconnue à l'import (MÉDIAS)");
         QFile::remove(json);
     }
+    {   // fichiers ouverts : protégés dans le montage, lâchés une fois retirés, rouverts par Ctrl+Z
+        const QString copie = QDir::temp().filePath(QStringLiteral("pixane-essai-ouvert.mp4")), autre = copie + QStringLiteral(".x");
+        QFile::remove(copie);
+        QFile::remove(autre);
+        QFile::copy(video, copie);
+        auto attendre = [](int ms) {
+            for (QElapsedTimer t = [] { QElapsedTimer x; x.start(); return x; }(); t.elapsed() < ms;)
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+        };
+        auto libre = [&] { return QFile::rename(copie, autre) && QFile::rename(autre, copie); };
+        Moteur mo;
+        QStringList absents;
+        QObject::connect(&mo, &Moteur::fichiersAbsents, [&](const QStringList &l) { absents = l; });
+        mo.ajouterALaFin(video); // un autre clip reste
+        const int id = mo.ajouterALaFin(copie);
+        const int debut = mo.clip(id).debut;
+        mo.couperA(debut + 20, id);
+        mo.allerA(debut + 5);
+        mo.lire();
+        attendre(700);
+        mo.pause();
+        attendre(700);
+        verifier(!libre() && QFile::exists(copie), "fichier du montage : protégé");
+        mo.copier(id); // presse-papiers
+        auto vider = [&] {
+            for (bool encore = true; encore;) {
+                encore = false;
+                for (const ClipPose &c : mo.clips())
+                    if (c.chemin == copie) {
+                        mo.supprimer(c.id, false);
+                        encore = true;
+                        break;
+                    }
+            }
+            attendre(900);
+        };
+        vider();
+        verifier(libre(), "clip supprimé : son fichier peut être effacé");
+        mo.allerA(10);
+        attendre(300);
+        verifier(mo.annuler() && mo.fichiersDuMontage().contains(copie) && absents.isEmpty(), "Ctrl+Z : le clip revient, fichier rouvert");
+        mo.allerA(debut + 25);
+        attendre(400);
+        verifier(lumiere(rendre(mo, debut + 25)) > 10 && !libre(), "Ctrl+Z : son image est là, fichier de nouveau protégé");
+        vider();
+        verifier(!mo.coller(mo.duree()).isEmpty() && !libre(), "coller un clip supprimé : fichier rouvert");
+        vider();
+        verifier(QFile::remove(copie), "fichier effacé du disque");
+        const int reste = int(mo.clips().size());
+        verifier(mo.coller(mo.duree()).isEmpty() && int(mo.clips().size()) == reste, "coller un fichier effacé : rien, sans plantage");
+        absents.clear();
+        mo.annuler();
+        verifier(absents == QStringList{copie} && !mo.fichiersDuMontage().contains(copie) && !mo.clips().isEmpty(),
+                 "Ctrl+Z après l'effacement : clip enlevé et signalé, sans plantage");
+        while (mo.annuler()) { }
+        while (mo.retablir()) { }
+        QFile::copy(video, copie);
+        mo.ajouterALaFin(copie);
+        attendre(300);
+        mo.vider();
+        verifier(libre(), "projet fermé : fichier lâché tout de suite");
+        QFile::remove(copie);
+    }
     {   // modes de fusion : une image noire (puis blanche) sur la vidéo d'essai (bande bleue en haut)
         auto bleu = [](const QImage &i) {
             if (i.isNull())
@@ -5381,6 +5542,8 @@ int main(int argc, char *argv[])
                  "titre Motion : allongé sans recouvrir le clip suivant");
         verifier(mt.annuler() && mt.clip(a).chemin == f0, "titre Motion : modification annulable");
         QJsonObject projet = mt.versJson(QDir::tempPath());
+        verifier(!QFile::remove(f1), "titre Motion : fichier du montage protégé");
+        mt.vider();
         verifier(QFile::remove(f1) && !QFileInfo::exists(f1), "titre Motion : fichier calculé effacé");
         retrouver(projet, nullptr);
         Moteur mr;

@@ -373,6 +373,8 @@ void PanneauProjet::menu(const QPoint &pos)
         m_medias->retirer(deMedias);
     });
     retirer->setEnabled(!deMedias.isEmpty());
+    menu.addAction(tr("Retirer les médias non utilisés"), m_medias, &Medias::retirerInutilises)
+        ->setEnabled(!m_medias->inutilises().isEmpty());
     menu.exec(m_arbre->viewport()->mapToGlobal(pos));
 }
 

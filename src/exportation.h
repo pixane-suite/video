@@ -3,12 +3,16 @@
 #pragma once
 
 #include <QElapsedTimer>
+#include <QHash>
 #include <QJsonObject>
 #include <QObject>
 #include <QSize>
 #include <QString>
 #include <QStringList>
 #include <QVector>
+
+#include <memory>
+#include <vector>
 
 class QProcess;
 
@@ -196,8 +200,10 @@ private:
     void termine(int code);
     Tache *trouver(int id);
     void enregistrerListe();
+    void proteger(); // fichiers des exportations pas finies : tenus ouverts, Windows refuse de les effacer
 
     QVector<Tache> m_taches;
+    QHash<int, std::vector<std::shared_ptr<class FichierTenu>>> m_proteges; // par exportation
     QProcess *m_processus = nullptr;
     int m_enCours = 0;
     int m_prochainId = 1;

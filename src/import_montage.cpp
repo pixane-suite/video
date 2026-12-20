@@ -305,6 +305,9 @@ Resultat lireFcp(const QString &fichier, Moteur &m, int position, const QStringL
             continue;
         int rang = 0;
         for (const Noeud *piste : genre->tous(QStringLiteral("track"))) {
+            // son stéréo écrit sur deux pistes (gauche, droite) : la deuxième est le même son
+            if (son && piste->attributs.value(QStringLiteral("currentExplodedTrackIndex")).toInt() > 0)
+                continue;
             if (piste->valeur(QStringLiteral("enabled")).compare(QLatin1String("FALSE"), Qt::CaseInsensitive) == 0) {
                 ++rang;
                 continue;
@@ -355,9 +358,27 @@ Resultat lireFcp(const QString &fichier, Moteur &m, int position, const QStringL
                             break;
                         }
                 const double ipsClip = cadence(e.enfant(QStringLiteral("rate")), cadences.value(idFichier, ipsSequence));
-                const double entree = e.valeur(QStringLiteral("in")).toDouble();
+                double entree = e.valeur(QStringLiteral("in")).toDouble();
                 if (fin <= debut)
                     continue;
+                // après une transition, « in » est souvent l'image du début de la transition, pas celle de la coupe : la
+                // longueur du passage (out - in) le dit
+                if (fondu > 0) {
+                    const double moitie = fondu / 2;
+                    const double passage = (e.valeur(QStringLiteral("out")).toDouble() - entree) / ipsClip;
+                    double jusque = (fin - debut) / ipsSequence;
+                    if (e.valeur(QStringLiteral("end")).toDouble() < 0) // une autre transition à la fin
+                        for (size_t k = i + 1; k < enfants.size(); ++k)
+                            if (enfants[k]->nom == QLatin1String("transitionitem")) {
+                                const double demi = (enfants[k]->valeur(QStringLiteral("end")).toDouble()
+                                                     - enfants[k]->valeur(QStringLiteral("start")).toDouble()) / 2 / ipsSequence;
+                                if (passage > jusque + (moitie + demi) / 2)
+                                    jusque += demi;
+                                break;
+                            }
+                    if (passage > jusque + moitie / 2)
+                        entree += moitie * ipsClip;
+                }
                 Morceau x;
                 x.chemin = chemin;
                 x.son = son;

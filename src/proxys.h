@@ -35,6 +35,7 @@ public:
 
     // Demande la copie d'un fichier (rien si elle est inutile ; signal « prete » tout de suite si elle existe).
     void demander(const InfosMedia &infos);
+    void garderSeulement(const QStringList &sources); // abandonne les copies des autres fichiers
     void toutArreter();                       // vide la file et arrête la copie en cours
     int restantes() const;                    // copies en cours ou en attente
     int pourcentEnCours() const { return m_pourcent; }

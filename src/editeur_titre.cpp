@@ -1,5 +1,7 @@
 #include "editeur_titre.h"
 
+#include "installation_polices.h"
+
 #include "champs_modele.h"
 #include "dialogue_bandeau.h"
 #include "dialogue_modeles.h"
@@ -9,6 +11,7 @@
 #include <QColorDialog>
 #include <QComboBox>
 #include <QFontComboBox>
+#include <QToolTip>
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -185,7 +188,21 @@ EditeurTitre::EditeurTitre(QWidget *parent)
     f->addRow(m_etiquetteSous, m_sousTexte);
     f->addRow(tr("Année"), m_annee);
     f->addRow(tr("Logo"), m_ligneLogo);
-    f->addRow(tr("Police"), m_police);
+    auto *lignePolice = new QHBoxLayout;
+    auto *ajouterPolice = new QToolButton(this);
+    ajouterPolice->setText(QStringLiteral("+"));
+    ajouterPolice->setToolTip(tr("Ajouter une police…"));
+    lignePolice->addWidget(m_police, 1);
+    lignePolice->addWidget(ajouterPolice);
+    connect(ajouterPolice, &QToolButton::clicked, this, [this, ajouterPolice] {
+        QStringList familles;
+        const QString t = installpolices::demander(this, &familles);
+        if (!familles.isEmpty())
+            m_police->setCurrentFont(QFont(familles.first()));
+        if (!t.isEmpty())
+            QToolTip::showText(ajouterPolice->mapToGlobal(QPoint(0, ajouterPolice->height())), t, ajouterPolice, {}, 8000);
+    });
+    f->addRow(tr("Police"), lignePolice);
     f->addRow(tr("Taille"), ligneTaille);
     f->addRow(tr("Taille du titre et de l'année"), m_partTitre);
     f->addRow(tr("Taille de l'artiste"), m_partArtiste);

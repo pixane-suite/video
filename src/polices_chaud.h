@@ -17,7 +17,9 @@ class SurveillancePolices : public QObject
     Q_OBJECT
 public:
     explicit SurveillancePolices(QObject *parent = nullptr, const QStringList &dossiers = {});
+    ~SurveillancePolices() override;
     QStringList verifier(); // charge les nouvelles polices ; renvoie leurs familles
+    static SurveillancePolices *instance(); // celle de la fenêtre (nul dans les essais)
 
 signals:
     void nouvelles(const QStringList &familles);

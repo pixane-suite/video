@@ -5,6 +5,19 @@
 #include <QFontDatabase>
 #include <QStandardPaths>
 
+static SurveillancePolices *g_instance = nullptr;
+
+SurveillancePolices *SurveillancePolices::instance()
+{
+    return g_instance;
+}
+
+SurveillancePolices::~SurveillancePolices()
+{
+    if (g_instance == this)
+        g_instance = nullptr;
+}
+
 SurveillancePolices::SurveillancePolices(QObject *parent, const QStringList &dossiers)
     : QObject(parent)
 {
@@ -12,11 +25,15 @@ SurveillancePolices::SurveillancePolices(QObject *parent, const QStringList &dos
     if (l.isEmpty())
         l << QDir(qEnvironmentVariable("WINDIR", QStringLiteral("C:/Windows"))).filePath(QStringLiteral("Fonts"))
           << QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/Microsoft/Windows/Fonts");
+    if (dossiers.isEmpty())
+        g_instance = this;
     for (const QString &d : std::as_const(l))
-        if (QDir(d).exists())
-            m_dossiers << QDir::cleanPath(d);
+        m_dossiers << QDir::cleanPath(d);
     m_connus = fichiers();
-    m_veille = new QFileSystemWatcher(m_dossiers, this);
+    m_veille = new QFileSystemWatcher(this);
+    for (const QString &d : std::as_const(m_dossiers))
+        if (QDir(d).exists())
+            m_veille->addPath(d);
     m_attente.setSingleShot(true);
     m_attente.setInterval(1500); // l'installation copie puis inscrit : on attend qu'elle finisse
     connect(&m_attente, &QTimer::timeout, this, [this] { verifier(); });
@@ -34,6 +51,9 @@ QSet<QString> SurveillancePolices::fichiers() const
 
 QStringList SurveillancePolices::verifier()
 {
+    for (const QString &d : std::as_const(m_dossiers)) // dossier du compte : créé par la première police installée
+        if (!m_veille->directories().contains(d) && QDir(d).exists())
+            m_veille->addPath(d);
     const QSet<QString> maintenant = fichiers();
     QStringList familles;
     for (const QString &f : maintenant - m_connus) {

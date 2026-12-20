@@ -10,6 +10,7 @@
 #include "detourage.h"
 #include "texte_efface.h"
 #include "dossiers.h"
+#include "fichiers_tenus.h"
 #include "filtres_pixane.h"
 #include "lottie_mlt.h"
 #include "transitions.h"
@@ -155,6 +156,10 @@ Moteur::Moteur(QObject *parent)
         m_pistes << p;
     }
     nommerPistes();
+    m_liberation = new QTimer(this);
+    m_liberation->setSingleShot(true);
+    m_liberation->setInterval(400);
+    connect(m_liberation, &QTimer::timeout, this, &Moteur::libererFichiers);
     construireTracteur();
     m_historique << Etat{m_pistes, {}, {}, {}, QString(), QString()}; // état de départ : montage vide
     // spectre d'un son prêt : les visualiseurs audio sont refaits
@@ -835,6 +840,17 @@ QVector<int> Moteur::coller(int position)
         liberer(c.piste, c.debut, c.fin(), {});
         m_clips << c;
         poses << c.id;
+    }
+    {   // clips copiés puis supprimés : leur fichier a été refermé
+        const Etat actuel = m_historique.value(m_etat);
+        rouvrirSources();
+        m_historique[m_etat] = actuel;
+        poses.erase(std::remove_if(poses.begin(), poses.end(), [this](int id) { return indexDe(id) < 0; }), poses.end());
+        if (poses.isEmpty()) { // fichiers effacés depuis : rien n'est collé
+            m_clips = actuel.clips;
+            m_transitions = actuel.transitions;
+            return poses;
+        }
     }
     trier();
     nettoyerTransitions();
@@ -3276,6 +3292,7 @@ bool Moteur::annuler()
     m_transitions = m_historique[m_etat].transitions;
     m_marqueurs = m_historique[m_etat].marqueurs;
     m_derniereFusion = 0;
+    rouvrirSources();
     reconstruire();
     return true;
 }
@@ -3286,6 +3303,12 @@ bool Moteur::restaurer(const Instantane &e, const QString &action)
     m_clips = e.clips;
     m_transitions = e.transitions;
     m_marqueurs = e.marqueurs;
+    if (std::any_of(m_clips.cbegin(), m_clips.cend(), [](const Clip &c) { return c.contenu || (!c.source && !c.estTitre); })) {
+        // l'état actuel de l'historique reste tel quel : c'est « memoriser » qui ajoute celui-ci
+        const Etat actuel = m_historique.value(m_etat);
+        rouvrirSources();
+        m_historique[m_etat] = actuel;
+    }
     memoriser(action);
     return true;
 }
@@ -3300,6 +3323,7 @@ bool Moteur::retablir()
     m_transitions = m_historique[m_etat].transitions;
     m_marqueurs = m_historique[m_etat].marqueurs;
     m_derniereFusion = 0;
+    rouvrirSources();
     reconstruire();
     return true;
 }
@@ -3316,6 +3340,7 @@ void Moteur::reprendreHistorique(const Historique &h)
     m_transitions = m_historique[m_etat].transitions;
     m_marqueurs = m_historique[m_etat].marqueurs;
     m_derniereFusion = 0;
+    rouvrirSources();
     reconstruire();
 }
 
@@ -3999,8 +4024,182 @@ void Moteur::reconstruire()
         lecteur().seek(m_position);
         rafraichir();
     }
-    if (!m_silencieux)
+    if (!m_silencieux) {
+        tenirFichiers();
+        m_liberation->start();
         emit montageChange();
+    }
+}
+
+// Les images n'en font pas partie : Pixane Photo doit pouvoir les réenregistrer pendant le montage.
+void Moteur::tenirFichiers()
+{
+    QSet<QString> f;
+    listerFichiers(m_clips, f, false);
+    m_tenus.removeIf([&](const QHash<QString, std::shared_ptr<FichierTenu>>::iterator &it) { return !f.contains(it.key()); });
+    for (const QString &c : std::as_const(f))
+        if (!m_tenus.contains(c))
+            m_tenus.insert(c, std::make_shared<FichierTenu>(c));
+}
+
+void Moteur::listerFichiers(const QVector<Clip> &clips, QSet<QString> &fichiers, bool images)
+{
+    for (const Clip &c : clips) {
+        if (c.contenu)
+            listerFichiers(c.contenu->clips, fichiers, images);
+        else if (!c.chemin.isEmpty() && (images || !c.estImage))
+            fichiers.insert(c.chemin);
+    }
+}
+
+QStringList Moteur::fichiersDuMontage() const
+{
+    QSet<QString> f;
+    listerFichiers(m_clips, f);
+    return QStringList(f.cbegin(), f.cend());
+}
+
+bool Moteur::refermer(QVector<Clip> &clips, const QSet<QString> &garder)
+{
+    bool fait = false;
+    for (int i = 0; i < clips.size(); ++i) {
+        const Clip &c = clips.at(i); // lecture seule : ne recopie la liste que s'il y a quelque chose à refermer
+        if (c.contenu) {
+            QVector<Clip> dedans = c.contenu->clips;
+            if (refermer(dedans, garder)) {
+                auto k = std::make_shared<Contenu>(*c.contenu); // partagé : remplacé, jamais modifié
+                k->clips = dedans;
+                clips[i].contenu = k;
+                fait = true;
+            }
+        } else if (c.source && !c.chemin.isEmpty() && !garder.contains(c.chemin)) {
+            clips[i].source.reset();
+            fait = true;
+        }
+    }
+    return fait;
+}
+
+void Moteur::refermer(Historique &h)
+{
+    for (Etat &e : h.etats)
+        refermer(e.clips, {});
+}
+
+void Moteur::refermer(Instantane &e) const
+{
+    QSet<QString> garder;
+    listerFichiers(m_clips, garder);
+    refermer(e.clips, garder);
+}
+
+void Moteur::libererFichiers()
+{
+    if (enLecture()) // rien ne s'arrête pendant la lecture : repris à la pause
+        return;
+    QSet<QString> garder;
+    listerFichiers(m_clips, garder);
+    bool fait = refermer(m_pressePapier, garder);
+    for (Etat &e : m_historique)
+        fait = refermer(e.clips, garder) || fait;
+    for (auto it = m_lecteursImages.begin(); it != m_lecteursImages.end();) {
+        const bool utile = garder.contains(it.key());
+        fait = fait || !utile;
+        it = utile ? std::next(it) : m_lecteursImages.erase(it);
+    }
+    for (auto it = m_figees.begin(); it != m_figees.end();) { // « chemin|image »
+        const bool utile = garder.contains(it.key().left(it.key().lastIndexOf(QLatin1Char('|'))));
+        fait = fait || !utile;
+        it = utile ? std::next(it) : m_figees.erase(it);
+    }
+    if (!fait)
+        return;
+    // les pistes d'avant tiennent encore ces fichiers (voir reconstruire) : la sortie s'arrête le temps de les lâcher
+    const bool enMarche = m_sortie && !m_sortie->is_stopped();
+    if (enMarche)
+        m_sortie->stop();
+    m_anciens.clear();
+    if (enMarche) {
+        m_sortie->start();
+        lecteur().seek(m_position);
+        rafraichir();
+    }
+    emit fichiersLiberes();
+}
+
+std::shared_ptr<Mlt::Producer> Moteur::lecteurPartage(const Clip &c, Lecteurs &lecteurs)
+{
+    if (c.figee >= 0 || std::abs(c.vitesse - 1) > 1e-6 || c.inverse) { // lecteur à part
+        auto p = creerSource(c);
+        return p && p->is_valid() ? p : nullptr;
+    }
+    const QString cle = c.chemin + (c.estImage ? QLatin1String("|image") : c.estSon ? QLatin1String("|son") : QLatin1String("|video"));
+    if (auto p = lecteurs.value(cle))
+        return p;
+    auto p = std::make_shared<Mlt::Producer>(*m_profil, c.chemin.toUtf8().constData());
+    if (!p->is_valid())
+        return nullptr;
+    if (c.estImage) {
+        p->set("length", c.dureeSource);
+        p->set("out", c.dureeSource - 1);
+        figer(*p, *m_profil);
+    } else if (c.estSon && !estFichierSon(c.chemin) && aUnFlux(*p, "video")) {
+        p->set("video_index", -1); // le son d'une vidéo : sans décoder l'image
+    } else if (QString::fromUtf8(p->get("mlt_service")) == QLatin1String("pixane_lottie")) {
+        preparerAnimation(*p, c.dureeSource);
+    }
+    lecteurs.insert(cle, p);
+    return p;
+}
+
+void Moteur::rouvrirSources()
+{
+    Lecteurs lecteurs;
+    QSet<QString> absents;
+    std::function<bool(QVector<Clip> &)> ouvrir = [&](QVector<Clip> &clips) { // faux : rien à changer
+        bool change = false;
+        for (int i = int(clips.size()) - 1; i >= 0; --i) {
+            const Clip &c = clips.at(i);
+            if (c.contenu) {
+                QVector<Clip> dedans = c.contenu->clips;
+                if (!ouvrir(dedans))
+                    continue;
+                change = true;
+                if (dedans.isEmpty()) {
+                    clips.removeAt(i);
+                    continue;
+                }
+                auto k = std::make_shared<Contenu>(*c.contenu);
+                // clip du bord absent : plus d'images en plus de ce côté (comme à l'ouverture d'un projet)
+                if (dedans.first().debut != k->margeAvant)
+                    k->margeAvant = 0;
+                if (dedans.last().fin() + k->margeApres != c.dureeSource)
+                    k->margeApres = 0;
+                k->clips = dedans;
+                clips[i].contenu = k;
+            } else if (!c.source && !c.estTitre && !c.chemin.isEmpty()) {
+                change = true;
+                auto p = QFileInfo::exists(c.chemin) ? lecteurPartage(c, lecteurs) : nullptr;
+                if (p) {
+                    clips[i].source = p;
+                } else {
+                    absents.insert(c.chemin);
+                    clips.removeAt(i);
+                }
+            }
+        }
+        return change;
+    };
+    if (!ouvrir(m_clips))
+        return;
+    if (!absents.isEmpty())
+        nettoyerTransitions();
+    if (m_etat >= 0 && m_etat < m_historique.size()) {
+        m_historique[m_etat].clips = m_clips;
+        m_historique[m_etat].transitions = m_transitions;
+    }
+    if (!absents.isEmpty())
+        emit fichiersAbsents(QStringList(absents.cbegin(), absents.cend()));
 }
 
 void Moteur::qualiteArret(bool arret)
@@ -5023,6 +5222,8 @@ void Moteur::vider()
     m_historique << Etat{m_pistes, {}, {}, {}, QString(), QString()};
     m_etat = m_etatEnregistre = 0;
     reconstruire();
+    m_anciens.clear(); // la sortie est arrêtée : les fichiers du montage fermé sont lâchés tout de suite
+    libererFichiers();
 }
 
 bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringList *manquants)
@@ -5097,7 +5298,7 @@ bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringLis
     nommerPistes();
 
     const QDir d(dossier);
-    QHash<QString, std::shared_ptr<Mlt::Producer>> lecteurs; // un lecteur par fichier et par genre
+    Lecteurs lecteurs;
     QSet<QString> absents;
     const int ips = std::max(1, int(std::lround(m_profil->fps())));
     auto lireTransitions = [&](const QJsonArray &a) {
@@ -5188,34 +5389,14 @@ bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringLis
             c.estSon = genre == QLatin1String("son");
             if (c.nom.isEmpty())
                 c.nom = QFileInfo(chemin).fileName();
-            if (c.figee >= 0 || std::abs(c.vitesse - 1) > 1e-6 || c.inverse) { // lecteur à part
-                c.source = creerSource(c);
-                if (!c.source || !c.source->is_valid()) {
-                    absents.insert(QDir::toNativeSeparators(chemin));
-                    return false;
-                }
-                maxId = std::max({maxId, c.id, c.lien});
-                return true;
-            }
-            const QString cle = chemin + QLatin1Char('|') + genre;
-            auto p = lecteurs.value(cle);
+            const bool aPart = c.figee >= 0 || std::abs(c.vitesse - 1) > 1e-6 || c.inverse;
+            const auto p = lecteurPartage(c, lecteurs);
             if (!p) {
-                p = std::make_shared<Mlt::Producer>(*m_profil, chemin.toUtf8().constData());
-                if (!p->is_valid()) {
-                    absents.insert(QDir::toNativeSeparators(chemin));
-                    return false;
-                }
-                if (c.estImage) {
-                    p->set("length", c.dureeSource);
-                    p->set("out", c.dureeSource - 1);
-                    figer(*p, *m_profil);
-                } else if (c.estSon && !estFichierSon(chemin) && aUnFlux(*p, "video")) {
-                    p->set("video_index", -1); // le son d'une vidéo : sans décoder l'image
-                }
-                lecteurs.insert(cle, p);
+                absents.insert(QDir::toNativeSeparators(chemin));
+                return false;
             }
             c.source = p;
-            if (!c.estImage && p->get_length() > c.dureeSource) {
+            if (!aPart && !c.estImage && p->get_length() > c.dureeSource) {
                 // projet d'avant 0.10 : longueur comptée à 25 i/s pour une vidéo à 30 i/s (fin du fichier perdue)
                 c.dureeSource = p->get_length();
                 c.dureeFichier = c.dureeSource;
@@ -5349,6 +5530,7 @@ void Moteur::pause()
     m_sortie->purge();
     lecteur().seek(m_position);
     m_sortie->set("refresh", 1);
+    m_liberation->start(); // fichiers retirés pendant la lecture
     emit lectureChangee(false);
 }
 

@@ -29,6 +29,8 @@ public:
     QStringList chemins() const;            // médias importés, dans l'ordre
     InfosMedia infos(const QString &chemin) const;
     void retirer(const QStringList &chemins);
+    QStringList inutilises() const; // médias absents de la ligne de temps
+    void retirerInutilises();       // les retire de la liste (les fichiers restent sur le disque)
     bool montrer(const QString &chemin); // le choisit et le fait voir dans la liste
     static QByteArray donneesGlisser(const InfosMedia &infos, const QString &chemin); // pour la ligne de temps
     void vider();

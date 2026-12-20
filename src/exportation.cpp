@@ -1,5 +1,6 @@
 #include "exportation.h"
 #include "dossiers.h"
+#include "fichiers_tenus.h"
 #include <QDateTime>
 #include "journal_bord.h"
 
@@ -17,6 +18,8 @@
 #include <QProcess>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QSet>
+#include <QXmlStreamReader>
 #include <QStandardPaths>
 
 extern "C" {
@@ -883,6 +886,46 @@ FileExport::FileExport(QObject *parent)
     : QObject(parent)
 {
     m_horloge.start();
+    connect(this, &FileExport::tacheAjoutee, this, &FileExport::proteger);
+    connect(this, &FileExport::tacheChangee, this, &FileExport::proteger);
+    connect(this, &FileExport::tacheRetiree, this, &FileExport::proteger);
+}
+
+// Un fichier du montage peut être retiré de Pixane Video pendant que son exportation attend : il doit rester là jusqu'au
+// bout. Lecture et écriture partagées, effacement et changement de nom refusés par Windows.
+void FileExport::proteger()
+{
+    QSet<int> actives;
+    for (const Tache &t : std::as_const(m_taches)) {
+        if (t.etat != Etat::Attente && t.etat != Etat::EnCours && t.etat != Etat::EnPause)
+            continue;
+        actives.insert(t.id);
+        if (m_proteges.contains(t.id))
+            continue;
+        QSet<QString> fichiers;
+        auto voir = [&](QString v) { // « fichier », « 0.5:fichier » (vitesse) ou « fichier|place » (logo)
+            v = v.section(QLatin1Char('|'), 0, 0).trimmed();
+            if (v.size() < 4 || v.size() > 1000)
+                return;
+            static const QRegularExpression vitesse(QStringLiteral("^-?[0-9.]+:(?=.:|//)"));
+            v.remove(vitesse);
+            if (QFileInfo f(v); f.isAbsolute() && f.isFile())
+                fichiers.insert(f.absoluteFilePath());
+        };
+        if (QFile m(t.montage); m.open(QIODevice::ReadOnly)) {
+            QXmlStreamReader x(&m);
+            while (!x.atEnd())
+                if (x.readNext() == QXmlStreamReader::StartElement && x.name() == QLatin1String("property"))
+                    voir(x.readElementText(QXmlStreamReader::SkipChildElements));
+        }
+        for (const QString &p : t.proprietes) // logo, son recopié
+            voir(p.section(QLatin1Char('='), 1));
+        std::vector<std::shared_ptr<FichierTenu>> tenus;
+        for (const QString &f : std::as_const(fichiers))
+            tenus.push_back(std::make_shared<FichierTenu>(f));
+        m_proteges.insert(t.id, tenus);
+    }
+    m_proteges.removeIf([&](const QHash<int, std::vector<std::shared_ptr<FichierTenu>>>::iterator &it) { return !actives.contains(it.key()); });
 }
 
 FileExport::~FileExport()

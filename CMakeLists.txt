@@ -92,6 +92,7 @@ set(PIXANE_MOTEUR
     src/infos_fichier.cpp src/infos_fichier.h
     src/polices_chaud.cpp src/polices_chaud.h
     src/import_montage.cpp src/import_montage.h
+    src/export_montage.cpp src/export_montage.h
     src/rassembler.cpp src/rassembler.h
     src/rythme.cpp src/rythme.h
     src/sous_titres.cpp src/sous_titres.h src/traduction.cpp src/traduction.h
@@ -111,6 +112,7 @@ add_executable(PixaneVideo WIN32
     src/puissance.cpp src/puissance.h src/fenetres_travail.cpp src/fenetres_travail.h
     src/etalonnage.cpp src/etalonnage.h
     src/voix_off.cpp src/voix_off.h src/capture.cpp src/capture.h src/editeur_particules.cpp src/editeur_particules.h src/cadreur.cpp src/cadreur.h src/dialogue_multicam.cpp src/dialogue_multicam.h src/dialogue_son_piste.cpp src/dialogue_son_piste.h
+    src/installation_polices.cpp src/installation_polices.h
     src/langue.cpp src/langue.h src/classeur_traduction.cpp src/classeur_traduction.h src/aidants.cpp src/aidants.h src/dialogue_traduire.cpp src/dialogue_traduire.h src/pages_options.cpp src/pages_options.h
     src/barre_perso.cpp src/barre_perso.h
     src/icones.cpp src/icones.h
@@ -293,6 +295,8 @@ add_dependencies(PixaneVideo pixane_capture)
 
 # Relais du pilotage par un assistant IA (MCP par l'entrée / la sortie standard -> Pixane Video sur 127.0.0.1)
 add_executable(essai_journal tests/essai_journal.cpp src/journal_bord.cpp src/journal_bord.h) # essais du journal de fonctionnement
+add_executable(essai_polices tests/essai_polices.cpp src/installation_polices.cpp src/installation_polices.h src/polices_chaud.cpp src/polices_chaud.h)
+target_link_libraries(essai_polices PRIVATE Qt6::Widgets Qt6::CorePrivate user32 gdi32 advapi32)
 add_executable(essai_traduction tests/essai_traduction.cpp tests/essai_traduction.qrc src/langue.cpp src/classeur_traduction.cpp src/aidants.cpp) # langues traduites par les utilisateurs
 target_link_libraries(essai_traduction PRIVATE Qt6::Core Qt6::CorePrivate)
 target_compile_options(essai_traduction PRIVATE /utf-8)

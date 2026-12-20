@@ -4,6 +4,7 @@
 #include "rapport.h"
 #include "dialogue_titre_motion.h"
 #include "projets_motion.h"
+#include <QStorageInfo>
 #include <QSaveFile>
 #include <QPainter>
 #include <QDesktopServices>
@@ -43,7 +44,9 @@ extern "C" {
 #include "vignettes.h"
 #include "vignettes_panneaux.h"
 #include "vumetre.h"
+#include "export_montage.h"
 #include "import_montage.h"
+#include "installation_polices.h"
 #include "dialogue_sous_titres.h"
 #include "recherche_parole.h"
 #include "dialogue_traduction.h"
@@ -186,6 +189,16 @@ Fenetre::Fenetre(QWidget *parent)
         m_etatProxys->setText(tr("Copies allégées : %n à faire (%1 %)", nullptr, n).arg(m_proxys->pourcentEnCours()));
     });
     m_moteur->setProxysActifs(m_aProxys->isChecked());
+    // média retiré : sa copie allégée en cours tient le fichier pour rien
+    auto oublierCopies = [this] { m_proxys->garderSeulement(m_medias->chemins() + m_moteur->fichiersDuMontage()); };
+    connect(m_medias, &Medias::change, m_proxys, oublierCopies);
+    connect(m_moteur, &Moteur::fichiersLiberes, m_proxys, oublierCopies);
+    connect(m_moteur, &Moteur::fichiersAbsents, this, [this](const QStringList &l) {
+        QStringList noms;
+        for (const QString &c : l)
+            noms << QFileInfo(c).fileName();
+        statusBar()->showMessage(tr("Fichier introuvable, clip enlevé : %1").arg(noms.join(QStringLiteral(", "))), 8000);
+    });
 
     // polices installées pendant que Pixane Video tourne : chargées tout de suite (listes « Police »)
     connect(new SurveillancePolices(this), &SurveillancePolices::nouvelles, this, [this](const QStringList &f) {
@@ -423,6 +436,90 @@ void Fenetre::importerMontage()
     texte += QStringLiteral("\n\n") + tr("Les effets, titres et changements de vitesse de l'autre logiciel ne "
                                           "sont pas repris.");
     QMessageBox::information(this, tr("Importer un montage"), texte);
+}
+
+void Fenetre::exporterMontageXml()
+{
+    const QString titre = tr("Exporter vers un autre logiciel");
+    const QString nom = m_projet.isEmpty() ? tr("Montage") : QFileInfo(m_projet).completeBaseName();
+    QString fichier = QFileDialog::getSaveFileName(this, titre, QDir(dossiers::exportations()).filePath(nom + QStringLiteral(".xml")),
+                                                   tr("Final Cut Pro XML (*.xml)"));
+    if (fichier.isEmpty())
+        return;
+    if (!fichier.endsWith(QLatin1String(".xml"), Qt::CaseInsensitive))
+        fichier += QStringLiteral(".xml");
+    m_moteur->pause();
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    exportmontage::Plan plan = exportmontage::preparer(*m_moteur, fichier);
+    QApplication::restoreOverrideCursor();
+    if (!plan.elements.isEmpty()) {
+        const qint64 libre = QStorageInfo(QFileInfo(fichier).absolutePath()).bytesAvailable();
+        QMessageBox q(QMessageBox::Question, titre,
+                      tr("%n élément(s) n'existe(nt) que dans Pixane Video (titres, effets, vitesse, sons traités…).", nullptr,
+                         int(plan.elements.size())), QMessageBox::NoButton, this);
+        q.setInformativeText(tr("Pixane Video peut les calculer en vidéos ProRes et en sons WAV, à côté du fichier XML. L'image et le "
+                                "son restent justes, mais ces éléments ne sont plus modifiables dans l'autre logiciel.")
+                             + QStringLiteral("\n\n")
+                             + tr("Place demandée : %1 au plus ; libre : %2.").arg(QLocale().formattedDataSize(plan.octets, 1), QLocale().formattedDataSize(libre, 1)));
+        QPushButton *oui = q.addButton(tr("Calculer"), QMessageBox::AcceptRole);
+        QPushButton *non = q.addButton(tr("Sans ces éléments"), QMessageBox::ActionRole);
+        q.addButton(QMessageBox::Cancel);
+        oui->setEnabled(plan.octets < libre);
+        q.setDefaultButton(plan.octets < libre ? oui : non);
+        q.exec();
+        if (q.clickedButton() == non)
+            plan = exportmontage::preparer(*m_moteur, fichier, false);
+        else if (q.clickedButton() != oui)
+            return;
+    }
+    QProgressDialog avancement(this);
+    avancement.setWindowTitle(titre);
+    avancement.setWindowModality(Qt::WindowModal);
+    avancement.setMinimumDuration(0);
+    avancement.setAutoClose(false);
+    avancement.setAutoReset(false);
+    const int n = int(plan.elements.size());
+    avancement.setRange(0, std::max(1, n * 1000));
+    for (int i = 0; i < n; ++i) {
+        avancement.setLabelText(tr("Calcul de l'élément %1 sur %2 : %3").arg(i + 1).arg(n).arg(QFileInfo(plan.elements[i].fichier).completeBaseName()));
+        QString erreur;
+        const bool ok = exportmontage::calculer(plan.elements[i], [&](double part) {
+            if (part >= 0)
+                avancement.setValue(i * 1000 + int(part * 999));
+            QApplication::processEvents();
+            return !avancement.wasCanceled();
+        }, &erreur);
+        if (!ok) {
+            avancement.close();
+            if (!erreur.isEmpty())
+                QMessageBox::warning(this, titre, erreur);
+            else
+                statusBar()->showMessage(tr("Exportation arrêtée. Les éléments déjà calculés restent dans leur dossier."), 8000);
+            return;
+        }
+    }
+    avancement.close();
+    QSaveFile f(fichier); // écrit en dernier : il ne cite que des fichiers prêts
+    if (!f.open(QIODevice::WriteOnly) || f.write(plan.xml) != plan.xml.size() || !f.commit()) {
+        QMessageBox::warning(this, titre, tr("Impossible d'écrire « %1 ».").arg(QDir::toNativeSeparators(fichier)));
+        return;
+    }
+    QString texte = tr("Montage exporté : %1").arg(QDir::toNativeSeparators(fichier)) + QStringLiteral("\n\n")
+                    + tr("%n clip(s) modifiable(s)", nullptr, plan.clips);
+    if (n)
+        texte += QStringLiteral(", ") + tr("%n élément(s) calculé(s)", nullptr, n);
+    texte += QStringLiteral(".");
+    if (plan.ecartes)
+        texte += QStringLiteral("\n") + tr("%n élément(s) laissé(s) de côté.", nullptr, plan.ecartes);
+    if (plan.sansEffets)
+        texte += QStringLiteral("\n") + tr("%n clip(s) sans leurs effets.", nullptr, plan.sansEffets);
+    if (plan.fusions)
+        texte += QStringLiteral("\n") + tr("%n mode(s) de fusion à remettre dans l'autre logiciel.", nullptr, plan.fusions);
+    if (!plan.peuLus.isEmpty())
+        texte += QStringLiteral("\n\n") + tr("Beaucoup de logiciels ne lisent pas ces fichiers ; convertissez-les en MP4 ou MOV :")
+                 + QStringLiteral("\n• ") + plan.peuLus.mid(0, 12).join(QStringLiteral("\n• "));
+    texte += QStringLiteral("\n\n") + tr("Gardez vos vidéos et vos sons à la même place : le fichier XML les cite, il ne les contient pas.");
+    QMessageBox::information(this, titre, texte);
 }
 
 bool Fenetre::telechargerModele(const modelesia::Modele &modele, const QString &question)
@@ -1472,6 +1569,10 @@ void Fenetre::creerMenus()
     m->addAction(m_aImporter);
     m->addAction(m_aImporterMontage);
     m->addAction(m_aInfosVideo);
+    connect(m->addAction(tr("Ajouter une police…")), &QAction::triggered, this, [this] {
+        if (const QString t = installpolices::demander(this); !t.isEmpty())
+            statusBar()->showMessage(t, 12000);
+    });
     {
         QAction *packs = m->addAction(tr("Packs Pixane…"));
         packs->setToolTip(tr("LUT, animations, vidéos d'effets et modèles de titres ajoutés ou partagés en packs"));
@@ -1482,6 +1583,11 @@ void Fenetre::creerMenus()
         });
     }
     m->addAction(m_aExporter);
+    {
+        QAction *a = m->addAction(tr("Exporter vers un autre logiciel (XML)…"), this, &Fenetre::exporterMontageXml);
+        a->setToolTip(tr("Le montage, encore modifiable, en Final Cut Pro XML : Adobe Premiere Pro, DaVinci Resolve…"));
+        connect(m, &QMenu::aboutToShow, a, [this, a] { a->setEnabled(m_moteur->duree() > 0); });
+    }
     m->addSeparator();
     m->addAction(m_aQuitter);
 

@@ -10,6 +10,7 @@
 #include "panneau_projet.h"
 #include "rassembler.h"
 #include "langue.h"
+#include <QElapsedTimer>
 #include <QTabWidget>
 #include <QTimer>
 
@@ -268,11 +269,12 @@ QString Fenetre::nomProjetFerme() const
 
 void Fenetre::garderProjetFerme()
 {
-    const Moteur::Historique h = m_moteur->historique();
+    Moteur::Historique h = m_moteur->historique();
     if (m_moteur->clips().isEmpty() && h.etat == 0 && m_projet.isEmpty() && m_medias->chemins().isEmpty())
         return; // rien à garder (montage vide jamais touché)
     QJsonObject o = projetVersJson(m_projet.isEmpty() ? QString() : QFileInfo(m_projet).absolutePath());
     o.insert("projet", QDir::fromNativeSeparators(m_projet));
+    Moteur::refermer(h); // ses fichiers peuvent être effacés ou déplacés ; rouverts si on le rouvre
     m_fermes << std::make_shared<ProjetFerme>(ProjetFerme{o, h, m_projet});
     while (m_fermes.size() > 5) // les 5 derniers
         m_fermes.removeFirst();
@@ -317,11 +319,23 @@ int Fenetre::essaiRouvrir(const QString &video, const QString &dossier)
     m_moteur->deplacer(id, 80); // modification enregistrée nulle part
     m_moteur->marquerEnregistre(); // (pas de question « Enregistrer ? » pendant l'essai)
     verifier(fermerProjet() && m_moteur->clips().isEmpty() && m_projet.isEmpty(), "projet fermé : montage vide");
+    QFile::remove(video + QStringLiteral(".x")); // reste d'un essai interrompu : Windows refuserait le renommage
+    bool libre = false; // une vignette ou une forme d'onde peut finir de se calculer : 5 secondes au plus
+    QElapsedTimer attente;
+    attente.start();
+    while (!(libre = QFile::rename(video, video + QStringLiteral(".x"))) && attente.elapsed() < 5000)
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+    std::printf("        fichier libre après %d ms\n", int(attente.elapsed()));
+    verifier(libre && QFile::rename(video + QStringLiteral(".x"), video), "projet fermé : son fichier n'est plus tenu par Pixane Video");
     verifier(m_aAnnuler->isEnabled() && m_aAnnuler->text().contains(QStringLiteral("essai-rouvrir")),
              "Annuler propose de rouvrir le projet fermé");
     annulerTout();
     verifier(m_moteur->clips().size() >= 1 && m_moteur->clip(id).debut == 80 && m_projet == chemin,
              "Ctrl+Z : projet rouvert tel qu'il était (clip à 80, même fichier)");
+    const bool parti = QFile::rename(video, video + QStringLiteral(".x"));
+    if (parti)
+        QFile::rename(video + QStringLiteral(".x"), video);
+    verifier(!parti, "projet rouvert : son fichier est de nouveau protégé");
     annulerTout();
     verifier(m_moteur->clip(id).debut == 50, "Ctrl+Z suivant : ses propres annulations continuent (clip à 50)");
     m_moteur->marquerEnregistre();

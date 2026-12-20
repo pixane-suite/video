@@ -86,6 +86,9 @@ const ReglageEffet REGLAGES_EFFETS[] = {
 void Fenetre::creerAssistant()
 {
     m_assistantEtat = std::make_shared<EtatAssistant>();
+    connect(m_moteur, &Moteur::fichiersLiberes, this, [this] { // fichiers retirés : pas tenus par le point de restauration
+        m_moteur->refermer(m_assistantEtat->point);
+    });
     auto &e = *m_assistantEtat;
     e.dock = new QDockWidget(tr("Changements de l'assistant"), this);
     e.dock->setObjectName("dock_assistant");

@@ -10,6 +10,10 @@
 - **Occupation du PC** (au milieu de la barre du bas) : jauges du processeur (CPU), de la carte graphique (GPU), de sa
   mémoire (VRAM) et de la mémoire du PC (RAM), une mesure par seconde ; verte jusqu'à 60 %, orange jusqu'à 85 %, rouge
   au-delà. Détail dans la bulle d'aide ; masquable dans **Affichage > Afficher l'occupation du PC**.
+  Clic droit > **Retirer les médias non utilisés** enlève de la liste tout ce qui n'est pas sur la ligne de temps (les fichiers
+  restent sur le disque). Un fichier ne peut pas être effacé ni renommé dans Windows tant qu'une vidéo ou un son est **dans le
+  montage ouvert**, ou tant qu'une **exportation** qui l'utilise n'est pas finie. Ailleurs, il est libéré aussitôt. Si vous
+  l'effacez puis revenez en arrière avec Ctrl+Z, son clip est enlevé et Pixane Video le signale.
 - **PROJET** (sous MÉDIAS) : le fichier du projet et la liste de tous les fichiers qu'il utilise.
 - **TRANSITIONS** (sous PROJET) : les transitions, à glisser sur la ligne de temps.
 - Ces trois panneaux sont l'un au-dessus de l'autre. Un clic sur la **flèche** ou le **nom** d'un panneau le **réduit** à
@@ -935,6 +939,9 @@ reste de sa configuration est gardé, avec une copie terminée par `.avant-pixan
   encadré**, **générique qui défile** (de bas en haut, pour la fin du film), **machine à écrire** (les lettres
   apparaissent une à une) et **texte défilant** (une ligne qui traverse l'image de droite à gauche, comme une info en
   continu ; plusieurs lignes du texte sont mises bout à bout).
+- **Ajouter une police** : **Fichier > Ajouter une police…**, ou le bouton **+** à côté de la liste **Police**. Choisissez un ou
+  plusieurs fichiers .ttf, .otf ou .ttc, ou directement le **.zip** téléchargé. La police est installée pour votre compte Windows :
+  elle sert aussi dans les autres logiciels, et se retire dans **Paramètres de Windows > Personnalisation > Polices**.
 - **Montage > Modèles de titres…** : des titres animés prêts à remplir. Choisissez un modèle à gauche, mettez votre
   **logo**, vos **couleurs**, vos **textes**, la police, la taille et la position : l'animation se voit tout de suite, puis
   **Ajouter**. Le logo, les couleurs et la police sont gardés pour la fois suivante ; tout se change ensuite dans
@@ -1224,6 +1231,19 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
 - Ne sont pas repris : les effets, les titres, les changements de vitesse et le projet Premiere (.prproj, dont le
   format n'est pas publié). Le son d'une vidéo suit son image ; les sons seuls (musique…) vont sur des pistes audio à
   part.
+
+## Continuer le montage dans un autre logiciel
+
+- **Fichier > Exporter vers un autre logiciel (XML)…** écrit le montage en **Final Cut Pro XML**, un format que lisent Adobe
+  Premiere Pro (**Fichier > Importer**) et DaVinci Resolve (**File > Import > Timeline**).
+- **Restent modifiables** : les clips, coupes et pistes, les fondus enchaînés, les fondus d'ouverture et de fermeture,
+  l'opacité, le zoom, la taille dans l'image, le volume et ses points, les marqueurs.
+- **Le reste** (titres, effets, vitesse, éléments fusionnés, autres transitions, sons traités) n'existe que dans Pixane Video. Il
+  peut être **calculé** en vidéos ProRes et en sons WAV, dans un dossier « … - éléments » à côté du fichier XML ; les titres
+  gardent leur transparence. Ces fichiers sont gros : la place demandée est indiquée avant de commencer.
+- Le fichier XML **cite** vos vidéos, il ne les contient pas : gardez-les à la même place.
+- Les modes de fusion sont à remettre dans l'autre logiciel. Les fichiers .mkv et .webm sont signalés : beaucoup de logiciels ne
+  les lisent pas.
 
 ## Exporter
 
