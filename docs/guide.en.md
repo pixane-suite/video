@@ -1,6 +1,6 @@
 # Pixane Video guide
 
-*Version 0.30.0 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
+*Version 0.31.0 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
 
 ## The window
 
@@ -1289,6 +1289,10 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
 - **Save the queue…**: unfinished exports go into a **.pixfile** file (their edits are copied next to it, in a
   “…-montages” folder); **Open a queue…** puts them back in the queue, even days later (**Start** runs them;
   those that were paused stay paused: **Resume all** starts them).
+- **The list saves itself** each time an export is added, changed, removed or finished. The bottom of the panel says where:
+  in the **.pixfile** you saved or opened (it only keeps what is left to do), otherwise in an automatic file. Unfinished
+  automatic lists, even after **Quit and stop everything**, are offered by **Open a queue…** (the last 10). Opening a
+  queue while another one is not finished adds it to the first one, without changing the opened file.
 - **Stop** (square, top of the panel): stops the whole queue. **Finish this file, then stop** lets the current file be
   completed; **Stop right now** deletes the unfinished file, which will start again from zero. Nothing is removed:
   unfinished exports stay in the list and wait for **Start**.

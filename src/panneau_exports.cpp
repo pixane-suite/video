@@ -6,6 +6,7 @@
 #include "icones.h"
 
 #include <QFileDialog>
+#include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSettings>
@@ -127,22 +128,44 @@ PanneauExports::PanneauExports(FileExport *file, QWidget *parent)
                 QMessageBox::warning(this, tr("Enregistrer la file d'exportation"), err);
             else
                 QMessageBox::information(this, tr("Enregistrer la file d'exportation"),
-                                         tr("File enregistrée. Pour la finir plus tard : EXPORTATIONS > Ouvrir une file…, "
-                                            "puis ce fichier (les montages sont gardés à côté, dans le dossier "
+                                         tr("File enregistrée. Ce fichier est maintenant tenu à jour tout seul : exportations "
+                                            "ajoutées, modifiées, retirées ou finies. Pour la reprendre plus tard : "
+                                            "EXPORTATIONS > Ouvrir une file… (les montages sont gardés à côté, dans le dossier "
                                             "« %1 »).").arg(QFileInfo(f).completeBaseName() + QStringLiteral("-montages")));
         });
-        connect(m_ouvrirFile, &QToolButton::clicked, this, [this] {
+        auto ouvrir = [this](const QString &f) {
+            QString err;
+            if (m_file->ouvrirFile(f, &err) == 0)
+                QMessageBox::warning(this, tr("Ouvrir une file d'exportation"), err);
+            majBarre();
+        };
+        connect(m_ouvrirFile, &QToolButton::clicked, this, [this, ouvrir] {
+            // listes gardées toutes seules les autres fois, pas finies : proposées d'abord
+            if (const auto gardees = m_file->filesAuto(); !gardees.isEmpty()) {
+                QMenu menu(this);
+                menu.addSection(tr("Listes gardées automatiquement"));
+                for (const auto &g : gardees.mid(0, 10)) {
+                    QAction *a = menu.addAction(QLocale().toString(g.quand, QLocale::ShortFormat) + QStringLiteral(" · ")
+                                                + tr("%n exportation(s) à finir", nullptr, g.nombre));
+                    a->setData(g.fichier);
+                }
+                menu.addSeparator();
+                QAction *autre = menu.addAction(tr("Choisir un fichier…"));
+                QAction *choix = menu.exec(m_ouvrirFile->mapToGlobal(QPoint(0, m_ouvrirFile->height())));
+                if (!choix)
+                    return;
+                if (choix != autre) {
+                    ouvrir(choix->data().toString());
+                    return;
+                }
+            }
             QSettings r;
             const QString dossier = r.value("export/dossier_files",
                                             QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)).toString();
             const QString f = QFileDialog::getOpenFileName(this, tr("Ouvrir une file d'exportation"), dossier,
                                                            tr("File d'exportation Pixane (*.pixfile)"));
-            if (f.isEmpty())
-                return;
-            QString err;
-            if (m_file->ouvrirFile(f, &err) == 0)
-                QMessageBox::warning(this, tr("Ouvrir une file d'exportation"), err);
-            majBarre();
+            if (!f.isEmpty())
+                ouvrir(f);
         });
     }
     v->addWidget(zone);
@@ -155,6 +178,21 @@ PanneauExports::PanneauExports(FileExport *file, QWidget *parent)
     bas->setContentsMargins(8, 2, 8, 6);
     bas->addWidget(m_eteindre);
     v->addLayout(bas);
+    m_gardee = new QLabel(this); // où la liste est gardée
+    m_gardee->setObjectName("discret");
+    m_gardee->setWordWrap(true);
+    m_gardee->setContentsMargins(8, 0, 8, 6);
+    v->addWidget(m_gardee);
+    auto gardee = [this] {
+        const QString f = m_file->fichierFile(), err = m_file->erreurFile();
+        m_gardee->setVisible(!f.isEmpty() || !err.isEmpty());
+        m_gardee->setText(!err.isEmpty()          ? tr("Liste pas enregistrée : %1").arg(err)
+                          : m_file->fichierAuto() ? tr("Liste enregistrée automatiquement")
+                                                  : tr("Liste tenue à jour dans « %1 »").arg(QFileInfo(f).fileName()));
+        m_gardee->setToolTip(QDir::toNativeSeparators(f));
+    };
+    gardee();
+    connect(m_file, &FileExport::fileGardeeChangee, this, gardee);
 
     connect(m_file, &FileExport::tacheAjoutee, this, &PanneauExports::ajouter);
     connect(m_file, &FileExport::tacheChangee, this, &PanneauExports::maj);

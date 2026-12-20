@@ -1,6 +1,6 @@
 # Guide de Pixane Video
 
-*Version 0.30.0 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
+*Version 0.31.0 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
 
 ## La fenêtre
 
@@ -1345,6 +1345,11 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
 - **Enregistrer la file…** : les exportations pas finies vont dans un fichier **.pixfile** (leurs montages sont recopiés
   à côté, dans un dossier « …-montages ») ; **Ouvrir une file…** les remet dans la file, même des jours plus tard
   (**Démarrer** les lance ; celles qui étaient en pause le restent : **Tout reprendre** les lance).
+- **La liste s'enregistre toute seule** à chaque exportation ajoutée, modifiée, retirée ou finie. Le bas du panneau dit où :
+  dans le fichier **.pixfile** enregistré ou ouvert (il ne garde que ce qui reste à faire), sinon dans un fichier
+  automatique. Les listes automatiques pas finies, même après **Quitter et tout arrêter**, sont proposées par **Ouvrir une
+  file…** (les 10 dernières). Ouvrir une file pendant qu'une autre n'est pas finie l'ajoute à la première, sans changer
+  le fichier ouvert.
 - **Éteindre l'ordinateur quand toutes les exportations sont finies** (case sous la liste) : à cocher à chaque fois.
   Quand la dernière exportation est finie, une fenêtre compte une minute (**Ne pas éteindre** l'arrête), puis Pixane
   Video se ferme et l'ordinateur s'éteint. Un montage non enregistré est gardé par la sauvegarde automatique et proposé

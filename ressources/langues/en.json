@@ -1921,7 +1921,6 @@
   "Exportation modifiée : %1": "Export changed: %1",
   "Exportations à finir": "Exports to finish",
   "File d'exportation Pixane (*.pixfile)": "Pixane export queue (*.pixfile)",
-  "File enregistrée. Pour la finir plus tard : EXPORTATIONS > Ouvrir une file…, puis ce fichier (les montages sont gardés à côté, dans le dossier « %1 »).": "Queue saved. To finish it later: EXPORTS > Open a queue…, then this file (the edits are kept next to it, in the “%1” folder).",
   "Garde les exportations pas finies dans un fichier, pour les finir plus tard (même après avoir fermé Pixane Video)": "Keeps unfinished exports in a file, to finish them later (even after closing Pixane Video)",
   "Garder ce nom": "Keep this name",
   "Impossible d'écrire « %1 ».": "Cannot write “%1”.",
@@ -2311,5 +2310,14 @@
   "Quitter maintenant": "Quit now",
   "« %1 » est commencé et en pause. Le finir d'abord ?": "“%1” is started and paused. Finish it first?",
   "« %1 » est en pause, déjà calculée à %2 %. L'arrêter quand même ?": "“%1” is paused, already %2 % done. Stop it anyway?",
-  "« %1 » n'est pas encore exporté. Le retirer de la liste ?": "“%1” is not exported yet. Remove it from the list?"
+  "« %1 » n'est pas encore exporté. Le retirer de la liste ?": "“%1” is not exported yet. Remove it from the list?",
+  "File enregistrée. Ce fichier est maintenant tenu à jour tout seul : exportations ajoutées, modifiées, retirées ou finies. Pour la reprendre plus tard : EXPORTATIONS > Ouvrir une file… (les montages sont gardés à côté, dans le dossier « %1 »).": "Queue saved. This file now keeps itself up to date: exports added, changed, removed or finished. To resume it later: EXPORTS > Open a queue… (the edits are kept next to it, in the “%1” folder).",
+  "Cette file est déjà utilisée par un autre Pixane Video ouvert.": "This queue is already used by another open Pixane Video.",
+  "Cette file est déjà ouverte.": "This queue is already open.",
+  "Toutes les exportations de cette file sont déjà finies.": "All the exports of this queue are already finished.",
+  "Listes gardées automatiquement": "Automatically saved lists",
+  "%n exportation(s) à finir": "%n export(s) to finish",
+  "Liste pas enregistrée : %1": "List not saved: %1",
+  "Liste enregistrée automatiquement": "List saved automatically",
+  "Liste tenue à jour dans « %1 »": "List kept up to date in “%1”"
 }

@@ -2,6 +2,9 @@
 // Chaque export est calculé par pixane-export.exe dans un processus séparé, un à la fois.
 #pragma once
 
+#include <QDateTime>
+#include <QTimer>
+
 #include <QElapsedTimer>
 #include <QHash>
 #include <QJsonObject>
@@ -175,8 +178,21 @@ public:
     bool enPause() const;             // au moins une exportation en pause
     QStringList fichiersEnFile() const; // fichiers des exportations pas finies (en attente, en cours, en pause)
     // File enregistrée pour la finir plus tard : liste (.pixfile) + montages recopiés à côté ; ouverte : remise dans la file
-    bool enregistrerFile(const QString &fichier, QString *erreur) const;
+    // Ensuite le fichier est tenu à jour tout seul (ajout, modification, retrait, exportation finie).
+    bool enregistrerFile(const QString &fichier, QString *erreur);
     int ouvrirFile(const QString &fichier, QString *erreur);
+    // Sans fichier choisi : un fichier automatique dans ce dossier dès le premier ajout, effacé quand tout est fini
+    void activerFileAuto(const QString &dossier);
+    struct FileGardee {
+        QString fichier;
+        QDateTime quand;
+        int nombre;
+    };
+    QVector<FileGardee> filesAuto() const; // files automatiques d'avant, pas finies, la plus récente d'abord
+    static int nombreDansFile(const QString &fichier);
+    QString fichierFile() const { return m_fichierFile; } // fichier tenu à jour (vide : aucun)
+    bool fichierAuto() const { return estAuto(m_fichierFile); }
+    QString erreurFile() const { return m_erreurFile; }   // dernière écriture ratée
     void annuler(int id);   // arrête l'export en cours ou retire une tâche en attente
     void retirer(int id);   // efface une tâche finie de la liste
     void toutArreter();     // à la fermeture du logiciel
@@ -208,6 +224,7 @@ signals:
     void tacheAjoutee(int id);
     void tacheChangee(int id);
     void tacheRetiree(int id);
+    void fileGardeeChangee(); // fichier tenu à jour : nouveau, plus aucun, ou écriture ratée
 
 private:
     void suivante(int premiere = 0);
@@ -216,6 +233,14 @@ private:
     void termine(int code);
     Tache *trouver(int id);
     void enregistrerListe();
+    bool resteAFinir() const;
+    bool ecrireFile(const QString &fichier, QString *erreur) const;
+    bool estAuto(const QString &fichier) const;
+    void attacherFile(const QString &fichier, class QLockFile *verrou);
+    void adopterFile(const QString &fichier, bool libre);
+    void programmerFile();
+    void majFile();
+    void cloreFile(); // dernière écriture, puis le fichier n'est plus touché
     void proteger(); // fichiers des exportations pas finies : tenus ouverts, Windows refuse de les effacer
 
     QVector<Tache> m_taches;
@@ -228,5 +253,8 @@ private:
     QElapsedTimer m_horloge;
     QString m_liste;                   // liste-<pid>.json (vide : pas gardée)
     class QLockFile *m_verrou = nullptr;
+    QString m_fichierFile, m_dossierAuto, m_erreurFile;
+    class QLockFile *m_verrouFile = nullptr;
+    QTimer m_minuterieFile;
     bool m_garder = false;             // fermeture avec « reprendre au prochain démarrage »
 };

@@ -42,7 +42,7 @@ private:
 
     FileExport *m_file;
     QVBoxLayout *m_liste;
-    QLabel *m_vide;
+    QLabel *m_vide, *m_gardee;
     QHash<int, Ligne> m_lignes;
     int m_lotReussis = 0, m_lotEchecs = 0; // depuis que la file s'est remplie
     QHash<int, int> m_etats; // état précédent de chaque tâche (pour voir celles qui viennent de finir)

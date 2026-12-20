@@ -57,7 +57,7 @@ Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence arti
 - Capture de l'écran, de la webcam et du micro ; **zoom qui suit la souris** à chaque clic et modèles **Repères** (flèche, cercle, encadré, clic) pour les tutoriels
 - **Ouvrir une photo dans Pixane Photo** ou lui envoyer l'image affichée d'une vidéo
 - **File d'exportation** en arrière-plan avec préréglages (YouTube, Instagram, TikTok, famille…) : MP4, MOV, MKV, WebM, GIF, suite PNG, son seul ; H.264, H.265, AV1, VP9, ProRes… par la carte graphique (NVIDIA, Intel Quick Sync) ou le processeur ; son stéréo ou 5.1 ; **volume final** réglé (-14, -16 ou -23 LUFS) pour que chaque vidéo sonne aussi fort
-- File d'exportation lancée quand vous le voulez (**Démarrer**) : **pause et reprise**, finir le fichier en cours avant de s'arrêter, **modifier** ou **refaire** un export fini, **enregistrer la file** pour la finir plus tard, nom déjà pris signalé ; **logo** placé à la souris ; notification et extinction du PC à la fin
+- File d'exportation lancée quand vous le voulez (**Démarrer**) : **pause et reprise**, **arrêter** toute la file ou un seul export, finir le fichier en cours avant de s'arrêter ou de quitter, **modifier** ou **refaire** un export fini, **liste enregistrée toute seule** pour la finir plus tard, nom déjà pris signalé ; **logo** placé à la souris ; notification et extinction du PC à la fin
 
 **Confort**
 - Interface en **français** et en **anglais**, **traduisible par chacun dans sa langue** (classeur Excel à remplir, essayé tout de suite) ; thème clair ou sombre, **police et taille du texte** au choix, taille de l'interface de 75 % à 200 % ; **occupation du PC** (processeur, carte graphique, mémoires) en bas de la fenêtre
@@ -108,7 +108,7 @@ Bienvenue à tous les futurs utilisateurs de Pixane Video !
 Ce qui suit est le guide complet. C'est le même texte que le fichier `docs\guide.fr.md` livré avec le programme et affiché dans sa fenêtre **Aide > Guide de Pixane Video** (avec une recherche ; **F1** l'ouvre sur les raccourcis). Les tutoriels sont dans [`docs/tutoriels/fr`](docs/tutoriels/fr).
 
 <!-- guide -->
-*Version 0.30.0 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
+*Version 0.31.0 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
 
 ## La fenêtre
 
@@ -1429,9 +1429,14 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
 - **Démarrer** (en haut du panneau) : la file ne part pas toute seule, l'exportation ajoutée attend. **Démarrer** lance
   toute la file ; la flèche d'une ligne la lance en commençant par cette exportation. Ensuite elles passent l'une après
   l'autre, même celles ajoutées pendant le calcul. Une fois la file finie, la prochaine exportation attend de nouveau.
-- Dans le panneau : le bouton **dossier** montre le fichier fini dans l'Explorateur ; la **croix** annule un export
-  ou retire une ligne terminée. Pendant le calcul, elle propose **Finir ce fichier, puis arrêter** (les suivantes
-  attendent **Démarrer**) ou **Arrêter tout de suite** (le fichier commencé est effacé, la suivante commence).
+- **Arrêter** (carré, en haut du panneau) : arrête toute la file. **Finir ce fichier, puis arrêter** laisse le fichier en
+  cours se terminer ; **Arrêter tout de suite** efface le fichier commencé, qui repartira de zéro. Rien n'est retiré :
+  les exportations pas finies restent dans la liste et attendent **Démarrer**.
+- **Carré** d'une ligne commencée : arrête seulement cette exportation. Pixane Video propose **Finir ce fichier, puis
+  arrêter** (les suivantes attendent **Démarrer**) ou **Arrêter tout de suite** (le fichier commencé est effacé, la
+  suivante commence). Si elle est en pause, il demande avant de perdre le travail déjà fait.
+- Dans le panneau : le bouton **dossier** montre le fichier fini dans l'Explorateur ; la **croix** retire une ligne de la
+  liste (avec une question si l'exportation n'est pas encore faite).
 - **Pause** (bouton de la ligne) : le calcul s'arrête là où il en est et l'ordinateur est libéré ; **Reprendre** le
   continue au même endroit. **Tout en pause / Tout reprendre** (en haut du panneau) fait de même pour toute la file. Une
   exportation en attente mise en pause est sautée jusqu'à sa reprise. Pendant le calcul, Pixane Video propose d'abord
@@ -1448,6 +1453,11 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
 - **Enregistrer la file…** : les exportations pas finies vont dans un fichier **.pixfile** (leurs montages sont recopiés
   à côté, dans un dossier « …-montages ») ; **Ouvrir une file…** les remet dans la file, même des jours plus tard
   (**Démarrer** les lance ; celles qui étaient en pause le restent : **Tout reprendre** les lance).
+- **La liste s'enregistre toute seule** à chaque exportation ajoutée, modifiée, retirée ou finie. Le bas du panneau dit où :
+  dans le fichier **.pixfile** enregistré ou ouvert (il ne garde que ce qui reste à faire), sinon dans un fichier
+  automatique. Les listes automatiques pas finies, même après **Quitter et tout arrêter**, sont proposées par **Ouvrir une
+  file…** (les 10 dernières). Ouvrir une file pendant qu'une autre n'est pas finie l'ajoute à la première, sans changer
+  le fichier ouvert.
 - **Éteindre l'ordinateur quand toutes les exportations sont finies** (case sous la liste) : à cocher à chaque fois.
   Quand la dernière exportation est finie, une fenêtre compte une minute (**Ne pas éteindre** l'arrête), puis Pixane
   Video se ferme et l'ordinateur s'éteint. Un montage non enregistré est gardé par la sauvegarde automatique et proposé
@@ -1457,8 +1467,12 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
   **petite mélodie** sonne. Les deux se coupent dans **Édition > Préférences > Montage > Exportation**.
 - **La liste d'exportation est gardée** : après une coupure de courant ou un plantage, Pixane Video propose au
   démarrage suivant de **reprendre** les exportations pas finies (celle qui était en cours recommence depuis le début ;
-  les exportations déjà finies ne sont pas refaites). En quittant pendant une exportation, **Quitter et reprendre au
-  prochain démarrage** fait de même ; **Quitter et tout arrêter** abandonne la liste.
+  les exportations déjà finies ne sont pas refaites). **Quitter et reprendre au prochain démarrage** fait de même ;
+  **Quitter et tout arrêter** abandonne la liste.
+- **Quitter pendant une exportation** : **Finir le fichier en cours, puis quitter** laisse ce fichier se terminer, puis
+  Pixane Video se ferme tout seul ; les suivantes sont proposées au prochain démarrage. Une petite fenêtre montre
+  l'avancement : **Ne plus quitter** revient au montage, **Quitter maintenant** n'attend pas la fin. Si l'exportation
+  échoue, Pixane Video reste ouvert et le panneau dit pourquoi.
 - Avec une **carte graphique** (NVIDIA ou Intel Quick Sync), le H.264 et le H.265 sont calculés par la carte (très
   rapide). Sans elle, le H.264 est calculé par le processeur (OpenH264) et le H.265 est remplacé par du H.264.
 - Les encodeurs « x264 / x265 » ne sont pas fournis (licence GPL, incompatible avec la Licence Pixane).
@@ -1604,7 +1618,7 @@ sur **Signaler un bug…** (ou préparez un rapport pour l'auteur, ci-dessous, p
 | Image précédente / suivante (gardée enfoncée : de plus en plus vite) | ← / → |
 | Une seconde en arrière / en avant | Maj+← / Maj+→ |
 | Début / fin du montage | Début / Fin, ou ↑ / ↓ |
-| Zoom avant / arrière sur la ligne de temps | Ctrl++ / Ctrl+-, Alt + molette |
+| Zoom avant / arrière sur la ligne de temps (autour de la souris ; souris ailleurs : de la tête de lecture) | Ctrl++ / Ctrl+-, Alt + molette |
 | Faire défiler la ligne de temps (gauche / droite) | Molette |
 | Monter / descendre dans les pistes | Maj + molette |
 | Voir tout le montage | Ctrl+0 |

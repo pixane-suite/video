@@ -4,20 +4,16 @@ Carnet tenu à chaque modification (même méthode que Pixane Photo) : on ne pub
 plusieurs modifications. Ce jour-là, tout ce qui est listé ici sert à écrire le README, les notes de version, etc. ;
 puis le carnet est vidé (en gardant la « Dernière publication » à jour).
 
-**Dernière publication : 0.30.0** (20/12/2026, pré-version « non finie », signée : pixane-maj.json + .sig).
-Les installateurs gardent le numéro 0.30.0 jusqu'à la prochaine publication.
+**Dernière publication : 0.31.0** (20/12/2026, pré-version « non finie », signée : pixane-maj.json + .sig).
+Les installateurs gardent le numéro 0.31.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
-- **File d'exportation** : bouton **Arrêter** (carré) pour toute la file, après le fichier en cours ou tout de suite ; rien n'est
-  retiré, tout attend Démarrer. Carré sur la ligne commencée (avant : une croix) ; la croix retire seulement une ligne.
-- **Quitter pendant une exportation** : « Finir le fichier en cours, puis quitter ».
+(rien pour l'instant)
 
 ## Corrections
 
-- Une exportation en pause déjà commencée était annulée sans question : Pixane Video demande maintenant.
-- **Zoom à la souris** dans l'aperçu et dans « Enlever un texte » : toujours à l'endroit exact du curseur, même quand l'image
-  est plus étroite que le panneau (avant : ramenée au milieu). Ctrl++ / Ctrl+- aussi, sur la ligne de temps.
+(rien pour l'instant)
 
 ## Le jour de la publication
 

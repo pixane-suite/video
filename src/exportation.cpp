@@ -5,6 +5,7 @@
 #include "journal_bord.h"
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -886,6 +887,9 @@ FileExport::FileExport(QObject *parent)
     : QObject(parent)
 {
     m_horloge.start();
+    m_minuterieFile.setSingleShot(true);
+    m_minuterieFile.setInterval(300); // plusieurs changements à la suite : une seule écriture
+    connect(&m_minuterieFile, &QTimer::timeout, this, &FileExport::majFile);
     connect(this, &FileExport::tacheAjoutee, this, &FileExport::proteger);
     connect(this, &FileExport::tacheChangee, this, &FileExport::proteger);
     connect(this, &FileExport::tacheRetiree, this, &FileExport::proteger);
@@ -974,6 +978,8 @@ QStringList FileExport::listesInterrompues(const QString &dossier)
     return r;
 }
 
+static QJsonObject lireFile(const QString &fichier);
+
 static QJsonArray lireListe(const QString &fichierListe)
 {
     QFile f(fichierListe);
@@ -1005,6 +1011,10 @@ int FileExport::reprendre(const QString &fichierListe)
                 o.value("reglages").toObject());
         ++n;
     }
+    // la file enregistrée de cette session-là continue, si elle contient bien la même chose
+    const QString pixfile = lireFile(fichierListe).value("pixfile").toString();
+    if (n > 0 && !pixfile.isEmpty() && nombreDansFile(pixfile) == n)
+        adopterFile(pixfile, false);
     QFile::remove(fichierListe);
     QFile::remove(fichierListe + QStringLiteral(".verrou"));
     return n;
@@ -1026,6 +1036,7 @@ void FileExport::oublierListe(const QString &fichierListe)
 
 void FileExport::enregistrerListe()
 {
+    programmerFile();
     if (m_liste.isEmpty())
         return;
     QJsonArray a;
@@ -1043,7 +1054,7 @@ void FileExport::enregistrerListe()
     }
     QSaveFile f(m_liste);
     if (f.open(QIODevice::WriteOnly)) {
-        f.write(QJsonDocument(QJsonObject{{"exportations", a}}).toJson());
+        f.write(QJsonDocument(QJsonObject{{"exportations", a}, {"pixfile", m_fichierFile}}).toJson());
         f.commit();
     }
 }
@@ -1051,7 +1062,9 @@ void FileExport::enregistrerListe()
 void FileExport::garderPourPlusTard()
 {
     m_garder = true;
+    majFile(); // avant la liste, qui retient son nom
     enregistrerListe();
+    cloreFile();
     if (m_processus) { // calcul arrêté : le fichier commencé est effacé, la tâche reste dans la liste
         m_processus->disconnect(this);
         m_processus->kill();
@@ -1318,34 +1331,98 @@ bool FileExport::modifier(int id, const QString &fichier, const QStringList &pro
     return true;
 }
 
-bool FileExport::enregistrerFile(const QString &fichier, QString *erreur) const
+// ---------------------------------------------------------------------------------------------------------------
+// File enregistrée (.pixfile) : tenue à jour toute seule (Christophe, 20/12/2026). Fichier choisi par l'utilisateur, ou
+// fichier automatique dans les sauvegardes ; un seul Pixane Video à la fois l'écrit (verrou).
+
+static QJsonObject lireFile(const QString &fichier)
+{
+    QFile f(fichier);
+    return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
+}
+
+static QString dossierMontages(const QString &fichier)
 {
     const QFileInfo fi(fichier);
-    const QString dossier = fi.absolutePath() + QLatin1Char('/') + fi.completeBaseName() + QStringLiteral("-montages");
-    QDir().mkpath(dossier);
+    return fi.absolutePath() + QLatin1Char('/') + fi.completeBaseName() + QStringLiteral("-montages");
+}
+
+// copies de montages faites par nous (anciens noms : 001.mlt) que le fichier ne cite plus
+static void effacerMontages(const QString &dossier, const QSet<QString> &gardes)
+{
+    static const QRegularExpression notre(QStringLiteral("^(\\d{3}|m-[0-9a-f]{16})\\.mlt$"));
+    QDir d(dossier);
+    for (const QString &n : d.entryList({QStringLiteral("*.mlt")}, QDir::Files))
+        if (notre.match(n).hasMatch() && !gardes.contains(n))
+            d.remove(n);
+    if (gardes.isEmpty())
+        QDir().rmdir(dossier); // seulement s'il est vide
+}
+
+static void effacerFile(const QString &fichier)
+{
+    if (QFile::remove(fichier))
+        effacerMontages(dossierMontages(fichier), {});
+}
+
+static QLockFile *prendreVerrou(const QString &fichier, bool *ailleurs = nullptr)
+{
+    auto *v = new QLockFile(fichier + QStringLiteral(".verrou"));
+    v->setStaleLockTime(0);
+    if (v->tryLock(0))
+        return v;
+    if (ailleurs)
+        *ailleurs = v->error() == QLockFile::LockFailedError;
+    delete v;
+    return nullptr;
+}
+
+int FileExport::nombreDansFile(const QString &fichier)
+{
+    return int(lireFile(fichier).value("exportations").toArray().size());
+}
+
+bool FileExport::resteAFinir() const
+{
+    return std::any_of(m_taches.begin(), m_taches.end(), [](const Tache &t) {
+        return t.etat != Etat::Fini && t.etat != Etat::Annule && QFileInfo::exists(t.montage);
+    });
+}
+
+bool FileExport::ecrireFile(const QString &fichier, QString *erreur) const
+{
+    const QString dossier = dossierMontages(fichier);
     QJsonArray a;
-    int n = 0;
+    QSet<QString> copies;
     for (const Tache &t : m_taches) {
-        if (t.etat == Etat::Fini || t.etat == Etat::Annule || !QFileInfo::exists(t.montage))
+        if (t.etat == Etat::Fini || t.etat == Etat::Annule)
             continue;
-        const QString copie = QStringLiteral("%1.mlt").arg(++n, 3, 10, QLatin1Char('0'));
-        QFile::remove(dossier + QLatin1Char('/') + copie);
-        if (!QFile::copy(t.montage, dossier + QLatin1Char('/') + copie)) {
-            if (erreur)
-                *erreur = tr("Impossible de recopier le montage dans %1.").arg(QDir::toNativeSeparators(dossier));
-            return false;
+        QFile m(t.montage);
+        if (!m.open(QIODevice::ReadOnly))
+            continue;
+        // nom tiré du contenu : une copie citée par le fichier n'est jamais réécrite (une coupure ne peut pas l'abîmer)
+        QCryptographicHash h(QCryptographicHash::Sha1);
+        h.addData(&m);
+        const qint64 taille = m.size();
+        m.close();
+        const QString copie = QStringLiteral("m-%1.mlt").arg(QString::fromLatin1(h.result().toHex().left(16)));
+        const QString chemin = dossier + QLatin1Char('/') + copie;
+        if (!QFileInfo::exists(chemin) || QFileInfo(chemin).size() != taille) {
+            QDir().mkpath(dossier);
+            QFile::remove(chemin);
+            if (!QFile::copy(t.montage, chemin)) {
+                if (erreur)
+                    *erreur = tr("Impossible de recopier le montage dans %1.").arg(QDir::toNativeSeparators(dossier));
+                return false;
+            }
         }
+        copies.insert(copie);
         a.append(QJsonObject{{"fichier", t.fichier},
                              {"montage", copie},
                              {"proprietes", QJsonArray::fromStringList(t.proprietes)},
                              {"prereglage", t.prereglage},
                              {"reglages", t.reglages},
                              {"pause", t.etat == Etat::EnPause}});
-    }
-    if (a.isEmpty()) {
-        if (erreur)
-            *erreur = tr("Aucune exportation à finir dans la file.");
-        return false;
     }
     QSaveFile f(fichier);
     if (!f.open(QIODevice::WriteOnly)
@@ -1358,20 +1435,156 @@ bool FileExport::enregistrerFile(const QString &fichier, QString *erreur) const
             *erreur = tr("Impossible d'écrire « %1 ».").arg(QDir::toNativeSeparators(fichier));
         return false;
     }
+    effacerMontages(dossier, copies); // après l'écriture : l'ancien fichier restait bon jusque-là
+    return true;
+}
+
+void FileExport::activerFileAuto(const QString &dossier)
+{
+    m_dossierAuto = QDir::cleanPath(dossier);
+}
+
+bool FileExport::estAuto(const QString &fichier) const
+{
+    return !fichier.isEmpty() && !m_dossierAuto.isEmpty()
+           && QDir::cleanPath(QFileInfo(fichier).absolutePath()).compare(m_dossierAuto, Qt::CaseInsensitive) == 0;
+}
+
+void FileExport::attacherFile(const QString &fichier, QLockFile *verrou)
+{
+    const QString ancien = m_fichierFile;
+    delete m_verrouFile;
+    m_verrouFile = verrou;
+    m_fichierFile = fichier;
+    m_erreurFile.clear();
+    if (!ancien.isEmpty() && ancien != fichier && estAuto(ancien)) // son contenu passe dans le nouveau
+        effacerFile(ancien);
+    emit fileGardeeChangee();
+}
+
+void FileExport::programmerFile()
+{
+    if (!m_fichierFile.isEmpty() || !m_dossierAuto.isEmpty())
+        m_minuterieFile.start();
+}
+
+void FileExport::majFile()
+{
+    m_minuterieFile.stop();
+    const bool reste = resteAFinir();
+    if (m_fichierFile.isEmpty()) {
+        if (!reste || m_dossierAuto.isEmpty())
+            return;
+        QDir().mkpath(m_dossierAuto);
+        const QVector<FileGardee> anciennes = filesAuto(); // les 10 plus récentes suffisent
+        for (int n = 9; n < anciennes.size(); ++n)
+            effacerFile(anciennes[n].fichier);
+        const QString base = m_dossierAuto + QLatin1Char('/') + tr("Exportations") + QLatin1Char(' ')
+                             + QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH'h'mm'm'ss"));
+        for (int n = 1; n < 100 && m_fichierFile.isEmpty(); ++n) {
+            const QString f = base + (n > 1 ? QStringLiteral(" (%1)").arg(n) : QString()) + QStringLiteral(".pixfile");
+            if (!QFileInfo::exists(f))
+                if (QLockFile *v = prendreVerrou(f))
+                    attacherFile(f, v);
+        }
+        if (m_fichierFile.isEmpty()) {
+            m_erreurFile = tr("Impossible d'écrire « %1 ».").arg(QDir::toNativeSeparators(m_dossierAuto));
+            emit fileGardeeChangee();
+            return;
+        }
+    }
+    if (!reste && estAuto(m_fichierFile)) { // tout est fini : plus rien à garder
+        effacerFile(m_fichierFile);
+        delete m_verrouFile;
+        m_verrouFile = nullptr;
+        m_fichierFile.clear();
+        m_erreurFile.clear();
+        emit fileGardeeChangee();
+        return;
+    }
+    QString err;
+    ecrireFile(m_fichierFile, &err);
+    if (err != m_erreurFile) {
+        m_erreurFile = err;
+        if (!err.isEmpty())
+            jb::ecrire(jb::Partie::Exportation, jb::Niveau::Erreur, "liste d'exportation pas enregistrée");
+        emit fileGardeeChangee();
+    }
+}
+
+void FileExport::cloreFile()
+{
+    if (m_minuterieFile.isActive())
+        majFile();
+    delete m_verrouFile;
+    m_verrouFile = nullptr;
+    m_fichierFile.clear();
+    m_dossierAuto.clear(); // plus rien n'est écrit : le fichier reste comme il est
+}
+
+QVector<FileExport::FileGardee> FileExport::filesAuto() const
+{
+    QVector<FileGardee> r;
+    if (m_dossierAuto.isEmpty())
+        return r;
+    for (const QFileInfo &i : QDir(m_dossierAuto).entryInfoList({QStringLiteral("*.pixfile")}, QDir::Files, QDir::Time)) {
+        const QString f = i.absoluteFilePath();
+        if (f == m_fichierFile)
+            continue;
+        QLockFile *v = prendreVerrou(f);
+        if (!v) // un autre Pixane Video ouvert s'en sert
+            continue;
+        delete v;
+        if (const int n = nombreDansFile(f); n > 0)
+            r.append({f, i.lastModified(), n});
+    }
+    return r;
+}
+
+bool FileExport::enregistrerFile(const QString &fichier, QString *erreur)
+{
+    const QString f = QFileInfo(fichier).absoluteFilePath();
+    if (!resteAFinir()) {
+        if (erreur)
+            *erreur = tr("Aucune exportation à finir dans la file.");
+        return false;
+    }
+    if (f == m_fichierFile)
+        return ecrireFile(f, erreur);
+    bool ailleurs = false;
+    QLockFile *v = prendreVerrou(f, &ailleurs);
+    if (ailleurs) {
+        if (erreur)
+            *erreur = tr("Cette file est déjà utilisée par un autre Pixane Video ouvert.");
+        return false;
+    }
+    if (!ecrireFile(f, erreur)) {
+        delete v;
+        return false;
+    }
+    if (v)
+        attacherFile(f, v);
     return true;
 }
 
 int FileExport::ouvrirFile(const QString &fichier, QString *erreur)
 {
-    QFile f(fichier);
-    const QJsonObject racine = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
+    const QString chemin = QFileInfo(fichier).absoluteFilePath();
+    const bool occupee = occupe();
+    if (chemin == m_fichierFile && resteAFinir()) {
+        if (erreur)
+            *erreur = tr("Cette file est déjà ouverte.");
+        return 0;
+    }
+    const QJsonObject racine = lireFile(chemin);
     const QJsonArray a = racine.value("exportations").toArray();
     if (a.isEmpty()) {
         if (erreur)
-            *erreur = tr("Ce fichier ne contient pas de file d'exportation.");
+            *erreur = racine.contains("exportations") ? tr("Toutes les exportations de cette file sont déjà finies.")
+                                                      : tr("Ce fichier ne contient pas de file d'exportation.");
         return 0;
     }
-    const QString dossier = QFileInfo(fichier).absolutePath() + QLatin1Char('/') + racine.value("dossier_montages").toString();
+    const QString dossier = QFileInfo(chemin).absolutePath() + QLatin1Char('/') + racine.value("dossier_montages").toString();
     const QString travail = dossiers::travail(QStringLiteral("exports"));
     int n = 0;
     for (const QJsonValue &v : a) {
@@ -1394,7 +1607,30 @@ int FileExport::ouvrirFile(const QString &fichier, QString *erreur)
     }
     if (!n && erreur)
         *erreur = tr("Les montages de cette file sont introuvables (dossier « %1 »).").arg(QDir::toNativeSeparators(dossier));
+    if (n == a.size()) // incomplète : le fichier n'est pas touché, pour ne pas en perdre une partie
+        adopterFile(chemin, !occupee);
     return n;
+}
+
+// Les exportations de ce fichier sont dans la file : il est tenu à jour ; si la file en garde déjà un autre, c'est dans
+// celui-là qu'elles vont (et un fichier automatique devenu inutile est effacé).
+void FileExport::adopterFile(const QString &fichier, bool libre)
+{
+    if (fichier == m_fichierFile)
+        return;
+    QLockFile *v = prendreVerrou(fichier);
+    if (!v)
+        return;
+    if (libre || m_fichierFile.isEmpty()) {
+        attacherFile(fichier, v);
+        programmerFile();
+        return;
+    }
+    majFile();
+    const bool inutile = estAuto(fichier) && m_erreurFile.isEmpty() && !m_fichierFile.isEmpty();
+    delete v;
+    if (inutile)
+        effacerFile(fichier);
 }
 
 void FileExport::suivante(int premiere)
@@ -1558,6 +1794,7 @@ void FileExport::retirer(int id)
                 return;
             QFile::remove(m_taches[i].montage);
             m_taches.removeAt(i);
+            programmerFile(); // une exportation en échec y était encore
             emit tacheRetiree(id);
             return;
         }
@@ -1565,6 +1802,7 @@ void FileExport::retirer(int id)
 
 void FileExport::toutArreter()
 {
+    cloreFile(); // la file enregistrée garde ce qui n'est pas fini
     if (m_garder) // « reprendre au prochain démarrage » : montages et liste gardés
         return;
     for (auto &t : m_taches)

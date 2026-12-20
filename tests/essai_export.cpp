@@ -12,6 +12,8 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
 #include <QSettings>
@@ -489,6 +491,8 @@ int main(int argc, char *argv[])
                      QStringLiteral("file : en pause, le calcul s'arrête (image %1 puis %2)").arg(arret).arg(f.tache(id)->image));
             QString err;
             verifier(f.enregistrerFile(liste, &err), "file enregistrée pendant la pause " + err);
+            // la suite est notée dans un autre fichier : « liste » reste comme pendant la pause
+            f.enregistrerFile(dossier.filePath(QStringLiteral("file_suite.pixfile")), &err);
             f.pauser(id, false);
             verifier(attendre([&] { return f.tache(id)->etat == FileExport::Etat::Fini; }, 120000) && QFileInfo(fa).size() > 1000,
                      "file : reprise, puis finie");
@@ -559,6 +563,129 @@ int main(int argc, char *argv[])
                 const QString montage0 = h.tache(ids[0])->montage;
                 h.retirer(ids[0]);
                 verifier(!QFileInfo::exists(montage0), "ligne retirée : son montage est effacé");
+            }
+            {   // file tenue à jour toute seule
+                auto pause = [&](int ms) { attendre([] { return false; }, ms); };
+                const QString autos = dossier.filePath(QStringLiteral("auto")), perso = dossier.filePath(QStringLiteral("perso.pixfile"));
+                QDir(autos).removeRecursively();
+                QFile::remove(perso);
+                int numero = 0;
+                auto poser = [&](FileExport &q) {
+                    ++numero;
+                    const QString mk = dossier.filePath(QStringLiteral("auto_%1.mlt").arg(numero));
+                    const QString nk = dossier.filePath(QStringLiteral("auto_%1.mp4").arg(numero));
+                    QFile::remove(mk);
+                    QFile::remove(nk);
+                    QFile::copy(mf, mk);
+                    return q.ajouter(nk, mk, pr, QStringLiteral("Essai"), r.json());
+                };
+                QString f1;
+                {
+                    FileExport q;
+                    q.activerFileAuto(autos);
+                    poser(q);
+                    const int b2 = poser(q);
+                    pause(600);
+                    f1 = q.fichierFile();
+                    verifier(q.fichierAuto() && FileExport::nombreDansFile(f1) == 2, "liste automatique : écrite dès l'ajout (2)");
+                    q.annuler(b2);
+                    q.retirer(b2);
+                    pause(600);
+                    verifier(FileExport::nombreDansFile(f1) == 1, "liste automatique : exportation retirée (1)");
+                    poser(q);
+                    q.toutArreter(); // « Quitter et tout arrêter », sans attendre l'écriture
+                }
+                verifier(FileExport::nombreDansFile(f1) == 2, "« Quitter et tout arrêter » : la liste automatique garde les 2");
+                FileExport q;
+                q.activerFileAuto(autos);
+                const auto gardees = q.filesAuto();
+                verifier(gardees.size() == 1 && gardees.first().nombre == 2, "au lancement suivant : liste proposée");
+                verifier(q.ouvrirFile(f1, &err) == 2 && q.fichierFile() == f1, "liste rouverte et tenue à jour " + err);
+                verifier(q.ouvrirFile(f1, &err) == 0, "pas rouverte deux fois : " + err);
+                {
+                    FileExport z; // un autre Pixane Video
+                    z.activerFileAuto(autos);
+                    verifier(z.filesAuto().isEmpty(), "liste utilisée ailleurs : pas proposée");
+                }
+                err.clear();
+                verifier(q.enregistrerFile(perso, &err) && !q.fichierAuto() && !QFileInfo::exists(f1), "fichier choisi : il remplace l'automatique " + err);
+                const int c3 = poser(q);
+                pause(600);
+                verifier(FileExport::nombreDansFile(perso) == 3, "fichier choisi : mis à jour à l'ajout (3)");
+                const QDir copies(dossier.filePath(QStringLiteral("perso-montages")));
+                verifier(!copies.entryList({QStringLiteral("*.mlt")}, QDir::Files).isEmpty(), "montages gardés à côté");
+                q.demarrer(c3);
+                verifier(attendre([&] { return q.tache(c3)->etat == FileExport::Etat::Fini; }, 120000), "une exportation finie");
+                pause(400);
+                verifier(FileExport::nombreDansFile(perso) == 2, "elle sort du fichier (2 restent)");
+                verifier(attendre([&] { return !q.occupe(); }, 240000), "toutes finies");
+                pause(600);
+                verifier(QFileInfo::exists(perso) && FileExport::nombreDansFile(perso) == 0 && !copies.exists(), "fichier choisi gardé, vide");
+                verifier(q.ouvrirFile(perso, &err) == 0, "file vide : " + err);
+                {   // file abîmée (un montage manque) : ouverte, mais jamais réécrite
+                    FileExport x;
+                    x.activerFileAuto(autos);
+                    const QString ab = dossier.filePath(QStringLiteral("abimee.pixfile"));
+                    const int x1 = poser(x);
+                    Q_UNUSED(x1);
+                    x.enregistrerFile(ab, &err);
+                    QFile fa2(ab);
+                    QByteArray c = fa2.open(QIODevice::ReadOnly) ? fa2.readAll() : QByteArray();
+                    fa2.close();
+                    QJsonObject o = QJsonDocument::fromJson(c).object();
+                    QJsonArray l = o["exportations"].toArray();
+                    QJsonObject manque = l.first().toObject();
+                    manque["montage"] = QStringLiteral("absent.mlt");
+                    l.append(manque);
+                    o["exportations"] = l;
+                    x.toutArreter();
+                    if (fa2.open(QIODevice::WriteOnly))
+                        fa2.write(QJsonDocument(o).toJson());
+                    fa2.close();
+                    FileExport y;
+                    y.activerFileAuto(autos);
+                    verifier(y.ouvrirFile(ab, &err) == 1 && y.fichierFile() != ab, "file incomplète : ouverte sans être adoptée");
+                    pause(600);
+                    verifier(FileExport::nombreDansFile(ab) == 2, "file incomplète : fichier pas touché");
+                    const int y1 = y.taches().first().id;
+                    y.annuler(y1);
+                    y.retirer(y1);
+                    pause(600);
+                }
+                {   // fichier automatique : effacé quand tout est fini
+                    FileExport w;
+                    w.activerFileAuto(autos);
+                    const int d1 = poser(w);
+                    pause(600);
+                    const QString f2 = w.fichierFile();
+                    w.demarrer();
+                    verifier(!f2.isEmpty() && attendre([&] { return w.tache(d1)->etat == FileExport::Etat::Fini; }, 120000), "liste automatique : finie");
+                    pause(600);
+                    verifier(!QFileInfo::exists(f2) && w.fichierFile().isEmpty()
+                                 && QDir(autos).entryList(QDir::AllEntries | QDir::NoDotAndDotDot).isEmpty(),
+                             "liste automatique effacée, rien ne traîne");
+                }
+                {   // reprise après une fermeture : le même fichier continue
+                    const QString listes = dossier.filePath(QStringLiteral("listes"));
+                    QDir(listes).removeRecursively();
+                    {
+                        FileExport u;
+                        u.activerListe(listes);
+                        u.activerFileAuto(autos);
+                        poser(u);
+                        u.garderPourPlusTard();
+                    }
+                    const auto l = QDir(listes).entryInfoList({QStringLiteral("liste-*.json")}, QDir::Files);
+                    FileExport u;
+                    u.activerFileAuto(autos);
+                    const auto avant = u.filesAuto();
+                    const QString f3 = avant.isEmpty() ? QString() : avant.first().fichier;
+                    verifier(l.size() == 1 && !f3.isEmpty() && u.reprendre(l.first().absoluteFilePath()) == 1 && u.fichierFile() == f3,
+                             "reprise au démarrage : la même liste continue");
+                    pause(600);
+                    verifier(FileExport::nombreDansFile(f3) == 1 && QDir(autos).entryList({QStringLiteral("*.pixfile")}).size() == 1,
+                             "reprise au démarrage : un seul fichier, pas de double");
+                }
             }
             FileExport g;
             const int n = g.ouvrirFile(liste, &err);

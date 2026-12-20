@@ -2336,6 +2336,7 @@ void Fenetre::creerPanneaux()
 
     m_exports = new FileExport(this);
     m_exports->activerListe(dossiers::travail(QStringLiteral("exports")));
+    m_exports->activerFileAuto(dossiers::sauvegardes() + QStringLiteral("/exportations"));
     m_panneauExports = new PanneauExports(m_exports, this);
     connect(m_panneauExports, &PanneauExports::modifierDemande, this, &Fenetre::modifierExport);
     connect(m_panneauExports, &PanneauExports::exportTermine, this, &Fenetre::notifierExport);
