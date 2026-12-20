@@ -31,6 +31,7 @@ public:
     void setOutil(Outil o);
     explicit LigneTemps(Moteur *moteur, QWidget *parent = nullptr);
 
+    double sourisX() const { return m_sourisX; } // souris au-dessus des clips (pixels), sinon -1
     void zoomer(double facteur, double ancreX = -1); // ancreX : position (pixels) qui reste en place
     void ajusterAuMontage();
     int selection() const { return m_selection; }
@@ -168,6 +169,7 @@ private:
     QVector<int> m_suite;    // tout ce qui suit : les clips décalés ensemble
     bool m_copie = false;    // déplacer avec Alt : une copie
     int m_glisse = 0;        // glisser le contenu / tout ce qui suit : décalage (images)
+    double m_sourisX = -1;   // pour Ctrl++ / Ctrl+-
     int m_survolClip = 0;    // rasoir : clip sous la souris
     double m_survolX = -1;   // rasoir : trait de la coupe
     // geste en cours

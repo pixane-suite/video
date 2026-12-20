@@ -1503,6 +1503,7 @@ void LigneTemps::mousePressEvent(QMouseEvent *e)
 
 void LigneTemps::mouseMoveEvent(QMouseEvent *e)
 {
+    m_sourisX = e->position().x() >= ENTETE ? e->position().x() : -1;
     if (!(e->buttons() & Qt::LeftButton)) {
         // survol : curseur selon ce qui est sous la souris
         const Touche t = toucheA(e->position());
@@ -1936,6 +1937,7 @@ void LigneTemps::contextMenuEvent(QContextMenuEvent *e)
 
 void LigneTemps::leaveEvent(QEvent *)
 {
+    m_sourisX = -1;
     if (m_survolClip) {
         m_survolClip = 0;
         update();

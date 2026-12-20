@@ -155,11 +155,12 @@ QRectF EcranVideo::pastille() const
     return {width() - l - 12, 12, l, h};
 }
 
-// l'image agrandie ne quitte pas l'écran : pas de vide d'un côté si elle dépasse de l'autre
+// l'image agrandie couvre toujours la place de l'image entière : ainsi, en agrandissant, le point sous la souris ne
+// bouge jamais (Christophe, 20/12/2026), même près d'un bord ou dans un aperçu plus large que l'image
 void EcranVideo::borner()
 {
     const QRectF e = cadreEntier();
-    const double x = std::max(0.0, (e.width() * m_zoom - width()) / 2), y = std::max(0.0, (e.height() * m_zoom - height()) / 2);
+    const double x = e.width() * (m_zoom - 1) / 2, y = e.height() * (m_zoom - 1) / 2;
     m_decalage = QPointF(std::clamp(m_decalage.x(), -x, x), std::clamp(m_decalage.y(), -y, y));
 }
 

@@ -2395,8 +2395,8 @@ void Fenetre::creerPanneaux()
     });
     addDockWidget(Qt::BottomDockWidgetArea, dock);
     affichage->addAction(dock->toggleViewAction());
-    connect(m_aZoomPlus, &QAction::triggered, m_ligneTemps, [this] { m_ligneTemps->zoomer(1.25); });
-    connect(m_aZoomMoins, &QAction::triggered, m_ligneTemps, [this] { m_ligneTemps->zoomer(0.8); });
+    connect(m_aZoomPlus, &QAction::triggered, m_ligneTemps, [this] { m_ligneTemps->zoomer(1.25, m_ligneTemps->sourisX()); });
+    connect(m_aZoomMoins, &QAction::triggered, m_ligneTemps, [this] { m_ligneTemps->zoomer(0.8, m_ligneTemps->sourisX()); });
     connect(m_aAjuster, &QAction::triggered, m_ligneTemps, &LigneTemps::ajusterAuMontage);
     m_aMagnetisme->setChecked(QSettings().value("ligne_temps/magnetisme", true).toBool());
     m_ligneTemps->setMagnetisme(m_aMagnetisme->isChecked());

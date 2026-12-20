@@ -16,6 +16,8 @@ Les installateurs gardent le numéro 0.30.0 jusqu'à la prochaine publication.
 ## Corrections
 
 - Une exportation en pause déjà commencée était annulée sans question : Pixane Video demande maintenant.
+- **Zoom à la souris** dans l'aperçu et dans « Enlever un texte » : toujours à l'endroit exact du curseur, même quand l'image
+  est plus étroite que le panneau (avant : ramenée au milieu). Ctrl++ / Ctrl+- aussi, sur la ligne de temps.
 
 ## Le jour de la publication
 

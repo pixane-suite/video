@@ -177,11 +177,10 @@ public:
         const QRectF c = cadreImage();
         return {(p.x() - c.left()) / c.width(), (p.y() - c.top()) / c.height()};
     }
-    void borner() // l'image remplit la vue, ou reste au milieu si elle est plus petite
+    void borner() // l'image couvre toujours la place de l'image entière : le point sous la souris reste en place
     {
-        const QSizeF t = ajuste() * m_zoom;
-        const double mx = std::min(0.5, width() / 2.0 / t.width()), my = std::min(0.5, height() / 2.0 / t.height());
-        m_centre = QPointF(std::clamp(m_centre.x(), mx, 1 - mx), std::clamp(m_centre.y(), my, 1 - my));
+        const double m = 0.5 / std::max(1.0, m_zoom);
+        m_centre = QPointF(std::clamp(m_centre.x(), m, 1 - m), std::clamp(m_centre.y(), m, 1 - m));
     }
     int coinA(QPointF p) const // coin de la zone choisie sous la souris (0 à 3), -1 sinon
     {

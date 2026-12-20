@@ -1453,7 +1453,7 @@ report for the author, below, to send it another way).
 | Previous / next frame (held down: faster and faster) | ← / → |
 | One second back / forward | Shift+← / Shift+→ |
 | Start / end of the edit | Home / End, or ↑ / ↓ |
-| Zoom in / out on the timeline | Ctrl++ / Ctrl+-, Alt + wheel |
+| Zoom in / out on the timeline (around the mouse; mouse elsewhere: the playhead) | Ctrl++ / Ctrl+-, Alt + wheel |
 | Scroll the timeline (left / right) | Wheel |
 | Go up / down in the tracks | Shift + wheel |
 | Show the whole edit | Ctrl+0 |

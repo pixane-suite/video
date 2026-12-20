@@ -269,6 +269,35 @@ int main(int argc, char *argv[])
             std::fflush(stdout);
             std::_Exit(e ? 1 : 0);
         }
+        // essais : PIXANE_ESSAI_ZOOM=1 : le point sous la souris ne bouge pas en zoomant dans l'aperçu, puis quitte
+        if (qEnvironmentVariableIsSet("PIXANE_ESSAI_ZOOM")) {
+            int e = 0;
+            EcranVideo v;
+            QImage im(1280, 720, QImage::Format_RGB32);
+            im.fill(Qt::gray);
+            v.montrer(im, 16.0 / 9.0);
+            for (const QSize t : {QSize(1600, 500), QSize(500, 900), QSize(960, 556)}) // large, haut, aux proportions
+                for (const QPointF f : {QPointF(0.02, 0.05), QPointF(0.97, 0.5), QPointF(0.3, 0.98), QPointF(0.5, 0.5)}) {
+                    v.resize(t);
+                    v.imageEntiere();
+                    const QRectF c = v.cadre();
+                    const QPointF s(c.x() + f.x() * c.width(), c.y() + f.y() * c.height());
+                    double ecart = 0;
+                    for (int k = 0; k < 24; ++k) { // 12 crans pour agrandir, 12 pour revenir
+                        QWheelEvent w(s, s, {}, {0, k < 12 ? 120 : -120}, Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+                        QApplication::sendEvent(&v, &w);
+                        const QRectF d = v.cadre();
+                        ecart = std::max(ecart, QLineF(s, QPointF(d.x() + f.x() * d.width(), d.y() + f.y() * d.height())).length());
+                    }
+                    const bool bon = ecart < 0.01 && std::abs(v.zoom() - 1) < 1e-6;
+                    e += bon ? 0 : 1;
+                    std::printf("%s  aperçu %d x %d, souris à %.2f ; %.2f : écart %.4f pixel\n", bon ? "ok    " : "ERREUR", t.width(),
+                                t.height(), f.x(), f.y(), ecart);
+                }
+            std::printf("\n%s (%d erreur(s))\n", e ? "ÉCHEC" : "TOUT EST JUSTE", e);
+            std::fflush(stdout);
+            std::_Exit(e ? 1 : 0);
+        }
         // essais : PIXANE_ESSAI_ROUVRIR=<vidéo>|<dossier> : Ctrl+Z après Fermer / Nouveau, puis quitte
         if (const QStringList v = qEnvironmentVariable("PIXANE_ESSAI_ROUVRIR").split(QLatin1Char('|')); v.size() == 2) {
             const int e = fenetre->essaiRouvrir(v[0], v[1]);

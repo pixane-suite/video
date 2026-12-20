@@ -1505,7 +1505,7 @@ sur **Signaler un bug…** (ou préparez un rapport pour l'auteur, ci-dessous, p
 | Image précédente / suivante (gardée enfoncée : de plus en plus vite) | ← / → |
 | Une seconde en arrière / en avant | Maj+← / Maj+→ |
 | Début / fin du montage | Début / Fin, ou ↑ / ↓ |
-| Zoom avant / arrière sur la ligne de temps | Ctrl++ / Ctrl+-, Alt + molette |
+| Zoom avant / arrière sur la ligne de temps (autour de la souris ; souris ailleurs : de la tête de lecture) | Ctrl++ / Ctrl+-, Alt + molette |
 | Faire défiler la ligne de temps (gauche / droite) | Molette |
 | Monter / descendre dans les pistes | Maj + molette |
 | Voir tout le montage | Ctrl+0 |
