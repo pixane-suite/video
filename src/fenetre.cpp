@@ -147,7 +147,31 @@ Fenetre::Fenetre(QWidget *parent)
     m_moniteur = new Moniteur(m_moteur, this);
     connect(m_moniteur, &Moniteur::pleinEcranDemande, this, [this] { basculerPleinEcran(); });
     auto *centre = new QWidget(this);
-    auto *v = new QHBoxLayout(centre);
+    auto *pile = new QVBoxLayout(centre);
+    pile->setContentsMargins(0, 0, 0, 0);
+    pile->setSpacing(0);
+    { // barre du montage d'une exportation en cours de modification (au-dessus de l'aperçu)
+        m_barreRetouche = new QFrame(centre);
+        m_barreRetouche->setObjectName("barre_retouche");
+        m_barreRetouche->setStyleSheet(QStringLiteral("QFrame#barre_retouche { border: none; border-left: 4px solid #F59E0B; }"));
+        auto *h = new QHBoxLayout(m_barreRetouche);
+        h->setContentsMargins(12, 6, 8, 6);
+        m_texteRetouche = new QLabel(m_barreRetouche);
+        m_texteRetouche->setWordWrap(true);
+        auto *maj = new QPushButton(tr("Mettre à jour l'exportation"), m_barreRetouche);
+        maj->setObjectName("principal");
+        auto *abandon = new QPushButton(tr("Abandonner les changements"), m_barreRetouche);
+        h->addWidget(m_texteRetouche, 1);
+        h->addWidget(maj);
+        h->addWidget(abandon);
+        connect(maj, &QPushButton::clicked, this, [this] { finirRetouche(true); });
+        connect(abandon, &QPushButton::clicked, this, &Fenetre::abandonnerRetouche);
+        m_barreRetouche->hide();
+        pile->addWidget(m_barreRetouche);
+    }
+    auto *ligneApercu = new QWidget(centre);
+    pile->addWidget(ligneApercu, 1);
+    auto *v = new QHBoxLayout(ligneApercu);
     v->setContentsMargins(4, 4, 4, 4);
     v->addWidget(m_moniteur, 1);
     // indicateur de niveau du son, à droite de l'aperçu
@@ -3474,11 +3498,14 @@ void Fenetre::exporter()
         QMessageBox::warning(this, tr("Exporter le montage"), tr("Impossible de préparer l'exportation."));
         return;
     }
+    ecrireProjet(FileExport::projetDe(montage), projetVersJson(QString())); // pour « Modifier le montage »
     QStringList proprietes = d.proprietes();
     if (d.reglages().son == QLatin1String("copie"))
         proprietes += exportation::proprietesCopie(copiable.fichier, copiable.entree, copiable.duree, copiable.debut);
     QJsonObject reglagesTache = d.reglages().json();
     reglagesTache["infos"] = d.infos().json();
+    if (d.reglages().son == QLatin1String("copie"))
+        reglagesTache["codec_copie"] = copiable.codec; // pour « Modifier… » plus tard, quel que soit le montage ouvert
     m_exports->ajouter(d.fichier(), montage, proprietes, d.nomExport(), reglagesTache);
     if (auto *dock = findChild<QDockWidget *>("dock_exports")) {
         dock->show();
@@ -3522,9 +3549,22 @@ void Fenetre::modifierExport(int id)
         return;
     const QString montage = t->montage;
     const QString ancien = t->fichier;
-    const auto copiable = m_moteur->sonCopiable();
-    DialogueExport d(m_moteur->tailleImage(), m_moteur->rapportAffichage(), m_moteur->duree(), m_moteur->ips(),
-                     copiable.possible ? copiable.codec : QString(), this);
+    // taille, cadence et durée : celles du montage de cette ligne, pas du montage ouvert (qui peut être un autre)
+    QSize tailleMontage = m_moteur->tailleImage();
+    double rapport = m_moteur->rapportAffichage(), ips = m_moteur->ips();
+    int duree = m_moteur->duree();
+    exportation::profilMontage(montage, &tailleMontage, &rapport, &ips, &duree);
+    // son recopié : seulement s'il l'était déjà (ses repères viennent de ce montage-là)
+    const exportation::Reglages avant = exportation::Reglages::depuis(t->reglages);
+    QStringList copie;
+    for (const QString &p : t->proprietes)
+        if (p.startsWith(QLatin1String("copier_")))
+            copie << p;
+    QString codecCopie;
+    if (avant.son == QLatin1String("copie") && !copie.isEmpty())
+        codecCopie = t->reglages.value("codec_copie").toString(m_moteur->sonCopiable().codec);
+    DialogueExport d(tailleMontage, rapport, std::max(1, duree), ips, codecCopie, this);
+    d.setRetouche(QFileInfo::exists(FileExport::projetDe(montage)) && !m_retouche);
     d.setImageFond(m_moniteur->ecran()->image());
     QStringList autres = m_exports->fichiersEnFile();
     autres.removeAll(QDir::cleanPath(ancien));
@@ -3534,15 +3574,23 @@ void Fenetre::modifierExport(int id)
     d.setApercu(montage, m_moteur->position());
     if (d.exec() != QDialog::Accepted || !m_exports->tache(id))
         return;
+    if (d.retoucheDemandee()) { // les réglages choisis sont appliqués à la fin de la modification du montage
+        QJsonObject reglagesTache = d.reglages().json();
+        reglagesTache["infos"] = d.infos().json();
+        commencerRetouche(id, d.fichier(), d.nomExport(), reglagesTache);
+        return;
+    }
     if (!d.tailleDuMontage() && !exportation::adapterTaille(montage, d.taille())) {
         QMessageBox::warning(this, tr("Modifier l'exportation"), tr("Impossible de préparer l'exportation."));
         return;
     }
     QStringList proprietes = d.proprietes();
     if (d.reglages().son == QLatin1String("copie"))
-        proprietes += exportation::proprietesCopie(copiable.fichier, copiable.entree, copiable.duree, copiable.debut);
+        proprietes += copie;
     QJsonObject reglagesTache = d.reglages().json();
     reglagesTache["infos"] = d.infos().json();
+    if (!codecCopie.isEmpty())
+        reglagesTache["codec_copie"] = codecCopie;
     if (!m_exports->modifier(id, d.fichier(), proprietes, d.nomExport(), reglagesTache))
         QMessageBox::warning(this, tr("Modifier l'exportation"), tr("Cette exportation ne peut plus être modifiée."));
     else
@@ -3800,6 +3848,10 @@ int Fenetre::essaiQuitter(const QString &video, const QString &dossier)
 void Fenetre::closeEvent(QCloseEvent *e)
 {
     if (m_attenteFin && !m_extinction) { // déjà en train d'attendre la fin du fichier
+        e->ignore();
+        return;
+    }
+    if (!sortirRetouche()) { // montage d'une exportation en cours de modification : d'abord le rendre ou l'abandonner
         e->ignore();
         return;
     }

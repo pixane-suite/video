@@ -1285,6 +1285,11 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
 - **Change** (settings button on the line): reopens the export window with its settings (name, folder, preset, format,
   quality, size…). Waiting: it will start with the new settings; **in progress**: it starts again from zero; **finished** or
   failed: it is redone. It is always the edit as it was when the export was added.
+- **Change the edit on the timeline…** (at the bottom of the **Change** window): the edit of this export comes back on the
+  timeline, even if it was never saved. Your current edit is **set aside**, then given back as it was, with its undo
+  history. A bar above the preview offers **Update the export** (the line takes the changed edit and the chosen settings) or
+  **Discard the changes**. Closing Pixane Video or opening another project asks the same question first. For exports added
+  from this version on.
 - **Redo** (round arrow on a finished, failed or cancelled line): runs the same export again, with the same edit and the
   same settings. If the file exists, Pixane Video asks before replacing it. Possible as long as the line is in the list
   (it is emptied when Pixane Video closes).

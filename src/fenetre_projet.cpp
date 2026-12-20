@@ -20,6 +20,7 @@
 #include "texte_efface.h"
 #include "dossiers.h"
 #include "exportation.h"
+#include "etiquettes.h"
 
 #include "ligne_temps.h"
 #include "preferences.h"
@@ -46,6 +47,8 @@
 #include <QMenu>
 #include <QDockWidget>
 #include <QMessageBox>
+#include <QRegularExpression>
+#include <QLabel>
 #include <QPushButton>
 #include <QSaveFile>
 #include <QSettings>
@@ -130,7 +133,9 @@ QString Fenetre::fichierAuto()
 
 void Fenetre::majTitre()
 {
-    const QString nom = m_projet.isEmpty() ? tr("Sans titre") : QFileInfo(m_projet).fileName();
+    QString nom = m_projet.isEmpty() ? tr("Sans titre") : QFileInfo(m_projet).fileName();
+    if (m_retouche)
+        nom = tr("Montage de l'exportation");
     setWindowTitle(QStringLiteral("%1%2 – Pixane Video").arg(nom, m_moteur->modifie() ? "*" : ""));
     m_aEnregistrer->setEnabled(m_moteur->modifie() || m_projet.isEmpty());
     if (m_panneauProjet) // pas encore créé au démarrage
@@ -267,15 +272,38 @@ QString Fenetre::nomProjetFerme() const
     return m_fermes.last()->projet.isEmpty() ? tr("Sans titre") : QFileInfo(m_fermes.last()->projet).fileName();
 }
 
-void Fenetre::garderProjetFerme()
+std::shared_ptr<Fenetre::ProjetFerme> Fenetre::instantaneProjet()
 {
     Moteur::Historique h = m_moteur->historique();
     if (m_moteur->clips().isEmpty() && h.etat == 0 && m_projet.isEmpty() && m_medias->chemins().isEmpty())
-        return; // rien à garder (montage vide jamais touché)
+        return {}; // rien à garder (montage vide jamais touché)
     QJsonObject o = projetVersJson(m_projet.isEmpty() ? QString() : QFileInfo(m_projet).absolutePath());
     o.insert("projet", QDir::fromNativeSeparators(m_projet));
     Moteur::refermer(h); // ses fichiers peuvent être effacés ou déplacés ; rouverts si on le rouvre
-    m_fermes << std::make_shared<ProjetFerme>(ProjetFerme{o, h, m_projet});
+    return std::make_shared<ProjetFerme>(ProjetFerme{o, h, m_projet});
+}
+
+bool Fenetre::rendreProjet(const ProjetFerme &p)
+{
+    const QString fichier = dossiers::travail(QStringLiteral("projets-fermes")) + QStringLiteral("/rouvrir.pixvid");
+    if (!ecrireProjet(fichier, p.json) || !chargerProjet(fichier, true)) {
+        QFile::remove(fichier);
+        return false;
+    }
+    QFile::remove(fichier);
+    m_moteur->reprendreHistorique(p.historique); // ses annulations continuent ; « modifié » comme avant
+    m_projet = p.projet;
+    majTitre();
+    majEdition();
+    return true;
+}
+
+void Fenetre::garderProjetFerme()
+{
+    const auto p = instantaneProjet();
+    if (!p)
+        return;
+    m_fermes << p;
     while (m_fermes.size() > 5) // les 5 derniers
         m_fermes.removeFirst();
     majEdition();
@@ -283,23 +311,277 @@ void Fenetre::garderProjetFerme()
 
 bool Fenetre::rouvrirProjetFerme()
 {
-    if (m_fermes.isEmpty() || !demanderEnregistrer())
+    if (m_retouche || m_fermes.isEmpty() || !demanderEnregistrer())
         return false;
     const ProjetFerme p = *m_fermes.takeLast();
-    const QString fichier = dossiers::travail(QStringLiteral("projets-fermes")) + QStringLiteral("/rouvrir.pixvid");
-    if (!ecrireProjet(fichier, p.json) || !chargerProjet(fichier, true)) {
-        QFile::remove(fichier);
+    if (!rendreProjet(p))
         return false;
-    }
-    QFile::remove(fichier);
-    m_moteur->reprendreHistorique(p.historique); // ses annulations continuent ; « modifié » comme avant la fermeture
-    m_projet = p.projet;
-    majTitre();
-    majEdition();
     statusBar()->showMessage(tr("Projet fermé rouvert : %1")
                                  .arg(p.projet.isEmpty() ? tr("Sans titre") : QFileInfo(p.projet).fileName()),
                              5000);
     return true;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Modifier le montage d'une exportation de la file sur la ligne de temps
+
+struct Fenetre::Retouche {
+    int id = 0;               // exportation de la file
+    QString nom;              // son fichier, pour les messages
+    QString fichier, prereglage;
+    QJsonObject reglages;     // ceux de la fenêtre « Modifier », appliqués à la mise à jour
+    std::shared_ptr<ProjetFerme> cote; // montage mis de côté (nul : il était vide)
+    int etat = 0;             // numéro d'état juste après l'ouverture : pas de question si rien n'a changé
+};
+
+void Fenetre::commencerRetouche(int id, const QString &fichier, const QString &prereglage, const QJsonObject &reglages)
+{
+    const FileExport::Tache *t = m_exports->tache(id);
+    if (m_retouche || !t)
+        return;
+    const QString copie = FileExport::projetDe(t->montage);
+    if (!QFileInfo::exists(copie)) {
+        QMessageBox::information(this, tr("Modifier le montage"),
+                                 tr("Cette exportation a été ajoutée à la file avant cette nouveauté : son montage ne peut "
+                                    "pas être rouvert sur la ligne de temps."));
+        return;
+    }
+    m_moteur->pause();
+    sauvegardeAuto(); // le montage en cours, s'il n'est pas enregistré : retrouvé même après une coupure de courant
+    auto r = std::make_shared<Retouche>();
+    r->id = id;
+    r->nom = QFileInfo(t->fichier).fileName();
+    r->fichier = fichier;
+    r->prereglage = prereglage;
+    r->reglages = reglages;
+    r->cote = instantaneProjet();
+    if (!chargerProjet(copie, true)) {
+        if (r->cote)
+            rendreProjet(*r->cote);
+        return;
+    }
+    m_projet.clear(); // Ctrl+S demande un nom : jamais par-dessus le projet d'où vient ce montage
+    r->etat = m_moteur->numeroEtat();
+    m_retouche = r;
+    m_texteRetouche->setText(tr("Vous modifiez le montage de l'exportation « %1 ». Votre montage en cours est mis de côté : "
+                                "il revient tel quel à la fin.").arg(r->nom));
+    m_barreRetouche->show();
+    majTitre();
+    majEdition();
+    statusBar()->showMessage(tr("Montage de l'exportation ouvert : %1").arg(r->nom), 5000);
+}
+
+bool Fenetre::finirRetouche(bool mettreAJour)
+{
+    if (!m_retouche)
+        return true;
+    m_moteur->pause();
+    const auto r = m_retouche;
+    if (mettreAJour) {
+        const FileExport::Tache *t = m_exports->tache(r->id);
+        if (!t || !m_exports->modifiable(r->id)) {
+            QMessageBox::warning(this, tr("Mettre à jour l'exportation"),
+                                 tr("Cette exportation n'est plus dans la file. Exportez ce montage avec Fichier > Exporter…, "
+                                    "ou abandonnez les changements."));
+            return false;
+        }
+        if (m_moteur->duree() <= 0) {
+            QMessageBox::warning(this, tr("Mettre à jour l'exportation"), tr("Le montage est vide."));
+            return false;
+        }
+        exportation::Reglages reglages = exportation::Reglages::depuis(r->reglages);
+        QJsonObject reglagesTache = r->reglages;
+        QString note;
+        Moteur::SonCopiable copie;
+        if (reglages.son == QLatin1String("copie")) {
+            copie = m_moteur->sonCopiable();
+            if (!copie.possible) { // son retouché : il ne peut plus être recopié tel quel
+                reglages.son = QStringLiteral("aac");
+                const QJsonValue infos = reglagesTache.value("infos");
+                reglagesTache = reglages.json();
+                reglagesTache["infos"] = infos;
+                note = tr(" Le son d'origine ne peut plus être recopié tel quel : il sera recalculé en AAC.");
+            } else {
+                reglagesTache["codec_copie"] = copie.codec;
+            }
+        }
+        const QSize taille = exportation::tailleExport(m_moteur->tailleImage(), m_moteur->rapportAffichage(), reglages);
+        const QString montage = t->montage, nouveau = t->montage + QStringLiteral(".nouveau");
+        QFile::remove(nouveau);
+        if (!m_moteur->enregistrerMontage(nouveau)
+            || (taille != m_moteur->tailleImage() && !exportation::adapterTaille(nouveau, taille))) {
+            QFile::remove(nouveau);
+            QMessageBox::warning(this, tr("Mettre à jour l'exportation"), tr("Impossible de préparer l'exportation."));
+            return false;
+        }
+        QFile::remove(montage);
+        if (!QFile::rename(nouveau, montage)) {
+            QMessageBox::warning(this, tr("Mettre à jour l'exportation"),
+                                 tr("Impossible de remplacer le montage :\n%1").arg(QDir::toNativeSeparators(montage)));
+            return false;
+        }
+        ecrireProjet(FileExport::projetDe(montage), projetVersJson(QString()));
+        QStringList proprietes = exportation::proprietes(reglages, taille, m_moteur->ips());
+        if (etiquettes::formatPossible(reglages.format))
+            proprietes += etiquettes::proprietes(etiquettes::Infos::depuis(reglagesTache.value("infos").toObject()));
+        if (reglages.son == QLatin1String("copie"))
+            proprietes += exportation::proprietesCopie(copie.fichier, copie.entree, copie.duree, copie.debut);
+        // nom montré dans la file : taille de l'image d'après ce montage-ci
+        static const QRegularExpression dimensions(QStringLiteral("\\d+ × \\d+"));
+        QString prereglage = r->prereglage;
+        prereglage.replace(dimensions, QStringLiteral("%1 × %2").arg(taille.width()).arg(taille.height()));
+        if (!m_exports->modifier(r->id, r->fichier, proprietes, prereglage, reglagesTache)) {
+            QMessageBox::warning(this, tr("Mettre à jour l'exportation"), tr("Cette exportation ne peut plus être modifiée."));
+            return false;
+        }
+        statusBar()->showMessage(tr("Exportation mise à jour : %1.").arg(QFileInfo(r->fichier).fileName()) + note, 8000);
+    }
+    // le montage mis de côté revient tel qu'il était
+    m_retouche.reset();
+    m_barreRetouche->hide();
+    if (!r->cote || !rendreProjet(*r->cote)) {
+        m_moteur->vider();
+        m_medias->vider();
+        m_infos = {};
+        m_projet.clear();
+        majTitre();
+        majEdition();
+    }
+    return true;
+}
+
+void Fenetre::abandonnerRetouche()
+{
+    if (!m_retouche)
+        return;
+    if (m_moteur->numeroEtat() != m_retouche->etat
+        && QMessageBox::question(this, tr("Abandonner les changements"),
+                                 tr("Abandonner les changements faits au montage de l'exportation « %1 » ? L'exportation "
+                                    "garde son montage d'avant.").arg(m_retouche->nom))
+               != QMessageBox::Yes)
+        return;
+    finirRetouche(false);
+}
+
+bool Fenetre::sortirRetouche()
+{
+    if (!m_retouche)
+        return true;
+    if (m_extinction) // personne devant l'écran : les changements vont dans l'exportation (gardée pour plus tard)
+        return finirRetouche(true) || finirRetouche(false);
+    QMessageBox boite(QMessageBox::Question, QStringLiteral("Pixane Video"),
+                      tr("Vous modifiez le montage de l'exportation « %1 ».").arg(m_retouche->nom), QMessageBox::NoButton, this);
+    boite.setInformativeText(tr("Votre montage mis de côté revient ensuite tel quel."));
+    auto *maj = boite.addButton(tr("Mettre à jour l'exportation"), QMessageBox::AcceptRole);
+    auto *abandon = boite.addButton(tr("Abandonner les changements"), QMessageBox::DestructiveRole);
+    boite.addButton(QMessageBox::Cancel);
+    boite.setDefaultButton(maj);
+    boite.exec();
+    if (boite.clickedButton() == maj)
+        return finirRetouche(true);
+    if (boite.clickedButton() == abandon)
+        return finirRetouche(false);
+    return false;
+}
+
+int Fenetre::essaiRetouche(const QString &video, const QString &dossier)
+{
+    int erreurs = 0;
+    auto verifier = [&](bool ok, const QString &quoi) {
+        std::printf("%s  %s\n", ok ? "OK    " : "ERREUR", qPrintable(quoi));
+        erreurs += !ok;
+    };
+    auto image = [this] { // le clip d'image du montage ouvert
+        for (const ClipPose &c : m_moteur->clips())
+            if (!c.estSon)
+                return c;
+        return ClipPose{};
+    };
+    auto contenu = [](const QString &f) {
+        QFile x(f);
+        return x.open(QIODevice::ReadOnly) ? x.readAll() : QByteArray();
+    };
+    ajouterALaLigneDeTemps({video});
+    verifier(image().id && m_moteur->deplacer(image().id, 50), "clip posé à 50");
+    // ajout à la file, comme « Exporter » (montage non enregistré)
+    const QString montage = dossiers::travail(QStringLiteral("exports")) + QStringLiteral("/essai-retouche.mlt");
+    const exportation::Reglages r = exportation::prereglage(QStringLiteral("famille")).r;
+    const QSize taille = exportation::tailleExport(m_moteur->tailleImage(), m_moteur->rapportAffichage(), r);
+    verifier(m_moteur->enregistrerMontage(montage) && (taille == m_moteur->tailleImage() || exportation::adapterTaille(montage, taille))
+                 && ecrireProjet(FileExport::projetDe(montage), projetVersJson(QString())),
+             "montage de l'exportation et copie de son projet");
+    const QString sortie = dossier + QStringLiteral("/essai-retouche.mp4");
+    const int ex = m_exports->ajouter(sortie, montage, exportation::proprietes(r, taille, m_moteur->ips()), QStringLiteral("Famille"), r.json());
+    verifier(m_exports->tache(ex) && m_exports->tache(ex)->etat == FileExport::Etat::Attente, "exportation en attente dans la file");
+    const QByteArray avant = contenu(montage);
+
+    m_moteur->deplacer(image().id, 80); // on continue à monter, sans enregistrer
+    const int etatEnCours = m_moteur->numeroEtat();
+    commencerRetouche(ex, sortie, QStringLiteral("Famille"), r.json());
+    verifier(m_retouche && m_barreRetouche->isVisibleTo(this) && image().debut == 50,
+             QStringLiteral("Modifier le montage : celui de l'exportation (clip à %1, attendu 50)").arg(image().debut));
+    verifier(windowTitle().startsWith(tr("Montage de l'exportation")), "titre de la fenêtre : montage de l'exportation");
+    for (int i = 0; i < 20; ++i)
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    grab().save(dossier + QStringLiteral("/retouche.png")); // la barre au-dessus de l'aperçu
+    verifier(!rouvrirProjetFerme() && m_retouche, "Ctrl+Z ne rouvre pas d'autre projet pendant la modification");
+    m_moteur->deplacer(image().id, 120);
+    verifier(finirRetouche(true) && !m_retouche && !m_barreRetouche->isVisibleTo(this), "Mettre à jour l'exportation");
+    verifier(image().debut == 80 && m_moteur->modifie() && m_moteur->numeroEtat() == etatEnCours,
+             QStringLiteral("montage mis de côté rendu tel quel (clip à %1, attendu 80 ; non enregistré)").arg(image().debut));
+    verifier(m_moteur->annuler() && image().debut == 50, "son historique continue (Ctrl+Z : clip à 50)");
+    m_moteur->retablir();
+    verifier(contenu(montage) != avant && m_exports->tache(ex) && m_exports->tache(ex)->etat == FileExport::Etat::Attente,
+             "le montage de l'exportation a changé, elle attend toujours");
+    QSize t2;
+    double rapport = 0, ips = 0;
+    int duree = 0;
+    const bool profil = exportation::profilMontage(montage, &t2, &rapport, &ips, &duree);
+    verifier(profil && t2 == taille && duree > 0,
+             QStringLiteral("profil du montage de la ligne : %1 × %2, %3 images").arg(t2.width()).arg(t2.height()).arg(duree));
+
+    // abandon : rien ne change
+    const QByteArray apres = contenu(montage);
+    commencerRetouche(ex, sortie, QStringLiteral("Famille"), r.json());
+    verifier(m_retouche && image().debut == 120, QStringLiteral("rouvert avec la mise à jour (clip à %1, attendu 120)").arg(image().debut));
+    m_moteur->deplacer(image().id, 200);
+    verifier(finirRetouche(false) && image().debut == 80 && contenu(montage) == apres, "Abandonner : exportation inchangée, montage rendu");
+
+    // montage en cours vide : rendu vide
+    m_moteur->marquerEnregistre();
+    verifier(fermerProjet() && m_moteur->clips().isEmpty(), "montage fermé (vide)");
+    commencerRetouche(ex, sortie, QStringLiteral("Famille"), r.json());
+    verifier(m_retouche && image().debut == 120, "rouvert depuis un montage vide");
+    verifier(finirRetouche(false) && m_moteur->clips().isEmpty() && m_projet.isEmpty(), "rendu vide");
+
+    // file enregistrée (.pixfile) : la copie du projet suit le montage, et revient en rouvrant la file
+    const QString pixfile = dossier + QStringLiteral("/essai-retouche.pixfile");
+    QString erreur;
+    verifier(m_exports->enregistrerFile(pixfile, &erreur), QStringLiteral("file enregistrée %1").arg(erreur));
+    const QStringList copies = QDir(dossier + QStringLiteral("/essai-retouche-montages")).entryList({QStringLiteral("*.pixvid")});
+    verifier(copies.size() == 1, QStringLiteral("copie du projet à côté de la file (%1)").arg(copies.size()));
+    // retirée de la file : montage et copie effacés
+    m_exports->annuler(ex);
+    m_exports->retirer(ex);
+    verifier(!QFileInfo::exists(montage) && !QFileInfo::exists(FileExport::projetDe(montage)), "ligne retirée : montage et copie effacés");
+    const int n = m_exports->ouvrirFile(pixfile, &erreur);
+    int rouverte = 0;
+    for (int i = 1; i < ex + 10 && !rouverte; ++i)
+        if (const FileExport::Tache *t = m_exports->tache(i); t && i != ex && t->fichier == sortie)
+            rouverte = i;
+    verifier(n == 1 && rouverte && QFileInfo::exists(FileExport::projetDe(m_exports->tache(rouverte)->montage)),
+             "file rouverte : la copie du projet est revenue");
+    if (rouverte) {
+        commencerRetouche(rouverte, sortie, QStringLiteral("Famille"), r.json());
+        verifier(m_retouche && image().debut == 120, "file rouverte : montage modifiable (clip à 120)");
+        finirRetouche(false);
+        m_exports->annuler(rouverte);
+        m_exports->retirer(rouverte);
+    }
+    m_moteur->marquerEnregistre();
+    QFile::remove(pixfile);
+    QDir(dossier + QStringLiteral("/essai-retouche-montages")).removeRecursively();
+    return erreurs;
 }
 
 int Fenetre::essaiRouvrir(const QString &video, const QString &dossier)
@@ -359,7 +641,7 @@ void Fenetre::annulerTout()
 
 bool Fenetre::fermerProjet()
 {
-    if (!demanderEnregistrer())
+    if (!sortirRetouche() || !demanderEnregistrer())
         return false;
     garderProjetFerme();
     m_moteur->pause();
@@ -438,7 +720,7 @@ bool Fenetre::chargerProjet(const QString &chemin, bool recuperation)
 
 void Fenetre::ouvrirProjet(const QString &cheminDonne)
 {
-    if (!demanderEnregistrer())
+    if (!sortirRetouche() || !demanderEnregistrer())
         return;
     QString chemin = cheminDonne;
     if (chemin.isEmpty()) {
@@ -453,6 +735,8 @@ void Fenetre::ouvrirProjet(const QString &cheminDonne)
 
 void Fenetre::rassemblerProjet()
 {
+    if (!sortirRetouche())
+        return;
     m_moteur->pause();
     const QJsonObject projet = projetVersJson(QString());
     qint64 taille = 0;
@@ -615,7 +899,8 @@ void Fenetre::reglerSauvegardeAuto()
 
 void Fenetre::sauvegardeAuto()
 {
-    if (!m_moteur->modifie() || m_moteur->clips().isEmpty())
+    // montage d'une exportation en modification : la sauvegarde garde le montage mis de côté (faite juste avant)
+    if (m_retouche || !m_moteur->modifie() || m_moteur->clips().isEmpty())
         return;
     QJsonObject o = projetVersJson(m_projet.isEmpty() ? QString() : QFileInfo(m_projet).absolutePath());
     o.insert("projet", QDir::fromNativeSeparators(m_projet));
@@ -643,7 +928,7 @@ void Fenetre::ouvrirDemande(const QStringList &fichiers)
         else if (projet.isEmpty())
             projet = f;
     }
-    if (!projet.isEmpty() && QFileInfo(projet) != QFileInfo(m_projet) && demanderEnregistrer())
+    if (!projet.isEmpty() && QFileInfo(projet) != QFileInfo(m_projet) && sortirRetouche() && demanderEnregistrer())
         chargerProjet(projet, false);
     medias = ouvrirPacks(medias);
     if (!medias.isEmpty())

@@ -27,6 +27,8 @@ part, **Final loudness** (-14 LUFS recommended) gives all your videos the same l
 - You can add several exports: they run one after the other.
 - The **folder** button shows the finished file; the **square** stops the export, the
   **cross** removes the line.
+- Something forgotten in the edit? The line's **settings** button, then **Change the edit on the timeline…**: fix it,
+  then **Update the export**. Your current edit then comes back as it was.
 
 ![The finished export](images/28-2.webp)
 

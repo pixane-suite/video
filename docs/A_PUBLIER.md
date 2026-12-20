@@ -11,10 +11,14 @@ Les installateurs gardent le numéro 0.31.1 jusqu'à la prochaine publication.
 
 - **Exporter** : la fenêtre signale un montage sans aucun son, les pistes son coupées, les pistes image masquées et les
   vidéos sans son (rien n'est bloqué) ; l'assistant IA reçoit les mêmes avertissements.
+- **Modifier le montage d'une exportation de la file sur la ligne de temps** (même sans projet enregistré) : le montage en
+  cours est mis de côté puis rendu tel quel ; « Mettre à jour l'exportation » ou « Abandonner les changements ».
 
 ## Corrections
 
-(rien pour l'instant)
+- « Son d'origine recopié » : un morceau désactivé n'est plus entendu dans la vidéo exportée.
+- « Modifier… » une exportation de la file : taille, cadence et son recopié pris dans le montage de cette exportation, et
+  non dans le montage ouvert à ce moment-là (une exportation « taille du montage » pouvait changer de taille).
 
 ## Le jour de la publication
 

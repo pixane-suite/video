@@ -27,6 +27,8 @@ Les réglages de droite sont tous modifiables. **Enregistrer…** les garde comm
 - On peut ajouter plusieurs exports : ils passent l'un après l'autre.
 - Le bouton **dossier** montre le fichier fini ; le **carré** arrête l'exportation, la
   **croix** retire la ligne.
+- Un oubli dans le montage ? Bouton **réglages** de la ligne, puis **Modifier le montage sur la ligne de temps…** : corrigez,
+  puis **Mettre à jour l'exportation**. Votre montage en cours revient ensuite tel quel.
 
 ![L'exportation terminée](images/28-2.webp)
 

@@ -62,9 +62,15 @@ public:
     void setFichiersEnFile(const QStringList &fichiers) { m_enFile = fichiers; }
     // « Modifier… » une exportation de la file : ses réglages et son fichier
     void modifierTache(const exportation::Reglages &r, const QString &fichier, const QString &prereglage);
+    // « Modifier le montage sur la ligne de temps… » proposé (la ligne a une copie de son projet) ; après exec, vrai si
+    // c'est ce bouton qui a fermé la fenêtre (les réglages sont alors appliqués à la fin de la modification)
+    void setRetouche(bool possible);
+    bool retoucheDemandee() const { return m_retoucheDemandee; }
 
 private:
     QStringList m_enFile;
+    class QPushButton *m_boutonRetouche = nullptr;
+    bool m_retoucheDemandee = false;
     QString nomLibre(const QString &nom) const; // « nom (2) »… ni dans la file ni sur le disque
     class QScrollArea *m_defile = nullptr;
     void ajusterTaille(); // grandit (jamais ne rétrécit) pour que tous les réglages se voient

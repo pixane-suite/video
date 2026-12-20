@@ -61,6 +61,7 @@ public:
     void ouvrirDemande(const QStringList &fichiers); // Pixane Video relancé : passer devant et ouvrir ces fichiers
     void essaiPoser(const QStringList &chemins) { ajouterALaLigneDeTemps(chemins); } // essais (PIXANE_ESSAI_POSER)
     int essaiRouvrir(const QString &video, const QString &dossier); // essai de Ctrl+Z après fermeture : nb d'erreurs
+    int essaiRetouche(const QString &video, const QString &dossier); // essai de « Modifier le montage » : nb d'erreurs
     int essaiLier(const QString &video); // essai de la sélection multiple et du lien (vrais clics) : nb d'erreurs
     int essaiQuitter(const QString &video, const QString &dossier); // fermeture pendant une exportation : nb d'erreurs
     int essaiBarre(const QString &image); // essai de la barre personnalisable (image de la fenêtre de choix) : nb d'erreurs
@@ -146,6 +147,18 @@ private:
     QVector<std::shared_ptr<ProjetFerme>> m_fermes;
     QString nomProjetFerme() const; // nom du dernier projet fermé (texte d'« Annuler »)
     void garderProjetFerme();
+    std::shared_ptr<ProjetFerme> instantaneProjet(); // le montage tel qu'il est, avec son historique (nul : rien à garder)
+    bool rendreProjet(const ProjetFerme &p);         // le remet tel qu'il était
+    // « Modifier le montage sur la ligne de temps » d'une exportation de la file (Christophe, 20/12/2026) : le montage
+    // en cours est mis de côté, puis rendu tel quel après « Mettre à jour l'exportation » ou « Abandonner »
+    struct Retouche; // dans fenetre_projet.cpp
+    std::shared_ptr<Retouche> m_retouche;
+    QWidget *m_barreRetouche = nullptr;
+    class QLabel *m_texteRetouche = nullptr;
+    void commencerRetouche(int id, const QString &fichier, const QString &prereglage, const QJsonObject &reglages);
+    bool finirRetouche(bool mettreAJour); // faux : rien n'a changé (mise à jour impossible)
+    void abandonnerRetouche();            // avec une question si le montage a été modifié
+    bool sortirRetouche();                // avant de fermer ou d'ouvrir autre chose ; faux : l'utilisateur annule
     bool rouvrirProjetFerme();
     void annulerTout(); // Ctrl+Z : annule dans le montage, sinon rouvre le projet fermé
     QJsonObject projetVersJson(const QString &dossier) const;

@@ -1341,6 +1341,11 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
 - **Modifier** (bouton réglages de la ligne) : rouvre la fenêtre d'exportation avec ses réglages (nom, dossier,
   préréglage, format, qualité, taille…). En attente : elle partira avec les nouveaux réglages ; **en cours** : elle repart de
   zéro ; **finie** ou en échec : elle est refaite (après **Démarrer** si la file est arrêtée). C'est toujours le montage tel qu'il était au moment de l'ajout.
+- **Modifier le montage sur la ligne de temps…** (en bas de la fenêtre **Modifier**) : le montage de cette exportation
+  revient sur la ligne de temps, même s'il n'avait jamais été enregistré. Votre montage en cours est **mis de côté**, puis
+  rendu tel quel, avec ses annulations. Une barre au-dessus de l'aperçu propose **Mettre à jour l'exportation** (la ligne
+  reprend le montage modifié et les réglages choisis) ou **Abandonner les changements**. Fermer Pixane Video ou ouvrir un
+  autre projet pose d'abord la même question. Pour les exportations ajoutées à partir de cette version.
 - **Refaire** (flèche ronde d'une ligne finie, en échec ou annulée) : relance la même exportation, avec le même montage
   et les mêmes réglages. Si le fichier existe, Pixane Video demande avant de le remplacer. Possible tant que la ligne est
   dans la liste (elle est vidée en fermant Pixane Video).

@@ -787,6 +787,32 @@ QString programme()
     return QCoreApplication::applicationDirPath() + QStringLiteral("/pixane-export.exe");
 }
 
+bool profilMontage(const QString &cheminMontage, QSize *taille, double *rapport, double *ips, int *duree)
+{
+    QFile f(cheminMontage);
+    if (!f.open(QIODevice::ReadOnly))
+        return false;
+    const QString xml = QString::fromUtf8(f.readAll());
+    auto attr = [](const QString &balise, const char *nom) {
+        const QRegularExpression a(QStringLiteral("\\b%1=\"([^\"]*)\"").arg(QLatin1String(nom)));
+        return a.match(balise).captured(1).toDouble();
+    };
+    static const QRegularExpression profil(QStringLiteral("<profile\\b[^>]*>")), tracteur(QStringLiteral("<tractor\\b[^>]*>"));
+    const QString p = profil.match(xml).captured(0);
+    const double l = attr(p, "width"), h = attr(p, "height"), fn = attr(p, "frame_rate_num"), fd = attr(p, "frame_rate_den");
+    if (l <= 0 || h <= 0 || fn <= 0 || fd <= 0)
+        return false;
+    const double an = attr(p, "display_aspect_num"), ad = attr(p, "display_aspect_den");
+    *taille = QSize(int(l), int(h));
+    *rapport = an > 0 && ad > 0 ? an / ad : l / h;
+    *ips = fn / fd;
+    QString dernier; // le tracteur principal est écrit en dernier
+    for (auto it = tracteur.globalMatch(xml); it.hasNext();)
+        dernier = it.next().captured(0);
+    *duree = dernier.isEmpty() ? 0 : int(attr(dernier, "out")) + 1;
+    return true;
+}
+
 bool adapterTaille(const QString &cheminMontage, QSize taille)
 {
     QFile f(cheminMontage);
@@ -1020,11 +1046,18 @@ int FileExport::reprendre(const QString &fichierListe)
     return n;
 }
 
+// montage d'une exportation et copie de son projet
+static void effacerMontage(const QString &montage)
+{
+    QFile::remove(montage);
+    QFile::remove(FileExport::projetDe(montage));
+}
+
 void FileExport::oublierListe(const QString &fichierListe)
 {
     for (const QJsonValue &v : lireListe(fichierListe)) {
         const QJsonObject o = v.toObject();
-        QFile::remove(o.value("montage").toString());
+        effacerMontage(o.value("montage").toString());
         if (o.value("commencee").toBool()) { // fichier à moitié écrit : inutilisable
             QFile::remove(o.value("fichier").toString());
             QFile::remove(o.value("fichier").toString() + QStringLiteral(".image.part"));
@@ -1352,9 +1385,11 @@ static void effacerMontages(const QString &dossier, const QSet<QString> &gardes)
 {
     static const QRegularExpression notre(QStringLiteral("^(\\d{3}|m-[0-9a-f]{16})\\.mlt$"));
     QDir d(dossier);
-    for (const QString &n : d.entryList({QStringLiteral("*.mlt")}, QDir::Files))
-        if (notre.match(n).hasMatch() && !gardes.contains(n))
+    for (const QString &n : d.entryList({QStringLiteral("*.mlt"), QStringLiteral("*.mlt.pixvid")}, QDir::Files)) {
+        const QString montage = n.endsWith(QLatin1String(".pixvid")) ? n.chopped(7) : n; // copie du projet : suit son montage
+        if (notre.match(montage).hasMatch() && !gardes.contains(montage))
             d.remove(n);
+    }
     if (gardes.isEmpty())
         QDir().rmdir(dossier); // seulement s'il est vide
 }
@@ -1417,6 +1452,13 @@ bool FileExport::ecrireFile(const QString &fichier, QString *erreur) const
             }
         }
         copies.insert(copie);
+        if (const QString projet = projetDe(t.montage); QFileInfo::exists(projet)) { // pour « Modifier le montage »
+            const QString cp = projetDe(chemin);
+            if (!QFileInfo::exists(cp) || QFileInfo(cp).size() != QFileInfo(projet).size()) {
+                QFile::remove(cp);
+                QFile::copy(projet, cp);
+            }
+        }
         a.append(QJsonObject{{"fichier", t.fichier},
                              {"montage", copie},
                              {"proprietes", QJsonArray::fromStringList(t.proprietes)},
@@ -1596,6 +1638,7 @@ int FileExport::ouvrirFile(const QString &fichier, QString *erreur)
                                               .arg(n);
         if (!QFile::copy(source, montage))
             continue;
+        QFile::copy(projetDe(source), projetDe(montage)); // copie du projet, s'il y en a une
         QStringList proprietes;
         for (const QJsonValue &p : o.value("proprietes").toArray())
             proprietes << p.toString();
@@ -1792,7 +1835,7 @@ void FileExport::retirer(int id)
                 return;
             if (m_taches[i].etat == Etat::EnCours || m_taches[i].etat == Etat::Attente || m_taches[i].etat == Etat::EnPause)
                 return;
-            QFile::remove(m_taches[i].montage);
+            effacerMontage(m_taches[i].montage);
             m_taches.removeAt(i);
             programmerFile(); // une exportation en échec y était encore
             emit tacheRetiree(id);
@@ -1810,7 +1853,7 @@ void FileExport::toutArreter()
             if (t.etat == Etat::Attente || t.etat == Etat::EnPause)
                 t.etat = Etat::Annule;
             if (t.id != m_enCours)
-                QFile::remove(t.montage);
+                effacerMontage(t.montage);
         }
     if (m_processus) {
         if (Tache *t = trouver(m_enCours))
@@ -1819,7 +1862,7 @@ void FileExport::toutArreter()
         m_processus->kill();
         m_processus->waitForFinished(3000);
         if (Tache *t = trouver(m_enCours)) {
-            QFile::remove(t->montage);
+            effacerMontage(t->montage);
             QFile::remove(t->fichier);
         }
         delete m_processus;

@@ -118,6 +118,8 @@ Prereglage prereglage(const QString &cle); // tous confondus ; sinon le premier
 
 // Change la taille d'image d'un montage enregistré (balise <profile> du fichier MLT).
 bool adapterTaille(const QString &cheminMontage, QSize taille);
+// taille, proportions, cadence et durée (images) d'un montage enregistré pour la file ; faux s'il est illisible
+bool profilMontage(const QString &cheminMontage, QSize *taille, double *rapport, double *ips, int *duree);
 
 QString programme(); // chemin de pixane-export.exe
 // Attache un processus lancé à Pixane Video : s'il plante ou est coupé, Windows l'arrête aussi.
@@ -152,6 +154,9 @@ public:
     explicit FileExport(QObject *parent = nullptr);
     ~FileExport() override;
 
+    // copie du projet gardée à côté du montage d'une exportation (« Modifier le montage sur la ligne de temps ») ;
+    // effacée, recopiée et rouverte avec lui
+    static QString projetDe(const QString &montage) { return montage + QStringLiteral(".pixvid"); }
     int ajouter(const QString &fichier, const QString &montage, const QStringList &proprietes,
                 const QString &prereglage, const QJsonObject &reglages = {});
     // nouveaux réglages d'une exportation (en attente, en cours : relancée, finie ou en échec : refaite) ; faux si son

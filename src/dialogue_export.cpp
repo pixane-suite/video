@@ -470,6 +470,17 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
     gras.setWeight(QFont::DemiBold);
     ok->setMinimumWidth(QFontMetrics(gras).horizontalAdvance(ok->text()) + 40);
     boutons->addButton(QDialogButtonBox::Cancel);
+    m_boutonRetouche = boutons->addButton(tr("Modifier le montage sur la ligne de temps…"), QDialogButtonBox::ResetRole);
+    m_boutonRetouche->setToolTip(tr("Le montage de cette exportation s'ouvre sur la ligne de temps. Votre montage en cours "
+                                    "est mis de côté et revient tel quel ensuite."));
+    m_boutonRetouche->setAutoDefault(false);
+    m_boutonRetouche->hide();
+    connect(m_boutonRetouche, &QPushButton::clicked, this, [this] {
+        m_retoucheDemandee = true;
+        accept(); // mêmes vérifications que le bouton principal (nom, dossier…)
+        if (result() != QDialog::Accepted)
+            m_retoucheDemandee = false;
+    });
     connect(boutons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(boutons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
@@ -1085,6 +1096,11 @@ void DialogueExport::supprimerPrereglage()
     exportation::supprimerPrereglage(item->text());
     remplirListe(PERSONNALISE);
     majResume();
+}
+
+void DialogueExport::setRetouche(bool possible)
+{
+    m_boutonRetouche->setVisible(possible);
 }
 
 void DialogueExport::modifierTache(const Reglages &r, const QString &fichier, const QString &prereglage)
