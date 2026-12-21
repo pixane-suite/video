@@ -66,11 +66,15 @@ QByteArray envoyer(const QByteArray &demande, QString &probleme)
     s.write(r);
     s.waitForBytesWritten(5000);
     QByteArray recu;
-    // une action longue (image à calculer) peut prendre du temps : jusqu'à 10 minutes
+    // une action longue (calcul, puis choix de l'utilisateur dans une fenêtre) : jusqu'à 1 heure ; jamais renvoyée
+    // (elle serait faite deux fois)
     for (int attente = 0; recu.indexOf("\r\n\r\n") < 0; ++attente) {
         if (!s.waitForReadyRead(1000)) {
-            if (s.state() != QAbstractSocket::ConnectedState || attente > 600) {
-                probleme = QStringLiteral("Pixane Video stopped answering. / Pixane Video ne répond plus.");
+            if (s.state() != QAbstractSocket::ConnectedState || attente > 3600) {
+                probleme = attente > 3600 ? QStringLiteral("Pixane Video is still busy with this action (over 1 hour). Do not "
+                                                           "send it again: call read_timeline in a while. / Pixane Video "
+                                                           "travaille encore sur cette action.")
+                                          : QStringLiteral("Pixane Video stopped answering. / Pixane Video ne répond plus.");
                 s.abort();
                 return {};
             }

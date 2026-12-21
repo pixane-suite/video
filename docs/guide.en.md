@@ -895,8 +895,12 @@ rest of its configuration is kept, with a copy ending in `.avant-pixane`. In LM 
   Video sends nothing over the Internet; what you tell the assistant follows the rules of the assistant you chose.
 - The assistant can: read the edit, import and place media, cut, trim, move, delete, add tracks, titles,
   transitions, fades and markers, set the volume, speed and colours, look at a picture of the edit, undo, and add an
-  export to the queue. For automatic subtitles and **Remove a text**, it opens the window: you start the
-  calculation.
+  export to the queue. It can also crop, make a Ken Burns move, a green screen, a mask, apply a LUT, **cut out the
+  person**, change the blend mode and the framing, hide or mute a track, delete a track, turn a clip off, change the
+  edit format (vertical…), **save the project**, keep only **the voice or the music** (AI), **enlarge** or **slow down**
+  a clip (AI). For automatic subtitles, **Remove a text**, **Remove an element**, **Even out the volume**, the music
+  under the voice, the format with automatic reframing, multicam, the beat, the visualizer, the voice-over and the
+  capture, it opens the window: you start the calculation.
 - **Everything stays under your control**: every change goes into the history (Ctrl+Z) and into the **Assistant's
   changes** panel. **Keep** accepts them all; **Refuse all** puts the edit back as it was before the first change
   (Ctrl+Z gets them back if you change your mind).

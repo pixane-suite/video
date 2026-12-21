@@ -926,8 +926,13 @@ reste de sa configuration est gardé, avec une copie terminée par `.avant-pixan
   l'assistant que vous avez choisi.
 - L'assistant peut : lire le montage, importer et poser des médias, couper, rogner, déplacer, supprimer, ajouter
   des pistes, des titres, des transitions, des fondus, des marqueurs, régler le volume, la vitesse et les couleurs,
-  regarder une image du montage, annuler, et mettre une exportation dans la file. Pour les sous-titres automatiques
-  et **Enlever un texte**, il ouvre la fenêtre : c'est vous qui lancez le calcul.
+  regarder une image du montage, annuler, et mettre une exportation dans la file. Il sait aussi recadrer, faire un
+  Ken Burns, un fond vert, un masque, poser une LUT, **détourer la personne**, changer le mode de fusion et le cadrage,
+  masquer ou couper une piste, supprimer une piste, désactiver un clip, changer le format du montage (vertical…),
+  **enregistrer le projet**, garder seulement **la voix ou la musique** (IA), **agrandir** ou **ralentir** un clip
+  (IA). Pour les sous-titres automatiques, **Enlever un texte**, **Enlever un élément**, **Égaliser le volume**, la
+  musique sous la voix, le format avec recadrage automatique, le multicaméra, le rythme, le visualiseur, la voix off et
+  la capture, il ouvre la fenêtre : c'est vous qui lancez le calcul.
 - **Tout reste sous votre contrôle** : chaque changement va dans l'historique (Ctrl+Z) et dans le panneau
   **Changements de l'assistant**. **Garder** les accepte tous ; **Tout refuser** remet le montage comme il était
   avant le premier changement (Ctrl+Z les retrouve si vous changez d'avis).

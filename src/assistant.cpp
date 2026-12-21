@@ -168,6 +168,10 @@ Branchement ouvrirClaudeCode(const QString &dossierTravail, qint64 *pid)
     const QString nClaude = QDir::toNativeSeparators(claude), nConfig = QDir::toNativeSeparators(config),
                   nDossier = QDir::toNativeSeparators(dossierTravail);
     QProcess p;
+    // une action (calcul, choix de l'utilisateur) peut durer : Claude Code l'attend jusqu'à 1 heure
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.insert(QStringLiteral("MCP_TOOL_TIMEOUT"), QStringLiteral("3600000"));
+    p.setProcessEnvironment(env);
     p.setWorkingDirectory(dossierTravail);
     const QString terminal = qEnvironmentVariableIsSet("PIXANE_ESSAI_CLAUDE") ? QString()
                                                                               : QStandardPaths::findExecutable(QStringLiteral("wt"));
@@ -284,7 +288,7 @@ QString blocCodex()
     QString exe = relais();
     exe.replace(QLatin1Char('\\'), QLatin1String("\\\\"));
     // 10 minutes par action (60 secondes d'origine : trop court pour un calcul)
-    return QStringLiteral("[mcp_servers.%1]\ncommand = \"%2\"\ntool_timeout_sec = 600\n").arg(QLatin1String(NOM_SERVEUR), exe);
+    return QStringLiteral("[mcp_servers.%1]\ncommand = \"%2\"\ntool_timeout_sec = 3600\n").arg(QLatin1String(NOM_SERVEUR), exe);
 }
 
 bool inscrireToml(QString &texte)

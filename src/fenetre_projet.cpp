@@ -181,11 +181,18 @@ bool Fenetre::enregistrerProjet(bool sous)
         if (!chemin.endsWith(EXTENSION, Qt::CaseInsensitive))
             chemin += EXTENSION;
     }
-    if (!ecrireProjet(chemin, projetVersJson(QFileInfo(chemin).absolutePath()))) {
+    if (!enregistrerVers(chemin)) {
         QMessageBox::warning(this, tr("Enregistrer le projet"),
                              tr("Impossible d'écrire le fichier :\n%1").arg(QDir::toNativeSeparators(chemin)));
         return false;
     }
+    return true;
+}
+
+bool Fenetre::enregistrerVers(const QString &chemin)
+{
+    if (!ecrireProjet(chemin, projetVersJson(QFileInfo(chemin).absolutePath())))
+        return false;
     m_projet = chemin;
     m_moteur->marquerEnregistre();
     QFile::remove(fichierAuto()); // tout est enregistré

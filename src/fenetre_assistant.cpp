@@ -16,6 +16,7 @@
 #include "transitions.h"
 
 #include <QBuffer>
+#include <QColor>
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
@@ -79,6 +80,16 @@ const ReglageEffet REGLAGES_EFFETS[] = {
     {"zoom", &Effets::zoom, 10, 1000},              {"x", &Effets::x, -100, 100},
     {"y", &Effets::y, -100, 100},                   {"rotation", &Effets::rotation, -360, 360},
     {"opacite", &Effets::opacite, 0, 100},
+    // ajoutés le 21/12/2026 : recadrage, Ken Burns (fin du clip), glitch, fond vert, masque, force de la LUT
+    {"gauche", &Effets::gauche, 0, 95},             {"droite", &Effets::droite, 0, 95},
+    {"haut", &Effets::haut, 0, 95},                 {"bas", &Effets::bas, 0, 95},
+    {"zoomFin", &Effets::zoomFin, 10, 1000},        {"xFin", &Effets::xFin, -100, 100},
+    {"yFin", &Effets::yFin, -100, 100},             {"glitch", &Effets::glitch, 0, 100},
+    {"tolerance", &Effets::tolerance, 0, 100},      {"douceurFond", &Effets::douceurFond, 0, 100},
+    {"reflet", &Effets::reflet, 0, 100},            {"masqueX", &Effets::masqueX, -50, 150},
+    {"masqueY", &Effets::masqueY, -50, 150},        {"masqueL", &Effets::masqueL, 1, 300},
+    {"masqueH", &Effets::masqueH, 1, 300},          {"masqueDouceur", &Effets::masqueDouceur, 0, 100},
+    {"forceLut", &Effets::forceLut, 0, 100},
 };
 
 } // namespace
@@ -313,6 +324,27 @@ void Fenetre::creerOutilsAssistant()
     for (const auto &r : REGLAGES_EFFETS)
         effets.insert(QLatin1String(r.nom), nombre(QStringLiteral("%1 to %2").arg(r.mini).arg(r.maxi)));
     effets.insert("miroir", entier("Flip: 0 none, 1 left-right, 2 top-bottom, 3 both"));
+    effets.insert("gauche", nombre("Crop: % of the picture removed on the left (0 to 95; also droite, haut, bas)"));
+    effets.insert("anime", booleen("Ken Burns: true = the frame moves from zoom / x / y (start of the clip) to zoomFin / "
+                                   "xFin / yFin (end of the clip)"));
+    effets.insert("fusion", entier(QStringLiteral("Blend mode with the tracks below: %1")
+                                       .arg([] {
+                                           QStringList l;
+                                           const QStringList m = modesFusion();
+                                           for (int i = 0; i < m.size(); ++i)
+                                               l << QStringLiteral("%1 %2").arg(i).arg(m[i]);
+                                           return l.join(QStringLiteral(", "));
+                                       }())));
+    effets.insert("incruster", booleen("Green screen: make the background colour transparent (couleurFond, tolerance, "
+                                       "douceurFond, reflet)"));
+    effets.insert("couleurFond", texte("Green screen colour #RRGGBB (default #00B140)"));
+    effets.insert("masque", entier("Mask: 0 none, 1 rectangle, 2 ellipse (masqueX, masqueY: centre in %; masqueL, "
+                                   "masqueH: size in %; masqueDouceur; masqueInverse)"));
+    effets.insert("masqueInverse", booleen("Mask: keep the outside instead of the inside"));
+    effets.insert("lut", texte("3D LUT file (.cube, full path; \"\" none), strength forceLut 0 to 100"));
+    effets.insert("detourer", booleen("AI: keep only the person(s), the rest becomes transparent (computed in the "
+                                      "background)"));
+    effets.insert("cadrage", texte("Size in the edit: \"\" fit, \"remplir\" fill, \"origine\" original size"));
 
     m_outilsAssistant = {
         Outil{"read_timeline", "Read the whole edit: size, frame rate, duration, playhead, tracks, clips (id, track, start, "
@@ -374,9 +406,11 @@ void Fenetre::creerOutilsAssistant()
         Outil{"set_speed", "Speed of a clip: 0.1 to 10 (0.5 = slow motion), optionally reversed.",
               schema({{"clip_id", entier("Clip id")}, {"speed", nombre("Speed factor")}, {"reverse", booleen("Play backwards")}},
                      {"clip_id", "speed"}), true},
-        Outil{"set_effects", "Basic picture settings of a video or image clip. Only the given ones change. Neutral values: "
+        Outil{"set_effects", "Picture settings of a video or image clip. Only the given ones change. Neutral values: "
               "luminosite 0, contraste 0, saturation 100, temperature 0, teinte 0, flou 0, nettete 0, vignette 0, grain 0, "
-              "debruit 0, zoom 100, x 0, y 0, rotation 0, opacite 100, miroir 0.",
+              "debruit 0, zoom 100, x 0, y 0, rotation 0, opacite 100, miroir 0, gauche / droite / haut / bas 0 (crop), "
+              "anime false (Ken Burns), glitch 0, fusion 0, incruster false (green screen), masque 0, lut \"\", "
+              "detourer false, cadrage \"\".",
               schema(effets, {"clip_id"}), true},
         Outil{"add_marker", "Add a marker on the timeline (also used for YouTube chapters).",
               schema({{"time", nombre("Seconds")}, {"name", texte("Marker name")}}, {"time"}), true},
@@ -393,9 +427,42 @@ void Fenetre::creerOutilsAssistant()
                       {"start", QJsonObject{{"type", "boolean"}, {"description", "Start the export queue now (default: false)"}}}}),
               false},
         Outil{"open_tool", "Open a window for the user (heavy AI tools ask the user to confirm): \"subtitles\" (automatic "
-              "subtitles), \"remove_text\" (remove a text or an element from a clip, needs clip_id), \"export\" (export "
-              "window with all the settings).",
-              schema({{"tool", texte("subtitles, remove_text or export")}, {"clip_id", entier("For remove_text")}}, {"tool"}), false},
+              "subtitles), \"remove_text\" / \"remove_element\" (AI: erase a text, or an object or person that the AI "
+              "follows, from a video clip; needs clip_id), \"export\" (export window with all the settings), "
+              "\"loudness\" (same perceived volume, EBU R128: the clip_id's sound, or all sounds), \"ducking\" (music "
+              "lowered under the voice), \"format\" (vertical / square edit, automatic reframing on the subject), "
+              "\"multicam\" (sync several cameras by their sound), \"beat_markers\" (markers on the beat of a music "
+              "clip, needs clip_id), \"visualizer\" (audio visualizer for clip_id, or all the sound), \"voice_over\" "
+              "(record the microphone), \"capture\" (screen and webcam recording), \"edit_settings\" (size and frame "
+              "rate of the edit).",
+              schema({{"tool", texte("subtitles, remove_text, remove_element, export, loudness, ducking, format, multicam, "
+                                     "beat_markers, visualizer, voice_over, capture or edit_settings")},
+                      {"clip_id", entier("For the tools that work on a clip")}}, {"tool"}), false},
+        Outil{"set_track", "Hide a video track or mute an audio track (or show / unmute it).",
+              schema({{"track", texte("Track name (V1, A2…)")}, {"hidden", booleen("Video track hidden")},
+                      {"muted", booleen("Audio track muted")}}, {"track"}), true},
+        Outil{"delete_track", "Delete a track and its clips (at least one video track and one audio track always stay).",
+              schema({{"track", texte("Track name")}}, {"track"}), true},
+        Outil{"enable_clip", "Turn a clip (and its linked clips) off or on: an off clip stays on the timeline but is not "
+              "seen nor heard.", schema({{"clip_id", entier("Clip id")}, {"enabled", booleen("true: on")}},
+                                        {"clip_id", "enabled"}), true},
+        Outil{"set_edit_format", "Size and frame rate of the edit (e.g. 1920 x 1080 at 25, 1080 x 1920 vertical). The frame "
+              "rate can only change while the edit is empty (set it before placing clips).",
+              schema({{"width", entier("Pixels")}, {"height", entier("Pixels")},
+                      {"fps", nombre("Frames per second: 23.976, 24, 25, 29.97, 30, 50, 59.94, 60")}}), true},
+        Outil{"save_project", "Save the project (.pixvid). Without file: in its current file (the project must have "
+              "been saved once).", schema({{"file", texte("Full path of the .pixvid file (optional)")}}), false},
+        Outil{"ai_separate_voice", "AI (HT-Demucs): keep only the voice, or only the music, of a clip's sound; "
+              "\"original\" gives back the full sound. Computed in the background (about 1.5 min for 3.5 min of "
+              "sound; the first time, the user may be asked to download the model).",
+              schema({{"clip_id", entier("Sound clip, or its linked video clip")},
+                      {"keep", texte("voice, music or original")}}, {"clip_id", "keep"}), true},
+        Outil{"ai_enhance_clip", "AI: make the used part of a video clip bigger and sharper (upscale x2 or x4), or a "
+              "smooth slow motion (x2, x4, x8). A copy is computed and placed on the track above; the original is "
+              "turned off. Takes a while; the user follows the progress in Pixane Video.",
+              schema({{"clip_id", entier("Video clip id")}, {"action", texte("upscale or slow_motion")},
+                      {"factor", entier("upscale: 2 or 4; slow_motion: 2, 4 or 8")}}, {"clip_id", "action", "factor"}),
+              true},
     };
 }
 
@@ -475,6 +542,20 @@ assistant::Reponse Fenetre::outilAssistant(const QString &nom, const QJsonObject
                     ef.insert(QLatin1String(r.nom), c.effets.*r.membre);
             if (c.effets.miroir)
                 ef.insert("miroir", c.effets.miroir);
+            if (c.effets.anime)
+                ef.insert("anime", true);
+            if (c.effets.fusion)
+                ef.insert("fusion", c.effets.fusion);
+            if (c.effets.incruster)
+                ef.insert("incruster", true);
+            if (c.effets.masque)
+                ef.insert("masque", c.effets.masque);
+            if (!c.effets.lut.isEmpty())
+                ef.insert("lut", c.effets.lut);
+            if (c.effets.detourer)
+                ef.insert("detourer", true);
+            if (!c.effets.cadrage.isEmpty())
+                ef.insert("cadrage", c.effets.cadrage);
             if (!ef.isEmpty())
                 co.insert("effects", ef);
             clips << co;
@@ -676,8 +757,39 @@ assistant::Reponse Fenetre::outilAssistant(const QString &nom, const QJsonObject
                 e.*r.membre = std::clamp(a.value(QLatin1String(r.nom)).toDouble(), r.mini, r.maxi);
         if (a.contains("miroir"))
             e.miroir = std::clamp(a.value("miroir").toInt(), 0, 3);
-        return m_moteur->reglerEffets(clipId, e) ? Reponse::ok(QStringLiteral("Effects of clip %1 changed.").arg(clipId))
-                                                 : Reponse::echec(QStringLiteral("Nothing changed."));
+        if (a.contains("anime"))
+            e.anime = a.value("anime").toBool();
+        if (a.contains("fusion"))
+            e.fusion = std::clamp(a.value("fusion").toInt(), 0, int(modesFusion().size()) - 1);
+        if (a.contains("incruster"))
+            e.incruster = a.value("incruster").toBool();
+        if (a.contains("couleurFond")) {
+            const QColor q(a.value("couleurFond").toString());
+            if (!q.isValid())
+                return Reponse::echec(QStringLiteral("couleurFond must look like #RRGGBB."));
+            e.couleurFond = int(q.rgb() & 0xFFFFFF);
+        }
+        if (a.contains("masque"))
+            e.masque = std::clamp(a.value("masque").toInt(), 0, 2);
+        if (a.contains("masqueInverse"))
+            e.masqueInverse = a.value("masqueInverse").toBool();
+        if (a.contains("lut")) {
+            const QString lut = a.value("lut").toString();
+            if (!lut.isEmpty() && !QFileInfo::exists(lut))
+                return Reponse::echec(QStringLiteral("LUT file not found: %1").arg(lut));
+            e.lut = lut;
+        }
+        if (a.contains("detourer"))
+            e.detourer = a.value("detourer").toBool();
+        const bool cadrage = a.contains("cadrage");
+        const QString nouveauCadrage = a.value("cadrage").toString();
+        if (cadrage && !QStringList{QString(), QStringLiteral("remplir"), QStringLiteral("origine")}.contains(nouveauCadrage))
+            return Reponse::echec(QStringLiteral("cadrage must be \"\", \"remplir\" or \"origine\"."));
+        bool change = m_moteur->reglerEffets(clipId, e);
+        if (cadrage && m_moteur->clip(clipId).effets.cadrage != nouveauCadrage)
+            change = m_moteur->reglerCadrage(clipId, nouveauCadrage) || change;
+        return change ? Reponse::ok(QStringLiteral("Effects of clip %1 changed.").arg(clipId))
+                      : Reponse::echec(QStringLiteral("Nothing changed."));
     }
     if (nom == QLatin1String("add_marker"))
         return m_moteur->ajouterMarqueur(std::max(0, images(a.value("time").toDouble())), a.value("name").toString())
@@ -796,15 +908,135 @@ assistant::Reponse Fenetre::outilAssistant(const QString &nom, const QJsonObject
             QTimer::singleShot(0, this, &Fenetre::sousTitresAuto);
         else if (outil == QLatin1String("export"))
             QTimer::singleShot(0, this, &Fenetre::exporter);
-        else if (outil == QLatin1String("remove_text")) {
+        else if (outil == QLatin1String("remove_text") || outil == QLatin1String("remove_element")) {
             if (!clipExiste(clipId) || m_moteur->clip(clipId).estSon || m_moteur->clip(clipId).estTitre)
-                return Reponse::echec(QStringLiteral("remove_text needs the id of a video clip."));
-            QTimer::singleShot(0, this, [this, clipId] { enleverTexte(clipId, 1); });
+                return Reponse::echec(QStringLiteral("%1 needs the id of a video clip.").arg(outil));
+            const int action = outil == QLatin1String("remove_text") ? 1 : 3;
+            QTimer::singleShot(0, this, [this, clipId, action] { enleverTexte(clipId, action); });
+        } else if (outil == QLatin1String("loudness"))
+            QTimer::singleShot(0, this, [this, clipId] { egaliserVolume(clipId); });
+        else if (outil == QLatin1String("ducking"))
+            QTimer::singleShot(0, this, &Fenetre::baisserSousLaVoix);
+        else if (outil == QLatin1String("format"))
+            QTimer::singleShot(0, this, &Fenetre::formatMontage);
+        else if (outil == QLatin1String("multicam"))
+            QTimer::singleShot(0, this, &Fenetre::multicam);
+        else if (outil == QLatin1String("voice_over"))
+            QTimer::singleShot(0, this, &Fenetre::enregistrerVoixOff);
+        else if (outil == QLatin1String("capture"))
+            QTimer::singleShot(0, this, &Fenetre::capturer);
+        else if (outil == QLatin1String("edit_settings"))
+            QTimer::singleShot(0, this, [this] { reglagesMontage(false); });
+        else if (outil == QLatin1String("visualizer"))
+            QTimer::singleShot(0, this, [this, clipId] { ajouterVisualiseur(clipId); });
+        else if (outil == QLatin1String("beat_markers")) {
+            if (!clipExiste(clipId))
+                return Reponse::echec(QStringLiteral("beat_markers needs the id of a music clip."));
+            QTimer::singleShot(0, this, [this, clipId] { marqueursRythme(clipId); });
         } else
             return Reponse::echec(QStringLiteral("Unknown tool: %1").arg(outil));
         raise();
         activateWindow();
         return Reponse::ok(QStringLiteral("The window is open for the user in Pixane Video; wait for them to confirm."));
+    }
+    if (nom == QLatin1String("set_track") || nom == QLatin1String("delete_track")) {
+        const int p = pisteNommee(a.value("track").toString());
+        if (!p)
+            return Reponse::echec(QStringLiteral("No track called %1 (read_timeline: tracks).").arg(a.value("track").toString()));
+        if (nom == QLatin1String("delete_track"))
+            return m_moteur->supprimerPiste(p) ? Reponse::ok(QStringLiteral("Track deleted."))
+                                               : Reponse::echec(QStringLiteral("This track cannot be deleted (it is the last video or audio track)."));
+        PisteInfo info;
+        for (const PisteInfo &q : m_moteur->pistes())
+            if (q.id == p)
+                info = q;
+        const bool masquee = a.contains("hidden") ? a.value("hidden").toBool() : info.masquee;
+        const bool muette = a.contains("muted") ? a.value("muted").toBool() : info.muette;
+        return m_moteur->reglerPiste(p, masquee, muette) ? Reponse::ok(QStringLiteral("Track %1 changed.").arg(info.nom))
+                                                         : Reponse::echec(QStringLiteral("Nothing changed."));
+    }
+    if (nom == QLatin1String("enable_clip"))
+        return m_moteur->reglerActif(clipId, a.value("enabled").toBool())
+                   ? Reponse::ok(QStringLiteral("Clip %1 %2.").arg(clipId).arg(a.value("enabled").toBool() ? "on" : "off"))
+                   : Reponse::echec(QStringLiteral("Nothing changed."));
+    if (nom == QLatin1String("set_edit_format")) {
+        QSize t = m_moteur->tailleImage();
+        if (a.contains("width"))
+            t.setWidth(a.value("width").toInt());
+        if (a.contains("height"))
+            t.setHeight(a.value("height").toInt());
+        if (t.width() < 16 || t.height() < 16 || t.width() > 8192 || t.height() > 8192 || t.width() % 2 || t.height() % 2)
+            return Reponse::echec(QStringLiteral("Width and height must be even numbers between 16 and 8192."));
+        int num = m_moteur->ipsNum(), den = m_moteur->ipsDen();
+        if (a.contains("fps")) {
+            const double f = a.value("fps").toDouble();
+            if (f < 1 || f > 240)
+                return Reponse::echec(QStringLiteral("fps must be between 1 and 240."));
+            const double ntsc = std::round(f) * 1000 / 1001; // 23.976, 29.97, 59.94
+            if (std::abs(f - ntsc) < 0.01 && std::abs(f - std::round(f)) > 0.01)
+                num = int(std::round(f)) * 1000, den = 1001;
+            else
+                num = int(std::lround(f * 1000)), den = 1000;
+            if (num % den == 0)
+                num /= den, den = 1;
+            if (int64_t(num) * m_moteur->ipsDen() != int64_t(m_moteur->ipsNum()) * den && !m_moteur->clips().isEmpty())
+                return Reponse::echec(QStringLiteral("The frame rate can only change while the edit is empty (now %1 fps). "
+                                                     "The size can change at any time.").arg(ips));
+        }
+        if (t == m_moteur->tailleImage() && int64_t(num) * m_moteur->ipsDen() == int64_t(m_moteur->ipsNum()) * den)
+            return Reponse::ok(QStringLiteral("The edit is already %1 x %2 at %3 fps.").arg(t.width()).arg(t.height()).arg(ips));
+        return m_moteur->reglerMontage(t, num, den, false)
+                   ? Reponse::ok(QStringLiteral("Edit: %1 x %2 at %3 fps.").arg(t.width()).arg(t.height()).arg(double(num) / den))
+                   : Reponse::echec(QStringLiteral("Nothing changed."));
+    }
+    if (nom == QLatin1String("save_project")) {
+        QString chemin = a.value("file").toString();
+        if (chemin.isEmpty())
+            chemin = m_projet;
+        if (chemin.isEmpty())
+            return Reponse::echec(QStringLiteral("The project has never been saved: give file (full path ending in .pixvid)."));
+        if (!chemin.endsWith(QStringLiteral(".pixvid"), Qt::CaseInsensitive))
+            chemin += QStringLiteral(".pixvid");
+        if (!QFileInfo(QFileInfo(chemin).absolutePath()).isDir())
+            return Reponse::echec(QStringLiteral("Folder not found: %1").arg(QFileInfo(chemin).absolutePath()));
+        return enregistrerVers(chemin) ? Reponse::ok(QStringLiteral("Project saved: %1").arg(QDir::toNativeSeparators(chemin)))
+                                       : Reponse::echec(QStringLiteral("Could not write %1.").arg(QDir::toNativeSeparators(chemin)));
+    }
+    if (nom == QLatin1String("ai_separate_voice")) {
+        const QString garder = a.value("keep").toString();
+        const QString mode = garder == QLatin1String("voice")   ? QStringLiteral("voix")
+                             : garder == QLatin1String("music") ? QStringLiteral("sans_voix")
+                                                                : QString();
+        if (mode.isEmpty() && garder != QLatin1String("original"))
+            return Reponse::echec(QStringLiteral("keep must be voice, music or original."));
+        bool son = false;
+        for (int l : m_moteur->lies(clipId))
+            son = son || m_moteur->clip(l).estSon;
+        if (!son)
+            return Reponse::echec(QStringLiteral("This clip has no sound."));
+        const int avant = m_moteur->numeroEtat();
+        separerVoix(clipId, mode);
+        const bool fait = m_moteur->numeroEtat() != avant;
+        return fait ? Reponse::ok(mode.isEmpty() ? QStringLiteral("Full sound given back.")
+                                                 : QStringLiteral("Separation asked: computed in the background; the "
+                                                                  "full sound plays until it is ready."))
+                    : Reponse::echec(QStringLiteral("Not done (model not downloaded, or nothing to change)."));
+    }
+    if (nom == QLatin1String("ai_enhance_clip")) {
+        const ClipPose c = m_moteur->clip(clipId);
+        if (c.estSon || c.estTitre || c.estImage)
+            return Reponse::echec(QStringLiteral("ai_enhance_clip needs a video clip."));
+        const bool ralentir = a.value("action").toString() == QLatin1String("slow_motion");
+        if (!ralentir && a.value("action").toString() != QLatin1String("upscale"))
+            return Reponse::echec(QStringLiteral("action must be upscale or slow_motion."));
+        const int f = a.value("factor").toInt();
+        if (ralentir ? (f != 2 && f != 4 && f != 8) : (f != 2 && f != 4))
+            return Reponse::echec(QStringLiteral("factor must be 2 or 4 (upscale), 2, 4 or 8 (slow_motion)."));
+        QTimer::singleShot(0, this, [this, clipId, ralentir, f] { ameliorerVideo(clipId, ralentir, f); });
+        raise();
+        activateWindow();
+        return Reponse::ok(QStringLiteral("Started in Pixane Video (progress shown there). When it is done, the copy is on "
+                                          "the track above and the original is off: call read_timeline later."));
     }
     return Reponse::echec(QStringLiteral("Unknown tool."));
 }

@@ -9,11 +9,15 @@ Les installateurs gardent le numéro 0.32.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
-(rien pour l'instant)
+- **Assistant IA : 7 outils de plus et des réglages en plus** (32 outils). Recadrage, Ken Burns, glitch, fond vert,
+  masque, LUT, détourage de la personne, mode de fusion et cadrage d'un clip ; masquer / couper / supprimer une piste ;
+  désactiver un clip ; format du montage ; enregistrer le projet ; voix ou musique seule (IA) ; agrandir ou ralentir un
+  clip (IA) ; fenêtres de plus : Enlever un élément, Égaliser le volume, musique sous la voix, format avec recadrage
+  automatique, multicaméra, rythme, visualiseur, voix off, capture, réglages du montage.
 
 ## Corrections
 
-(rien pour l'instant)
+- **Assistant IA** : une action longue n'est plus abandonnée après 10 minutes (1 heure maintenant).
 
 ## Le jour de la publication
 

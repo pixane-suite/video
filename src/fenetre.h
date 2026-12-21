@@ -139,6 +139,7 @@ private:
     void marqueursRythme(int id);
     bool chargerProjet(const QString &chemin, bool recuperation);
     bool enregistrerProjet(bool sous);
+    bool enregistrerVers(const QString &chemin); // sans fenêtre (menu après le choix du fichier, assistant IA)
     bool ecrireProjet(const QString &chemin, const QJsonObject &projet);
     bool demanderEnregistrer(); // false : l'utilisateur annule
     // Projets fermés (Fermer, Nouveau, Ouvrir…) : gardés pendant la session avec leur historique ; quand il n'y a plus
