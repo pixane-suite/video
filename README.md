@@ -57,7 +57,8 @@ Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence arti
 - Capture de l'écran, de la webcam et du micro ; **zoom qui suit la souris** à chaque clic et modèles **Repères** (flèche, cercle, encadré, clic) pour les tutoriels
 - **Ouvrir une photo dans Pixane Photo** ou lui envoyer l'image affichée d'une vidéo
 - **File d'exportation** en arrière-plan avec préréglages (YouTube, Instagram, TikTok, famille…) : MP4, MOV, MKV, WebM, GIF, suite PNG, son seul ; H.264, H.265, AV1, VP9, ProRes… par la carte graphique (NVIDIA, Intel Quick Sync) ou le processeur ; son stéréo ou 5.1 ; **volume final** réglé (-14, -16 ou -23 LUFS) pour que chaque vidéo sonne aussi fort
-- File d'exportation lancée quand vous le voulez (**Démarrer**) : **pause et reprise**, **arrêter** toute la file ou un seul export, finir le fichier en cours avant de s'arrêter ou de quitter, **modifier** ou **refaire** un export fini, **liste enregistrée toute seule** pour la finir plus tard, nom déjà pris signalé ; **logo** placé à la souris ; notification et extinction du PC à la fin
+- File d'exportation lancée quand vous le voulez (**Démarrer**) : **pause et reprise**, **arrêter** toute la file ou un seul export, finir le fichier en cours avant de s'arrêter ou de quitter, **modifier** ou **refaire** un export fini, **liste enregistrée toute seule** pour la finir plus tard, nom déjà pris signalé ; **logo** placé à la souris ; notification et extinction du PC à la fin ; exportations finies gardées après la fermeture, **montage d'une exportation modifié sur la ligne de temps**
+- **Qualité constante, débit maximal** pour des fichiers légers ; pistes coupées ou masquées et vidéos sans son signalées avant d'exporter ; **ménage automatique** du dossier de travail
 
 **Confort**
 - Interface en **français** et en **anglais**, **traduisible par chacun dans sa langue** (classeur Excel à remplir, essayé tout de suite) ; thème clair ou sombre, **police et taille du texte** au choix, taille de l'interface de 75 % à 200 % ; **occupation du PC** (processeur, carte graphique, mémoires) en bas de la fenêtre
@@ -108,7 +109,7 @@ Bienvenue à tous les futurs utilisateurs de Pixane Video !
 Ce qui suit est le guide complet. C'est le même texte que le fichier `docs\guide.fr.md` livré avec le programme et affiché dans sa fenêtre **Aide > Guide de Pixane Video** (avec une recherche ; **F1** l'ouvre sur les raccourcis). Les tutoriels sont dans [`docs/tutoriels/fr`](docs/tutoriels/fr).
 
 <!-- guide -->
-*Version 0.31.1 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
+*Version 0.32.0 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
 
 ## La fenêtre
 
@@ -195,7 +196,11 @@ la dernière rubrique vue).
   **Parcourir…** pour en choisir un autre, la flèche pour revenir au dossier de base. Le dossier de travail contient
   des fichiers refaits automatiquement (images des titres, motifs des transitions, copies allégées, vignettes, formes
   d'onde, calculs du détourage…). Sa taille est affichée ; **Vider le dossier de travail** libère la place sans
-  toucher aux projets, aux médias ni aux exportations.
+  toucher aux projets, aux médias ni aux exportations. **Ménage automatique** : au démarrage, en arrière-plan, les
+  fichiers qui n'ont pas servi depuis le nombre de jours choisi (30 de base) sont effacés, et l'aperçu calculé peut être
+  limité à une taille (en Go ; les plus anciens partent d'abord). Seulement ce qui se refait tout seul (aperçu calculé,
+  copies allégées, vignettes, formes d'onde) ; ceux du montage ouvert ne sont jamais effacés, ni les calculs de l'IA
+  (texte enlevé, voix séparées, détourage), longs à refaire. Les deux cases se décochent.
 - **Sauvegarde** : sauvegarde automatique toutes les 1, 2, 5 ou 10 minutes, ou jamais.
 - **Intelligence artificielle** : langue parlée des vidéos (choix de départ des sous-titres automatiques) ;
   télécharger ou supprimer les modèles des sous-titres automatiques (548 Mo), du détourage des personnes (25 Mo) et
@@ -1375,6 +1380,10 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
   montage en 4K exporté en 1080p), un message le dit, avec le bouton **Reprendre la taille du montage**. Un **débit
   fixe trop bas** pour la taille choisie est signalé aussi, avec un bouton pour mettre le débit conseillé. Rien n'est bloqué :
   exportez quand même si c'est voulu.
+- **Pistes oubliées** : la fenêtre signale aussi, avant d'exporter, un montage où **aucun son** ne joue, les **pistes son
+  coupées** et les **pistes image masquées** qui portent des clips (elles ne seront pas dans le fichier), et les **vidéos
+  sans son** (aucun clip de son pendant qu'on les voit). Pour corriger : **Annuler**, puis le bouton du son ou de l'œil de
+  la piste. Les pistes vides et celles des caméras d'un montage multicaméra ne sont pas signalées.
 - **Nom du fichier** : le nom du fichier vidéo le plus présent dans le montage est proposé (sinon celui du projet).
 - **Artiste**, **Titre** et **Année** : trois cases écrites dans le fichier exporté (VLC, l'Explorateur et les lecteurs
   de musique les affichent). Elles sont proposées d'après le premier fichier posé : ce qu'il contient déjà, sinon son nom
@@ -1406,8 +1415,10 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
   - **Vidéo** : le **codec** (seuls ceux que le format accepte sont proposés : H.264, H.265, AV1, VP9, ProRes, FFV1,
     UT Video, Animation…), le **calcul** (automatique, carte NVIDIA, Intel Quick Sync ou processeur), la **taille de
     l'image** (celle du montage, 4K, 1440p, 1080p, 720p, 480p, vertical 9:16, carré 1:1 ou taille personnalisée) et
-    la **qualité** : curseur de **qualité constante** (conseillé) ou **débit fixe** en Mb/s ; pour ProRes, la
-    **variante** (Proxy, LT, 422, 422 HQ, 4444) ;
+    la **qualité** : curseur de **qualité constante** (conseillé), **débit moyen** en Mb/s (taille du fichier connue
+    d'avance : les passages qui bougent prennent un peu plus, les autres un peu moins) ou **qualité constante, débit
+    maximal** (le curseur, sans jamais dépasser le débit donné : les passages simples restent légers, souvent le plus
+    petit fichier) ; pour ProRes, la **variante** (Proxy, LT, 422, 422 HQ, 4444) ;
   - **Son** : le codec (AAC, MP3, Opus, AC3, E-AC3, DTS, FLAC, PCM 16 ou 24 bits, ou pas de son), le débit, la
     fréquence (48 kHz pour la vidéo, 44,1 kHz pour la musique) et les canaux : stéréo, mono ou **5.1**.
 - **AC3, E-AC3 et DTS** : sons de home cinéma, pour un ampli ou une télé (la plupart des navigateurs ne les lisent
@@ -1445,6 +1456,11 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
 - **Modifier** (bouton réglages de la ligne) : rouvre la fenêtre d'exportation avec ses réglages (nom, dossier,
   préréglage, format, qualité, taille…). En attente : elle partira avec les nouveaux réglages ; **en cours** : elle repart de
   zéro ; **finie** ou en échec : elle est refaite (après **Démarrer** si la file est arrêtée). C'est toujours le montage tel qu'il était au moment de l'ajout.
+- **Modifier le montage sur la ligne de temps…** (en bas de la fenêtre **Modifier**) : le montage de cette exportation
+  revient sur la ligne de temps, même s'il n'avait jamais été enregistré. Votre montage en cours est **mis de côté**, puis
+  rendu tel quel, avec ses annulations. Une barre au-dessus de l'aperçu propose **Mettre à jour l'exportation** (la ligne
+  reprend le montage modifié et les réglages choisis) ou **Abandonner les changements**. Fermer Pixane Video ou ouvrir un
+  autre projet pose d'abord la même question. Pour les exportations ajoutées à partir de cette version.
 - **Refaire** (flèche ronde d'une ligne finie, en échec ou annulée) : relance la même exportation, avec le même montage
   et les mêmes réglages. Si le fichier existe, Pixane Video demande avant de le remplacer. Possible tant que la ligne est
   dans la liste (elle est vidée en fermant Pixane Video).
@@ -1462,6 +1478,11 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
   Quand la dernière exportation est finie, une fenêtre compte une minute (**Ne pas éteindre** l'arrête), puis Pixane
   Video se ferme et l'ordinateur s'éteint. Un montage non enregistré est gardé par la sauvegarde automatique et proposé
   au démarrage suivant.
+- **Garder les exportations finies dans la liste après la fermeture** (Édition > Préférences > Montage > Exportation,
+  30 jours de base, réglable) : au démarrage suivant, même après l'extinction de l'ordinateur, les lignes finies sont
+  encore là (avec leur date) pour **Refaire**, **Modifier…** ou **Modifier le montage sur la ligne de temps…**. Seul le
+  petit montage de chaque ligne est gardé ; les fichiers exportés ne sont jamais effacés. Case décochée : la liste
+  repart vide à chaque démarrage.
 - Une **notification de Windows** prévient quand une exportation est finie (clic dessus : le fichier dans
   l'Explorateur). Quand toute la liste est finie, une seule notification le dit (avec le nombre de fichiers) et une
   **petite mélodie** sonne. Les deux se coupent dans **Édition > Préférences > Montage > Exportation**.

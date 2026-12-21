@@ -57,7 +57,8 @@ Free **video editing** software for Windows, with artificial intelligence that *
 - Screen, webcam and microphone recording; **zoom that follows the mouse** on each click and **Markers** templates (arrow, circle, box, click) for tutorials
 - **Open a photo in Pixane Photo** or send it the displayed frame of a video
 - Background **export queue** with presets (YouTube, Instagram, TikTok, family…): MP4, MOV, MKV, WebM, GIF, PNG sequence, sound only; H.264, H.265, AV1, VP9, ProRes… by the graphics card (NVIDIA, Intel Quick Sync) or the processor; stereo or 5.1 sound; **final loudness** set (-14, -16 or -23 LUFS) so every video sounds equally loud
-- Export queue started when you want (**Start**): **pause and resume**, **stop** the whole queue or a single export, finish the current file before stopping or quitting, **change** or **redo** a finished export, **list saved automatically** to finish it later, name already taken flagged; **logo** placed with the mouse; notification and PC shutdown at the end
+- Export queue started when you want (**Start**): **pause and resume**, **stop** the whole queue or a single export, finish the current file before stopping or quitting, **change** or **redo** a finished export, **list saved automatically** to finish it later, name already taken flagged; **logo** placed with the mouse; notification and PC shutdown at the end; finished exports kept after closing, **an export's sequence changed on the timeline**
+- **Constant quality, maximum bitrate** for light files; muted or hidden tracks and videos without sound flagged before exporting; **automatic clean-up** of the work folder
 
 **Comfort**
 - Interface in **French** and **English**, **translatable by anyone into their language** (an Excel workbook to fill in, tried right away); light or dark theme, **font and text size** of your choice, interface size from 75 % to 200 %; **PC usage** (processor, graphics card, memory) at the bottom of the window
@@ -108,7 +109,7 @@ Welcome to all future Pixane Video users!
 What follows is the full guide. It is the same text as the `docs\guide.en.md` file shipped with the program and shown in its **Help > Pixane Video guide** window (with a search; **F1** opens it on the shortcuts). The tutorials are in [`docs/tutoriels/en`](docs/tutoriels/en).
 
 <!-- guide -->
-*Version 0.31.1 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
+*Version 0.32.0 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
 
 ## The window
 
@@ -191,6 +192,11 @@ again on the last section seen).
   another one, the arrow to go back to the default folder. The work folder holds files that are remade
   automatically (title pictures, transition patterns, light copies, thumbnails, waveforms, cutout computations…).
   Its size is shown; **Empty the work folder** frees the space without touching projects, media or exports.
+  **Automatic clean-up**: at start-up, in the background, files not used for the chosen number of days (30 by
+  default) are deleted, and the rendered preview can be limited to a size (in GB; the oldest go first). Only what is
+  remade automatically (rendered preview, light copies, thumbnails, waveforms); those of the open sequence are never
+  deleted, nor the AI computations (removed text, separated voices, cutout), which take long to redo. Both boxes can be
+  unticked.
 - **Backup**: automatic backup every 1, 2, 5 or 10 minutes, or never.
 - **Artificial intelligence**: language spoken in videos (default choice for automatic subtitles); download or
   delete the models for automatic subtitles (548 MB), person cutout (25 MB) and voice / music separation
@@ -1330,6 +1336,10 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
   exported in 1080p), a message says so, with the **Use the edit's size** button. A **fixed bit rate too low** for the
   chosen size is pointed out too, with a button to set the advised bit rate. Nothing is blocked: export anyway if you
   mean it.
+- **Forgotten tracks**: before exporting, the window also points out an edit where **no sound** plays, **muted audio
+  tracks** and **hidden video tracks** that hold clips (they will not be in the file), and **videos without sound** (no
+  sound clip while they are shown). To fix it: **Cancel**, then the track's sound or eye button. Empty tracks and the
+  camera tracks of a multicamera edit are not pointed out.
 - **File name**: the name of the video file most present in the edit is suggested (otherwise the project's name).
 - **Artist**, **Title** and **Year**: three boxes written into the exported file (VLC, File Explorer and music players
   show them). They are suggested from the first file placed: what it already holds, otherwise its name when it is written
@@ -1360,7 +1370,9 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
   - **Video**: the **codec** (only those the format accepts are offered: H.264, H.265, AV1, VP9, ProRes, FFV1, UT
     Video, Animation…), the **encoding** (automatic, NVIDIA card, Intel Quick Sync or processor), the **picture size**
     (same as the edit, 4K, 1440p, 1080p, 720p, 480p, vertical 9:16, square 1:1 or a custom size) and the **quality**:
-    **constant quality** slider (recommended) or **fixed bitrate** in Mb/s; for ProRes, the **variant** (Proxy, LT,
+    **constant quality** slider (recommended), **average bitrate** in Mb/s (file size known in advance: moving
+    parts take a little more, the others a little less) or **constant quality, maximum bitrate** (the slider, never
+    above the given bitrate: simple parts stay light, often the smallest file); for ProRes, the **variant** (Proxy, LT,
     422, 422 HQ, 4444);
   - **Sound**: the codec (AAC, MP3, Opus, AC3, E-AC3, DTS, FLAC, 16 or 24-bit PCM, or no sound), the bitrate, the
     sample rate (48 kHz for video, 44.1 kHz for music) and the channels: stereo, mono or **5.1**.
@@ -1389,6 +1401,11 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
 - **Change** (settings button on the line): reopens the export window with its settings (name, folder, preset, format,
   quality, size…). Waiting: it will start with the new settings; **in progress**: it starts again from zero; **finished** or
   failed: it is redone. It is always the edit as it was when the export was added.
+- **Change the edit on the timeline…** (at the bottom of the **Change** window): the edit of this export comes back on the
+  timeline, even if it was never saved. Your current edit is **set aside**, then given back as it was, with its undo
+  history. A bar above the preview offers **Update the export** (the line takes the changed edit and the chosen settings) or
+  **Discard the changes**. Closing Pixane Video or opening another project asks the same question first. For exports added
+  from this version on.
 - **Redo** (round arrow on a finished, failed or cancelled line): runs the same export again, with the same edit and the
   same settings. If the file exists, Pixane Video asks before replacing it. Possible as long as the line is in the list
   (it is emptied when Pixane Video closes).
@@ -1412,6 +1429,10 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
 - **Shut down the computer when all exports are finished** (box under the list): tick it each time. When the last
   export is finished, a window counts down one minute (**Do not shut down** stops it), then Pixane Video closes and the
   computer shuts down. An unsaved sequence is kept by the automatic backup and offered at the next start.
+- **Keep finished exports in the list after closing** (Edit > Preferences > Edit > Export, 30 days by default,
+  adjustable): at the next start, even after the computer was shut down, finished lines are still there (with their
+  date) for **Redo**, **Edit…** or **Change the edit on the timeline…**. Only the small sequence file of each line is
+  kept; exported files are never deleted. Box unticked: the list starts empty at each start.
 - A **Windows notification** tells you when an export is finished (click it: the file in Explorer). When the whole
   queue is finished, a single notification says so (with the number of files) and a **short tune** plays. Turn them
   off in **Edit > Preferences > Edit > Export**.
