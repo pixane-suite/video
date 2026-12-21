@@ -104,7 +104,7 @@ double bitsParPoint(const Reglages &r)
 QJsonObject Reglages::json() const
 {
     return {{"format", format},       {"video", video},         {"materiel", materiel}, {"qualite", qualite},
-            {"debit", debit},         {"variante", variante},   {"son", son},           {"debitSon", debitSon},
+            {"debit", debit},         {"plafond", plafond},     {"variante", variante},   {"son", son},           {"debitSon", debitSon},
             {"frequence", frequence}, {"canaux", canaux},       {"sonie", sonie},       {"cote", cote},         {"largeur", perso.width()},
             {"hauteur", perso.height()}, {"logo", logo}, {"logoX", logoX}, {"logoY", logoY}, {"logoL", logoL},
             {"logoOpacite", logoOpacite}, {"logoFondu", logoFondu}};
@@ -118,6 +118,7 @@ Reglages Reglages::depuis(const QJsonObject &o)
     r.materiel = o.value("materiel").toString(r.materiel);
     r.qualite = std::clamp(o.value("qualite").toInt(r.qualite), 0, 100);
     r.debit = std::clamp(o.value("debit").toDouble(0), 0.0, 1000.0);
+    r.plafond = r.debit > 0 && o.value("plafond").toBool(false);
     r.variante = std::clamp(o.value("variante").toInt(r.variante), 0, 4);
     r.son = o.value("son").toString(r.son);
     r.debitSon = std::clamp(o.value("debitSon").toInt(r.debitSon), 32, 1536);
@@ -454,6 +455,11 @@ QStringList proprietes(const Reglages &r, QSize taille, double ips)
     const QString materiel = materielUtilise(r);
     const QString debit = QStringLiteral("%1k").arg(qRound(r.debit * 1000));
     const QString debitMax = QStringLiteral("%1k").arg(qRound(r.debit * 1500));
+    // « qualité constante, débit maximal » (Christophe, 21/12/2026) : la qualité du curseur, jamais au-dessus du débit
+    // donné ; les passages simples restent légers. Mémoire tampon de 2 secondes au débit maximal.
+    const bool plafond = r.debit > 0 && r.plafond;
+    const QString plafondMax = QStringLiteral("%1k").arg(qRound(r.debit * 1000));
+    const QString tampon = QStringLiteral("%1k").arg(qRound(r.debit * 2000));
     if (r.video.isEmpty()) {
         p << "vn=1";
     } else if ((v == QLatin1String("h264") || v == QLatin1String("h265")) && materiel == QLatin1String("nvidia")) {
@@ -461,32 +467,41 @@ QStringList proprietes(const Reglages &r, QSize taille, double ips)
           << (r.qualite >= 90 ? "preset=p7" : "preset=p5") << "tune=hq";
         if (v == QLatin1String("h264"))
             p << "profile=high";
-        if (r.debit > 0)
+        if (plafond)
+            p << "rc=vbr" << "vb=0" << QStringLiteral("cq=%1").arg(cq(r.qualite)) << "maxrate=" + plafondMax
+              << "bufsize=" + tampon;
+        else if (r.debit > 0)
             p << "rc=vbr" << "vb=" + debit << "maxrate=" + debitMax;
         else
             p << "rc=vbr" << "vb=0" << QStringLiteral("cq=%1").arg(cq(r.qualite));
     } else if ((v == QLatin1String("h264") || v == QLatin1String("h265")) && materiel == QLatin1String("intel")) {
         p << (v == QLatin1String("h264") ? "vcodec=h264_qsv" : "vcodec=hevc_qsv")
           << (r.qualite >= 90 ? "preset=veryslow" : "preset=medium");
-        if (r.debit > 0)
+        if (plafond) // Quick Sync : pas de qualité constante plafonnée sûre partout ; moyenne aux 7/10 du maximum
+            p << QStringLiteral("vb=%1k").arg(qRound(r.debit * 700)) << "maxrate=" + plafondMax << "bufsize=" + tampon;
+        else if (r.debit > 0)
             p << "vb=" + debit << "maxrate=" + debitMax;
         else
             p << QStringLiteral("global_quality=%1").arg(cq(r.qualite));
     } else if (v == QLatin1String("h264")) {
         // OpenH264 (BSD) : réglé par le débit seulement
-        const double mbps = r.debit > 0 ? r.debit
-                                         : taille.width() * double(taille.height()) * ips * bitsParPoint(r) / 1e6;
+        const double selon = taille.width() * double(taille.height()) * ips * bitsParPoint(r) / 1e6;
+        const double mbps = plafond ? std::min(selon, r.debit) : r.debit > 0 ? r.debit : selon;
         p << "vcodec=libopenh264" << "allow_skip_frames=0" << "profile=high"
           << QStringLiteral("vb=%1k").arg(qRound(std::clamp(mbps, 0.3, 200.0) * 1000));
     } else if (v == QLatin1String("av1")) {
         p << "vcodec=libsvtav1" << "preset=8";
-        if (r.debit > 0)
+        if (plafond)
+            p << QStringLiteral("crf=%1").arg(crf(r.qualite)) << "maxrate=" + plafondMax << "bufsize=" + tampon;
+        else if (r.debit > 0)
             p << "vb=" + debit;
         else
             p << QStringLiteral("crf=%1").arg(crf(r.qualite));
     } else if (v == QLatin1String("vp9")) {
         p << "vcodec=libvpx-vp9" << "deadline=good" << "cpu-used=3" << "row-mt=1";
-        if (r.debit > 0)
+        if (plafond) // qualité contrainte de libvpx : crf, et le débit donné comme limite
+            p << QStringLiteral("crf=%1").arg(crf(r.qualite)) << "vb=" + plafondMax << "maxrate=" + plafondMax;
+        else if (r.debit > 0)
             p << "vb=" + debit;
         else
             p << QStringLiteral("crf=%1").arg(crf(r.qualite)) << "vb=0";
@@ -603,7 +618,9 @@ double tailleEstimee(const Reglages &r, QSize taille, double ips, double seconde
     if (v.isEmpty())
         bps = 0;
     else if (avecQualite(v))
-        bps = r.debit > 0 ? r.debit * 1e6 : points * bitsParPoint(r);
+        bps = r.debit > 0 && r.plafond ? std::min(r.debit * 1e6, points * bitsParPoint(r))
+              : r.debit > 0           ? r.debit * 1e6
+                                      : points * bitsParPoint(r);
     else if (v == QLatin1String("prores"))
         bps = points * QList<double>{0.7, 1.6, 2.3, 3.5, 5.3}.value(r.variante); // débits d'Apple
     else if (v == QLatin1String("gif"))

@@ -1306,8 +1306,10 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
   - **Vidéo** : le **codec** (seuls ceux que le format accepte sont proposés : H.264, H.265, AV1, VP9, ProRes, FFV1,
     UT Video, Animation…), le **calcul** (automatique, carte NVIDIA, Intel Quick Sync ou processeur), la **taille de
     l'image** (celle du montage, 4K, 1440p, 1080p, 720p, 480p, vertical 9:16, carré 1:1 ou taille personnalisée) et
-    la **qualité** : curseur de **qualité constante** (conseillé) ou **débit fixe** en Mb/s ; pour ProRes, la
-    **variante** (Proxy, LT, 422, 422 HQ, 4444) ;
+    la **qualité** : curseur de **qualité constante** (conseillé), **débit moyen** en Mb/s (taille du fichier connue
+    d'avance : les passages qui bougent prennent un peu plus, les autres un peu moins) ou **qualité constante, débit
+    maximal** (le curseur, sans jamais dépasser le débit donné : les passages simples restent légers, souvent le plus
+    petit fichier) ; pour ProRes, la **variante** (Proxy, LT, 422, 422 HQ, 4444) ;
   - **Son** : le codec (AAC, MP3, Opus, AC3, E-AC3, DTS, FLAC, PCM 16 ou 24 bits, ou pas de son), le débit, la
     fréquence (48 kHz pour la vidéo, 44,1 kHz pour la musique) et les canaux : stéréo, mono ou **5.1**.
 - **AC3, E-AC3 et DTS** : sons de home cinéma, pour un ampli ou une télé (la plupart des navigateurs ne les lisent

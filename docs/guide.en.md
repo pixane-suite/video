@@ -1261,7 +1261,9 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
   - **Video**: the **codec** (only those the format accepts are offered: H.264, H.265, AV1, VP9, ProRes, FFV1, UT
     Video, Animation…), the **encoding** (automatic, NVIDIA card, Intel Quick Sync or processor), the **picture size**
     (same as the edit, 4K, 1440p, 1080p, 720p, 480p, vertical 9:16, square 1:1 or a custom size) and the **quality**:
-    **constant quality** slider (recommended) or **fixed bitrate** in Mb/s; for ProRes, the **variant** (Proxy, LT,
+    **constant quality** slider (recommended), **average bitrate** in Mb/s (file size known in advance: moving
+    parts take a little more, the others a little less) or **constant quality, maximum bitrate** (the slider, never
+    above the given bitrate: simple parts stay light, often the smallest file); for ProRes, the **variant** (Proxy, LT,
     422, 422 HQ, 4444);
   - **Sound**: the codec (AAC, MP3, Opus, AC3, E-AC3, DTS, FLAC, 16 or 24-bit PCM, or no sound), the bitrate, the
     sample rate (48 kHz for video, 44.1 kHz for music) and the channels: stereo, mono or **5.1**.

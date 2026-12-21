@@ -18,6 +18,8 @@ Les installateurs gardent le numéro 0.31.1 jusqu'à la prochaine publication.
 - **Ménage automatique du dossier de travail** (Préférences > Dossiers) : fichiers refaits automatiquement qui n'ont pas
   servi depuis X jours effacés au démarrage ; taille maximale de l'aperçu calculé au choix. Montage ouvert et calculs de
   l'IA jamais touchés.
+- **Exporter : « Qualité constante, débit maximal »** : la qualité du curseur sans jamais dépasser le débit donné
+  (fichiers plus légers) ; « Débit fixe » s'appelle maintenant « Débit moyen » (c'en était déjà un).
 
 ## Corrections
 

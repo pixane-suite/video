@@ -225,9 +225,13 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
     hp->addStretch();
     m_mode = new QComboBox(formeVideo);
     m_mode->addItem(tr("Qualité constante (conseillé)"), 0);
-    m_mode->addItem(tr("Débit fixe"), 1);
+    m_mode->addItem(tr("Débit moyen"), 1);
+    m_mode->addItem(tr("Qualité constante, débit maximal"), 2);
     m_mode->setToolTip(tr("Qualité constante : même qualité partout, la taille du fichier dépend de l'image.\n"
-                          "Débit fixe : taille du fichier connue d'avance (pour un site qui impose un débit)."));
+                          "Débit moyen : taille du fichier connue d'avance (pour un site qui impose un débit) ; les "
+                          "passages qui bougent prennent un peu plus, les autres un peu moins.\n"
+                          "Qualité constante, débit maximal : la qualité choisie, sans jamais dépasser le débit donné ; "
+                          "les passages simples restent légers (souvent le plus petit fichier)."));
     m_ligneQualite = new QWidget(formeVideo);
     auto *hq = new QHBoxLayout(m_ligneQualite);
     hq->setContentsMargins(0, 0, 0, 0);
@@ -643,7 +647,7 @@ void DialogueExport::charger(const Reglages &r)
     choisir(m_taille, r.cote);
     m_largeur->setValue(r.perso.width());
     m_hauteur->setValue(r.perso.height());
-    m_mode->setCurrentIndex(r.debit > 0 ? 1 : 0);
+    m_mode->setCurrentIndex(r.debit > 0 ? (r.plafond ? 2 : 1) : 0);
     if (r.debit > 0)
         m_debit->setValue(r.debit);
     m_qualite->setValue(r.qualite);
@@ -695,8 +699,10 @@ void DialogueExport::majCodec()
     activer(m_materiel, 3, v != QLatin1String("h265")); // pas d'encodeur H.265 libre pour le processeur
     m_formVideo->setRowVisible(m_lignePerso, m_taille->currentData().toInt() == -3);
     m_formVideo->setRowVisible(m_mode, qualite);
-    m_formVideo->setRowVisible(m_ligneQualite, qualite && m_mode->currentIndex() == 0);
-    m_formVideo->setRowVisible(m_debit, qualite && m_mode->currentIndex() == 1);
+    m_formVideo->setRowVisible(m_ligneQualite, qualite && m_mode->currentIndex() != 1);
+    m_formVideo->setRowVisible(m_debit, qualite && m_mode->currentIndex() != 0);
+    if (auto *l = qobject_cast<QLabel *>(m_formVideo->labelForField(m_debit)))
+        l->setText(m_mode->currentIndex() == 2 ? tr("Débit maximal") : tr("Débit moyen"));
     m_formVideo->setRowVisible(m_variante, v == QLatin1String("prores"));
     QString note;
     if (v == QLatin1String("gif"))
@@ -754,7 +760,8 @@ Reglages DialogueExport::reglages() const
                                                                                        : m_codec->currentData().toString();
     r.materiel = m_materiel->currentData().toString();
     r.qualite = m_qualite->value();
-    r.debit = m_mode->currentIndex() == 1 && exportation::avecQualite(r.video) ? m_debit->value() : 0;
+    r.debit = m_mode->currentIndex() != 0 && exportation::avecQualite(r.video) ? m_debit->value() : 0;
+    r.plafond = r.debit > 0 && m_mode->currentIndex() == 2;
     r.variante = m_variante->currentData().toInt();
     r.son = m_son->currentData().toString();
     r.debitSon = m_debitSon->currentData().toInt();

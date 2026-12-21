@@ -1795,6 +1795,14 @@ int main(int argc, char *argv[])
             verifier(t == hd && exportation::reduit(k4, t, r) && exportation::debitConseille(r, t, 23.976) == 0,
                      "exportation : 4K vers 1080p à 5 Mb/s signalé comme plus petit, débit accepté");
             verifier(!exportation::reduit(hd, t, r), "exportation : 1080p vers 1080p, rien à signaler");
+            {
+                exportation::Reglages m = r;
+                m.plafond = true;
+                const exportation::Reglages relu = exportation::Reglages::depuis(m.json());
+                verifier(relu.plafond && relu.debit == 5 && !exportation::Reglages::depuis(r.json()).plafond
+                             && exportation::tailleEstimee(m, hd, 25, 60) <= exportation::tailleEstimee(r, hd, 25, 60),
+                         "exportation : qualité constante plafonnée relue, jamais plus lourde que le débit moyen");
+            }
             r.cote = 0;
             verifier(!exportation::reduit(k4, k4, r) && exportation::debitConseille(r, k4, 25) == 15,
                      "exportation : 4K à 5 Mb/s, 15 Mb/s conseillés");

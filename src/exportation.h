@@ -27,7 +27,8 @@ struct Reglages {
     QString video = QStringLiteral("h264");  // h264 h265 av1 vp9 prores ffv1 utvideo qtrle gif png
     QString materiel = QStringLiteral("auto"); // auto nvidia intel processeur
     int qualite = 75;                        // 0 (fichier léger) à 100 (qualité maximale)
-    double debit = 0;                        // Mb/s ; 0 = qualité constante (curseur)
+    double debit = 0;                        // Mb/s ; 0 = qualité constante (curseur) ; sinon débit moyen
+    bool plafond = false;                    // avec un débit : qualité constante (curseur), débit = maximum
     int variante = 3;                        // ProRes : 0 Proxy, 1 LT, 2 422, 3 422 HQ, 4 4444
     QString son = QStringLiteral("aac");     // aac mp3 opus ac3 eac3 dts flac pcm16 pcm24 copie ; vide = pas de son
     int debitSon = 320;                      // kb/s (sons compressés)
