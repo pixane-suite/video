@@ -861,6 +861,9 @@ qui l'entoure, petit morceau par petit morceau pour rester net.
 - La première fois, deux modèles (licence Apache 2.0, 213 Mo en tout) sont téléchargés : **PP-OCRv4** pour trouver le
   texte et **LaMa** pour refaire ce qui est caché (question posée, ou boutons des Préférences). Pour suivre un élément,
   le modèle **SAM 2.1** (Meta, licence Apache 2.0, 165 Mo) est téléchargé en plus, de la même façon.
+- **Grain vivant** : quand la zone refaite reste figée alors que le décor scintille (grain de la vidéo, poussière et
+  rayures de pellicule, neige d'une télé), Pixane Video y repose le grain de la même image, pris juste à côté : la
+  zone ne se voit plus comme une fenêtre immobile. Là où le décor refait bouge déjà comme autour, rien ne change.
 - **Contrôle automatique** : à la fin du calcul, Pixane Video regarde **chaque image** refaite, et celles juste avant
   et juste après la partie. Il mesure quelle part du texte d'origine se voit encore, en comparant l'endroit du texte au
   décor voisin. S'il trouve quelque chose, une fenêtre le dit, avec les temps, et **Voir l'endroit** y amène la lecture :

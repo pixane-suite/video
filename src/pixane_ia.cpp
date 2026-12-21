@@ -419,6 +419,8 @@ static int principal(int argc, wchar_t **argv)
         return enleverTexte(argc, argv);
     if (commande == "controle")
         return controlerTexte(argc, argv);
+    if (commande == "grain")
+        return animerGrain(argc, argv);
     if (commande == "traduire")
         return traduire(argc, argv);
     if (commande == "ameliorer")

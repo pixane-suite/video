@@ -23,6 +23,10 @@ Les installateurs gardent le numéro 0.32.0 jusqu'à la prochaine publication.
   encore visible), texte encore visible juste avant ou après la partie (fondu pas couvert), contour immobile. Une
   fenêtre le signale avec les temps (« Voir l'endroit ») ; l'assistant IA le reçoit dans ai_removal_status.
 
+- **Enlever un texte (IA) : grain vivant** : une zone refaite figée sur une vidéo qui scintille (grain, pellicule)
+  reçoit le grain de la même image pris juste à côté (mesuré sur House On A Hill : la zone vivait 3 fois moins que le
+  décor, maintenant presque autant).
+
 ## Corrections
 
 - **Image en trop à la fin d'une vidéo** : la longueur donnée par MLT comptait souvent une image de plus que le

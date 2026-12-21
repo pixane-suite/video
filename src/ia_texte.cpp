@@ -1251,6 +1251,7 @@ static std::vector<cv::Rect> petitesParties(const cv::Mat &masque, double f)
 #include "ia_flot.inc"
 #include "ia_masque_fin.inc"
 #include "ia_video.inc"
+#include "ia_grain.inc"
 #include "ia_controle.inc"
 
 int suivreElement(int argc, wchar_t **argv)
@@ -1313,19 +1314,29 @@ int enleverTexte(int argc, wchar_t **argv)
         reglage = finition::lire({}); // PIXANE_VIDEO (essais)
     g_partPremier = reglage.actif() ? 0.4 : 1.0;
     // contrôle des traces sur le résultat final (voir ia_controle.inc) ; une erreur ici ne fait pas échouer l'effacement
-    auto controler = [&] {
-        if (std::getenv("PIXANE_SANS_CONTROLE"))
-            return;
-        Lecteur v;
+    auto lecteur = [&](Lecteur &v) {
         if (!v.ouvrir(argv[2]))
-            return;
+            return false;
         for (int i = 10; i < argc; ++i) {
             const std::wstring a = argv[i];
             if (a.find(L'=') == std::wstring::npos || a.find(L'=') > 12)
                 if (!v.ajouterCouche(argv[i]))
-                    return;
+                    return false;
         }
-        controle::controler(v, argv[5]);
+        return true;
+    };
+    auto controler = [&] {
+        // grain vivant (voir ia_grain.inc), puis contrôle des traces sur le résultat final
+        if (!std::getenv("PIXANE_SANS_GRAIN")) {
+            Lecteur v;
+            if (lecteur(v))
+                grain::animer(v, argv[5]);
+        }
+        if (std::getenv("PIXANE_SANS_CONTROLE"))
+            return;
+        Lecteur v;
+        if (lecteur(v))
+            controle::controler(v, argv[5]);
     };
     const int r = premierPassage(argc, argv);
     if (r != 0)
@@ -1379,6 +1390,20 @@ int controlerTexte(int argc, wchar_t **argv)
         return 1;
     }
     std::printf("fini\n");
+    return 0;
+}
+
+int animerGrain(int argc, wchar_t **argv)
+{
+    if (argc < 4)
+        return 2;
+    Lecteur v;
+    if (!v.ouvrir(argv[2]))
+        return 1;
+    for (int i = 4; i < argc; ++i)
+        if (!v.ajouterCouche(argv[i]))
+            return 1;
+    std::printf(grain::animer(v, argv[3]) ? "fini\n" : "rien\n");
     return 0;
 }
 
