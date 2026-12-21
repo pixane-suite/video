@@ -10,8 +10,10 @@
 #include "exportation.h"
 #include "ligne_temps.h"
 #include "medias.h"
+#include "modeles_ia.h"
 #include "moniteur.h"
 #include "moteur.h"
+#include "texte_efface.h"
 #include "titres.h"
 #include "transitions.h"
 
@@ -161,9 +163,15 @@ void Fenetre::majAssistant()
             "You are controlling Pixane Video, a video editor open on the user's computer. Times are in seconds. Call "
             "read_timeline first to get track names (V1, V2 = video, A1, A2 = audio) and clip ids, and again after "
             "changes. Every change is in the editor's undo history (Ctrl+Z) and listed in the panel \"Changements de "
-            "l'assistant\" where the user can keep or refuse them all. Files must be given as full Windows paths. Heavy AI "
-            "tools (automatic subtitles, removing a text) open a window for the user to confirm. Answer the user in "
-            "their language.");
+            "l'assistant\" where the user can keep or refuse them all. Files must be given as full Windows paths. Automatic "
+            "subtitles open a window for the user to confirm. To erase a text, logo or element from a clip, use "
+            "ai_remove_text (find_text finds the text by itself), then ai_removal_status, then view_frame at several "
+            "times. WAY OF WORKING: always use Pixane Video's own tools first and check the result with view_frame. Only "
+            "if it is still not clean enough (try other zones, mode block or rectangle, or a shorter part), you may do "
+            "better with your own means on this computer (for example ffmpeg or a Python script), write the result to a "
+            "new video file and bring it back with import_media / place_clip, so that it stays in the editor and can be "
+            "undone; tell the user what you did and why. Never change or delete the user's original files. Answer the "
+            "user in their language.");
         m_assistant->executer = [this](const QString &nom, const QJsonObject &a) { return executerAssistant(nom, a); };
         connect(m_assistant, &assistant::Serveur::presence, this, [this](int n) {
             if (n > 0) {
@@ -463,6 +471,33 @@ void Fenetre::creerOutilsAssistant()
               schema({{"clip_id", entier("Video clip id")}, {"action", texte("upscale or slow_motion")},
                       {"factor", entier("upscale: 2 or 4; slow_motion: 2, 4 or 8")}}, {"clip_id", "action", "factor"}),
               true},
+        Outil{"ai_remove_text", "AI: erase a text (title, artist name, logo, subtitle) or an element (object, person) "
+              "from a video clip, with Pixane Video's own engine: real background taken from the other frames, then "
+              "LaMa / Flux Fill for what is never seen. Computed in the background (often more than a minute per "
+              "second of video): follow it with ai_removal_status, then check the result with view_frame at several "
+              "times. Each call adds one layer; several texts = several calls (or several zones). undo removes it.",
+              schema({{"clip_id", entier("Video clip id")},
+                      {"what", texte("text (default) or element (an object or a person; use track if it moves)")},
+                      {"zones", QJsonObject{{"type", "array"},
+                                            {"description", "Rectangles around what to erase, in % of the clip's picture "
+                                                            "(0 to 100): [{\"x\":..,\"y\":..,\"width\":..,\"height\":..}]. "
+                                                            "A little larger than the text or element."},
+                                            {"items", QJsonObject{{"type", "object"}}}}},
+                      {"find_text", booleen("Find the text automatically (OCR) at the time \"at\" instead of zones")},
+                      {"at", nombre("Timeline time (seconds) where the text or element is well visible (find_text, "
+                                    "track); default: start")},
+                      {"mode", texte("letters (only the letters: default for text), block (the whole text block) or "
+                                     "rectangle (everything in the zones: default for an element)")},
+                      {"start", nombre("Timeline time where the part to treat begins (default: start of the clip)")},
+                      {"end", nombre("Timeline time where it ends (default: end of the clip)")},
+                      {"track", booleen("element: it moves, follow it frame by frame (SAM 2.1; its shadow is "
+                                        "included)")},
+                      {"fine_parts", booleen("track: include thin parts (strings, wires)")}},
+                     {"clip_id"}),
+              true},
+        Outil{"ai_removal_status", "Progress of the text / element removals of a clip (ai_remove_text): for each "
+              "layer, ready, computing, waiting or failed.",
+              schema({{"clip_id", entier("Video clip id")}}, {"clip_id"})},
     };
 }
 
@@ -1037,6 +1072,112 @@ assistant::Reponse Fenetre::outilAssistant(const QString &nom, const QJsonObject
         activateWindow();
         return Reponse::ok(QStringLiteral("Started in Pixane Video (progress shown there). When it is done, the copy is on "
                                           "the track above and the original is off: call read_timeline later."));
+    }
+    if (nom == QLatin1String("ai_remove_text") || nom == QLatin1String("ai_removal_status")) {
+        const ClipPose c = m_moteur->clip(clipId);
+        if (!clipExiste(clipId) || c.estSon || c.estTitre || c.estImage || c.chemin.isEmpty())
+            return Reponse::echec(QStringLiteral("%1 needs the id of a video clip (see read_timeline).").arg(nom));
+        const double ips = m_moteur->ips() > 0 ? m_moteur->ips() : 25;
+        const double a0 = c.imageFichier(c.entree) / ips, b0 = c.imageFichier(c.sortie) / ips;
+        // couches déjà là : prêtes, en calcul, en attente ou en échec
+        QStringList faites;
+        QJsonArray couches;
+        for (int k = 0; k < c.effets.textes.size(); ++k) {
+            double x = std::min(a0, b0), y = std::max(a0, b0);
+            if (!c.effets.textes[k].limiter(x, y))
+                continue;
+            const QString f = texteefface::chemin(c.chemin, c.effets.textes, k);
+            const bool pret = texteefface::pret(f, x, y);
+            if (pret)
+                faites << f;
+            const QString etat = pret ? QStringLiteral("ready")
+                                 : m_echecsTextes.contains(f) ? QStringLiteral("failed or stopped")
+                                 : m_textes->attendu(f) ? QStringLiteral("computing or waiting")
+                                                        : QStringLiteral("waiting for the layers before it");
+            couches.append(QJsonObject{{"layer", k + 1}, {"mode", texteefface::nomMode(c.effets.textes[k].mode)},
+                                       {"tracked", c.effets.textes[k].suivi >= 0}, {"state", etat}});
+        }
+        if (nom == QLatin1String("ai_removal_status")) {
+            QJsonObject r{{"clip_id", clipId}, {"layers", couches}, {"jobs_left", m_textes->restantes()},
+                          {"current_job_percent", m_textes->pourcentEnCours()}};
+            return Reponse::ok(json(r) + QStringLiteral("\nWhen every layer is ready, check with view_frame at several "
+                                                       "times (start, middle, end of the part)."));
+        }
+        if (!modelesia::installe(modelesia::reperageTexte()) || !modelesia::installe(modelesia::lama()))
+            return Reponse::echec(QStringLiteral("The AI models for removing a text are not downloaded yet: ask the user "
+                                                 "to use AI > Remove a text once (Pixane Video asks to download them)."));
+        const bool element = a.value("what").toString() == QLatin1String("element");
+        if (!element && !a.value("what").toString().isEmpty() && a.value("what").toString() != QLatin1String("text"))
+            return Reponse::echec(QStringLiteral("what must be text or element."));
+        // temps de la ligne de temps -> secondes du fichier
+        const auto seconde = [&](double t) {
+            const int i = std::clamp(int(std::lround(t * ips)), c.debut, c.fin() - 1);
+            return c.imageFichier(c.entree + i - c.debut) / ips;
+        };
+        const double debutClip = c.debut / ips;
+        texteefface::Couche k;
+        const QString mode = a.value("mode").toString();
+        k.mode = mode == QLatin1String("letters") ? 0 : mode == QLatin1String("block") ? 1
+                 : mode == QLatin1String("rectangle") ? 2 : element ? 2 : 0;
+        if (!mode.isEmpty() && mode != QLatin1String("letters") && mode != QLatin1String("block")
+            && mode != QLatin1String("rectangle"))
+            return Reponse::echec(QStringLiteral("mode must be letters, block or rectangle."));
+        if (a.contains("start"))
+            k.debut = seconde(a.value("start").toDouble());
+        if (a.contains("end"))
+            k.fin = seconde(a.value("end").toDouble());
+        if (k.debut >= 0 && k.fin >= 0 && k.fin < k.debut)
+            std::swap(k.debut, k.fin);
+        const double vu = seconde(a.contains("at") ? a.value("at").toDouble()
+                                                   : a.contains("start") ? a.value("start").toDouble() : debutClip);
+        for (const QJsonValue &v : a.value("zones").toArray()) {
+            const QJsonObject z = v.toObject();
+            QRectF r(z.value("x").toDouble() / 100, z.value("y").toDouble() / 100, z.value("width").toDouble() / 100,
+                     z.value("height").toDouble() / 100);
+            r = r.intersected(QRectF(0, 0, 1, 1));
+            if (r.width() <= 0.001 || r.height() <= 0.001)
+                return Reponse::echec(QStringLiteral("A zone is empty or outside the picture: x, y, width, height are in % "
+                                                     "of the picture (0 to 100)."));
+            k.zones << r;
+        }
+        QString infoZones;
+        if (a.value("find_text").toBool()) {
+            QString image, erreur;
+            QVector<QRectF> trouvees;
+            if (!texteefface::reperer(c.chemin, vu, image, trouvees, erreur, faites))
+                return Reponse::echec(QStringLiteral("Finding the text failed: %1").arg(erreur));
+            if (trouvees.isEmpty())
+                return Reponse::echec(QStringLiteral("No text found at that time: give zones, or another time (at)."));
+            k.zones += trouvees;
+            QStringList l;
+            for (const QRectF &r : trouvees)
+                l << QStringLiteral("x %1, y %2, %3 x %4 %").arg(r.x() * 100, 0, 'f', 1).arg(r.y() * 100, 0, 'f', 1)
+                         .arg(r.width() * 100, 0, 'f', 1).arg(r.height() * 100, 0, 'f', 1);
+            infoZones = QStringLiteral(" Text found in %1 zone(s): %2.").arg(trouvees.size()).arg(l.join(QStringLiteral("; ")));
+        }
+        if (k.zones.isEmpty())
+            return Reponse::echec(QStringLiteral("Give zones (in % of the picture) or find_text true."));
+        if (a.value("track").toBool()) {
+            if (!modelesia::installes(modelesia::suivi()))
+                return Reponse::echec(QStringLiteral("Following an element needs the SAM 2.1 model, not downloaded yet: ask "
+                                                     "the user to use AI > Remove an element once, with \"follow\"."));
+            k.suivi = vu;
+            k.fines = a.value("fine_parts").toBool();
+            k.mode = 2;
+        }
+        Effets e = c.effets;
+        e.textes << k;
+        m_echecsTextes.clear(); // on réessaie
+        m_moteur->reglerEffets(clipId, e);
+        verifierTextes();
+        double x = std::min(a0, b0), y = std::max(a0, b0);
+        k.limiter(x, y);
+        return Reponse::ok(QStringLiteral("Layer %1 added: %2 of the clip file from %3 s to %4 s, computed in the background "
+                                          "(the clip keeps its text until it is ready).%5 Follow it with ai_removal_status, "
+                                          "then check with view_frame.")
+                               .arg(e.textes.size())
+                               .arg(element ? QStringLiteral("element removed") : QStringLiteral("text removed"))
+                               .arg(x, 0, 'f', 2).arg(y, 0, 'f', 2).arg(infoZones));
     }
     return Reponse::echec(QStringLiteral("Unknown tool."));
 }

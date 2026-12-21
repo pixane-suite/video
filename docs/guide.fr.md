@@ -930,9 +930,15 @@ reste de sa configuration est gardé, avec une copie terminée par `.avant-pixan
   Ken Burns, un fond vert, un masque, poser une LUT, **détourer la personne**, changer le mode de fusion et le cadrage,
   masquer ou couper une piste, supprimer une piste, désactiver un clip, changer le format du montage (vertical…),
   **enregistrer le projet**, garder seulement **la voix ou la musique** (IA), **agrandir** ou **ralentir** un clip
-  (IA). Pour les sous-titres automatiques, **Enlever un texte**, **Enlever un élément**, **Égaliser le volume**, la
-  musique sous la voix, le format avec recadrage automatique, le multicaméra, le rythme, le visualiseur, la voix off et
-  la capture, il ouvre la fenêtre : c'est vous qui lancez le calcul.
+  (IA). Il sait aussi **enlever un texte ou un élément** d'un clip avec le moteur de Pixane Video : il donne la zone
+  (ou laisse trouver le texte), le début et la fin, suit l'élément qui bouge, regarde l'avancement du calcul puis
+  vérifie le résultat image par image. Pour les sous-titres automatiques, **Égaliser le volume**, la musique sous la
+  voix, le format avec recadrage automatique, le multicaméra, le rythme, le visualiseur, la voix off et la capture, il
+  ouvre la fenêtre : c'est vous qui lancez le calcul.
+- **Sa façon de travailler** : il utilise **d'abord les outils de Pixane Video** et regarde le résultat. Si ce n'est
+  toujours pas assez propre, il peut faire mieux par ses propres moyens sur votre PC (Claude Code, par exemple, avec
+  ffmpeg ou un petit programme), puis il remet le résultat dans le montage comme **un nouveau fichier vidéo** : il
+  reste annulable et il vous dit ce qu'il a fait. Il ne touche jamais à vos fichiers d'origine.
 - **Tout reste sous votre contrôle** : chaque changement va dans l'historique (Ctrl+Z) et dans le panneau
   **Changements de l'assistant**. **Garder** les accepte tous ; **Tout refuser** remet le montage comme il était
   avant le premier changement (Ctrl+Z les retrouve si vous changez d'avis).

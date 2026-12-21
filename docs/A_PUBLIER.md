@@ -14,6 +14,10 @@ Les installateurs gardent le numéro 0.32.0 jusqu'à la prochaine publication.
   désactiver un clip ; format du montage ; enregistrer le projet ; voix ou musique seule (IA) ; agrandir ou ralentir un
   clip (IA) ; fenêtres de plus : Enlever un élément, Égaliser le volume, musique sous la voix, format avec recadrage
   automatique, multicaméra, rythme, visualiseur, voix off, capture, réglages du montage.
+- **Assistant IA : il enlève lui-même un texte ou un élément** (34 outils) avec le moteur de Pixane Video, sans
+  fenêtre : zones ou texte trouvé seul, début / fin, élément suivi ; avancement (ai_removal_status) puis vérification.
+  Règle de travail : les outils de Pixane Video d'abord ; s'ils ne suffisent pas, ses propres moyens, résultat remis
+  comme nouveau fichier (annulable).
 
 ## Corrections
 

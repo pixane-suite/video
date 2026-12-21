@@ -898,9 +898,15 @@ rest of its configuration is kept, with a copy ending in `.avant-pixane`. In LM 
   export to the queue. It can also crop, make a Ken Burns move, a green screen, a mask, apply a LUT, **cut out the
   person**, change the blend mode and the framing, hide or mute a track, delete a track, turn a clip off, change the
   edit format (vertical…), **save the project**, keep only **the voice or the music** (AI), **enlarge** or **slow down**
-  a clip (AI). For automatic subtitles, **Remove a text**, **Remove an element**, **Even out the volume**, the music
-  under the voice, the format with automatic reframing, multicam, the beat, the visualizer, the voice-over and the
-  capture, it opens the window: you start the calculation.
+  a clip (AI). It can also **remove a text or an element** from a clip with Pixane Video's engine: it gives the zone
+  (or lets it find the text), the start and the end, follows an element that moves, watches the progress, then checks
+  the result frame by frame. For automatic subtitles, **Even out the volume**, the music under the voice, the format
+  with automatic reframing, multicam, the beat, the visualizer, the voice-over and the capture, it opens the window:
+  you start the calculation.
+- **Its way of working**: it uses **Pixane Video's own tools first** and looks at the result. If it is still not
+  clean enough, it can do better with its own means on your PC (Claude Code, for example, with ffmpeg or a small
+  program), then it brings the result back into the edit as **a new video file**: it can still be undone and it
+  tells you what it did. It never changes your original files.
 - **Everything stays under your control**: every change goes into the history (Ctrl+Z) and into the **Assistant's
   changes** panel. **Keep** accepts them all; **Refuse all** puts the edit back as it was before the first change
   (Ctrl+Z gets them back if you change your mind).
