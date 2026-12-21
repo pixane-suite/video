@@ -104,6 +104,8 @@ private:
     void lire(QTcpSocket *s);
     void traiterTampon(QTcpSocket *s);
     bool m_occupe = false;            // une demande est en train d'être traitée
+    QString m_enCours;                // outil en train de travailler (vide : aucun) : un autre reçoit « occupé »
+    qint64 m_debutEnCours = 0;        // début (ms depuis l'époque)
     QSet<QTcpSocket *> m_attente;     // connexions dont une demande attend la fin de celle-ci
     void repondre(QTcpSocket *s, int code, const QByteArray &corps, const QByteArray &type = "application/json");
     QTcpServer *m_serveur = nullptr;

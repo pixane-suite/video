@@ -2,7 +2,10 @@
 
 #include "journal_bord.h"
 
+#include <QApplication>
 #include <QCoreApplication>
+#include <QDateTime>
+#include <QWidget>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -551,8 +554,12 @@ void Serveur::repondre(QTcpSocket *s, int code, const QByteArray &corps, const Q
 void Serveur::lire(QTcpSocket *s)
 {
     m_tampons[s] += s->readAll();
-    if (m_occupe) { // une demande est en cours (image attendue…) : celle-ci passera juste après
-        m_attente.insert(s);
+    if (m_occupe) {
+        if (!m_enCours.isEmpty()) { // un outil travaille : réponse tout de suite (« occupé » pour un autre outil)
+            traiterTampon(s);
+            return;
+        }
+        m_attente.insert(s); // sinon la demande passera juste après
         return;
     }
     m_occupe = true;
@@ -706,7 +713,21 @@ QJsonObject Serveur::traiter(const QJsonObject &d)
             return erreurRpc(id, -32602, QStringLiteral("Unknown tool: %1").arg(nom));
         jb::ecrire(jb::Partie::Assistant, jb::Niveau::Info, "assistant : outil %s %s", qUtf8Printable(nom),
                 QJsonDocument(p.value("arguments").toObject()).toJson(QJsonDocument::Compact).left(600).constData());
+        if (!m_enCours.isEmpty()) { // un autre outil n'a pas fini (calcul, fenêtre ouverte…)
+            const QWidget *fen = QApplication::activeModalWidget();
+            const QString texte =
+                QStringLiteral("Pixane Video is still busy with %1 (started %2 s ago).%3 Nothing was done: wait a little and "
+                               "call %4 again.")
+                    .arg(m_enCours)
+                    .arg((QDateTime::currentMSecsSinceEpoch() - m_debutEnCours) / 1000)
+                    .arg(fen ? QStringLiteral(" A window is open: \"%1\".").arg(fen->windowTitle()) : QString(), nom);
+            return resultat(QJsonObject{{"content", QJsonArray{QJsonObject{{"type", "text"}, {"text", texte}}}},
+                                        {"isError", true}});
+        }
+        m_enCours = nom;
+        m_debutEnCours = QDateTime::currentMSecsSinceEpoch();
         const Reponse r = executer(nom, p.value("arguments").toObject());
+        m_enCours.clear();
         QJsonArray contenu{QJsonObject{{"type", "text"}, {"text", r.texte}}};
         if (!r.png.isEmpty())
             contenu << QJsonObject{{"type", "image"}, {"data", QString::fromLatin1(r.png.toBase64())}, {"mimeType", "image/png"}};

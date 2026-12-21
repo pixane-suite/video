@@ -21,6 +21,9 @@ Les installateurs gardent le numéro 0.32.0 jusqu'à la prochaine publication.
 
 ## Corrections
 
+- **Assistant IA** : une demande envoyée pendant qu'une autre travaille reçoit tout de suite « Pixane Video est occupé
+  par… » au lieu de rester bloquée derrière (relais pixane-mcp à plusieurs connexions).
+
 - **Assistant IA** : une action longue n'est plus abandonnée après 10 minutes (1 heure maintenant).
 
 ## Le jour de la publication
