@@ -835,6 +835,9 @@ surroundings, small piece by small piece to stay sharp.
 - The first time, two models (Apache 2.0 licence, 213 MB in all) are downloaded: **PP-OCRv4** to find the text and
   **LaMa** to rebuild what is hidden (question asked, or buttons in the Preferences). To track an object, the
   **SAM 2.1** model (Meta, Apache 2.0 licence, 165 MB) is also downloaded, in the same way.
+- **Drop shadow and real scenery**: a title's soft shadow (grey on a light wall) is removed with it. When the hidden
+  scenery shows later in the shot (the title goes away, the camera slowly drifts), Pixane Video looks for it up to a
+  few seconds further, aligns it exactly and uses it instead of inventing it.
 - **Living grain**: when the redone area stays still while the scenery flickers (video grain, film dust and
   scratches, TV snow), Pixane Video lays the grain of the same frame, taken just next to it, back into the area: it no
   longer shows as a still window. Where the redone scenery already moves like its surroundings, nothing changes.

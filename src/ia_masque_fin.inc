@@ -270,8 +270,21 @@ static LettresFines lettresCouleur(const std::vector<cv::Mat> &vues, const cv::M
         m(c - cv::Point(dx, dy)).copyTo(x(c));
         return x;
     };
-    // ombre portée : le décalage où la même forme tombe sur du sombre immobile, et pas du côté opposé
-    const cv::Mat sombre = (clair < 45) & (dev < 9);
+    // ombre portée : le décalage où la même forme tombe sur du sombre immobile, et pas du côté opposé. Sombre : presque
+    // noir, ou nettement plus sombre que le décor juste autour (ombre douce sur un mur clair : Loïc Nottet, Mr/Mme)
+    cv::Mat plusSombre;
+    {
+        cv::Mat hors, c = clair.clone(), ref, poids;
+        cv::dilate(lettres, hors, rond(5 * echelle));
+        c.setTo(0, hors);
+        cv::Mat(hors == 0).convertTo(poids, CV_32F, 1.0 / 255);
+        const double sg = 20 * echelle;
+        cv::GaussianBlur(c, ref, cv::Size(0, 0), sg);
+        cv::GaussianBlur(poids, poids, cv::Size(0, 0), sg);
+        cv::divide(ref, cv::max(poids, 1e-3), ref);
+        plusSombre = (clair < 0.72 * ref) & (ref > 70) & (hors == 0);
+    }
+    const cv::Mat sombre = ((clair < 45) | plusSombre) & (dev < 9);
     cv::Point ombre(0, 0);
     bool avecOmbre = false;
     {
@@ -300,7 +313,11 @@ static LettresFines lettresCouleur(const std::vector<cv::Mat> &vues, const cv::M
                 }
             }
         // au bord de la recherche : tout est noir par là, ce n'est pas une ombre
-        avecOmbre = std::abs(ombre.x) < rayon && std::abs(ombre.y) < rayon && pMeilleur > 0.6 && pMeilleur - part(-ombre.x, -ombre.y) > 0.12;
+        avecOmbre = std::abs(ombre.x) < rayon && std::abs(ombre.y) < rayon && pMeilleur - part(-ombre.x, -ombre.y) > 0.12
+                    && (pMeilleur > 0.6 || (pMeilleur > 0.25 && pMeilleur > 3 * part(-ombre.x, -ombre.y))); // douce : d'un côté
+        if (std::getenv("PIXANE_DIAG"))
+            std::fprintf(stderr, "fin : ombre %d,%d part %.2f oppose %.2f rayon %d\n", ombre.x, ombre.y, pMeilleur,
+                         part(-ombre.x, -ombre.y), rayon);
         ombre *= 2;
     }
     cv::Mat forme = lettres.clone();
@@ -309,7 +326,7 @@ static LettresFines lettresCouleur(const std::vector<cv::Mat> &vues, const cv::M
         for (int k = 1; k <= 24; ++k)
             o |= decaler(lettres, int(std::lround(ombre.x * 1.7 * k / 24)), int(std::lround(ombre.y * 1.7 * k / 24)));
         cv::dilate(o, o, rond(9 * echelle));
-        forme |= o & (sombres > 0.8);
+        forme |= o & ((sombres > 0.8) | plusSombre);
     }
     { // éclaboussures : petites taches immobiles, sombres ou de la couleur du titre
         cv::Mat autour, loin, noires = cv::Mat::zeros(t, CV_32F), teintes = noires.clone();

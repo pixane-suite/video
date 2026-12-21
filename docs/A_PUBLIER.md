@@ -27,6 +27,10 @@ Les installateurs gardent le numéro 0.32.0 jusqu'à la prochaine publication.
   reçoit le grain de la même image pris juste à côté (mesuré sur House On A Hill : la zone vivait 3 fois moins que le
   décor, maintenant presque autant).
 
+- **Enlever un texte (IA) : ombre portée douce et vrai décor pris plus loin** : l'ombre grise d'un titre sur un fond
+  clair est reconnue ; le décor visible plus tard dans le plan est cherché jusqu'à 3 s plus loin et recalé directement
+  (Loïc Nottet, Mr/Mme : vraies fenêtres au lieu de fenêtres inventées).
+
 ## Corrections
 
 - **Image en trop à la fin d'une vidéo** : la longueur donnée par MLT comptait souvent une image de plus que le

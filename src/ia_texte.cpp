@@ -2183,13 +2183,57 @@ static int premierPassage(int argc, wchar_t **argv)
             if (parEndroit && cv::countNonZero(reste) > 0) {
                 const int aRemplir = cv::countNonZero(reste);
                 int essais = 0;
-                for (int s : ordre) {
-                    if (vraiDecor || ++essais > 4)
+                // l'image propre la plus proche est souvent prise pendant le fondu du titre (floue, plus sombre) : des
+                // images plus loin, toutes les demi-secondes, du même côté (Loïc Nottet : nette 1 s après la fin du titre)
+                std::vector<int> candidats = ordre;
+                const int pasLoin = std::max(1, int(std::lround(ips / 2)));
+                for (int s : ordre)
+                    for (int k = 1; k <= 6; ++k) {
+                        const int u = s > t ? s + k * pasLoin : s - k * pasLoin;
+                        if (u >= w0 && u <= w1 && std::find(candidats.begin(), candidats.end(), u) == candidats.end())
+                            candidats.push_back(u);
+                    }
+                for (int s : candidats) {
+                    if (vraiDecor || ++essais > 8)
                         break;
                     const auto hst = s == t ? std::nullopt : homographie(s, t);
                     if (!hst || s < w0 || s > w1)
                         continue;
-                    const cv::Matx33d Hc = T * E * *hst * Ei;
+                    cv::Matx33d Hc = T * E * *hst * Ei;
+                    { // recalage direct sur le décor autour du titre : le mouvement additionné image par image dérive
+                      // sur une source lointaine (caméra qui glisse lentement : Loïc Nottet, 50 pixels en 3 s)
+                        const cv::Mat ps0 = pleine(s);
+                        if (!ps0.empty()) {
+                            const double g = std::min(1.0, 900.0 / std::max(cadre.width, cadre.height));
+                            const cv::Matx33d G(g, 0, 0, 0, g, 0, 0, 0, 1);
+                            const cv::Size tg(std::max(16, int(cadre.width * g)), std::max(16, int(cadre.height * g)));
+                            cv::Mat sg, ag, masque;
+                            cv::warpPerspective(ps0, sg, cv::Mat(G * Hc), tg, cv::INTER_AREA, cv::BORDER_REPLICATE);
+                            cv::resize(a, ag, tg, 0, 0, cv::INTER_AREA);
+                            cv::cvtColor(sg, sg, cv::COLOR_BGR2GRAY);
+                            cv::cvtColor(ag, ag, cv::COLOR_BGR2GRAY);
+                            cv::resize(elargir(m, 25) == 0, masque, tg, 0, 0, cv::INTER_NEAREST);
+                            if (cv::countNonZero(masque) > tg.area() / 5) {
+                                cv::Mat w = cv::Mat::eye(3, 3, CV_32F);
+                                try {
+                                    const double cc = cv::findTransformECC(ag, sg, w, cv::MOTION_HOMOGRAPHY,
+                                                                           cv::TermCriteria(cv::TermCriteria::COUNT + cv::TermCriteria::EPS, 60, 1e-5),
+                                                                           masque, 5);
+                                    cv::Matx33d W;
+                                    cv::Mat(w).convertTo(cv::Mat(3, 3, CV_64F, W.val), CV_64F);
+                                    // petit reste seulement (sinon l'ECC s'est égaré)
+                                    const cv::Point2d c0(tg.width / 2.0, tg.height / 2.0);
+                                    const cv::Vec3d q = W * cv::Vec3d(c0.x, c0.y, 1);
+                                    if (cc > 0.5 && std::hypot(q[0] / q[2] - c0.x, q[1] / q[2] - c0.y) < 0.08 * tg.width)
+                                        Hc = G.inv() * W.inv() * G * Hc;
+                                    if (std::getenv("PIXANE_DIAG"))
+                                        std::fprintf(stderr, "recale %d %d cc %.2f ecart %.1f\n", t, s, cc,
+                                                     std::hypot(q[0] / q[2] - c0.x, q[1] / q[2] - c0.y) / g);
+                                } catch (const cv::Exception &) {
+                                }
+                            }
+                        }
+                    }
                     cv::Mat src, ok;
                     const cv::Mat libre = cacheDe(s) == 0;
                     cv::warpPerspective(libre, ok, cv::Mat(Hc * E), cadre.size(), cv::INTER_NEAREST, cv::BORDER_CONSTANT);
