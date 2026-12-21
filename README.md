@@ -58,7 +58,7 @@ Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence arti
 - **Ouvrir une photo dans Pixane Photo** ou lui envoyer l'image affichée d'une vidéo
 - **File d'exportation** en arrière-plan avec préréglages (YouTube, Instagram, TikTok, famille…) : MP4, MOV, MKV, WebM, GIF, suite PNG, son seul ; H.264, H.265, AV1, VP9, ProRes… par la carte graphique (NVIDIA, Intel Quick Sync) ou le processeur ; son stéréo ou 5.1 ; **volume final** réglé (-14, -16 ou -23 LUFS) pour que chaque vidéo sonne aussi fort
 - File d'exportation lancée quand vous le voulez (**Démarrer**) : **pause et reprise**, **arrêter** toute la file ou un seul export, finir le fichier en cours avant de s'arrêter ou de quitter, **modifier** ou **refaire** un export fini, **liste enregistrée toute seule** pour la finir plus tard, nom déjà pris signalé ; **logo** placé à la souris ; notification et extinction du PC à la fin ; exportations finies gardées après la fermeture, **montage d'une exportation modifié sur la ligne de temps**
-- **Qualité constante, débit maximal** pour des fichiers légers ; pistes coupées ou masquées et vidéos sans son signalées avant d'exporter ; **ménage automatique** du dossier de travail
+- **Qualité constante, débit maximal** et **compression en 2 passes** (VP9, AV1) pour des fichiers légers ; pistes coupées ou masquées et vidéos sans son signalées avant d'exporter ; **ménage automatique** du dossier de travail
 
 **Confort**
 - Interface en **français** et en **anglais**, **traduisible par chacun dans sa langue** (classeur Excel à remplir, essayé tout de suite) ; thème clair ou sombre, **police et taille du texte** au choix, taille de l'interface de 75 % à 200 % ; **occupation du PC** (processeur, carte graphique, mémoires) en bas de la fenêtre
@@ -1418,7 +1418,13 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
     la **qualité** : curseur de **qualité constante** (conseillé), **débit moyen** en Mb/s (taille du fichier connue
     d'avance : les passages qui bougent prennent un peu plus, les autres un peu moins) ou **qualité constante, débit
     maximal** (le curseur, sans jamais dépasser le débit donné : les passages simples restent légers, souvent le plus
-    petit fichier) ; pour ProRes, la **variante** (Proxy, LT, 422, 422 HQ, 4444) ;
+    petit fichier) ; la **compression** (VP9, AV1, et H.264 / H.265 par la carte NVIDIA) : **Rapide**, **Meilleure**
+    (2 passes : la vidéo est lue une première fois pour repérer les passages difficiles, qui reçoivent le débit en
+    priorité ; plus belle à taille égale, ou plus petite à qualité égale ; calcul 2 à 4 fois plus long) ou **Maximale**
+    (encore plus lent, gain faible) ; pour ProRes, la **variante** (Proxy, LT, 422, 422 HQ, 4444) ;
+    *Pour des fichiers légers* : l'**AV1** en « Qualité constante, débit maximal » donne, à qualité égale, environ la
+    moitié du poids du H.264 et se calcule vite (à condition que vos lecteurs lisent l'AV1) ; le **VP9** en
+    « Meilleure » gagne environ 28 % de place par rapport à « Rapide » ;
   - **Son** : le codec (AAC, MP3, Opus, AC3, E-AC3, DTS, FLAC, PCM 16 ou 24 bits, ou pas de son), le débit, la
     fréquence (48 kHz pour la vidéo, 44,1 kHz pour la musique) et les canaux : stéréo, mono ou **5.1**.
 - **AC3, E-AC3 et DTS** : sons de home cinéma, pour un ampli ou une télé (la plupart des navigateurs ne les lisent
@@ -1440,6 +1446,10 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
 - **Démarrer** (en haut du panneau) : la file ne part pas toute seule, l'exportation ajoutée attend. **Démarrer** lance
   toute la file ; la flèche d'une ligne la lance en commençant par cette exportation. Ensuite elles passent l'une après
   l'autre, même celles ajoutées pendant le calcul. Une fois la file finie, la prochaine exportation attend de nouveau.
+  Quand une exportation est ajoutée à une file à l'arrêt (la première, ou après une liste finie), une question propose
+  de **Démarrer** tout de suite ou **Plus tard** ; « Ne plus poser la question » retient le choix, réglable ensuite dans
+  **Édition > Préférences > Montage > Exportation ajoutée, file à l'arrêt** (demander, la lancer tout de suite, attendre
+  « Démarrer »).
 - **Arrêter** (carré, en haut du panneau) : arrête toute la file. **Finir ce fichier, puis arrêter** laisse le fichier en
   cours se terminer ; **Arrêter tout de suite** efface le fichier commencé, qui repartira de zéro. Rien n'est retiré :
   les exportations pas finies restent dans la liste et attendent **Démarrer**.
