@@ -29,6 +29,7 @@ struct Reglages {
     int qualite = 75;                        // 0 (fichier léger) à 100 (qualité maximale)
     double debit = 0;                        // Mb/s ; 0 = qualité constante (curseur) ; sinon débit moyen
     bool plafond = false;                    // avec un débit : qualité constante (curseur), débit = maximum
+    int compression = 0;                     // 0 rapide ; 1 meilleure (2 passes) ; 2 maximale (2 passes, réglage lent)
     int variante = 3;                        // ProRes : 0 Proxy, 1 LT, 2 422, 3 422 HQ, 4 4444
     QString son = QStringLiteral("aac");     // aac mp3 opus ac3 eac3 dts flac pcm16 pcm24 copie ; vide = pas de son
     int debitSon = 320;                      // kb/s (sons compressés)

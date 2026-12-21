@@ -104,7 +104,7 @@ double bitsParPoint(const Reglages &r)
 QJsonObject Reglages::json() const
 {
     return {{"format", format},       {"video", video},         {"materiel", materiel}, {"qualite", qualite},
-            {"debit", debit},         {"plafond", plafond},     {"variante", variante},   {"son", son},           {"debitSon", debitSon},
+            {"debit", debit},         {"plafond", plafond},     {"compression", compression}, {"variante", variante},   {"son", son},           {"debitSon", debitSon},
             {"frequence", frequence}, {"canaux", canaux},       {"sonie", sonie},       {"cote", cote},         {"largeur", perso.width()},
             {"hauteur", perso.height()}, {"logo", logo}, {"logoX", logoX}, {"logoY", logoY}, {"logoL", logoL},
             {"logoOpacite", logoOpacite}, {"logoFondu", logoFondu}};
@@ -119,6 +119,7 @@ Reglages Reglages::depuis(const QJsonObject &o)
     r.qualite = std::clamp(o.value("qualite").toInt(r.qualite), 0, 100);
     r.debit = std::clamp(o.value("debit").toDouble(0), 0.0, 1000.0);
     r.plafond = r.debit > 0 && o.value("plafond").toBool(false);
+    r.compression = std::clamp(o.value("compression").toInt(0), 0, 2);
     r.variante = std::clamp(o.value("variante").toInt(r.variante), 0, 4);
     r.son = o.value("son").toString(r.son);
     r.debitSon = std::clamp(o.value("debitSon").toInt(r.debitSon), 32, 1536);
@@ -464,7 +465,9 @@ QStringList proprietes(const Reglages &r, QSize taille, double ips)
         p << "vn=1";
     } else if ((v == QLatin1String("h264") || v == QLatin1String("h265")) && materiel == QLatin1String("nvidia")) {
         p << (v == QLatin1String("h264") ? "vcodec=h264_nvenc" : "vcodec=hevc_nvenc")
-          << (r.qualite >= 90 ? "preset=p7" : "preset=p5") << "tune=hq";
+          << (r.qualite >= 90 || r.compression >= 1 ? "preset=p7" : "preset=p5") << "tune=hq";
+        if (r.compression >= 1) // analyse de chaque image en pleine taille avant de l'encoder (une seule lecture)
+            p << "multipass=fullres";
         if (v == QLatin1String("h264"))
             p << "profile=high";
         if (plafond)
@@ -490,7 +493,13 @@ QStringList proprietes(const Reglages &r, QSize taille, double ips)
         p << "vcodec=libopenh264" << "allow_skip_frames=0" << "profile=high"
           << QStringLiteral("vb=%1k").arg(qRound(std::clamp(mbps, 0.3, 200.0) * 1000));
     } else if (v == QLatin1String("av1")) {
-        p << "vcodec=libsvtav1" << "preset=8";
+        // preset 6 (21/12/2026, mesuré : même temps que 8 à 10 % près, image nettement plus belle) ; meilleure : 2 passes
+        // pour un débit moyen, preset 5 sinon ; maximale : preset 4 (environ 3 fois plus long)
+        const bool deuxPasses = r.compression >= 1 && r.debit > 0 && !plafond;
+        p << "vcodec=libsvtav1"
+          << (r.compression >= 2 ? "preset=4" : r.compression == 1 && !deuxPasses ? "preset=5" : "preset=6");
+        if (deuxPasses)
+            p << "passes=2"; // lu par pixane-export
         if (plafond)
             p << QStringLiteral("crf=%1").arg(crf(r.qualite)) << "maxrate=" + plafondMax << "bufsize=" + tampon;
         else if (r.debit > 0)
@@ -498,7 +507,11 @@ QStringList proprietes(const Reglages &r, QSize taille, double ips)
         else
             p << QStringLiteral("crf=%1").arg(crf(r.qualite));
     } else if (v == QLatin1String("vp9")) {
-        p << "vcodec=libvpx-vp9" << "deadline=good" << "cpu-used=3" << "row-mt=1";
+        // compression (Christophe, 21/12/2026, mesures dans le JOURNAL) : 2 passes = débit réparti selon la difficulté
+        // des images ; maximale : réglage plus lent de libvpx en plus
+        p << "vcodec=libvpx-vp9" << "deadline=good" << (r.compression >= 2 ? "cpu-used=1" : "cpu-used=3") << "row-mt=1";
+        if (r.compression >= 1)
+            p << "passes=2"; // lu par pixane-export
         if (plafond) // qualité contrainte de libvpx : crf, et le débit donné comme limite
             p << QStringLiteral("crf=%1").arg(crf(r.qualite)) << "vb=" + plafondMax << "maxrate=" + plafondMax;
         else if (r.debit > 0)

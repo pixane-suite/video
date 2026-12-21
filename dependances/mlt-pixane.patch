@@ -35,6 +35,19 @@ index d8b851e..52dc5b8 100644
      }
  
      // Invoke the child callback
+diff --git a/src/modules/avformat/consumer_avformat.c b/src/modules/avformat/consumer_avformat.c
+index 030b0b7..64ea5f7 100644
+--- a/src/modules/avformat/consumer_avformat.c
++++ b/src/modules/avformat/consumer_avformat.c
+@@ -35,6 +35,8 @@
+ 
+ #ifdef _MSC_VER
+ #include <gettimeofday.h>
++#include <direct.h> // getcwd (2 passes) : sans cela, pointeur tronqué et plantage à la fin (Pixane)
++#define getcwd _getcwd
+ #else
+ #include <sys/time.h>
+ #include <unistd.h>
 diff --git a/src/modules/avformat/producer_avformat.c b/src/modules/avformat/producer_avformat.c
 index 669d865..823bde2 100644
 --- a/src/modules/avformat/producer_avformat.c

@@ -213,6 +213,13 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
         m_melodie = new QCheckBox(tr("Jouer une petite mélodie quand toute la liste d'exportation est finie"), this);
         m_melodie->setChecked(QSettings().value("export/melodie", true).toBool());
         f->addRow(QString(), m_melodie);
+        // file qui attend « Démarrer » quand on ajoute une exportation (Christophe, 21/12/2026)
+        m_lancer = new QComboBox(this);
+        m_lancer->addItem(tr("Demander s'il faut la lancer"), QStringLiteral("demander"));
+        m_lancer->addItem(tr("La lancer tout de suite"), QStringLiteral("toujours"));
+        m_lancer->addItem(tr("Attendre « Démarrer »"), QStringLiteral("jamais"));
+        m_lancer->setCurrentIndex(std::max(0, m_lancer->findData(QSettings().value("export/lancer", "demander").toString())));
+        f->addRow(tr("Exportation ajoutée, file à l'arrêt"), m_lancer);
         // lignes finies gardées après la fermeture (Christophe, 21/12/2026)
         m_garderFinies = new QCheckBox(tr("Garder les exportations finies dans la liste après la fermeture, pendant"), this);
         m_garderFinies->setChecked(FileExport::garderFinies());
@@ -721,6 +728,7 @@ void DialoguePreferences::appliquer()
     puissance::regler(m_puissance->currentData().toString());
     r.setValue("export/notification", m_notification->isChecked());
     r.setValue("export/melodie", m_melodie->isChecked());
+    r.setValue("export/lancer", m_lancer->currentData());
     FileExport::reglerFinies(m_garderFinies->isChecked(), m_joursFinies->value());
     menage::regler(m_menage->isChecked(), m_joursMenage->value(), m_limiteApercu->isChecked(), m_goApercu->value());
     if (m_affinerFlux->isEnabled())

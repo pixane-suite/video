@@ -20,6 +20,11 @@ Les installateurs gardent le numéro 0.31.1 jusqu'à la prochaine publication.
   l'IA jamais touchés.
 - **Exporter : « Qualité constante, débit maximal »** : la qualité du curseur sans jamais dépasser le débit donné
   (fichiers plus légers) ; « Débit fixe » s'appelle maintenant « Débit moyen » (c'en était déjà un).
+- **Lancer la liste d'exportation ?** Quand une exportation est ajoutée à une file à l'arrêt, une question propose de
+  la démarrer tout de suite (choix retenu au besoin, réglable dans Préférences > Montage).
+- **Exporter : « Compression » Rapide / Meilleure / Maximale** : 2 passes en VP9 et AV1 (environ 28 % de place en moins à
+  qualité égale, calcul 2 à 4 fois plus long), réglage le plus soigné de la carte NVIDIA. AV1 : réglage de base plus soigné
+  (preset 6 au lieu de 8 : image nettement plus belle, même temps à 10 % près). MLT corrigé pour les 2 passes (`getcwd`).
 
 ## Corrections
 

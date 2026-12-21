@@ -252,6 +252,15 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
     m_debit->setDecimals(1);
     m_debit->setSuffix(tr(" Mb/s"));
     m_debit->setValue(12);
+    // compression (Christophe, 21/12/2026) : plus lent, fichier plus petit ou plus beau à taille égale
+    m_compression = new QComboBox(formeVideo);
+    m_compression->addItem(tr("Rapide"), 0);
+    m_compression->addItem(tr("Meilleure (2 passes, plus lent)"), 1);
+    m_compression->addItem(tr("Maximale (très lent)"), 2);
+    m_compression->setToolTip(tr("Meilleure : VP9 et AV1 lisent la vidéo une première fois pour repérer les passages "
+                                 "difficiles, qui reçoivent le débit en priorité (2 passes) ; la carte NVIDIA prend son "
+                                 "réglage le plus soigné. Plus belle à taille égale ; calcul 2 à 4 fois plus long.\n"
+                                 "Maximale : en plus, l'encodeur cherche plus longtemps, pour un gain faible."));
     m_variante = new QComboBox(formeVideo);
     for (const auto &c : exportation::variantesProres())
         m_variante->addItem(c.nom, c.cle.toInt());
@@ -291,6 +300,7 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
     m_formVideo->addRow(tr("Réglage"), m_mode);
     m_formVideo->addRow(tr("Qualité"), m_ligneQualite);
     m_formVideo->addRow(tr("Débit"), m_debit);
+    m_formVideo->addRow(tr("Compression"), m_compression);
     m_formVideo->addRow(tr("Variante"), m_variante);
     m_formVideo->addRow(QString(), m_notePerte);
     vv->addWidget(formeVideo);
@@ -521,7 +531,7 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
         majCodec();
         change();
     });
-    for (QComboBox *c : {m_materiel, m_taille, m_mode, m_variante, m_son, m_debitSon, m_frequence, m_canaux, m_sonie})
+    for (QComboBox *c : {m_materiel, m_taille, m_mode, m_compression, m_variante, m_son, m_debitSon, m_frequence, m_canaux, m_sonie})
         connect(c, &QComboBox::currentIndexChanged, this, [this] {
             majCodec();
             change();
@@ -652,6 +662,7 @@ void DialogueExport::charger(const Reglages &r)
         m_debit->setValue(r.debit);
     m_qualite->setValue(r.qualite);
     choisir(m_variante, r.variante);
+    choisir(m_compression, r.compression);
     choisir(m_son, r.son);
     choisir(m_frequence, r.frequence);
     choisir(m_canaux, r.canaux);
@@ -704,6 +715,15 @@ void DialogueExport::majCodec()
     if (auto *l = qobject_cast<QLabel *>(m_formVideo->labelForField(m_debit)))
         l->setText(m_mode->currentIndex() == 2 ? tr("Débit maximal") : tr("Débit moyen"));
     m_formVideo->setRowVisible(m_variante, v == QLatin1String("prores"));
+    { // compression : VP9, AV1, et H.264 / H.265 par la carte NVIDIA
+        Reglages r;
+        r.video = v;
+        r.materiel = m_materiel->currentData().toString();
+        const QString u = exportation::videoUtilisee(r);
+        m_formVideo->setRowVisible(m_compression, u == QLatin1String("vp9") || u == QLatin1String("av1")
+                                                      || ((u == QLatin1String("h264") || u == QLatin1String("h265"))
+                                                          && exportation::materielUtilise(r) == QLatin1String("nvidia")));
+    }
     QString note;
     if (v == QLatin1String("gif"))
         note = tr("256 couleurs, sans son : à garder court et petit (480 pixels conseillé).");
@@ -763,6 +783,7 @@ Reglages DialogueExport::reglages() const
     r.debit = m_mode->currentIndex() != 0 && exportation::avecQualite(r.video) ? m_debit->value() : 0;
     r.plafond = r.debit > 0 && m_mode->currentIndex() == 2;
     r.variante = m_variante->currentData().toInt();
+    r.compression = m_compression->currentData().toInt();
     r.son = m_son->currentData().toString();
     r.debitSon = m_debitSon->currentData().toInt();
     r.frequence = m_frequence->currentData().toInt();

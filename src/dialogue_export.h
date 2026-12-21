@@ -134,6 +134,7 @@ private:
     QSpinBox *m_largeur;
     QSpinBox *m_hauteur;
     QComboBox *m_mode;
+    QComboBox *m_compression = nullptr;
     QWidget *m_ligneQualite;
     QSlider *m_qualite;
     QLabel *m_valeurQualite;

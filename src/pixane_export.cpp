@@ -44,6 +44,13 @@ extern "C" {
 
 namespace {
 
+// barre de progression : mesure du volume, première passe, encodage (parts égales)
+int g_phases = 1, g_phase = 0;
+void avancer(int position, int total)
+{
+    std::printf("progression %d %d\n", int((static_cast<long long>(g_phase) * total + position) / g_phases), total);
+}
+
 // Les arguments arrivent en UTF-16 sous Windows ; MLT attend de l'UTF-8.
 std::string utf8(const wchar_t *texte)
 {
@@ -85,7 +92,7 @@ Sonie mesurerMontage(Mlt::Producer &montage, Mlt::Profile &profil, int total, in
         if (s && n > 0 && ch == canaux && format == mlt_audio_f32le)
             ebur128_add_frames_float(etat, s, size_t(n));
         if (i % 25 == 0)
-            std::printf("progression %d %d\n", i / 2, total); // la mesure : la première moitié de la barre
+            avancer(i, total); // la mesure : sa part de la barre
     }
     double sonie = 0;
     if (ebur128_loudness_global(etat, &sonie) == EBUR128_SUCCESS && std::isfinite(sonie) && sonie > -70) {
@@ -236,6 +243,7 @@ static int principal(int argc, wchar_t **argv)
     int partieDebut = -1, partieFin = -1;
     double sonieVoulue = 0;
     std::string logo; // « fichier|x%/y%:l%xh% » : image posée sur toute la vidéo
+    int passes = 1;         // 2 : première passe d'analyse (VP9, AV1), puis l'encodage
     int logoOpacite = 100;  // %
     double logoFondu = 0;   // secondes, au début et à la fin
     for (int i = 3; i < argc; ++i) {
@@ -260,6 +268,8 @@ static int principal(int argc, wchar_t **argv)
             logoOpacite = std::clamp(std::atoi(arg.c_str() + 13), 0, 100);
         else if (arg.rfind("logo_fondu=", 0) == 0)
             logoFondu = std::clamp(std::atof(arg.c_str() + 11), 0.0, 10.0);
+        else if (arg.rfind("passes=", 0) == 0)
+            passes = std::clamp(std::atoi(arg.c_str() + 7), 1, 2);
     }
     const std::wstring cible = std::wstring(argv[2]) + (copier.empty() ? L"" : L".image.part");
     const std::string cibleUtf8 = utf8(cible.c_str());
@@ -299,26 +309,29 @@ static int principal(int argc, wchar_t **argv)
             Mlt::Factory::close();
             return 3;
         }
-        // calculer chaque image, ne jamais en sauter ; plusieurs images en même temps (négatif = fils sans saut)
-        {
+        auto configurer = [&](Mlt::Consumer &e) {
+            // calculer chaque image, ne jamais en sauter ; plusieurs images en même temps (négatif = fils sans saut)
             const unsigned coeurs = std::max(1u, std::thread::hardware_concurrency());
             int fils = int(std::clamp(coeurs / 2, 1u, 8u));
-            if (const char *e = std::getenv("PIXANE_EXPORT_FILS"))
-                fils = std::clamp(std::atoi(e), 1, 32);
-            encodeur.set("real_time", -fils);
-        }
-        encodeur.set("terminate_on_pause", 1);    // s'arrêter à la fin du montage
-        encodeur.set("rescale", "bicubic");
-        encodeur.set("channels", 2);
-        encodeur.set("frequency", 48000);
-        encodeur.set("pix_fmt", "yuv420p");
-        for (int i = 3; i < argc; ++i) {
-            const std::string arg = utf8(argv[i]);
-            const auto egal = arg.find('=');
-            if (egal != std::string::npos && egal > 0 && arg.rfind("copier_", 0) != 0 && arg.rfind("morceau_", 0) != 0
-                && arg.rfind("sonie=", 0) != 0)
-                encodeur.set(arg.substr(0, egal).c_str(), arg.substr(egal + 1).c_str());
-        }
+            if (const char *v = std::getenv("PIXANE_EXPORT_FILS"))
+                fils = std::clamp(std::atoi(v), 1, 32);
+            e.set("real_time", -fils);
+            e.set("terminate_on_pause", 1);    // s'arrêter à la fin du montage
+            e.set("rescale", "bicubic");
+            e.set("channels", 2);
+            e.set("frequency", 48000);
+            e.set("pix_fmt", "yuv420p");
+            for (int i = 3; i < argc; ++i) {
+                const std::string arg = utf8(argv[i]);
+                const auto egal = arg.find('=');
+                if (egal != std::string::npos && egal > 0 && arg.rfind("copier_", 0) != 0 && arg.rfind("morceau_", 0) != 0
+                    && arg.rfind("sonie=", 0) != 0 && arg.rfind("passes=", 0) != 0)
+                    e.set(arg.substr(0, egal).c_str(), arg.substr(egal + 1).c_str());
+            }
+        };
+        configurer(encodeur);
+        if (encodeur.get_int("vn"))
+            passes = 1;
 
         // son seul (vn=1) : sans video_off, MLT calcule quand même chaque image (aussi lent que la lecture)
         if (encodeur.get_int("vn"))
@@ -326,6 +339,7 @@ static int principal(int argc, wchar_t **argv)
 
         // volume final : mesure du mélange complet, puis un gain sur tout le montage
         const bool mesure = sonieVoulue < 0 && !encodeur.get_int("an") && copier.empty();
+        g_phases = 1 + (mesure ? 1 : 0) + (passes > 1 ? 1 : 0);
         std::vector<std::unique_ptr<Mlt::Filter>> gains;
         if (mesure) {
             const int canaux = std::clamp(encodeur.get_int("channels"), 1, 8);
@@ -349,7 +363,8 @@ static int principal(int argc, wchar_t **argv)
                 } while (reste > 1.0001);
             }
         }
-        const bool moitie = mesure; // la barre : la mesure a fait la première moitié
+        if (mesure)
+            ++g_phase;
         std::unique_ptr<Mlt::Filter> filigrane;
         if (const size_t barre = logo.rfind('|'); barre != std::string::npos) {
             double x = 0, y = 0, l = 0, h = 0; // « x%/y%:l%xh% »
@@ -373,6 +388,50 @@ static int principal(int argc, wchar_t **argv)
             mlt_filter_close(f); // Mlt::Filter garde sa propre référence
             montageMlt.attach(*filigrane);
         }
+        // 2 passes : une première lecture du montage note la difficulté de chaque image (journal de l'encodeur), puis
+        // l'encodage répartit le débit (Christophe, 21/12/2026 : fichiers plus petits à qualité égale). Sans son.
+        if (passes > 1) {
+            const std::string journal = cibleUtf8 + ".passe";
+            const std::string brouillon = cibleUtf8 + ".passe1";
+            bool ok = false;
+            {
+                Mlt::Consumer premiere(profil, "avformat", brouillon.c_str());
+                if (premiere.is_valid()) {
+                    configurer(premiere);
+                    premiere.set("an", 1);
+                    premiere.set("pass", 1);
+                    premiere.set("passlogfile", journal.c_str());
+                    premiere.connect(montageMlt);
+                    montageMlt.set_speed(1);
+                    montageMlt.seek(0);
+                    if (premiere.start() == 0) {
+                        int derniere = -1;
+                        while (!premiere.is_stopped()) {
+                            std::this_thread::sleep_for(std::chrono::milliseconds(200));
+                            const int position = montageMlt.position();
+                            if (position != derniere) {
+                                avancer(position, total);
+                                derniere = position;
+                            }
+                        }
+                        premiere.stop();
+                        ok = montageMlt.position() >= total - 2;
+                    }
+                    premiere.disconnect_all_producers();
+                }
+            }
+            std::error_code ec;
+            std::filesystem::remove(std::filesystem::u8path(brouillon), ec);
+            ok = ok && std::filesystem::file_size(std::filesystem::u8path(journal), ec) > 0 && !ec;
+            if (ok) {
+                encodeur.set("pass", 2);
+                encodeur.set("passlogfile", journal.c_str()); // effacé par MLT à la fin
+            } else {
+                std::fprintf(stderr, "Premiere passe ratee : encodage en une passe.\n");
+                std::filesystem::remove(std::filesystem::u8path(journal), ec);
+            }
+            ++g_phase;
+        }
         encodeur.connect(montageMlt);
         montageMlt.set_speed(1);
         montageMlt.seek(0);
@@ -385,7 +444,7 @@ static int principal(int argc, wchar_t **argv)
                 std::this_thread::sleep_for(std::chrono::milliseconds(200));
                 const int position = montageMlt.position();
                 if (position != derniere) {
-                    std::printf("progression %d %d\n", moitie ? total / 2 + position / 2 : position, total);
+                    avancer(position, total);
                     derniere = position;
                 }
             }

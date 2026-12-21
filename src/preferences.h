@@ -55,6 +55,7 @@ private:
     QCheckBox *m_finitionRapide = nullptr;
     QCheckBox *m_assistant = nullptr;
     QCheckBox *m_notification = nullptr, *m_melodie = nullptr;
+    QComboBox *m_lancer = nullptr;
     QCheckBox *m_garderFinies = nullptr, *m_menage = nullptr, *m_limiteApercu = nullptr;
     class QSpinBox *m_joursFinies = nullptr, *m_joursMenage = nullptr, *m_goApercu = nullptr;
     QComboBox *m_proxys;

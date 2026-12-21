@@ -1802,6 +1802,15 @@ int main(int argc, char *argv[])
                 verifier(relu.plafond && relu.debit == 5 && !exportation::Reglages::depuis(r.json()).plafond
                              && exportation::tailleEstimee(m, hd, 25, 60) <= exportation::tailleEstimee(r, hd, 25, 60),
                          "exportation : qualité constante plafonnée relue, jamais plus lourde que le débit moyen");
+                exportation::Reglages c = m;
+                c.video = QStringLiteral("vp9");
+                c.compression = 1;
+                const QStringList pc = exportation::proprietes(c, hd, 25);
+                c.compression = 0;
+                const QStringList p0 = exportation::proprietes(c, hd, 25);
+                verifier(exportation::Reglages::depuis(m.json()).compression == 0 && pc.contains("passes=2") && !p0.contains("passes=2")
+                             && exportation::Reglages::depuis([&] { auto x = c; x.compression = 2; return x; }().json()).compression == 2,
+                         "exportation : compression relue, 2 passes seulement en « Meilleure »");
             }
             r.cote = 0;
             verifier(!exportation::reduit(k4, k4, r) && exportation::debitConseille(r, k4, 25) == 15,

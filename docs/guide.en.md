@@ -1263,8 +1263,13 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
     (same as the edit, 4K, 1440p, 1080p, 720p, 480p, vertical 9:16, square 1:1 or a custom size) and the **quality**:
     **constant quality** slider (recommended), **average bitrate** in Mb/s (file size known in advance: moving
     parts take a little more, the others a little less) or **constant quality, maximum bitrate** (the slider, never
-    above the given bitrate: simple parts stay light, often the smallest file); for ProRes, the **variant** (Proxy, LT,
-    422, 422 HQ, 4444);
+    above the given bitrate: simple parts stay light, often the smallest file); the **compression** (VP9, AV1, and
+    H.264 / H.265 by the NVIDIA card): **Fast**, **Better** (2 passes: the video is read once first to find the hard
+    parts, which get the bitrate first; nicer at the same size, or smaller at the same quality; 2 to 4 times longer)
+    or **Maximum** (even slower, small gain); for ProRes, the **variant** (Proxy, LT, 422, 422 HQ, 4444);
+    *For light files*: **AV1** in "Constant quality, maximum bitrate" gives, at the same quality, about half the size
+    of H.264 and encodes fast (provided your players read AV1); **VP9** in "Better" saves about 28% of space compared
+    with "Fast";
   - **Sound**: the codec (AAC, MP3, Opus, AC3, E-AC3, DTS, FLAC, 16 or 24-bit PCM, or no sound), the bitrate, the
     sample rate (48 kHz for video, 44.1 kHz for music) and the channels: stereo, mono or **5.1**.
 - **AC3, E-AC3 and DTS**: home cinema sound, for an amplifier or a TV (most web browsers cannot play them). AC3 and
@@ -1285,6 +1290,9 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
 - **Start** (top of the panel): the queue does not start by itself, an added export waits. **Start** runs the whole
   queue; the arrow on a line starts it with that export. They then run one after the other, including those added while
   encoding. Once the queue is finished, the next export waits again.
+  When an export is added to a stopped queue (the first one, or after a finished list), a question offers to **Start**
+  right away or **Later**; "Do not ask again" keeps the choice, which can be changed in **Edit > Preferences > Edit >
+  Export added, queue stopped** (ask, start it right away, wait for "Start").
 - **Pause** (button on the line): the encoding stops where it is and frees the computer; **Resume** continues from the
   same point. **Pause all / Resume all** (top of the panel) does the same for the whole queue. A waiting export that is
   paused is skipped until it is resumed. While encoding, Pixane Video first offers **Finish this file, then pause**: the

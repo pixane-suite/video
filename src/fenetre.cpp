@@ -3506,10 +3506,32 @@ void Fenetre::exporter()
     reglagesTache["infos"] = d.infos().json();
     if (d.reglages().son == QLatin1String("copie"))
         reglagesTache["codec_copie"] = copiable.codec; // pour « Modifier… » plus tard, quel que soit le montage ouvert
-    m_exports->ajouter(d.fichier(), montage, proprietes, d.nomExport(), reglagesTache);
+    const int id = m_exports->ajouter(d.fichier(), montage, proprietes, d.nomExport(), reglagesTache);
     if (auto *dock = findChild<QDockWidget *>("dock_exports")) {
         dock->show();
         dock->raise();
+    }
+    // la file attend « Démarrer » (première exportation, ou liste finie) : la lancer tout de suite ? (Christophe, 21/12/2026)
+    if (m_exports->attendDemarrage()) {
+        const QString choix = QSettings().value(QStringLiteral("export/lancer"), QStringLiteral("demander")).toString();
+        bool lancer = choix == QLatin1String("toujours");
+        if (choix == QLatin1String("demander")) {
+            QMessageBox q(QMessageBox::Question, tr("Exporter le montage"),
+                          tr("Exportation ajoutée à la file : %1\n\nLancer la liste d'exportation maintenant ?")
+                              .arg(QFileInfo(d.fichier()).fileName()),
+                          QMessageBox::NoButton, this);
+            QPushButton *oui = q.addButton(tr("Démarrer"), QMessageBox::AcceptRole);
+            q.addButton(tr("Plus tard"), QMessageBox::RejectRole);
+            q.setDefaultButton(oui);
+            auto *plus = new QCheckBox(tr("Ne plus poser la question (réglable dans Préférences > Montage)"), &q);
+            q.setCheckBox(plus);
+            q.exec();
+            lancer = q.clickedButton() == oui;
+            if (plus->isChecked())
+                QSettings().setValue(QStringLiteral("export/lancer"), lancer ? QStringLiteral("toujours") : QStringLiteral("jamais"));
+        }
+        if (lancer && m_exports->attendDemarrage())
+            m_exports->demarrer(id);
     }
     statusBar()->showMessage((m_exports->attendDemarrage() ? tr("Exportation ajoutée à la file : %1. Cliquez sur « Démarrer » "
                                                                 "dans EXPORTATIONS pour la lancer.")

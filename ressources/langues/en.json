@@ -2351,5 +2351,16 @@
   "Débit moyen": "Average bitrate",
   "Qualité constante, débit maximal": "Constant quality, maximum bitrate",
   "Débit maximal": "Maximum bitrate",
-  "Qualité constante : même qualité partout, la taille du fichier dépend de l'image.\nDébit moyen : taille du fichier connue d'avance (pour un site qui impose un débit) ; les passages qui bougent prennent un peu plus, les autres un peu moins.\nQualité constante, débit maximal : la qualité choisie, sans jamais dépasser le débit donné ; les passages simples restent légers (souvent le plus petit fichier).": "Constant quality: same quality everywhere, the file size depends on the picture.\nAverage bitrate: file size known in advance (for a site that requires a bitrate); moving parts take a little more, the others a little less.\nConstant quality, maximum bitrate: the chosen quality, never above the given bitrate; simple parts stay light (often the smallest file)."
+  "Qualité constante : même qualité partout, la taille du fichier dépend de l'image.\nDébit moyen : taille du fichier connue d'avance (pour un site qui impose un débit) ; les passages qui bougent prennent un peu plus, les autres un peu moins.\nQualité constante, débit maximal : la qualité choisie, sans jamais dépasser le débit donné ; les passages simples restent légers (souvent le plus petit fichier).": "Constant quality: same quality everywhere, the file size depends on the picture.\nAverage bitrate: file size known in advance (for a site that requires a bitrate); moving parts take a little more, the others a little less.\nConstant quality, maximum bitrate: the chosen quality, never above the given bitrate; simple parts stay light (often the smallest file).",
+  "Exportation ajoutée à la file : %1\n\nLancer la liste d'exportation maintenant ?": "Export added to the queue: %1\n\nStart the export list now?",
+  "Ne plus poser la question (réglable dans Préférences > Montage)": "Do not ask again (can be changed in Preferences > Edit)",
+  "Demander s'il faut la lancer": "Ask whether to start it",
+  "La lancer tout de suite": "Start it right away",
+  "Attendre « Démarrer »": "Wait for “Start”",
+  "Exportation ajoutée, file à l'arrêt": "Export added, queue stopped",
+  "Rapide": "Fast",
+  "Meilleure (2 passes, plus lent)": "Better (2 passes, slower)",
+  "Maximale (très lent)": "Maximum (very slow)",
+  "Compression": "Compression",
+  "Meilleure : VP9 et AV1 lisent la vidéo une première fois pour repérer les passages difficiles, qui reçoivent le débit en priorité (2 passes) ; la carte NVIDIA prend son réglage le plus soigné. Plus belle à taille égale ; calcul 2 à 4 fois plus long.\nMaximale : en plus, l'encodeur cherche plus longtemps, pour un gain faible.": "Better: VP9 and AV1 read the video once first to find the hard parts, which get the bitrate first (2 passes); the NVIDIA card uses its most careful setting. Nicer at the same size; 2 to 4 times longer.\nMaximum: on top of that, the encoder searches longer, for a small gain."
 }
