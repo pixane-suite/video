@@ -237,6 +237,10 @@ private:
     void majPastilleAssistant();
     QStringList m_echecsTextes; // résultats dont le calcul a échoué (pas relancé en boucle)
     void verifierTextes();
+    // contrôle automatique d'un effacement fini (traces, texte resté hors de la partie) : prévient s'il faut revoir
+    void signalerControle(const QString &fichier);
+    // même chose en texte (temps de la ligne de temps), pour la fenêtre et pour l'assistant ; vide si rien à revoir
+    QStringList resumeControle(const QString &fichier, double *premier = nullptr, bool anglais = false) const;
     bool telechargerModele(const modelesia::Modele &modele, const QString &question);
     QAction *m_aProxys = nullptr;
     void reglerProxys(); // copies allégées : réglage changé ou dossier de travail vidé

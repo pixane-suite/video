@@ -223,6 +223,28 @@ int Suivi::absents() const
     return int(std::count_if(z.begin(), z.end(), [](const QByteArray &x) { return x.isEmpty(); }));
 }
 
+Controle lireControle(const QString &fichier)
+{
+    Controle c;
+    QFile f(fichier + QStringLiteral(".controle"));
+    if (!f.open(QIODevice::ReadOnly | QIODevice::Text) || f.readLine().trimmed() != "PXCONTROLE01")
+        return c;
+    double ips = 0;
+    while (!f.atEnd()) {
+        const QList<QByteArray> m = f.readLine().trimmed().split(' ');
+        if (m.size() == 2 && m[0] == "ips")
+            ips = m[1].toDouble();
+        else if (m.size() == 2 && m[0] == "immobile")
+            c.immobile = m[1].toDouble();
+        else if (m.size() == 4 && (m[0] == "revoir" || m[0] == "oubli") && ips > 0) {
+            const Controle::Passage p{m[1].toInt() / ips, (m[2].toInt() + 1) / ips, m[3].toDouble()};
+            (m[0] == "revoir" ? c.revoir : c.oubli) << p;
+        }
+    }
+    c.lu = ips > 0;
+    return c;
+}
+
 bool pret(const QString &fichier, double t0, double t1)
 {
     QFile f(fichier);
@@ -397,8 +419,20 @@ void FileTextes::suivante()
     lancer(arguments);
 }
 
+void FileTextes::controlerAncien(const texteefface::Travail &t)
+{
+    if (m_controles.contains(t.fichier) || QFile::exists(t.fichier + QStringLiteral(".controle")))
+        return;
+    m_controles.insert(t.fichier);
+    auto *p = new QProcess(this);
+    connect(p, &QProcess::finished, p, &QObject::deleteLater);
+    p->start(QCoreApplication::applicationDirPath() + QStringLiteral("/pixane-ia.exe"),
+             QStringList{QStringLiteral("controle"), t.source, t.fichier} + t.avant);
+}
+
 void FileTextes::lancer(const QStringList &arguments)
 {
+    QFile::remove(m_actuel.fichier + QStringLiteral(".controle")); // ancien contrôle : refait à la fin du calcul
     m_processus = new QProcess(this);
     m_processus->setProcessChannelMode(QProcess::MergedChannels);
     connect(m_processus, &QProcess::readyReadStandardOutput, this, [this] {

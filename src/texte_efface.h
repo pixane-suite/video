@@ -10,6 +10,7 @@
 #include <QSize>
 #include <QString>
 #include <QStringList>
+#include <QSet>
 #include <QVector>
 
 class QProcess;
@@ -73,6 +74,20 @@ QVector<Couche> partiesSuivantes(const QVector<Couche> &couches, int rang);
 // Le fichier existe et contient toutes les images de t0 à t1.
 bool pret(const QString &fichier, double t0, double t1);
 
+// Contrôle automatique fait par pixane-ia après l'effacement (fichier <résultat>.controle, voir ia_controle.inc) :
+// endroits où il reste une trace, texte encore visible juste avant ou après la partie traitée (fondu pas couvert).
+struct Controle {
+    struct Passage {
+        double debut = 0, fin = 0; // secondes du fichier
+        double part = 0;           // part du texte encore visible (0,15 = 15 %)
+    };
+    bool lu = false;
+    QVector<Passage> revoir, oubli;
+    double immobile = 0; // contour des lettres resté en place sur toute la partie (rapport au décor ; 0 = non)
+    bool aRevoir() const { return !revoir.isEmpty() || !oubli.isEmpty() || immobile > 0; }
+};
+Controle lireControle(const QString &fichier);
+
 // Zones et image d'un fichier à une seconde (pixane-ia reperer) ; false si impossible (message dans « erreur »).
 // « avant » : couches déjà calculées, recollées sur l'image (les textes déjà enlevés ne sont plus vus).
 // « chercher » faux : l'image seulement (plus rapide).
@@ -94,6 +109,9 @@ public:
     int pourcentEnCours() const { return m_pourcent; }
     bool objetEnCours() const { return m_actuel.mode == 2; } // objet (rectangle), pas un texte
     bool attendu(const QString &fichier) const;
+    // couche prête sans contrôle automatique (calculée avant le 21/12/2026) : le fait en arrière-plan (quelques secondes,
+    // une fois par séance), sans prévenir
+    void controlerAncien(const texteefface::Travail &t);
 
 signals:
     void pret(const QString &fichier);
@@ -112,4 +130,5 @@ private:
     int m_generation = 0;   // change à chaque « Arrêter » : la préparation en cours est alors oubliée
     QString m_journal;
     int m_pourcent = 0;
+    QSet<QString> m_controles; // contrôles d'anciennes couches déjà lancés
 };

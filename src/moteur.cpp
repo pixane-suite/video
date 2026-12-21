@@ -1,4 +1,5 @@
 #include "moteur.h"
+#include "images_reelles.h"
 #include "proxys.h"
 #include "projets_motion.h"
 #include "effets_image.h"
@@ -235,6 +236,8 @@ InfosMedia Moteur::analyser(const QString &chemin, QSize tailleVignette)
     const int longueur25 = infos.duree;
     if (infos.genre == QLatin1String("video") && infos.ips > 0 && std::abs(infos.ips - 25) > 1e-6)
         infos.duree = std::max(1, int(std::lround(longueur25 * infos.ips / 25.0)));
+    if (infos.genre == QLatin1String("video") && infos.ips > 0)
+        infos.duree = std::max(1, imagesreelles::corriger(chemin, infos.ips, infos.duree));
 
     if (infos.genre != QLatin1String("son") && infos.largeur > 0 && infos.hauteur > 0) {
         // vignette : une image prise à 10 % du clip (au plus 2 s), aux proportions du fichier
@@ -472,7 +475,7 @@ int Moteur::poser(const QString &chemin, int position, int pisteVisee, const QSt
         preparerAnimation(*p, modele.dureeSource);
         modele.sortie = boucle - 1;
     } else {
-        modele.dureeSource = std::max(1, p->get_length());
+        modele.dureeSource = std::max(1, imagesreelles::corriger(chemin, m_profil->fps(), p->get_length()));
         modele.sortie = modele.dureeSource - 1;
     }
     modele.dureeFichier = modele.dureeSource;
@@ -1000,7 +1003,7 @@ int Moteur::remplacerFichier(const QString &ancien, const QString &nouveau, int 
     Mlt::Producer essai(*m_profil, nouveau.toUtf8().constData());
     if (!essai.is_valid())
         return 0;
-    const int longueur = std::max(1, essai.get_length());
+    const int longueur = std::max(1, imagesreelles::corriger(nouveau, m_profil->fps(), essai.get_length()));
     int n = 0;
     const QVector<int> seulement = id ? membres(id) : QVector<int>();
     // dans un élément fusionné : le contenu est refait avec le nouveau fichier (la place des clips ne change pas)
@@ -5435,10 +5438,20 @@ bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringLis
                 return false;
             }
             c.source = p;
-            if (!aPart && !c.estImage && p->get_length() > c.dureeSource) {
+            const int reel = c.estImage || c.estTitre ? -1 : imagesreelles::corriger(chemin, m_profil->fps(), p->get_length());
+            if (!aPart && !c.estImage && reel > c.dureeSource) {
                 // projet d'avant 0.10 : longueur comptée à 25 i/s pour une vidéo à 30 i/s (fin du fichier perdue)
-                c.dureeSource = p->get_length();
+                c.dureeSource = reel;
                 c.dureeFichier = c.dureeSource;
+            }
+            // projet d'avant le 21/12/2026 : une image de trop à la fin (MLT y montrait une image plus ancienne)
+            if (reel > 0 && c.figee < 0 && c.dureeFichier > reel && c.dureeFichier - reel <= 3) {
+                c.dureeFichier = reel;
+                if (!aPart) {
+                    c.dureeSource = reel;
+                    c.entree = std::min(c.entree, c.dureeSource - 1);
+                    c.sortie = std::clamp(c.sortie, c.entree, c.dureeSource - 1);
+                }
             }
         }
         maxId = std::max({maxId, c.id, c.lien});

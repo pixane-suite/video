@@ -19,7 +19,15 @@ Les installateurs gardent le numéro 0.32.0 jusqu'à la prochaine publication.
   Règle de travail : les outils de Pixane Video d'abord ; s'ils ne suffisent pas, ses propres moyens, résultat remis
   comme nouveau fichier (annulable).
 
+- **Enlever un texte (IA) : contrôle automatique** à la fin du calcul, sur chaque image : trace restée (part du texte
+  encore visible), texte encore visible juste avant ou après la partie (fondu pas couvert), contour immobile. Une
+  fenêtre le signale avec les temps (« Voir l'endroit ») ; l'assistant IA le reçoit dans ai_removal_status.
+
 ## Corrections
+
+- **Image en trop à la fin d'une vidéo** : la longueur donnée par MLT comptait souvent une image de plus que le
+  fichier (vérifié sur 7 clips) ; sur cette image, un texte effacé pouvait revenir un instant. Pixane Video compte
+  maintenant les vraies images (lues à la fin du fichier), aussi dans les projets déjà enregistrés.
 
 - **Assistant IA** : une demande envoyée pendant qu'une autre travaille reçoit tout de suite « Pixane Video est occupé
   par… » au lieu de rester bloquée derrière (relais pixane-mcp à plusieurs connexions).

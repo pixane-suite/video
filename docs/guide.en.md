@@ -835,6 +835,15 @@ surroundings, small piece by small piece to stay sharp.
 - The first time, two models (Apache 2.0 licence, 213 MB in all) are downloaded: **PP-OCRv4** to find the text and
   **LaMa** to rebuild what is hidden (question asked, or buttons in the Preferences). To track an object, the
   **SAM 2.1** model (Meta, Apache 2.0 licence, 165 MB) is also downloaded, in the same way.
+- **Automatic check**: when the computation is over, Pixane Video looks at **every frame** it redid, and at those just
+  before and just after the part. It measures how much of the original text can still be seen, comparing the place of
+  the text with the scenery around it. If it finds something, a window says so, with the times, and **Show the place**
+  takes playback there:
+  - **the text is still visible just next to the part**: often the end of a fade; make the start or the end of the
+    part longer and run it again;
+  - **a trace of the text is still visible** from one time to another (about x %);
+  - **the outline of the letters stays visible, still**, during the whole part (while the scenery moves).
+  No window means nothing was found: a good sign, but still look at the result.
 - Only remove texts from videos you are allowed to modify.
 
 ## Removing or keeping the voice (AI)

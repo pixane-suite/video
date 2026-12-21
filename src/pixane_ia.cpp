@@ -12,6 +12,7 @@
 //   pixane-ia separer <son.wav> <modèle.onnx> <voix.wav> <musique.wav> : voix / musique (ia_separation.cpp)
 //   pixane-ia reperer <vidéo> <seconde> <det.onnx> <image.jpg> : textes trouvés sur une image (ia_texte.cpp)
 //   pixane-ia texte <vidéo> <det.onnx> <lama.onnx> <sortie.texte> <t0> <t1> <mode> <zones> : enlever un texte
+//   pixane-ia controle <vidéo> <couche.texte> [<couches d'avant.texte>…] : traces restées (ia_controle.inc)
 //   pixane-ia suivre <vidéo> <modèles> <sortie.masques> <t0> <t1> <seconde> <zones> : suivre un élément
 //   pixane-ia materiel   : liste des moyens de calcul trouvés (carte graphique, processeur)
 // Sortie standard : « materiel <nom> », « langue <code> », « progression <0-100> », puis « fini » ou « erreur … ».
@@ -416,6 +417,8 @@ static int principal(int argc, wchar_t **argv)
         return suivreElement(argc, argv);
     if (commande == "texte")
         return enleverTexte(argc, argv);
+    if (commande == "controle")
+        return controlerTexte(argc, argv);
     if (commande == "traduire")
         return traduire(argc, argv);
     if (commande == "ameliorer")

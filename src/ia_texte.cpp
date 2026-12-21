@@ -1251,6 +1251,7 @@ static std::vector<cv::Rect> petitesParties(const cv::Mat &masque, double f)
 #include "ia_flot.inc"
 #include "ia_masque_fin.inc"
 #include "ia_video.inc"
+#include "ia_controle.inc"
 
 int suivreElement(int argc, wchar_t **argv)
 {
@@ -1311,9 +1312,28 @@ int enleverTexte(int argc, wchar_t **argv)
     if (!reglage.actif() && argc >= 10)
         reglage = finition::lire({}); // PIXANE_VIDEO (essais)
     g_partPremier = reglage.actif() ? 0.4 : 1.0;
+    // contrôle des traces sur le résultat final (voir ia_controle.inc) ; une erreur ici ne fait pas échouer l'effacement
+    auto controler = [&] {
+        if (std::getenv("PIXANE_SANS_CONTROLE"))
+            return;
+        Lecteur v;
+        if (!v.ouvrir(argv[2]))
+            return;
+        for (int i = 10; i < argc; ++i) {
+            const std::wstring a = argv[i];
+            if (a.find(L'=') == std::wstring::npos || a.find(L'=') > 12)
+                if (!v.ajouterCouche(argv[i]))
+                    return;
+        }
+        controle::controler(v, argv[5]);
+    };
     const int r = premierPassage(argc, argv);
-    if (r != 0 || !reglage.actif())
+    if (r != 0)
         return r;
+    if (!reglage.actif()) {
+        controler();
+        return r;
+    }
     // premier passage fini : modèles ONNX libérés, la carte graphique est au moteur IA
     Lecteur v;
     if (!v.ouvrir(argv[2]))
@@ -1333,7 +1353,32 @@ int enleverTexte(int argc, wchar_t **argv)
             std::fflush(stdout);
         }
     });
+    controler();
     std::printf("progression 100\nfini\n");
+    return 0;
+}
+
+int controlerTexte(int argc, wchar_t **argv)
+{
+    if (argc < 4) {
+        std::printf("erreur arguments\n");
+        return 2;
+    }
+    Lecteur v;
+    if (!v.ouvrir(argv[2])) {
+        std::printf("erreur lecture\n");
+        return 1;
+    }
+    for (int i = 4; i < argc; ++i)
+        if (!v.ajouterCouche(argv[i])) {
+            std::printf("erreur couche\n");
+            return 1;
+        }
+    if (!controle::controler(v, argv[3])) {
+        std::printf("erreur controle\n");
+        return 1;
+    }
+    std::printf("fini\n");
     return 0;
 }
 

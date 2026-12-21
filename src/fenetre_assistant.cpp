@@ -1094,14 +1094,25 @@ assistant::Reponse Fenetre::outilAssistant(const QString &nom, const QJsonObject
                                  : m_echecsTextes.contains(f) ? QStringLiteral("failed or stopped")
                                  : m_textes->attendu(f) ? QStringLiteral("computing or waiting")
                                                         : QStringLiteral("waiting for the layers before it");
-            couches.append(QJsonObject{{"layer", k + 1}, {"mode", texteefface::nomMode(c.effets.textes[k].mode)},
-                                       {"tracked", c.effets.textes[k].suivi >= 0}, {"state", etat}});
+            QJsonObject couche{{"layer", k + 1}, {"mode", texteefface::nomMode(c.effets.textes[k].mode)},
+                               {"tracked", c.effets.textes[k].suivi >= 0}, {"state", etat}};
+            if (pret) { // contrôle automatique fait après le calcul (traces, texte resté hors de la partie)
+                const texteefface::Controle ctl = texteefface::lireControle(f);
+                const QStringList l = resumeControle(f, nullptr, true);
+                couche.insert("automatic_check", !ctl.lu ? QStringLiteral("being done (a few seconds): call ai_removal_status again")
+                                                 : l.isEmpty() ? QStringLiteral("nothing found")
+                                                               : l.join(QStringLiteral("; ")));
+            }
+            couches.append(couche);
         }
         if (nom == QLatin1String("ai_removal_status")) {
             QJsonObject r{{"clip_id", clipId}, {"layers", couches}, {"jobs_left", m_textes->restantes()},
                           {"current_job_percent", m_textes->pourcentEnCours()}};
             return Reponse::ok(json(r) + QStringLiteral("\nWhen every layer is ready, check with view_frame at several "
-                                                       "times (start, middle, end of the part)."));
+                                                       "times (start, middle, end of the part), first where automatic_check "
+                                                       "points. automatic_check measures, on every frame, how much of the "
+                                                       "text is left and whether it is still visible just before or after the "
+                                                       "part; \"nothing found\" is a good sign, not a proof."));
         }
         if (!modelesia::installe(modelesia::reperageTexte()) || !modelesia::installe(modelesia::lama()))
             return Reponse::echec(QStringLiteral("The AI models for removing a text are not downloaded yet: ask the user "

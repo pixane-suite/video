@@ -300,9 +300,10 @@ Fenetre::Fenetre(QWidget *parent)
                                   .toHtmlEscaped()
                               + QStringLiteral(" &nbsp;<a href=\"arreter\">%1</a>").arg(tr("Arrêter")));
     });
-    connect(m_textes, &FileTextes::pret, this, [this] {
+    connect(m_textes, &FileTextes::pret, this, [this](const QString &fichier) {
         m_moteur->actualiser();
         verifierTextes(); // couche suivante, calculée sur l'image où celle-ci est enlevée
+        signalerControle(fichier);
     });
     connect(m_textes, &FileTextes::echec, this, [this](const QString &fichier, const QString &erreur) {
         m_echecsTextes << fichier;
@@ -613,7 +614,11 @@ void Fenetre::verifierTextes()
         return; // demandés au moment de choisir les zones
     const auto travaux = m_moteur->textesAEnlever();
     for (const auto &t : travaux) {
-        if (texteefface::pret(t.fichier, t.t0, t.t1) || m_textes->attendu(t.fichier) || m_echecsTextes.contains(t.fichier))
+        if (texteefface::pret(t.fichier, t.t0, t.t1)) {
+            m_textes->controlerAncien(t);
+            continue;
+        }
+        if (m_textes->attendu(t.fichier) || m_echecsTextes.contains(t.fichier))
             continue;
         if (t.suivi >= 0 && !modelesia::installes(modelesia::suivi()))
             continue; // projet d'un autre ordinateur : boutons des Préférences
@@ -626,6 +631,105 @@ void Fenetre::verifierTextes()
         if (precedentes)
             m_textes->demander(t);
     }
+}
+
+QStringList Fenetre::resumeControle(const QString &fichier, double *premier, bool anglais) const
+{
+    const texteefface::Controle k = texteefface::lireControle(fichier);
+    QStringList r;
+    if (!k.lu || !k.aRevoir())
+        return r;
+    const double ips = m_moteur->ips() > 0 ? m_moteur->ips() : 25;
+    // clip qui utilise ce résultat : secondes du fichier -> temps de la ligne de temps
+    ClipPose clip;
+    bool trouve = false;
+    for (const ClipPose &c : m_moteur->clips()) {
+        for (int i = 0; i < c.effets.textes.size() && !trouve; ++i)
+            if (texteefface::chemin(c.chemin, c.effets.textes, i) == fichier) {
+                clip = c;
+                trouve = true;
+            }
+        if (trouve)
+            break;
+    }
+    auto montage = [&](double s) -> double {
+        if (!trouve)
+            return -1;
+        int meilleur = -1;
+        double ecart = 1e9;
+        for (int i = clip.entree; i <= clip.sortie; ++i) {
+            const double e = std::abs(clip.imageFichier(i) / ips - s);
+            if (e < ecart) {
+                ecart = e;
+                meilleur = i;
+            }
+        }
+        return meilleur >= 0 && ecart <= 1.5 / ips ? (clip.debut + meilleur - clip.entree) / ips : -1;
+    };
+    auto temps = [&](double s) {
+        const double t = montage(s);
+        if (t < 0)
+            return anglais ? QStringLiteral("%1 s in the file").arg(s, 0, 'f', 2)
+                           : tr("%1 s dans le fichier").arg(QLocale().toString(s, 'f', 2));
+        if (anglais)
+            return QStringLiteral("%1 s").arg(t, 0, 'f', 2);
+        const int m = int(t / 60);
+        return QStringLiteral("%1:%2").arg(m).arg(QLocale().toString(t - 60 * m, 'f', 2).rightJustified(5, QLatin1Char('0')));
+    };
+    bool premierFixe = false;
+    auto noter = [&](double s) {
+        if (premier && !premierFixe && montage(s) >= 0) {
+            *premier = montage(s);
+            premierFixe = true;
+        }
+    };
+    for (const auto &p : k.oubli) {
+        noter(p.debut);
+        r << (anglais ? QStringLiteral("text still visible just outside the part, %1 to %2 (about %3 % of it): extend the "
+                                       "start or end of the part (ai_remove_text start/end) and run it again")
+                            .arg(temps(p.debut), temps(p.fin))
+                            .arg(int(std::lround(100 * std::min(1.0, p.part))))
+                      : tr("Le texte est encore visible juste à côté de la partie traitée, de %1 à %2 (environ %3 %) : "
+                           "allongez le début ou la fin de la partie.")
+                            .arg(temps(p.debut), temps(p.fin))
+                            .arg(int(std::lround(100 * std::min(1.0, p.part)))));
+    }
+    for (const auto &p : k.revoir) {
+        noter(p.debut);
+        r << (anglais ? QStringLiteral("trace of the text left from %1 to %2 (about %3 % of it)")
+                            .arg(temps(p.debut), temps(p.fin))
+                            .arg(int(std::lround(100 * std::min(1.0, p.part))))
+                      : tr("Une trace du texte reste visible de %1 à %2 (environ %3 %).")
+                            .arg(temps(p.debut), temps(p.fin))
+                            .arg(int(std::lround(100 * std::min(1.0, p.part)))));
+    }
+    if (k.immobile > 0)
+        r << (anglais ? QStringLiteral("the outline of the letters stays in place during the whole part (ghost)")
+                      : tr("Le contour des lettres reste visible, immobile, pendant toute la partie."));
+    return r;
+}
+
+void Fenetre::signalerControle(const QString &fichier)
+{
+    double premier = -1;
+    const QStringList l = resumeControle(fichier, &premier);
+    if (l.isEmpty())
+        return;
+    JB_INFO("enlever un texte : contrôle, à revoir : %s", qUtf8Printable(l.join(QLatin1Char(' '))));
+    // fenêtre non bloquante : l'assistant IA peut continuer (il reçoit la même chose par ai_removal_status)
+    auto *b = new QMessageBox(QMessageBox::Information, tr("Enlever un texte (IA)"),
+                              tr("Effacement fini. Le contrôle automatique conseille de vérifier :") + QStringLiteral("\n\n• ")
+                                  + l.join(QStringLiteral("\n• ")),
+                              QMessageBox::NoButton, this);
+    b->setAttribute(Qt::WA_DeleteOnClose);
+    b->setWindowModality(Qt::NonModal);
+    QPushButton *voir = premier >= 0 ? b->addButton(tr("Voir l'endroit"), QMessageBox::AcceptRole) : nullptr;
+    b->addButton(QMessageBox::Close);
+    connect(b, &QMessageBox::buttonClicked, this, [this, voir, premier](QAbstractButton *x) {
+        if (voir && x == voir)
+            m_moteur->allerA(int(std::lround(premier * (m_moteur->ips() > 0 ? m_moteur->ips() : 25))));
+    });
+    b->show();
 }
 
 void Fenetre::arreterTextes()

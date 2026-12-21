@@ -861,6 +861,14 @@ qui l'entoure, petit morceau par petit morceau pour rester net.
 - La première fois, deux modèles (licence Apache 2.0, 213 Mo en tout) sont téléchargés : **PP-OCRv4** pour trouver le
   texte et **LaMa** pour refaire ce qui est caché (question posée, ou boutons des Préférences). Pour suivre un élément,
   le modèle **SAM 2.1** (Meta, licence Apache 2.0, 165 Mo) est téléchargé en plus, de la même façon.
+- **Contrôle automatique** : à la fin du calcul, Pixane Video regarde **chaque image** refaite, et celles juste avant
+  et juste après la partie. Il mesure quelle part du texte d'origine se voit encore, en comparant l'endroit du texte au
+  décor voisin. S'il trouve quelque chose, une fenêtre le dit, avec les temps, et **Voir l'endroit** y amène la lecture :
+  - **le texte est encore visible juste à côté de la partie** : c'est souvent la fin d'un fondu ; allongez le début ou
+    la fin de la partie et relancez ;
+  - **une trace du texte reste visible** de tel temps à tel temps (environ x %) ;
+  - **le contour des lettres reste visible, immobile**, pendant toute la partie (alors que le décor bouge).
+  Sans fenêtre, rien n'a été trouvé : c'est bon signe, mais regardez quand même le résultat.
 - Enlevez seulement des textes sur des vidéos que vous avez le droit de modifier.
 
 ## Enlever ou garder la voix (IA)

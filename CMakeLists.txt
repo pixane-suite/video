@@ -80,6 +80,7 @@ set(PIXANE_MOTEUR
     src/journal_bord.cpp src/journal_bord.h
     src/signature_maj.cpp src/signature_maj.h
     src/moteur.cpp src/moteur.h
+    src/images_reelles.cpp src/images_reelles.h
     src/titres.cpp src/logo3d.cpp src/titres.h src/bandeaux_clip.cpp src/bandeaux_clip.h
     src/modeles_titres.cpp src/modeles_titres.h src/texte_anime.cpp src/texte_anime.h ressources/modeles.qrc
     src/sauvegarde_auto.cpp src/sauvegarde_auto.h
