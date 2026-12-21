@@ -13,6 +13,11 @@ Les installateurs gardent le numéro 0.31.1 jusqu'à la prochaine publication.
   vidéos sans son (rien n'est bloqué) ; l'assistant IA reçoit les mêmes avertissements.
 - **Modifier le montage d'une exportation de la file sur la ligne de temps** (même sans projet enregistré) : le montage en
   cours est mis de côté puis rendu tel quel ; « Mettre à jour l'exportation » ou « Abandonner les changements ».
+- **Exportations finies gardées dans la liste après la fermeture** (Préférences > Montage, nombre de jours au choix,
+  30 de base) : Refaire ou Modifier le montage restent possibles après une extinction de l'ordinateur.
+- **Ménage automatique du dossier de travail** (Préférences > Dossiers) : fichiers refaits automatiquement qui n'ont pas
+  servi depuis X jours effacés au démarrage ; taille maximale de l'aperçu calculé au choix. Montage ouvert et calculs de
+  l'IA jamais touchés.
 
 ## Corrections
 

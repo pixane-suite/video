@@ -1,4 +1,5 @@
 #include "panneau_exports.h"
+#include <QDateTime>
 
 #include "theme.h"
 
@@ -304,6 +305,8 @@ void PanneauExports::maj(int id)
     }
     case FileExport::Etat::Fini:
         etat = tr("%1 · terminé en %2").arg(t->prereglage, duree(t->dureeMs));
+        if (t->finLe > 0 && QDateTime::fromMSecsSinceEpoch(t->finLe).date() != QDate::currentDate()) // ligne gardée
+            etat += QStringLiteral(" · ") + tr("le %1").arg(QLocale().toString(QDateTime::fromMSecsSinceEpoch(t->finLe).date(), QLocale::ShortFormat));
         break;
     case FileExport::Etat::Annule:
         etat = tr("%1 · annulé").arg(t->prereglage);

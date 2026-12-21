@@ -170,6 +170,7 @@ private:
     void infosVideo();                            // les écrire dans une vidéo déjà faite
     void notifierExport(const QString &fichier, bool reussi); // Préférences > Montage > Exportation
     void reprendreExports(); // au démarrage : exportations pas finies la dernière fois
+    QStringList gardesTravail() const; // fichiers du dossier de travail du montage ouvert (menage.h)
     void notifierFileFinie(const QString &dernier, bool reussi, int reussis, int echecs); // + petite mélodie
     void notification(const QString &titre, const QString &texte, const QString &fichier, bool reussi);
     void eteindreOrdinateur();                                // case sous la liste des exportations

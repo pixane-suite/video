@@ -2340,5 +2340,14 @@
   "%n exportation(s) à finir": "%n export(s) to finish",
   "Liste pas enregistrée : %1": "List not saved: %1",
   "Liste enregistrée automatiquement": "List saved automatically",
-  "Liste tenue à jour dans « %1 »": "List kept up to date in “%1”"
+  "Liste tenue à jour dans « %1 »": "List kept up to date in “%1”",
+  "Garder les exportations finies dans la liste après la fermeture, pendant": "Keep finished exports in the list after closing, for",
+  " jours": " days",
+  "Après un redémarrage du PC (par exemple « Éteindre l'ordinateur quand toutes les exportations sont finies »), elles sont encore là pour Refaire, Modifier… ou Modifier le montage sur la ligne de temps. Les fichiers exportés ne sont jamais effacés : seulement le petit montage gardé pour chaque ligne.": "After the PC restarts (for example “Shut down the computer when all exports are finished”), they are still there for Redo, Edit… or Change the edit on the timeline. Exported files are never deleted: only the small sequence kept for each line.",
+  "Effacer au démarrage les fichiers qui n'ont pas servi depuis": "At start-up, delete files not used for",
+  "Ménage automatique": "Automatic clean-up",
+  "Limiter l'aperçu calculé à": "Limit the rendered preview to",
+  " Go": " GB",
+  "Seulement l'aperçu calculé, les copies allégées, les vignettes et les formes d'onde : ils sont refaits si besoin. Ceux du montage ouvert ne sont jamais effacés. Les calculs de l'IA (texte enlevé, voix séparées, détourage) restent, car ils sont longs à refaire.": "Only the rendered preview, light copies, thumbnails and waveforms: they are remade when needed. Those of the open sequence are never deleted. AI computations (removed text, separated voices, cutout) stay, as they take long to redo.",
+  "le %1": "on %1"
 }

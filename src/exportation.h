@@ -149,6 +149,7 @@ public:
         bool remettre = false; // file arrêtée : son fichier commencé est effacé, elle attend de nouveau
         bool commencee = false; // en pause après avoir commencé (le processus est suspendu)
         qint64 pauseMs = 0, pauseDebut = 0; // temps passé en pause (temps écoulé et restant justes)
+        qint64 finLe = 0;    // date de la fin (ms depuis 1970) : lignes finies gardées après la fermeture
     };
 
     explicit FileExport(QObject *parent = nullptr);
@@ -207,8 +208,16 @@ public:
     // (liste-<pid>.json), verrouillé tant qu'il tourne : un fichier sans verrou vient d'une session interrompue.
     void activerListe(const QString &dossier);
     static QStringList listesInterrompues(const QString &dossier);
-    static int nombreDansListe(const QString &fichierListe);
-    int reprendre(const QString &fichierListe);       // remet ses exportations dans la file ; renvoie leur nombre
+    static int nombreDansListe(const QString &fichierListe); // exportations pas finies
+    static int finiesDansListe(const QString &fichierListe);  // lignes finies gardées
+    // remet ses exportations dans la file (avec « pasFinies », sinon elles sont oubliées) et les lignes finies gardées ;
+    // renvoie le nombre d'exportations pas finies remises
+    int reprendre(const QString &fichierListe, bool pasFinies = true);
+    // Lignes finies (ou en échec) gardées dans la liste après la fermeture, avec leur montage et la copie du projet
+    // (Refaire, Modifier le montage), pendant un nombre de jours choisi dans les Préférences (Christophe, 21/12/2026).
+    static bool garderFinies();
+    static int joursFinies();
+    static void reglerFinies(bool garder, int jours);
     static void oublierListe(const QString &fichierListe); // efface la liste et ses montages
     void garderPourPlusTard(); // fermeture : arrête le calcul mais garde la liste pour le prochain démarrage
 

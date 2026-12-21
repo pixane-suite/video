@@ -986,7 +986,7 @@ QStringList FileExport::listesInterrompues(const QString &dossier)
         if (!v.tryLock(0)) // un autre Pixane Video ouvert s'en occupe
             continue;
         v.unlock();
-        if (nombreDansListe(i.absoluteFilePath()) > 0)
+        if (nombreDansListe(i.absoluteFilePath()) > 0 || finiesDansListe(i.absoluteFilePath()) > 0)
             r << i.absoluteFilePath();
         else
             oublierListe(i.absoluteFilePath());
@@ -1018,21 +1018,80 @@ int FileExport::nombreDansListe(const QString &fichierListe)
 {
     int n = 0;
     for (const QJsonValue &v : lireListe(fichierListe))
-        n += QFileInfo::exists(v.toObject().value("montage").toString()) ? 1 : 0;
+        n += !v.toObject().contains("etat") && QFileInfo::exists(v.toObject().value("montage").toString()) ? 1 : 0;
     return n;
 }
 
-int FileExport::reprendre(const QString &fichierListe)
+int FileExport::finiesDansListe(const QString &fichierListe)
 {
     int n = 0;
+    for (const QJsonValue &v : lireListe(fichierListe))
+        n += v.toObject().contains("etat") && QFileInfo::exists(v.toObject().value("montage").toString()) ? 1 : 0;
+    return n;
+}
+
+bool FileExport::garderFinies()
+{
+    return QSettings().value(QStringLiteral("export/garder_finies"), true).toBool();
+}
+
+int FileExport::joursFinies()
+{
+    return std::clamp(QSettings().value(QStringLiteral("export/garder_jours"), 30).toInt(), 1, 365);
+}
+
+void FileExport::reglerFinies(bool garder, int jours)
+{
+    QSettings().setValue(QStringLiteral("export/garder_finies"), garder);
+    QSettings().setValue(QStringLiteral("export/garder_jours"), std::clamp(jours, 1, 365));
+}
+
+static void effacerMontage(const QString &montage);
+
+int FileExport::reprendre(const QString &fichierListe, bool pasFinies)
+{
+    int n = 0;
+    const qint64 limite = QDateTime::currentMSecsSinceEpoch() - qint64(joursFinies()) * 24 * 3600 * 1000;
     for (const QJsonValue &v : lireListe(fichierListe)) {
         const QJsonObject o = v.toObject();
         const QString montage = o.value("montage").toString();
-        if (!QFileInfo::exists(montage))
-            continue;
         QStringList proprietes;
         for (const QJsonValue &p : o.value("proprietes").toArray())
             proprietes << p.toString();
+        if (o.contains("etat")) { // ligne finie gardée : remise telle quelle, si elle n'est pas trop vieille
+            const qint64 fin = qint64(o.value("fin").toDouble());
+            if (!garderFinies() || fin < limite) {
+                effacerMontage(montage);
+                continue;
+            }
+            if (!QFileInfo::exists(montage))
+                continue;
+            Tache t;
+            t.id = m_prochainId++;
+            t.fichier = o.value("fichier").toString();
+            t.montage = montage;
+            t.proprietes = proprietes;
+            t.prereglage = o.value("prereglage").toString();
+            t.reglages = o.value("reglages").toObject();
+            t.etat = o.value("etat").toString() == QLatin1String("erreur") ? Etat::Erreur : Etat::Fini;
+            t.image = t.total = 1;
+            t.dureeMs = qint64(o.value("duree").toDouble());
+            t.erreur = o.value("erreur").toString();
+            t.finLe = fin;
+            m_taches << t;
+            emit tacheAjoutee(t.id);
+            continue;
+        }
+        if (!pasFinies) { // « Non » : oubliée (le fichier à moitié écrit est inutilisable)
+            effacerMontage(montage);
+            if (o.value("commencee").toBool()) {
+                QFile::remove(o.value("fichier").toString());
+                QFile::remove(o.value("fichier").toString() + QStringLiteral(".image.part"));
+            }
+            continue;
+        }
+        if (!QFileInfo::exists(montage))
+            continue;
         ajouter(o.value("fichier").toString(), montage, proprietes, o.value("prereglage").toString(),
                 o.value("reglages").toObject());
         ++n;
@@ -1041,6 +1100,7 @@ int FileExport::reprendre(const QString &fichierListe)
     const QString pixfile = lireFile(fichierListe).value("pixfile").toString();
     if (n > 0 && !pixfile.isEmpty() && nombreDansFile(pixfile) == n)
         adopterFile(pixfile, false);
+    enregistrerListe(); // les lignes finies remises sont gardées dans la liste de cette session
     QFile::remove(fichierListe);
     QFile::remove(fichierListe + QStringLiteral(".verrou"));
     return n;
@@ -1081,6 +1141,18 @@ void FileExport::enregistrerListe()
                                  {"prereglage", t.prereglage},
                                  {"reglages", t.reglages},
                                  {"commencee", t.etat == Etat::EnCours || (t.etat == Etat::EnPause && t.commencee)}});
+    if (garderFinies())
+        for (const Tache &t : std::as_const(m_taches))
+            if ((t.etat == Etat::Fini || t.etat == Etat::Erreur) && t.finLe > 0)
+                a.append(QJsonObject{{"fichier", t.fichier},
+                                     {"montage", t.montage},
+                                     {"proprietes", QJsonArray::fromStringList(t.proprietes)},
+                                     {"prereglage", t.prereglage},
+                                     {"reglages", t.reglages},
+                                     {"etat", t.etat == Etat::Erreur ? "erreur" : "fini"},
+                                     {"fin", double(t.finLe)},
+                                     {"duree", double(t.dureeMs)},
+                                     {"erreur", t.erreur}});
     if (a.isEmpty()) {
         QFile::remove(m_liste);
         return;
@@ -1788,6 +1860,7 @@ void FileExport::termine(int code)
     if (t) {
         // montage gardé tant que la tâche est dans la liste (« Modifier… », « Refaire ») ; effacé en la retirant
         t->dureeMs = m_horloge.elapsed() - t->debutMs - t->pauseMs;
+        t->finLe = QDateTime::currentMSecsSinceEpoch();
         if (t->etat == Etat::Annule) {
             jb::ecrire(jb::Partie::Exportation, jb::Niveau::Info, "exportation arrêtée (%s)", (QStringLiteral(".") + QFileInfo(t->fichier).suffix().toLower()).toUtf8().constData());
             QFile::remove(t->fichier); // fichier commencé : inutilisable
@@ -1838,6 +1911,7 @@ void FileExport::retirer(int id)
             effacerMontage(m_taches[i].montage);
             m_taches.removeAt(i);
             programmerFile(); // une exportation en échec y était encore
+            enregistrerListe(); // ligne finie gardée : oubliée aussi
             emit tacheRetiree(id);
             return;
         }
@@ -1848,10 +1922,13 @@ void FileExport::toutArreter()
     cloreFile(); // la file enregistrée garde ce qui n'est pas fini
     if (m_garder) // « reprendre au prochain démarrage » : montages et liste gardés
         return;
+    const bool garder = garderFinies();
     for (auto &t : m_taches)
         if (t.etat != Etat::EnCours) {
             if (t.etat == Etat::Attente || t.etat == Etat::EnPause)
                 t.etat = Etat::Annule;
+            if (garder && (t.etat == Etat::Fini || t.etat == Etat::Erreur) && t.finLe > 0)
+                continue; // ligne finie gardée (enregistrerListe, plus bas)
             if (t.id != m_enCours)
                 effacerMontage(t.montage);
         }

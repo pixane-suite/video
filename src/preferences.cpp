@@ -7,6 +7,8 @@
 #include "cadrage.h"
 #include "icones.h"
 #include "proxys.h"
+#include "exportation.h"
+#include "menage.h"
 #include "modeles_ia.h"
 #include "langue.h"
 #include "dialogue_traduire.h"
@@ -211,6 +213,24 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
         m_melodie = new QCheckBox(tr("Jouer une petite mélodie quand toute la liste d'exportation est finie"), this);
         m_melodie->setChecked(QSettings().value("export/melodie", true).toBool());
         f->addRow(QString(), m_melodie);
+        // lignes finies gardées après la fermeture (Christophe, 21/12/2026)
+        m_garderFinies = new QCheckBox(tr("Garder les exportations finies dans la liste après la fermeture, pendant"), this);
+        m_garderFinies->setChecked(FileExport::garderFinies());
+        m_joursFinies = new QSpinBox(this);
+        m_joursFinies->setRange(1, 365);
+        m_joursFinies->setSuffix(tr(" jours"));
+        m_joursFinies->setValue(FileExport::joursFinies());
+        m_joursFinies->setEnabled(m_garderFinies->isChecked());
+        connect(m_garderFinies, &QCheckBox::toggled, m_joursFinies, &QWidget::setEnabled);
+        auto *ligneFinies = new QHBoxLayout;
+        ligneFinies->addWidget(m_garderFinies);
+        ligneFinies->addWidget(m_joursFinies);
+        ligneFinies->addStretch(1);
+        f->addRow(QString(), ligneFinies);
+        f->addRow(QString(), note(tr("Après un redémarrage du PC (par exemple « Éteindre l'ordinateur quand toutes les "
+                                     "exportations sont finies »), elles sont encore là pour Refaire, Modifier… ou "
+                                     "Modifier le montage sur la ligne de temps. Les fichiers exportés ne sont jamais "
+                                     "effacés : seulement le petit montage gardé pour chaque ligne.")));
     }
 
     // --- dossiers
@@ -265,6 +285,38 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
         noteTravail->setObjectName("discret");
         noteTravail->setWordWrap(true);
         f->addRow(QString(), noteTravail);
+
+        // ménage automatique (Christophe, 21/12/2026)
+        m_menage = new QCheckBox(tr("Effacer au démarrage les fichiers qui n'ont pas servi depuis"), this);
+        m_menage->setChecked(menage::actif());
+        m_joursMenage = new QSpinBox(this);
+        m_joursMenage->setRange(1, 365);
+        m_joursMenage->setSuffix(tr(" jours"));
+        m_joursMenage->setValue(menage::jours());
+        m_joursMenage->setEnabled(m_menage->isChecked());
+        connect(m_menage, &QCheckBox::toggled, m_joursMenage, &QWidget::setEnabled);
+        auto *ligneMenage = new QHBoxLayout;
+        ligneMenage->addWidget(m_menage);
+        ligneMenage->addWidget(m_joursMenage);
+        ligneMenage->addStretch(1);
+        f->addRow(tr("Ménage automatique"), ligneMenage);
+        m_limiteApercu = new QCheckBox(tr("Limiter l'aperçu calculé à"), this);
+        m_limiteApercu->setChecked(menage::limiteActive());
+        m_goApercu = new QSpinBox(this);
+        m_goApercu->setRange(1, 2000);
+        m_goApercu->setSuffix(tr(" Go"));
+        m_goApercu->setValue(menage::limiteGo());
+        m_goApercu->setEnabled(m_limiteApercu->isChecked());
+        connect(m_limiteApercu, &QCheckBox::toggled, m_goApercu, &QWidget::setEnabled);
+        auto *ligneApercu = new QHBoxLayout;
+        ligneApercu->addWidget(m_limiteApercu);
+        ligneApercu->addWidget(m_goApercu);
+        ligneApercu->addStretch(1);
+        f->addRow(QString(), ligneApercu);
+        f->addRow(QString(), note(tr("Seulement l'aperçu calculé, les copies allégées, les vignettes et les formes d'onde : "
+                                     "ils sont refaits si besoin. Ceux du montage ouvert ne sont jamais effacés. Les "
+                                     "calculs de l'IA (texte enlevé, voix séparées, détourage) restent, car ils sont "
+                                     "longs à refaire.")));
     }
 
     // --- sauvegarde automatique
@@ -669,6 +721,8 @@ void DialoguePreferences::appliquer()
     puissance::regler(m_puissance->currentData().toString());
     r.setValue("export/notification", m_notification->isChecked());
     r.setValue("export/melodie", m_melodie->isChecked());
+    FileExport::reglerFinies(m_garderFinies->isChecked(), m_joursFinies->value());
+    menage::regler(m_menage->isChecked(), m_joursMenage->value(), m_limiteApercu->isChecked(), m_goApercu->value());
     if (m_affinerFlux->isEnabled())
         moteuria::setAffinageVoulu(m_affinerFlux->isChecked());
     if (m_finitionVideo->isEnabled())

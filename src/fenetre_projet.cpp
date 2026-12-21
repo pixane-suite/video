@@ -51,6 +51,8 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QSaveFile>
+#include <QSet>
+#include "menage.h"
 #include <QSettings>
 #include <QStandardPaths>
 #include <QStatusBar>
@@ -729,8 +731,10 @@ void Fenetre::ouvrirProjet(const QString &cheminDonne)
         if (chemin.isEmpty())
             return;
     }
-    if (chargerProjet(chemin, false))
+    if (chargerProjet(chemin, false)) {
         QFile::remove(fichierAuto());
+        menage::toucher(gardesTravail()); // ses fichiers de travail ont servi aujourd'hui
+    }
 }
 
 void Fenetre::rassemblerProjet()
@@ -975,6 +979,26 @@ void Fenetre::demarrerAvec(const QStringList &arguments)
     if (!medias.isEmpty())
         m_medias->importer(medias);
     reprendreExports();
+    menage::lancer(gardesTravail()); // vieux fichiers du dossier de travail (Préférences > Dossiers)
+}
+
+// début du nom des fichiers du dossier de travail qui servent au montage ouvert (copies allégées, formes d'onde,
+// vignettes, spectres : empreinte du média ; aperçu calculé : ses morceaux), protégés par le ménage
+QStringList Fenetre::gardesTravail() const
+{
+    const QStringList importes = m_medias->chemins();
+    QSet<QString> medias(importes.begin(), importes.end());
+    for (const ClipPose &c : m_moteur->clipsDeplies())
+        if (!c.chemin.isEmpty())
+            medias.insert(c.chemin);
+    QStringList r;
+    for (const QString &m : std::as_const(medias))
+        if (QFileInfo::exists(m))
+            r << dossiers::empreinte(m);
+    for (int k = 0; k < m_moteur->nombreMorceaux(); ++k)
+        if (const QString f = m_moteur->fichierMorceau(k); !f.isEmpty())
+            r << QFileInfo(f).fileName();
+    return r;
 }
 
 void Fenetre::reprendreExports()
@@ -984,8 +1008,11 @@ void Fenetre::reprendreExports()
     int n = 0;
     for (const QString &l : listes)
         n += FileExport::nombreDansListe(l);
-    if (n == 0)
+    if (n == 0) { // seulement des lignes finies gardées (Préférences > Montage) : remises sans question
+        for (const QString &l : listes)
+            m_exports->reprendre(l, false);
         return;
+    }
     const auto r = QMessageBox::question(
         this, QStringLiteral("Pixane Video"),
         tr("%n exportation(s) n'ont pas été terminées la dernière fois.\n"
@@ -994,10 +1021,7 @@ void Fenetre::reprendreExports()
     if (m_fermee) // fermé sans réponse : les listes restent, la question revient au prochain démarrage
         return;
     for (const QString &l : listes) {
-        if (r == QMessageBox::Yes)
-            m_exports->reprendre(l);
-        else
-            FileExport::oublierListe(l);
+        m_exports->reprendre(l, r == QMessageBox::Yes); // « Non » : les lignes finies gardées reviennent quand même
     }
     if (r == QMessageBox::Yes) {
         m_exports->demarrer(); // « Oui, les reprendre » : lancées à la main

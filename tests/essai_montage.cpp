@@ -28,6 +28,7 @@
 #include "../src/particules.h"
 #include <QPainter>
 #include "../src/dossiers.h"
+#include "../src/menage.h"
 #include "../src/export_montage.h"
 #include "../src/import_montage.h"
 #include "../src/sous_titres.h"
@@ -1708,6 +1709,80 @@ int main(int argc, char *argv[])
                 }
             }
             verifier(pire < 8, qPrintable(QStringLiteral("vignettes des transitions comme au rendu (pire : %1, %2)").arg(laquelle).arg(pire)));
+        }
+
+        { // lignes finies gardées après la fermeture, ménage du dossier de travail (21/12/2026)
+            QTemporaryDir tmp;
+            const QString d = tmp.path();
+            auto fichier = [](const QString &f, int jours) {
+                QDir().mkpath(QFileInfo(f).path());
+                QFile x(f);
+                x.open(QIODevice::WriteOnly);
+                x.write("123456789");
+                x.setFileTime(QDateTime::currentDateTime().addDays(-jours), QFileDevice::FileModificationTime);
+                x.setFileTime(QDateTime::currentDateTime().addDays(-jours), QFileDevice::FileAccessTime);
+            };
+            const qint64 maintenant = QDateTime::currentMSecsSinceEpoch();
+            fichier(d + "/m-recente.mlt", 0);
+            fichier(d + "/m-recente.mlt.pixvid", 0);
+            fichier(d + "/m-vieille.mlt", 0);
+            fichier(d + "/m-pasfinie.mlt", 0);
+            QJsonArray a;
+            a << QJsonObject{{"fichier", d + "/a.mp4"}, {"montage", d + "/m-recente.mlt"}, {"prereglage", "P"},
+                             {"etat", "fini"}, {"fin", double(maintenant - 3600000)}, {"duree", 5000.0}};
+            a << QJsonObject{{"fichier", d + "/b.mp4"}, {"montage", d + "/m-vieille.mlt"}, {"prereglage", "P"},
+                             {"etat", "erreur"}, {"fin", double(maintenant - 40LL * 24 * 3600000)}};
+            a << QJsonObject{{"fichier", d + "/c.mp4"}, {"montage", d + "/m-pasfinie.mlt"}, {"prereglage", "P"}};
+            const QString liste = d + "/liste-1.json";
+            {
+                QFile f(liste);
+                f.open(QIODevice::WriteOnly);
+                f.write(QJsonDocument(QJsonObject{{"exportations", a}}).toJson());
+            }
+            FileExport::reglerFinies(true, 30);
+            verifier(FileExport::nombreDansListe(liste) == 1 && FileExport::finiesDansListe(liste) == 2,
+                     "exportation : liste gardée, 1 pas finie et 2 lignes finies");
+            {
+                FileExport fe;
+                verifier(fe.reprendre(liste, false) == 0 && fe.taches().size() == 1
+                             && fe.taches()[0].etat == FileExport::Etat::Fini && fe.taches()[0].dureeMs == 5000
+                             && fe.taches()[0].finLe == maintenant - 3600000,
+                         "exportation : la ligne finie récente revient telle quelle");
+                verifier(QFileInfo::exists(d + "/m-recente.mlt") && QFileInfo::exists(d + "/m-recente.mlt.pixvid")
+                             && !QFileInfo::exists(d + "/m-vieille.mlt") && !QFileInfo::exists(d + "/m-pasfinie.mlt")
+                             && !QFileInfo::exists(liste),
+                         "exportation : ligne trop vieille et pas finie refusée oubliées, montage gardé pour la récente");
+                fe.activerListe(d + "/l");
+                fe.toutArreter();
+                const QString propre = d + QStringLiteral("/l/liste-%1.json").arg(QCoreApplication::applicationPid());
+                verifier(QFileInfo::exists(d + "/m-recente.mlt") && FileExport::finiesDansListe(propre) == 1,
+                         "exportation : à la fermeture, la ligne finie et son montage sont gardés");
+                FileExport::reglerFinies(false, 30);
+                FileExport fe2;
+                fe2.reprendre(propre, true);
+                verifier(fe2.taches().isEmpty() && !QFileInfo::exists(d + "/m-recente.mlt"),
+                         "exportation : option décochée, lignes finies oubliées au démarrage");
+                FileExport::reglerFinies(true, 30);
+            }
+            const QString w = d + "/travail";
+            fichier(w + "/apercu/vieux.mkv", 40);
+            fichier(w + "/apercu/garde-morceau.mkv", 40);
+            fichier(w + "/apercu/a1.mkv", 3);
+            fichier(w + "/apercu/a2.mkv", 2);
+            fichier(w + "/apercu/a3.mkv", 1);
+            fichier(w + "/proxys/vieux.mkv", 40);
+            fichier(w + "/proxys/EMPREINTE.mkv", 40);
+            fichier(w + "/texte/vieux.texte", 40);
+            const int n = menage::faire(w, {"EMPREINTE", "garde-morceau"}, 30, 18);
+            verifier(n == 3 && !QFileInfo::exists(w + "/apercu/vieux.mkv") && !QFileInfo::exists(w + "/proxys/vieux.mkv")
+                         && QFileInfo::exists(w + "/proxys/EMPREINTE.mkv") && QFileInfo::exists(w + "/apercu/garde-morceau.mkv")
+                         && QFileInfo::exists(w + "/texte/vieux.texte"),
+                     "ménage : vieux fichiers effacés, ceux du montage ouvert et de l'IA gardés");
+            verifier(!QFileInfo::exists(w + "/apercu/a1.mkv") && QFileInfo::exists(w + "/apercu/a2.mkv")
+                         && QFileInfo::exists(w + "/apercu/a3.mkv"),
+                     "ménage : aperçu ramené sous la limite, le plus ancien d'abord");
+            verifier(QFileInfo(w + "/proxys/EMPREINTE.mkv").lastModified().daysTo(QDateTime::currentDateTime()) == 0,
+                     "ménage : fichier du montage ouvert marqué servi aujourd'hui");
         }
 
         { // avertissements de la fenêtre d'exportation : image plus petite que le montage, débit trop bas

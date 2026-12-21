@@ -85,7 +85,7 @@ set(PIXANE_MOTEUR
     src/sauvegarde_auto.cpp src/sauvegarde_auto.h
     src/transitions.cpp src/transitions.h
     src/filtres_pixane.cpp src/filtres_pixane.h src/lottie_mlt.cpp src/lottie_mlt.h src/couleurs_calcul.cpp src/couleurs_calcul.h src/son_calcul.cpp src/son_calcul.h src/image_calcul.cpp src/image_calcul.h src/effets_image.cpp src/effets_image.h src/particules.cpp src/particules.h
-    src/dossiers.cpp src/dossiers.h
+    src/dossiers.cpp src/dossiers.h src/menage.cpp src/menage.h
     src/projets_motion.cpp src/projets_motion.h
     src/packs.cpp src/packs.h
     src/plugins_audio.cpp src/plugins_audio.h

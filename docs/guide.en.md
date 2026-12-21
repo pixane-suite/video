@@ -83,6 +83,11 @@ again on the last section seen).
   another one, the arrow to go back to the default folder. The work folder holds files that are remade
   automatically (title pictures, transition patterns, light copies, thumbnails, waveforms, cutout computations…).
   Its size is shown; **Empty the work folder** frees the space without touching projects, media or exports.
+  **Automatic clean-up**: at start-up, in the background, files not used for the chosen number of days (30 by
+  default) are deleted, and the rendered preview can be limited to a size (in GB; the oldest go first). Only what is
+  remade automatically (rendered preview, light copies, thumbnails, waveforms); those of the open sequence are never
+  deleted, nor the AI computations (removed text, separated voices, cutout), which take long to redo. Both boxes can be
+  unticked.
 - **Backup**: automatic backup every 1, 2, 5 or 10 minutes, or never.
 - **Artificial intelligence**: language spoken in videos (default choice for automatic subtitles); download or
   delete the models for automatic subtitles (548 MB), person cutout (25 MB) and voice / music separation
@@ -1313,6 +1318,10 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
 - **Shut down the computer when all exports are finished** (box under the list): tick it each time. When the last
   export is finished, a window counts down one minute (**Do not shut down** stops it), then Pixane Video closes and the
   computer shuts down. An unsaved sequence is kept by the automatic backup and offered at the next start.
+- **Keep finished exports in the list after closing** (Edit > Preferences > Edit > Export, 30 days by default,
+  adjustable): at the next start, even after the computer was shut down, finished lines are still there (with their
+  date) for **Redo**, **Edit…** or **Change the edit on the timeline…**. Only the small sequence file of each line is
+  kept; exported files are never deleted. Box unticked: the list starts empty at each start.
 - A **Windows notification** tells you when an export is finished (click it: the file in Explorer). When the whole
   queue is finished, a single notification says so (with the number of files) and a **short tune** plays. Turn them
   off in **Edit > Preferences > Edit > Export**.

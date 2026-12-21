@@ -87,7 +87,11 @@ la dernière rubrique vue).
   **Parcourir…** pour en choisir un autre, la flèche pour revenir au dossier de base. Le dossier de travail contient
   des fichiers refaits automatiquement (images des titres, motifs des transitions, copies allégées, vignettes, formes
   d'onde, calculs du détourage…). Sa taille est affichée ; **Vider le dossier de travail** libère la place sans
-  toucher aux projets, aux médias ni aux exportations.
+  toucher aux projets, aux médias ni aux exportations. **Ménage automatique** : au démarrage, en arrière-plan, les
+  fichiers qui n'ont pas servi depuis le nombre de jours choisi (30 de base) sont effacés, et l'aperçu calculé peut être
+  limité à une taille (en Go ; les plus anciens partent d'abord). Seulement ce qui se refait tout seul (aperçu calculé,
+  copies allégées, vignettes, formes d'onde) ; ceux du montage ouvert ne sont jamais effacés, ni les calculs de l'IA
+  (texte enlevé, voix séparées, détourage), longs à refaire. Les deux cases se décochent.
 - **Sauvegarde** : sauvegarde automatique toutes les 1, 2, 5 ou 10 minutes, ou jamais.
 - **Intelligence artificielle** : langue parlée des vidéos (choix de départ des sous-titres automatiques) ;
   télécharger ou supprimer les modèles des sous-titres automatiques (548 Mo), du détourage des personnes (25 Mo) et
@@ -1363,6 +1367,11 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
   Quand la dernière exportation est finie, une fenêtre compte une minute (**Ne pas éteindre** l'arrête), puis Pixane
   Video se ferme et l'ordinateur s'éteint. Un montage non enregistré est gardé par la sauvegarde automatique et proposé
   au démarrage suivant.
+- **Garder les exportations finies dans la liste après la fermeture** (Édition > Préférences > Montage > Exportation,
+  30 jours de base, réglable) : au démarrage suivant, même après l'extinction de l'ordinateur, les lignes finies sont
+  encore là (avec leur date) pour **Refaire**, **Modifier…** ou **Modifier le montage sur la ligne de temps…**. Seul le
+  petit montage de chaque ligne est gardé ; les fichiers exportés ne sont jamais effacés. Case décochée : la liste
+  repart vide à chaque démarrage.
 - Une **notification de Windows** prévient quand une exportation est finie (clic dessus : le fichier dans
   l'Explorateur). Quand toute la liste est finie, une seule notification le dit (avec le nombre de fichiers) et une
   **petite mélodie** sonne. Les deux se coupent dans **Édition > Préférences > Montage > Exportation**.
