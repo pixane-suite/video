@@ -655,6 +655,12 @@ APropos::APropos(QWidget *parent)
         connect(b, &QPushButton::clicked, this, action);
         liens->addWidget(b);
     };
+    auto *ia = new QLabel(QStringLiteral("<i>%1</i>").arg(
+        tr("« Je ne suis pas développeur : c'est une IA qui a tapé l'essentiel du code, moi j'ai donné les idées. Si ça ne "
+           "vous convient pas, à vous de vibe coder la vôtre ! »")), this);
+    ia->setTextFormat(Qt::RichText);
+    ia->setWordWrap(true);
+    lay->addWidget(ia);
     auto *merci = new QLabel(aidants::texteAPropos(QStringLiteral("Pixane Video")), this);
     merci->setWordWrap(true);
     lay->addWidget(merci);
