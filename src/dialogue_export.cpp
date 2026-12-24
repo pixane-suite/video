@@ -738,8 +738,6 @@ void DialogueExport::majLumiere()
     QString note;
     if (!m_hdr.possible())
         note = tr("%1 pas encore possible avec : %2.").arg(nom, m_hdr.bloque.join(QStringLiteral(", ")));
-    else if (!m_logo.isEmpty())
-        note = tr("%1 pas encore possible avec un logo.").arg(nom);
     else if (!m_lumiere->currentData().toString().isEmpty())
         note = tr("À regarder sur un écran HDR. L'aperçu, ici, montre la version en couleurs normales.");
     if (reglages().lumiere.isEmpty())
@@ -865,7 +863,7 @@ Reglages DialogueExport::reglages() const
     r.frequence = m_frequence->currentData().toInt();
     r.canaux = m_canaux->currentData().toInt();
     r.sonie = m_sonie->currentData().toInt();
-    r.lumiere = m_logo.isEmpty() && m_hdr.possible() ? m_lumiere->currentData().toString() : QString();
+    r.lumiere = m_hdr.possible() ? m_lumiere->currentData().toString() : QString();
     r.cote = m_taille->currentData().toInt();
     r.perso = QSize(m_largeur->value(), m_hauteur->value());
     r.logo = m_logo;

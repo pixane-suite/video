@@ -30,6 +30,7 @@ Courbe lireCourbe(const char *texte);              // « x,y;x,y;… »
 std::string ecrireCourbe(const Courbe &c);
 
 // Réglages des roues -> une table par canal (appliquée après luminosité / contraste / température).
+double roue(const Roue &ombres, const Roue &moyens, const Roue &lumieres, int canal, double x); // HDR : x peut dépasser 1
 void tablesRoues(const Roue &ombres, const Roue &moyens, const Roue &lumieres, uint8_t sortie[3][256]);
 
 // LUT 3D (fichier .cube) : lue une fois, gardée en mémoire.
@@ -38,6 +39,7 @@ struct Lut3d {
     std::vector<float> v; // n × n × n × 3, rouge le plus rapide (ordre du format .cube)
     double min[3] = {0, 0, 0}, max[3] = {1, 1, 1};
     void appliquer(uint8_t *px, int pixels, double force) const; // RGBA ; force de 0 à 1
+    void appliquer(float *px, int pixels, double force) const;   // vidéo HDR : 255 = blanc, lumières au-dessus gardées
 };
 std::shared_ptr<const Lut3d> lut(const std::string &chemin); // nullptr si illisible
 

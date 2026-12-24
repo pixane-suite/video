@@ -105,6 +105,17 @@ std::string ecrireCourbe(const Courbe &c)
     return t;
 }
 
+double roue(const Roue &ombres, const Roue &moyens, const Roue &lumieres, int k, double x)
+{
+    double dO[3], dM[3], dL[3];
+    direction(ombres.x, ombres.y, dO);
+    direction(moyens.x, moyens.y, dM);
+    direction(lumieres.x, lumieres.y, dL);
+    const double lift = ombres.niveau / 100 * 0.3 + dO[k] * 0.15, gain = 1 + lumieres.niveau / 100 * 0.5 + dL[k] * 0.3;
+    x = lift + x * (gain - lift);
+    return x <= 0 ? std::min(0.0, x) : std::pow(x, 1 / std::pow(2.0, moyens.niveau / 100 + dM[k] * 0.5));
+}
+
 void tablesRoues(const Roue &ombres, const Roue &moyens, const Roue &lumieres, uint8_t sortie[3][256])
 {
     double dO[3], dM[3], dL[3];
@@ -241,6 +252,36 @@ void Lut3d::appliquer(uint8_t *px, int pixels, double force) const
             const float nouveau = std::clamp(res[k], 0.0f, 1.0f) * 255;
             px[k] = uint8_t(std::lround(px[k] + (nouveau - px[k]) * f));
         }
+    }
+}
+
+void Lut3d::appliquer(float *px, int pixels, double force) const
+{
+    if (n < 2 || force <= 0)
+        return;
+    const float f = float(std::clamp(force, 0.0, 1.0));
+    for (int i = 0; i < pixels; ++i, px += 4) {
+        // couleur ramenée sous le blanc, corrigée, puis sa lumière rendue ; hors du BT.709, l'écart est rendu aussi
+        const float au = std::max({1.f, px[0] / 255, px[1] / 255, px[2] / 255});
+        int c0[3];
+        float r[3], sous[3], res[3];
+        for (int k = 0; k < 3; ++k) {
+            const float v = px[k] / 255 / au;
+            sous[k] = std::min(0.f, v);
+            const float p = float(std::clamp((std::max(0.f, v) - min[k]) / std::max(1e-6, max[k] - min[k]), 0.0, 1.0) * (n - 1));
+            c0[k] = std::min(int(p), n - 2);
+            r[k] = p - float(c0[k]);
+        }
+        const float *d = this->v.data() + ((size_t(c0[2]) * n + c0[1]) * n + c0[0]) * 3;
+        const size_t pas[3] = {3, size_t(n) * 3, size_t(n) * n * 3};
+        for (int k = 0; k < 3; ++k) {
+            auto ligne = [&](const float *q) { return q[k] + (q[k + pas[0]] - q[k]) * r[0]; };
+            auto carre = [&](const float *q) { const float a = ligne(q); return a + (ligne(q + pas[1]) - a) * r[1]; };
+            const float a = carre(d);
+            res[k] = std::clamp(a + (carre(d + pas[2]) - a) * r[2], 0.f, 1.f) + sous[k];
+        }
+        for (int k = 0; k < 3; ++k)
+            px[k] += (res[k] * au * 255 - px[k]) * f;
     }
 }
 

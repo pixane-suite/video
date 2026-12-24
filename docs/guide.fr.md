@@ -1300,8 +1300,10 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
   bits** : vidéo normale aux dégradés plus fins), et Pixane Video demande, à la première posée, si le montage passe en HDR.
   **Titres, bandeaux, photos et vidéos normales** peuvent être posés avec une vidéo HDR : ils sont convertis à
   l'exportation (leur blanc vaut 203 nits, la valeur conseillée), avec leurs effets, leurs fondus et leur transparence.
-  Pas encore possible en HDR : effets, réglages, fondus et image figée **d'une vidéo HDR**, transitions, modes de fusion,
-  éléments fusionnés, logo de la fenêtre Exporter ; la fenêtre dit alors ce qui bloque. L'aperçu et les vignettes montrent la version en couleurs normales.
+  Les **effets, réglages, fondus, transitions, modes de fusion**, images figées et le logo de la fenêtre Exporter sont
+  calculés en HDR eux aussi ; un effet ne crée pas de lumière plus forte que l'écran de référence de la vidéo (1000 nits
+  s'il n'est pas connu). Pas encore possible en HDR : un texte ou un élément enlevé **d'une vidéo HDR** (IA), un plugin
+  OpenFX sur elle, HDR10 et HLG mélangés ; la fenêtre dit alors ce qui bloque. L'aperçu et les vignettes montrent la version en couleurs normales.
 - La fenêtre reprend les réglages de la dernière exportation. Si l'image exportée est **plus petite que le montage** (un
   montage en 4K exporté en 1080p), un message le dit, avec le bouton **Reprendre la taille du montage**. Un **débit
   fixe trop bas** pour la taille choisie est signalé aussi, avec un bouton pour mettre le débit conseillé. Rien n'est bloqué :

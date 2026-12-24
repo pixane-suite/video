@@ -916,7 +916,7 @@ assistant::Reponse Fenetre::outilAssistant(const QString &nom, const QJsonObject
             if (controleHdr.possible())
                 r = exportation::enHdr(r, controleHdr.genre);
             noteHdr = r.lumiere.isEmpty() ? QStringLiteral("\nWarning: the edit is set to HDR but this export is SDR (not possible in HDR yet with: %1).")
-                                                .arg(controleHdr.possible() ? QStringLiteral("this format or a logo") : controleHdr.bloque.join(QStringLiteral(", ")))
+                                                .arg(controleHdr.possible() ? QStringLiteral("this format") : controleHdr.bloque.join(QStringLiteral(", ")))
                                           : QStringLiteral("\nExported in %1.").arg(hdr::nom(r.lumiere));
         }
         QJsonObject reglagesTache = r.json();

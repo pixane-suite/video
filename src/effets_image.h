@@ -40,6 +40,9 @@ std::vector<FiltreSon> filtresSon(const std::string &id, const std::vector<doubl
 // qui bougent), graine : change à chaque image (bruit, poussière…). Renvoie false si l'effet est inconnu.
 bool appliquer(const std::string &id, uint8_t *px, int l, int h, const std::vector<double> &valeurs, double temps,
                uint32_t graine);
+// La même chose sur une vidéo HDR : 255 = blanc normal, les lumières HDR vont au-dessus. Pas les plugins OpenFX (8 bits).
+bool appliquer(const std::string &id, float *px, int l, int h, const std::vector<double> &valeurs, double temps,
+               uint32_t graine);
 
 // Pile écrite dans une propriété MLT : « id v1 v2 …;id v1 … » (effets désactivés non écrits).
 struct Element {

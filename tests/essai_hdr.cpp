@@ -30,6 +30,7 @@ extern "C" {
 #include <clocale>
 #include <cmath>
 #include <cstdio>
+#include <future>
 #include <functional>
 #include <memory>
 #include <set>
@@ -543,7 +544,7 @@ struct Tache {
 std::vector<Tache> g_taches;
 QString g_dossier;
 
-void lancer(Moteur &m, const QString &nom, exportation::Reglages r, std::function<void(const Tache &)> apres, QSize taille = {})
+void lancer(Moteur &m, const QString &nom, exportation::Reglages r, std::function<void(const Tache &)> apres, QSize taille = {}, int derniere = -1)
 {
     const QString mlt = g_dossier + QLatin1Char('/') + nom + QStringLiteral(".mlt");
     Tache t;
@@ -557,6 +558,8 @@ void lancer(Moteur &m, const QString &nom, exportation::Reglages r, std::functio
     QStringList p = exportation::proprietes(r, taille.isEmpty() ? m.tailleImage() : taille, m.ips());
     if (!r.lumiere.isEmpty())
         p += m.controleHdr().proprietes();
+    if (derniere >= 0) // jusqu'à l'image vérifiée seulement
+        p << QStringLiteral("morceau_debut=0") << QStringLiteral("morceau_fin=%1").arg(derniere);
     // trois en même temps au plus
     int actifs = 0;
     for (auto &a : g_taches)
@@ -590,6 +593,253 @@ void marques(const Tache &t, const Lu &l, bool hlg)
              t.nom + QStringLiteral(" : marques %1, BT.2020, plage limitée (%2 %3 %4 %5)").arg(hlg ? "HLG" : "PQ").arg(l.courbe).arg(l.primaires).arg(l.matrice).arg(l.plage));
 }
 int numero(const Image10 &im, double y = 0.875) { return int(std::lround((im.moyenne(0.4, y - 0.05, 0.6, y + 0.05)[0] - 100) / 10)); }
+void finir(const QElapsedTimer &temps)
+{
+    std::printf("       montages prêts : %.1f s\n", temps.elapsed() / 1000.0);
+    for (Tache &t : g_taches) {
+        t.p->waitForFinished(180000);
+        const QString sortie = QString::fromUtf8(t.p->readAll());
+        const bool ok = t.p->exitStatus() == QProcess::NormalExit && t.p->exitCode() == 0;
+        verifier(ok, t.nom + QStringLiteral(" : exportation, %1 s").arg(temps.elapsed() / 1000) + (ok ? QString() : QStringLiteral(" : ") + sortie.right(400)));
+        if (ok)
+            t.apres(t);
+    }
+    g_taches.clear();
+}
+
+// --- effets, fondus, transitions et modes de fusion d'une vidéo HDR : calcul de référence, en « forces » (lumière =
+// 203 nits x f^2,4), en BT.2020 pour les transparences et en BT.709 pour les effets, comme dans l'aperçu
+V3 forceDe(const V3 &code)
+{
+    V3 c = rvb(code);
+    for (double &x : c)
+        x = std::pow(pqInverse(x) / 203, 1 / 2.4);
+    return c;
+}
+V3 matrice(const V3 &f, const double m[9])
+{
+    V3 l, r;
+    for (int i = 0; i < 3; ++i)
+        l[i] = std::copysign(std::pow(std::abs(f[i]), 2.4), f[i]);
+    for (int i = 0; i < 3; ++i) {
+        const double x = m[i * 3] * l[0] + m[i * 3 + 1] * l[1] + m[i * 3 + 2] * l[2];
+        r[i] = std::copysign(std::pow(std::abs(x), 1 / 2.4), x);
+    }
+    return r;
+}
+V3 vers709(const V3 &f)
+{
+    static const double m[9] = {1.660491, -0.587641, -0.072850, -0.124550, 1.132900, -0.008349, -0.018151, -0.100579, 1.118730};
+    return matrice(f, m);
+}
+V3 vers2020(const V3 &f)
+{
+    static const double m[9] = {0.627404, 0.329283, 0.043313, 0.069097, 0.919540, 0.011362, 0.016391, 0.088013, 0.895595};
+    V3 r = matrice(f, m);
+    for (double &x : r)
+        x = std::max(0.0, x);
+    return r;
+}
+// les 16 carrés de la mire : place(x, y) = où se retrouve un point (0 à 1), voulu(rang, i) = force BT.2020
+void comparerCarres(const QString &nom, const Image10 &im, const std::function<V3(int, int)> &voulu,
+                    const std::function<QPointF(double, double)> &place = {}, double seuil = 3)
+{
+    double pire = 0;
+    QStringList detail;
+    for (int rang = 0; rang < 2; ++rang)
+        for (int i = 0; i < 8; ++i) {
+            QPointF p((i + .3) / 8, (rang + .3) / 4), q((i + .7) / 8, (rang + .7) / 4);
+            if (place) {
+                p = place(p.x(), p.y());
+                q = place(q.x(), q.y());
+            }
+            V3 f = voulu(rang, i);
+            for (double &x : f)
+                x = std::min(x, 5.08);
+            const double e = ecartItp(im.moyenne(std::min(p.x(), q.x()), std::min(p.y(), q.y()), std::max(p.x(), q.x()), std::max(p.y(), q.y())), codes(f));
+            pire = std::max(pire, e);
+            detail << QString::number(e, 'f', 1);
+        }
+    verifier(pire < seuil, nom + QStringLiteral(" : couleurs et lumières justes (ΔE ITP %1 au plus : %2)").arg(pire, 0, 'f', 2).arg(detail.join(QLatin1Char(' '))));
+}
+V3 fois(V3 f, double k)
+{
+    for (double &x : f)
+        x *= k;
+    return f;
+}
+V3 source(int rang, int i) { return forceDe(carre(rang, i)); }
+
+void essaisEffets(const QString &a, const QString &b, const QString &c, const QString &v)
+{
+    const QString seulement = QCoreApplication::arguments().value(3);
+    const exportation::Reglages r = reglages("mp4", v, "pq");
+    // un effet posé sur la mire, une image relue
+    auto essai = [&](const QString &nom, const std::function<void(Moteur &, int)> &poser, std::function<void(const QString &, const Image10 &)> juger,
+                     int image = 25, QSize taille = {}, const QString &fichier = QString(), const exportation::Reglages *autres = nullptr) {
+        if (!seulement.isEmpty() && !nom.contains(seulement)) // essai_hdr <dossier> effets <nom> : un seul
+            return;
+        Moteur m;
+        m.ajouterALaFin(fichier.isEmpty() ? a : fichier);
+        poser(m, m.clipsV1().first().id);
+        verifier(m.controleHdr().possible(), nom + QStringLiteral(" : accepté en HDR %1").arg(m.controleHdr().bloque.join(", ")));
+        lancer(m, nom, autres ? *autres : r, [juger, image](const Tache &t) {
+            const Lu l = relire(t.fichier, {image});
+            if (l.choisies.empty())
+                return verifier(false, t.nom + QStringLiteral(" : image relue"));
+            juger(t.nom, l.choisies[0]);
+        }, taille, nom.startsWith(QLatin1String("fondu")) ? -1 : image + 2); // fondu coupé court : mal encodé
+    };
+    auto effet = [](auto f) { return [f](Moteur &m, int id) { Effets e; f(e); m.reglerEffets(id, e); }; };
+    auto tel = [](const QString &n, const Image10 &im) { comparerMire(n, im); };
+
+    essai("cadre", effet([](Effets &e) { e.zoom = 50; e.x = 10; e.y = -10; }), [](const QString &n, const Image10 &im) {
+        comparerCarres(n, im, source, [](double x, double y) { return QPointF(0.35 + x / 2, 0.15 + y / 2); });
+        verifier(std::abs(im.moyenne(.02, .1, .3, .9)[0] - 64) < .6, n + QStringLiteral(" : noir autour"));
+    });
+    essai("cadre-720", effet([](Effets &e) { e.zoom = 200; e.x = 50; e.y = 50; }), [](const QString &n, const Image10 &im) {
+        const V3 m = im.moyenne(5.3 / 4 - 1, .1, 5.6 / 4 - 1, .4); // agrandie : 2e quart, 400 nits
+        (void)m;
+        double pire = 0;
+        for (int i = 0; i < 4; ++i)
+            pire = std::max(pire, ecartItp(im.moyenne((i + .3) / 4, .1, (i + .7) / 4, .4), carre(0, i)));
+        verifier(pire < 3 && im.h == 720, n + QStringLiteral(" : agrandie et juste (ΔE ITP %1)").arg(pire, 0, 'f', 2));
+    }, 25, QSize(1280, 720));
+    essai("miroir", effet([](Effets &e) { e.miroir = 1; }), [](const QString &n, const Image10 &im) {
+        comparerCarres(n, im, source, [](double x, double y) { return QPointF(1 - x, y); });
+    });
+    essai("recadre", effet([](Effets &e) { e.gauche = 25; }), [](const QString &n, const Image10 &im) {
+        const V3 g = im.moyenne(5.3 / 8, .05, 5.7 / 8, .2), noir = im.moyenne(.05, .3, .2, .45);
+        verifier(ecartItp(g, carre(0, 5)) < 1 && std::abs(noir[0] - 64) < .6, n + QStringLiteral(" : bord retiré (%1), reste intact (ΔE ITP %2)").arg(noir[0]).arg(ecartItp(g, carre(0, 5)), 0, 'f', 2));
+    });
+    essai("opacite", effet([](Effets &e) { e.opacite = 50; }), [](const QString &n, const Image10 &im) {
+        comparerCarres(n, im, [](int x, int i) { return fois(source(x, i), 0.5); });
+    });
+    essai("couleurs", effet([](Effets &e) { e.contraste = 20; e.saturation = 60; e.luminosite = 10; }), [](const QString &n, const Image10 &im) {
+        comparerCarres(n, im, [](int x, int i) {
+            V3 f = vers709(source(x, i));
+            const double g = (77 * f[0] + 150 * f[1] + 29 * f[2]) / 256, s = std::lround(.6 * 256) / 256.0, haut = std::pow(1000 / 203.0, 1 / 2.4);
+            for (double &q : f)
+                q = (g + (q - g) * s - .5) * 1.4 + .55;
+            f = vers2020(f);
+            for (double &q : f)
+                q = std::min(haut, q); // pas plus de lumière que l'écran de référence
+            return f;
+        });
+    });
+    essai("etalonnage-neutre", effet([](Effets &e) { // courbes, roues et netteté sans effet visible : rien ne doit bouger
+        e.courbes[0] = {{0, 0}, {.5, .5}, {1, 1}};
+        e.ombres.niveau = 0.01;
+        e.pile = {EffetAjoute{QStringLiteral("posteriser"), {16}, false}};
+    }), [](const QString &n, const Image10 &im) { comparerCarres(n, im, source); });
+    essai("flou-pile", effet([](Effets &e) { // au centre des carrés, un petit flou, une onde nulle et un halo nul ne changent rien
+        e.flou = 5;
+        e.pile = {EffetAjoute{QStringLiteral("flou_direction"), {0, 5}, true}, EffetAjoute{QStringLiteral("vague"), {0, 40, 30}, true}};
+    }), [](const QString &n, const Image10 &im) { comparerCarres(n, im, source); });
+    essai("lueur", effet([](Effets &e) { e.pile = {EffetAjoute{QStringLiteral("lueur"), {45, 35, 120}, true}}; }), [](const QString &n, const Image10 &im) {
+        const double avant = 1000, apres = pqInverse((im.moyenne(7.3 / 8, .08, 7.7 / 8, .17)[0] - 64) / 876), noir = im.moyenne(.02, .02, .05, .1)[0];
+        verifier(apres > avant * .95 && apres < avant * 1.1 && noir < 90, n + QStringLiteral(" : lumières gardées, sans dépasser l'écran de référence (%1 nits)").arg(apres, 0, 'f', 0));
+    });
+    for (const auto &[genre, but] : {std::pair{QStringLiteral("noir"), 0.0}, {QStringLiteral("blanc"), 1.0}, {QStringLiteral("transparent"), 0.0}})
+        essai("fondu-" + genre, [genre](Moteur &m, int id) { Fondu f; f.duree = 20; f.genre = genre; m.reglerFondu(id, true, f); }, [but](const QString &n, const Image10 &im) {
+            comparerCarres(n, im, [but](int x, int i) {
+                V3 f = fois(vers709(source(x, i)), .5);
+                for (double &q : f)
+                    q += but * .5;
+                return but > 0 ? vers2020(f) : fois(source(x, i), .5);
+            });
+        }, 10);
+    essai("figee", [](Moteur &m, int) { verifier(m.figerImage(10), QStringLiteral("image figée posée")); }, [](const QString &n, const Image10 &im) {
+        comparerMire(n, im);
+        verifier(numero(im) == 10, n + QStringLiteral(" : image 10 répétée (%1)").arg(numero(im)));
+    }, 20);
+    exportation::Reglages logo = r;
+    {
+        QImage i(200, 100, QImage::Format_ARGB32);
+        i.fill(QColor(255, 255, 255));
+        logo.logo = g_dossier + QStringLiteral("/logo.png");
+        i.save(logo.logo);
+        logo.logoX = .05, logo.logoY = .85, logo.logoL = .1, logo.logoOpacite = 100, logo.logoFondu = 0;
+    }
+    essai("logo", [](Moteur &, int) {}, [](const QString &n, const Image10 &im) {
+        comparerMire(n, im);
+        verifier(std::abs(im.moyenne(.07, .87, .13, .93)[0] - codes({1, 1, 1})[0]) < 1.5, n + QStringLiteral(" : blanc à 203 nits"));
+    }, 25, {}, {}, &logo);
+    essai("produit", [](Moteur &m, int) { // image normale grise posée en « produit » : lumières divisées
+        QImage i(L, H, QImage::Format_RGB32);
+        i.fill(QColor(128, 128, 128));
+        const QString f = g_dossier + QStringLiteral("/gris.png");
+        i.save(f);
+        m.poser(f, 0, m.pisteVideo(1));
+        Effets e;
+        e.fusion = 3;
+        m.reglerEffets(m.clipsDe(m.pisteVideo(1)).first().id, e);
+    }, [](const QString &n, const Image10 &im) {
+        comparerCarres(n, im, [](int x, int i) { V3 f = vers709(source(x, i)); return vers2020(fois(f, 128 / 255.0)); }, {}, 4);
+    });
+    essai("addition-hdr", [&](Moteur &m, int) { // vidéo HDR sur elle-même en « éclaircir » : rien ne change
+        m.poser(a, 0, m.pisteVideo(1));
+        Effets e;
+        e.fusion = 7;
+        m.reglerEffets(m.clipsDe(m.pisteVideo(1)).first().id, e);
+    }, [](const QString &n, const Image10 &im) { comparerCarres(n, im, source, {}, 4); });
+    essai("fusionnes", [&](Moteur &m, int id) { // deux clips réunis, puis agrandis ensemble
+        m.ajouterALaFin(b);
+        const QVector<int> f = m.fusionner({id, m.clipsV1().last().id});
+        verifier(!f.isEmpty(), QStringLiteral("clips fusionnés"));
+        Effets e;
+        e.zoom = 50;
+        for (int k : f)
+            m.reglerEffets(k, e);
+    }, [](const QString &n, const Image10 &im) {
+        comparerCarres(n, im, source, [](double x, double y) { return QPointF(.25 + x / 2, .25 + y / 2); });
+    }, 60);
+    essai("hlg-effets", effet([](Effets &e) { e.miroir = 3; e.opacite = 100; }), [](const QString &n, const Image10 &im) {
+        double pire = 0;
+        for (int i = 0; i < 8; ++i)
+            for (int rang = 0; rang < 2; ++rang) {
+                const V3 lu = im.moyenne(1 - (i + .7) / 8, 1 - (rang + .7) / 4, 1 - (i + .3) / 8, 1 - (rang + .3) / 4), x = carre(rang, i);
+                for (int k = 0; k < 3; ++k)
+                    pire = std::max(pire, std::abs(lu[k] - x[k]));
+            }
+        verifier(pire < 3, n + QStringLiteral(" : codes gardés (écart %1 niveaux)").arg(pire, 0, 'f', 2));
+    }, 25, {}, c, [&] { static exportation::Reglages h; h = r; h.lumiere = "hlg"; return &h; }());
+
+    // transitions : entre deux mires pareilles, un fondu ou un volet ne doit rien changer (seul le numéro diffère)
+    for (const QString &genre : {QStringLiteral("fondu"), QStringLiteral("volet_droite"), QStringLiteral("noir"), QStringLiteral("glisser_gauche"), QStringLiteral("zoom")})
+        essai("passage-" + genre, [&, genre](Moteur &m, int id) {
+            const int n = m.ajouterALaFin(b);
+            verifier(m.ajouterTransition(id, n, genre, 20) != 0, QStringLiteral("transition %1 posée").arg(genre));
+        }, [genre, tel](const QString &n, const Image10 &im) {
+            if (genre == QLatin1String("fondu") || genre == QLatin1String("volet_droite")) {
+                tel(n, im);
+                const double g = im.moyenne(.4, .8, .45, .95)[0], d = im.moyenne(.55, .8, .6, .95)[0];
+                verifier(genre == QLatin1String("fondu") ? std::abs(g - d) < 1.5 : g > d + 10 || d > g + 10,
+                         n + QStringLiteral(" : passage en cours (%1 / %2)").arg(g, 0, 'f', 1).arg(d, 0, 'f', 1));
+            } else if (genre == QLatin1String("noir")) {
+                verifier(im.moyenne(4.3 / 8, .05, 7.7 / 8, .2)[0] < 260, n + QStringLiteral(" : presque noir au milieu"));
+            } else { // le bord gauche montre encore le premier clip, juste
+                const double e = ecartItp(im.moyenne(3.3 / 8 - 3. / 8, .02, 3.7 / 8 - 3. / 8, .2), carre(0, 0));
+                const V3 bas = im.moyenne(.02, .55, .04, .6);
+                verifier(e < 2 && bas[0] > 64, n + QStringLiteral(" : premier clip juste au bord (ΔE ITP %1)").arg(e, 0, 'f', 2));
+            }
+        }, 50);
+    essai("passage-normal", [&](Moteur &m, int id) { // de la vidéo HDR à une vidéo normale
+        const QString f = g_dossier + QStringLiteral("/normale.mkv");
+        fabriquerNormale(f, false, IMAGES);
+        const int n = m.ajouterALaFin(f);
+        verifier(m.ajouterTransition(id, n, QStringLiteral("fondu"), 21) != 0, QStringLiteral("transition HDR vers normal posée"));
+    }, [](const QString &n, const Image10 &im) {
+        // part du second clip lue sur le noir devenu gris, puis vérifiée sur les autres carrés
+        const double gris = 128 / 255.0, p = std::pow(pqInverse((im.moyenne(.3 / 8, .05, .7 / 8, .2)[0] - 64) / 876) / 203, 1 / 2.4) / gris;
+        double pire = 0;
+        for (int i = 1; i < 8; ++i) {
+            const double f = source(0, i)[0] * (1 - p) + gris * p;
+            pire = std::max(pire, ecartItp(im.moyenne((i + .3) / 8, .05, (i + .7) / 8, .2), codes({f, f, f})));
+        }
+        verifier(p > .3 && p < .7 && pire < 3, n + QStringLiteral(" : mélange à %1 %, juste (ΔE ITP %2)").arg(p * 100, 0, 'f', 0).arg(pire, 0, 'f', 2));
+    }, 50);
+}
 } // namespace
 
 int main(int argc, char *argv[])
@@ -607,7 +857,12 @@ int main(int argc, char *argv[])
     g_dossier = QDir(QString::fromLocal8Bit(argv[1])).absolutePath();
     QDir().mkpath(g_dossier);
     const QString a = g_dossier + "/mire-pq.mkv", b = g_dossier + "/mire-pq-b.mkv", c = g_dossier + "/mire-hlg.mkv";
-    verifier(fabriquer(a, "pq", true) && fabriquer(b, "pq", true, 5) && fabriquer(c, "hlg", false), QStringLiteral("mires fabriquées"));
+    { // les trois en même temps
+        auto fa = std::async(std::launch::async, [&] { return fabriquer(a, "pq", true); });
+        auto fb = std::async(std::launch::async, [&] { return fabriquer(b, "pq", true, 5); });
+        const bool fc = fabriquer(c, "hlg", false);
+        verifier(fa.get() && fb.get() && fc, QStringLiteral("mires fabriquées (%1 s)").arg(temps.elapsed() / 1000.0, 0, 'f', 1));
+    }
 
     if (const Lu l = relire(a, {5}); !l.choisies.empty())
         comparerMire("mire", l.choisies[0]); // la mesure elle-même est juste
@@ -622,7 +877,11 @@ int main(int argc, char *argv[])
     if (!Moteur::demarrer())
         return 1;
     int code = 0;
-    {
+    if (argc > 2) { // seconde moitié de l'essai, à lancer en même temps que la première, dans un autre dossier
+        essaisEffets(a, b, c, exportation::hdrPossible("h265") ? "h265" : "av1");
+        finir(temps);
+        code = g_erreurs ? 1 : 0;
+    } else {
         const bool h265 = exportation::hdrPossible("h265");
         std::printf("       H.265 10 bits sur ce PC : %s\n", h265 ? "oui" : "non (essais en AV1)");
         const QString v = h265 ? "h265" : "av1";
@@ -662,7 +921,7 @@ int main(int argc, char *argv[])
                 verifier(h.lumiere == QLatin1String("pq") && h.video != QLatin1String("h264"), QStringLiteral("préréglage H.264 en HDR : codec %1").arg(h.video));
                 exportation::Reglages logo = exportation::prereglage(QStringLiteral("youtube")).r;
                 logo.logo = QStringLiteral("x");
-                verifier(exportation::enHdr(logo, QStringLiteral("pq")).lumiere.isEmpty(), QStringLiteral("logo : pas de HDR"));
+                verifier(exportation::enHdr(logo, QStringLiteral("pq")).lumiere == "pq", QStringLiteral("logo : HDR gardé"));
                 const QString mlt = g_dossier + QStringLiteral("/file.mlt"), sortie = g_dossier + QStringLiteral("/file.mp4");
                 m.enregistrerMontage(mlt);
                 FileExport f;
@@ -710,7 +969,10 @@ int main(int argc, char *argv[])
             Effets e;
             e.contraste = 20;
             m.reglerEffets(m.clipsV1().first().id, e);
-            verifier(!m.controleHdr().possible() && m.controleHdr().bloque.size() == 1, QStringLiteral("effet sur la vidéo HDR : refusé (%1)").arg(m.controleHdr().bloque.join(", ")));
+            verifier(m.controleHdr().possible() && m.controleHdr().maxCll == 0, QStringLiteral("effet sur la vidéo HDR : accepté, maximum mesuré retiré"));
+            e.pile = {EffetAjoute{QStringLiteral("ofx:essai"), {}, true}};
+            m.reglerEffets(m.clipsV1().first().id, e);
+            verifier(!m.controleHdr().possible() && m.controleHdr().bloque.size() == 1, QStringLiteral("plugin OpenFX : refusé (%1)").arg(m.controleHdr().bloque.join(", ")));
         }
         {
             Moteur m; // deux pistes, puis ralenti
@@ -893,17 +1155,9 @@ int main(int argc, char *argv[])
             Effets e;
             e.fusion = 1;
             m3.reglerEffets(n, e);
-            verifier(!m3.controleHdr().possible(), QStringLiteral("mode de fusion : refusé (%1)").arg(m3.controleHdr().bloque.join(", ")));
+            verifier(m3.controleHdr().possible(), QStringLiteral("mode de fusion : accepté"));
         }
-        for (Tache &t : g_taches) {
-            t.p->waitForFinished(180000);
-            const QString sortie = QString::fromUtf8(t.p->readAll());
-            const bool ok = t.p->exitStatus() == QProcess::NormalExit && t.p->exitCode() == 0;
-            verifier(ok, t.nom + QStringLiteral(" : exportation, %1 s").arg(temps.elapsed() / 1000) + (ok ? QString() : QStringLiteral(" : ") + sortie.right(400)));
-            if (ok)
-                t.apres(t);
-        }
-        g_taches.clear();
+        finir(temps);
         code = g_erreurs ? 1 : 0;
     }
     Moteur::arreter();

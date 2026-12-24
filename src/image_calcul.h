@@ -38,4 +38,15 @@ uint32_t couleurDuFond(const uint8_t *px, int l, int h);
 // 9 différence. L'opacité du dessus (son alpha) dose le mélange.
 void fusionner(uint8_t *dessous, const uint8_t *dessus, int nombre, int mode);
 
+// Les mêmes calculs pour une vidéo HDR exportée en HDR : images « float », 255 = blanc normal, les lumières HDR au-dessus
+// (et un peu moins de 0 pour une couleur plus vive que le BT.709) ; opacité 0 à 255.
+void flou(float *px, int l, int h, double rayon);
+void nettete(float *px, int l, int h, double force);
+void vignette(float *px, int l, int h, double force);
+void grain(float *px, int l, int h, double force, uint32_t graine);
+void glitch(float *px, int l, int h, double force, uint32_t graine);
+void incrustation(float *px, int l, int h, uint32_t cle, double tolerance, double douceur, double debordement);
+void masque(float *px, int l, int h, int forme, double cx, double cy, double largeur, double hauteur, double douceur, bool inverse);
+void fusionner(float *dessous, const float *dessus, int nombre, int mode);
+
 } // namespace image

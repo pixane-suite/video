@@ -1118,7 +1118,7 @@ void Moteur::reglerLumiere(const QString &lumiere)
 hdr::Controle Moteur::controleHdr() const
 {
     hdr::Controle r;
-    bool melange = false, mastering = true, cll = true, normal = false;
+    bool melange = false, mastering = true, cll = true, normal = false, nouvelles = false; // nouvelles lumières
     auto bloquer = [&r](const QString &quoi) {
         if (!r.bloque.contains(quoi))
             r.bloque << quoi;
@@ -1130,16 +1130,18 @@ hdr::Controle Moteur::controleHdr() const
         const hdr::Infos i = c.estTitre || c.estImage ? hdr::Infos() : hdr::lire(c.chemin);
         if (i.genre.isEmpty()) { // titre, image, vidéo normale : calculés comme d'habitude, puis convertis en étant posés
             normal = true;
-            if (c.effets.fusion > 0)
-                bloquer(tr("modes de fusion"));
+            nouvelles = nouvelles || c.effets.fusion > 0;
             continue;
         }
-        if (c.figee >= 0)
-            bloquer(tr("images figées d'une vidéo HDR"));
-        if (!c.effets.neutres())
-            bloquer(tr("effets et réglages d'une vidéo HDR"));
-        if (c.ouverture.duree > 0 || c.fermeture.duree > 0)
-            bloquer(tr("fondus d'une vidéo HDR"));
+        if (!c.effets.textes.isEmpty())
+            bloquer(tr("texte ou élément enlevé d'une vidéo HDR")); // retouches faites en couleurs normales
+        for (const EffetAjoute &a : c.effets.pile)
+            if (a.actif && effets::estOfx(a.id.toStdString()))
+                bloquer(tr("effets de plugins OpenFX sur une vidéo HDR")); // 8 bits
+        // un effet peut éclaircir : les maximums mesurés dans le fichier ne valent plus
+        nouvelles = nouvelles || c.effets.couleurs() || c.effets.style() || c.effets.pileActive() || c.effets.fusion > 0
+                    || c.ouverture.genre == QLatin1String("film") || c.fermeture.genre == QLatin1String("film");
+        normal = normal || c.ouverture.duree > 0 || c.fermeture.duree > 0; // fondu au blanc
         if (r.genre.isEmpty())
             r.genre = i.genre;
         melange = melange || i.genre != r.genre;
@@ -1156,17 +1158,9 @@ hdr::Controle Moteur::controleHdr() const
     }
     if (melange)
         bloquer(tr("HDR10 et HLG mélangés"));
-    const auto poses = clips();
-    for (const ClipPose &c : poses)
-        if (c.fusionne() && c.actif && !c.estSon && !piste(c.piste).masquee)
-            bloquer(tr("éléments fusionnés"));
-    const auto passages = transitions();
-    for (const TransitionPose &t : passages)
-        if (!t.son && !piste(t.piste).masquee)
-            bloquer(tr("transitions"));
     if (!mastering)
         r.mastering.clear();
-    if (!cll) {
+    if (!cll || nouvelles) {
         r.maxCll = r.maxFall = 0;
     } else if (normal && r.maxCll > 0) { // le blanc des éléments normaux vaut 203 nits
         r.maxCll = std::max(r.maxCll, 203);
@@ -3877,6 +3871,8 @@ int Moteur::remplirPiste(Mlt::Playlist &liste, int piste, bool video, std::vecto
             if (morceau && morceau->is_valid()) {
                 Mlt::Filter f(*m_profil, "pixane_mode");
                 f.set("mode", enveloppe ? -3 : -1);
+                if (fusionne)
+                    f.set("melee", 1);
                 morceau->attach(f);
             }
         }

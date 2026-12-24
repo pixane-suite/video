@@ -65,6 +65,61 @@ public:
         for (int i = 0; i < 3; ++i)
             f[i] = std::pow(e[i] * k, 1 / 2.4f);
     }
+    // Image de travail d'une vidéo HDR avec effets, fondus ou transitions : RVB BT.709 + opacité, entiers 16 bits signés,
+    // même courbe que l'aperçu (gamma 2,4) ; TRAVAIL = blanc normal (203 nits) et opaque. Les lumières HDR vont au-dessus
+    // (jusqu'à 10 000 nits), une couleur plus vive que le BT.709 descend un peu sous 0 : rien n'est perdu.
+    static constexpr int TRAVAIL = 5100;
+    // blanc d'une image Y Cb Cr passée en RVB 16 bits par swscale : un peu moins que 65535 (mesuré le 24/12/2026, pareil
+    // pour toutes ses façons de calculer) ; sans cela, 1000 nits en devenaient 973
+    static constexpr float BLANC_SWS = 65283.f;
+    void versTravail(const uint16_t *s, int16_t *d, size_t n, bool hlg) const // RVBA du fichier, 16 bits
+    {
+        for (size_t i = 0; i < n; ++i, s += 4, d += 4) {
+            const float v[3] = {std::min(1.f, s[0] / BLANC_SWS), std::min(1.f, s[1] / BLANC_SWS), std::min(1.f, s[2] / BLANC_SWS)};
+            const int a = s[3] >= 65280 ? TRAVAIL : (s[3] * TRAVAIL + 32767) / 65535;
+            float f[3];
+            inverse(v, f, hlg);
+            for (float &x : f)
+                x = LUMIERE_MAX * lue(m_lumiere, x / FORCE_MAX);
+            const float c[3] = {1.660491f * f[0] - 0.587641f * f[1] - 0.07285f * f[2], -0.12455f * f[0] + 1.1329f * f[1] - 0.00835f * f[2],
+                                -0.018151f * f[0] - 0.100579f * f[1] + 1.11873f * f[2]};
+            for (int k = 0; k < 3; ++k) {
+                const float r = racine(std::abs(c[k])) * TRAVAIL;
+                d[k] = int16_t(std::clamp(c[k] < 0 ? -r - 0.5f : r + 0.5f, -32767.f, 32767.f));
+            }
+            d[3] = int16_t(a);
+        }
+    }
+    // image de travail (float, 1 = blanc normal) : aucune composante BT.2020 au-dessus de « plafond »
+    void plafonner(float *c, float plafond) const
+    {
+        if (std::max({c[0], c[1], c[2]}) <= plafond)
+            return;
+        float l[3];
+        for (int k = 0; k < 3; ++k)
+            l[k] = std::copysign(std::pow(std::abs(c[k]), 2.4f), c[k]);
+        const float haut = std::pow(plafond, 2.4f);
+        const float d[3] = {std::min(haut, 0.627404f * l[0] + 0.329283f * l[1] + 0.043313f * l[2]),
+                            std::min(haut, 0.069097f * l[0] + 0.919541f * l[1] + 0.011362f * l[2]),
+                            std::min(haut, 0.016391f * l[0] + 0.088013f * l[1] + 0.895595f * l[2])};
+        const float r[3] = {1.660491f * d[0] - 0.587641f * d[1] - 0.07285f * d[2], -0.12455f * d[0] + 1.1329f * d[1] - 0.00835f * d[2],
+                            -0.018151f * d[0] - 0.100579f * d[1] + 1.11873f * d[2]};
+        for (int k = 0; k < 3; ++k)
+            c[k] = std::copysign(std::pow(std::abs(r[k]), 1 / 2.4f), r[k]);
+    }
+    void force(const int16_t *s, float *f) const // image de travail -> forces BT.2020
+    {
+        float c[3];
+        for (int k = 0; k < 3; ++k) {
+            const float x = std::abs(float(s[k])) / TRAVAIL;
+            c[k] = x <= 1 ? lue(m_lumiere, x) : LUMIERE_MAX * lue(m_lumiere, x / FORCE_MAX);
+            if (s[k] < 0)
+                c[k] = -c[k];
+        }
+        f[0] = racine(std::max(0.f, 0.627404f * c[0] + 0.329283f * c[1] + 0.043313f * c[2]));
+        f[1] = racine(std::max(0.f, 0.069097f * c[0] + 0.919541f * c[1] + 0.011362f * c[2]));
+        f[2] = racine(std::max(0.f, 0.016391f * c[0] + 0.088013f * c[1] + 0.895595f * c[2]));
+    }
     // image HDR (RVB BT.2020 du fichier, 16 bits) -> image normale (RVB BT.709, 8 bits). Jusqu'à environ 50 nits rien ne
     // change ; au-dessus, les lumières sont resserrées en douceur : 203 nits (blanc d'un titre) donne 213 sur 255, 1000 nits
     // 250. Moitié sur la couleur entière (teinte gardée), moitié par composante (les lumières vives blanchissent).
@@ -73,11 +128,12 @@ public:
     {
         static const std::vector<float> tables[2] = {table(false), table(true)};
         const float *t = tables[hlg ? 1 : 0].data();
-        constexpr float ECHELLE = (COTE - 1) / 65535.f;
+        constexpr float ECHELLE = (COTE - 1) / BLANC_SWS;
         constexpr int PR = COTE * COTE * 4, PV = COTE * 4, PB = 4;
         const __m128 demi = _mm_set1_ps(0.5f);
         for (size_t i = 0; i < n; ++i, s += pasS, d += pasD) {
-            const float r = s[0] * ECHELLE, v = s[1] * ECHELLE, b = s[2] * ECHELLE;
+            constexpr float FIN = COTE - 1;
+            const float r = std::min(FIN, s[0] * ECHELLE), v = std::min(FIN, s[1] * ECHELLE), b = std::min(FIN, s[2] * ECHELLE);
             const int ir = std::min(int(r), COTE - 2), iv = std::min(int(v), COTE - 2), ib = std::min(int(b), COTE - 2);
             float x = r - float(ir), y = v - float(iv), z = b - float(ib);
             int px = PR, py = PV, pz = PB; // rangés du plus grand reste au plus petit
@@ -131,6 +187,11 @@ private:
     static constexpr float GENOU = 0.55f;
     static constexpr int N = 8192;
     static constexpr float FORCE_MAX = 5.08f;
+    static constexpr float LUMIERE_MAX = 49.439368f; // FORCE_MAX ^ 2,4
+    float racine(float x) const // x ^ (1 / 2,4)
+    {
+        return x <= 1 ? lue(m_puissance, std::sqrt(std::sqrt(x))) : 6.8129207f * lue(m_puissance, std::sqrt(std::sqrt(x / 100)));
+    }
     CourbesHdr() : m_lineaire(65536), m_puissance(N + 2), m_pq(N + 2), m_inverse(N + 2), m_epaule(N + 2), m_lumiere(N + 2)
     {
         const double m1 = 2610.0 / 16384, m2 = 2523.0 / 32, c1 = 3424.0 / 4096, c2 = 2413.0 / 128, c3 = 2392.0 / 128;

@@ -122,6 +122,7 @@ struct LogoPose
     int sl = 0, sh = 0;
     double x = 0, y = 0, l = 0, h = 0; // fraction de l'image
     double opacite = 1;
+    bool hdr = false;
     int fondu = 0, total = 0; // images
     std::mutex verrou;
     std::vector<std::shared_ptr<const Taille>> tailles; // une par taille d'image demandée (une seule en général)
@@ -187,10 +188,43 @@ struct LogoPose
         return opacite * std::clamp(double(bord) / fondu, 0.0, 1.0);
     }
 
+    // exportation HDR : converti et posé comme un titre, seulement là où il est (le reste de l'image n'est pas touché)
+    int imageHdr(mlt_frame trame, int position, uint8_t **image, mlt_image_format *format, int *largeur, int *hauteur)
+    {
+        *format = mlt_image_yuv420p10;
+        const int erreur = mlt_frame_get_image(trame, image, format, largeur, hauteur, 1);
+        if (erreur || !*image || *format != mlt_image_yuv420p10)
+            return erreur ? erreur : 1;
+        const double o = opaciteA(position);
+        const auto t = o > 0 ? pour(*largeur, *hauteur) : nullptr;
+        if (!t)
+            return 0;
+        const int x0 = int(std::lround(x * *largeur)), y0 = int(std::lround(y * *hauteur));
+        const int g = std::max(0, x0) & ~1, haut = std::max(0, y0) & ~1; // cadre pair (4:2:0)
+        const int d = std::min(*largeur & ~1, (x0 + t->l + 1) & ~1), bas = std::min(*hauteur & ~1, (y0 + t->h + 1) & ~1);
+        if (d <= g || bas <= haut)
+            return 0;
+        std::vector<uint8_t> px(size_t(d - g) * (bas - haut) * 4, 0);
+        for (int j = haut; j < bas; ++j)
+            for (int i = g; i < d; ++i) {
+                if (i < x0 || j < y0 || i >= x0 + t->l || j >= y0 + t->h)
+                    continue;
+                const uint8_t *s = t->pixels.data() + (size_t(j - y0) * t->l + i - x0) * 4;
+                uint8_t *p = px.data() + (size_t(j - haut) * (d - g) + i - g) * 4;
+                for (int c = 0; c < 3 && s[3]; ++c)
+                    p[c] = uint8_t(std::min(255, (s[c] * 255 + s[3] / 2) / s[3])); // sans la transparence multipliée
+                p[3] = uint8_t(std::lround(s[3] * o));
+            }
+        poserSurHdr(*image, *largeur, *hauteur, px.data(), d - g, bas - haut, g, haut);
+        return 0;
+    }
+
     static int image(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *largeur, int *hauteur, int)
     {
         const int position = int(reinterpret_cast<intptr_t>(mlt_frame_pop_service(trame)));
         auto *self = static_cast<LogoPose *>(mlt_frame_pop_service(trame));
+        if (self->hdr)
+            return self->imageHdr(trame, position, image, format, largeur, hauteur);
         *format = mlt_image_rgba;
         const int erreur = mlt_frame_get_image(trame, image, format, largeur, hauteur, 1);
         if (erreur || !*image || *format != mlt_image_rgba)
@@ -237,7 +271,7 @@ static std::string avecCouleurs(const wchar_t *fichier, const std::string &coule
     c += 13;
     const size_t g = t.find('"', c);
     const std::string avant = t.substr(c, g - c);
-    if (avant == couleurs || (siBt2020 && avant != "2020"))
+    if (siBt2020 && avant != "2020")
         return {};
     return t.replace(c, g - c, couleurs);
 }
@@ -263,6 +297,7 @@ static int principal(int argc, wchar_t **argv)
     int partieDebut = -1, partieFin = -1;
     double sonieVoulue = 0;
     std::string logo; // « fichier|x%/y%:l%xh% » : image posée sur toute la vidéo
+    double nits = 0; // HDR : lumière la plus forte de l'écran de référence, 0 = inconnue
     std::string hdr; // « pq » (HDR10) ou « hlg » : calcul et vidéo en 10 bits, BT.2020
     int passes = 1;         // 2 : première passe d'analyse (VP9, AV1), puis l'encodage
     int logoOpacite = 100;  // %
@@ -293,6 +328,8 @@ static int principal(int argc, wchar_t **argv)
             passes = std::clamp(std::atoi(arg.c_str() + 7), 1, 2);
         else if (arg.rfind("hdr=", 0) == 0)
             hdr = arg.substr(4);
+        else if (arg.rfind("pixane.mastering=", 0) == 0) // écran de référence : sa lumière la plus forte est écrite en dernier
+            nits = std::atof(arg.c_str() + arg.rfind(',') + 1) / 10000;
     }
     const std::wstring cible = std::wstring(argv[2]) + (copier.empty() ? L"" : L".image.part");
     const std::string cibleUtf8 = utf8(cible.c_str());
@@ -315,9 +352,14 @@ static int principal(int argc, wchar_t **argv)
         LogoPose logoPose;   // avant le montage : encore là quand ses dernières images sont rendues
         Mlt::Profile profil; // pris dans le fichier du montage (taille, cadence, proportions)
         if (!hdr.empty())
-            activerHdr(true, hdr == "hlg");
+            activerHdr(true, hdr == "hlg", nits);
         // couleurs du calcul réglées avant d'ouvrir le montage : un ralenti, par exemple, garde celles de l'ouverture
-        const std::string texte = avecCouleurs(argv[1], hdr.empty() ? "709" : "2020", hdr.empty());
+        std::string texte = avecCouleurs(argv[1], hdr.empty() ? "709" : "2020", hdr.empty());
+        if (!hdr.empty()) { // transitions calculées en lumières HDR : la nôtre à la place de celles de MLT
+            for (const char *service : {">luma<", ">affine<"})
+                for (size_t p = 0; (p = texte.find(std::string("\"mlt_service\"") + service, p)) != std::string::npos;)
+                    texte.replace(p + 13, std::strlen(service) - 1, ">pixane_passage");
+        }
         Mlt::Producer complet(profil, texte.empty() ? "xml" : "xml-string", texte.empty() ? montage.c_str() : texte.c_str());
         if (!complet.is_valid() || complet.get_playtime() <= 0) {
             std::printf("erreur montage\n");
@@ -417,6 +459,7 @@ static int principal(int argc, wchar_t **argv)
             logoPose.opacite = logoOpacite / 100.0;
             logoPose.fondu = int(std::lround(logoFondu * profil.fps()));
             logoPose.total = total;
+            logoPose.hdr = !hdr.empty();
             mlt_filter f = mlt_filter_new();
             f->child = &logoPose;
             f->process = LogoPose::traiter;

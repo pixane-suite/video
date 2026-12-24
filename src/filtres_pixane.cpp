@@ -12,6 +12,9 @@
 #include "visu_dessin.h"
 
 #include <Mlt.h>
+extern "C" {
+#include <framework/mlt_luma_map.h>
+}
 
 #include <algorithm>
 #include <atomic>
@@ -103,6 +106,125 @@ std::vector<uint8_t> reduireRgba(const uint8_t *src, int sw, int sh, int dw, int
     return r;
 }
 
+// ---------- vidéo HDR avec effets, fondus ou transitions (exportation HDR seulement) ------------------------------------
+// L'image passe d'un filtre à l'autre en « image de travail » (hdr_normal.h) : RVBA, 4 entiers de 16 bits signés, dans un
+// tampon rgba64 de MLT. Elle est reconnue à sa marque « color_trc » = TRC_TRAVAIL, que MLT transmet avec l'image (pistes
+// et transitions imbriquées comprises). Un élément normal seul garde son calcul en 8 bits.
+bool g_hdr = false;
+bool g_hlg = false;
+float g_plafond = 495; // lumière la plus forte qu'un effet peut créer (255 = blanc normal) : 1000 nits
+constexpr int TRC_TRAVAIL = 1000;
+constexpr int TRAVAIL = CourbesHdr::TRAVAIL;
+
+bool trcHdr(int c) { return c == mlt_color_trc_smpte2084 || c == mlt_color_trc_arib_std_b67 || c == TRC_TRAVAIL; }
+
+// Image à calculer en lumières HDR ? Une vidéo HDR, ou une image dont on ne sait rien encore (transition, élément
+// fusionné) ; pas un titre, une photo ou une vidéo normale.
+bool peutEtreHdr(mlt_frame trame)
+{
+    if (!g_hdr)
+        return false;
+    mlt_properties p = MLT_FRAME_PROPERTIES(trame);
+    return trcHdr(mlt_properties_get_int(p, "color_trc")) || mlt_properties_get_int(p, "pixane.melee")
+           || !mlt_properties_get(p, "pixane.fusion");
+}
+
+// Image de travail d'une trame, modifiable ; nul si elle ne peut pas être lue
+int16_t *lireTravail(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *l, int *h)
+{
+    *format = mlt_image_rgba64;
+    if (mlt_frame_get_image(trame, image, format, l, h, 1) || !*image || *format != mlt_image_rgba64)
+        return nullptr;
+    mlt_properties p = MLT_FRAME_PROPERTIES(trame);
+    const int trc = mlt_properties_get_int(p, "color_trc");
+    auto *s = reinterpret_cast<uint16_t *>(*image);
+    auto *d = reinterpret_cast<int16_t *>(*image);
+    if (trc != TRC_TRAVAIL) {
+        const int L = *l;
+        image::parLignes(*h, size_t(L) * *h, [&](int a, int b) {
+            const size_t debut = size_t(a) * L * 4, n = size_t(b - a) * L;
+            if (trcHdr(trc)) {
+                CourbesHdr::lui().versTravail(s + debut, d + debut, n, trc == mlt_color_trc_arib_std_b67);
+            } else { // image normale : même courbe, il suffit de changer d'échelle
+                const float k = TRAVAIL / (mlt_properties_get(p, "color_trc") ? CourbesHdr::BLANC_SWS : 65535.f); // vidéo ou image
+                for (size_t i = debut; i < debut + n * 4; ++i)
+                    d[i] = int16_t(std::min(float(TRAVAIL), s[i] * k + 0.5f));
+            }
+        });
+        mlt_properties_set_int(p, "color_trc", TRC_TRAVAIL);
+    }
+    return d;
+}
+
+// La même en « float » (255 = blanc normal, opacité 0 à 255), pour les effets
+class ImageFine
+{
+public:
+    ImageFine(const int16_t *s, int l, int h) : m_l(l), m_h(h), m_px(static_cast<float *>(mlt_pool_alloc(int(size_t(l) * h * 16))))
+    {
+        parValeurs([&](size_t a, size_t b) {
+            for (size_t i = a; i < b; ++i)
+                m_px[i] = float(s[i]) * (255.f / TRAVAIL);
+        });
+    }
+    ~ImageFine() { mlt_pool_release(m_px); }
+    ImageFine(const ImageFine &) = delete;
+    ImageFine &operator=(const ImageFine &) = delete;
+    float *px() { return m_px; }
+    void rendre(int16_t *d, float plafond) const // plafond : lumière la plus forte
+    {
+        parValeurs([&](size_t a, size_t b) {
+            for (size_t i = a; i < b; i += 4) {
+                float v[4] = {m_px[i] / 255, m_px[i + 1] / 255, m_px[i + 2] / 255, std::clamp(m_px[i + 3] / 255, 0.f, 1.f)};
+                CourbesHdr::lui().plafonner(v, plafond / 255);
+                for (int k = 0; k < 4; ++k)
+                    d[i + k] = int16_t(std::lrintf(std::clamp(v[k] * TRAVAIL, -32767.f, 32767.f)));
+            }
+        });
+    }
+
+private:
+    template <class F>
+    void parValeurs(F f) const
+    {
+        image::parLignes(m_h, size_t(m_l) * m_h, [&](int a, int b) { f(size_t(a) * m_l * 4, size_t(b) * m_l * 4); });
+    }
+    int m_l, m_h;
+    float *m_px;
+};
+constexpr float SANS_PLAFOND = 1e6f;
+
+// f(float *px, l, h) sur l'image de travail d'une trame
+template <class F>
+int enLumieres(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *l, int *h, float plafond, F f)
+{
+    int16_t *px = lireTravail(trame, image, format, l, h);
+    if (!px)
+        return 1;
+    ImageFine fine(px, *l, *h);
+    f(fine.px(), *l, *h);
+    fine.rendre(px, plafond);
+    return 0;
+}
+
+// l'opacité seule : f(x, y) = part gardée, 0 à 1
+template <class F>
+int opaciteTravail(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *l, int *h, F f)
+{
+    int16_t *px = lireTravail(trame, image, format, l, h);
+    if (!px)
+        return 1;
+    const int L = *l;
+    image::parLignes(*h, size_t(L) * *h, [&](int a, int b) {
+        for (int y = a; y < b; ++y)
+            for (int x = 0; x < L; ++x) {
+                int16_t &o = px[(size_t(y) * L + x) * 4 + 3];
+                o = int16_t(o * f(x, y) + 0.5f);
+            }
+    });
+    return 0;
+}
+
 // ---------- pixane_fondu --------------------------------------------------------------------------------------
 
 int fonduImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *largeur, int *hauteur, int ecriture)
@@ -120,6 +242,35 @@ int fonduImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *
     if (niveau >= 0.999) // rien à faire : laisser l'image dans son format
         return mlt_frame_get_image(trame, image, format, largeur, hauteur, ecriture);
 
+    if (peutEtreHdr(trame)) {
+        const float t = float(1 - niveau), g = float(niveau);
+        if (alpha)
+            return opaciteTravail(trame, image, format, largeur, hauteur, [g](int, int) { return g; });
+        float vers[3] = {0, 0, 0};
+        if (const char *c = mlt_properties_get(p, "couleur"); c && c[0] == '#' && std::strlen(c) >= 7) {
+            const long v = std::strtol(c + 1, nullptr, 16);
+            for (int k = 0; k < 3; ++k)
+                vers[k] = float((v >> (16 - 8 * k)) & 255);
+        }
+        return enLumieres(trame, image, format, largeur, hauteur, film ? g_plafond : SANS_PLAFOND, [&](float *px, int l, int h) {
+            if (flou)
+                image::flou(px, l, h, int(std::lround(t * t * std::min(l, h) / 30.0)) * 1.7);
+            const float sombre = float(std::pow(niveau, 0.8)), blanc = t * t * (3 - 2 * t);
+            const float teinte[3] = {255 * t * 0.9f, 120 * t * 0.9f, 30 * t * 0.9f}, fin[3] = {255, 236, 205};
+            image::parLignes(h, size_t(l) * h, [&](int a, int b) {
+                for (size_t i = size_t(a) * l * 4; i < size_t(b) * l * 4; i += 4)
+                    for (int k = 0; k < 3; ++k) {
+                        float &v = px[i + k];
+                        if (flou)
+                            v *= sombre;
+                        else if (film)
+                            v = std::min(g_plafond, v * (1 + 3 * t) + teinte[k]) * (1 - blanc) + fin[k] * blanc;
+                        else
+                            v = v * g + vers[k] * t;
+                    }
+            });
+        });
+    }
     *format = mlt_image_rgba;
     const int erreur = mlt_frame_get_image(trame, image, format, largeur, hauteur, 1);
     if (erreur || !*image || *format != mlt_image_rgba)
@@ -193,6 +344,8 @@ int fonduImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *
 
 mlt_frame fonduProcess(mlt_filter filtre, mlt_frame trame)
 {
+    if (g_hdr && trcHdr(mlt_properties_get_int(MLT_FRAME_PROPERTIES(trame), "color_trc")))
+        mlt_properties_set_int(MLT_FRAME_PROPERTIES(trame), "pixane.melee", 1); // posé sur la piste : hdrImage doit le savoir
     mlt_frame_push_service(trame, filtre);
     mlt_frame_push_get_image(trame, fonduImage);
     return trame;
@@ -520,6 +673,49 @@ int couleurImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int
         && !avecRoues && !avecCourbes && !(lut && forceLut > 0))
         return mlt_frame_get_image(trame, image, format, largeur, hauteur, ecriture);
 
+    if (peutEtreHdr(trame)) {
+        // mêmes étapes que l'image normale, sans arrondi, tabulées de -1530 à 1530 (6 fois le blanc)
+        constexpr int N = 12240, ZERO = 6120; // 4 valeurs par niveau
+        std::vector<float> t[3];
+        const double facteur = con >= 0 ? 1 + 2 * con : 1 + con;
+        double bas[4], haut[4];
+        for (int k = 0; k < 4; ++k) {
+            const bool c = courbes[k].size() >= 2;
+            bas[k] = c ? couleurs::courbe(courbes[k], 0) : 0;
+            haut[k] = c ? couleurs::courbe(courbes[k], 1) : 1;
+        }
+        auto selon = [&](int k, double x) { // au-delà du noir et du blanc, la courbe continue
+            if (courbes[k].size() < 2)
+                return x;
+            return x < 0 ? bas[k] + x : x > 1 ? haut[k] * x : couleurs::courbe(courbes[k], x);
+        };
+        for (int k = 0; k < 3; ++k) {
+            const double gainTemp = (k == 0 ? 1 + 0.18 * tem : k == 2 ? 1 - 0.18 * tem : 1) * (k == 1 ? 1 - 0.18 * tei : 1);
+            t[k].resize(N + 2);
+            for (int i = 0; i < N + 2; ++i) {
+                double x = (((i - ZERO) / 1020.0 - 0.5) * facteur + 0.5 + 0.5 * lum) * gainTemp;
+                if (avecRoues)
+                    x = couleurs::roue(roues[0], roues[1], roues[2], k, x);
+                t[k][size_t(i)] = float(selon(0, selon(k + 1, x)) * 255);
+            }
+        }
+        const float s = float(sat) / 256;
+        return enLumieres(trame, image, format, largeur, hauteur, g_plafond, [&](float *px, int l, int h) {
+            image::parLignes(h, size_t(l) * h, [&](int a, int b) {
+                for (size_t i = size_t(a) * l * 4; i < size_t(b) * l * 4; i += 4) {
+                    float *q = px + i;
+                    const float gris = (77 * q[0] + 150 * q[1] + 29 * q[2]) / 256;
+                    for (int k = 0; k < 3; ++k) {
+                        const float x = std::clamp((gris + (q[k] - gris) * s) * 4 + ZERO, 0.f, float(N));
+                        const int e = int(x);
+                        q[k] = t[k][size_t(e)] + (t[k][size_t(e) + 1] - t[k][size_t(e)]) * (x - float(e));
+                    }
+                }
+                if (lut && forceLut > 0)
+                    lut->appliquer(px + size_t(a) * l * 4, (b - a) * l, forceLut);
+            });
+        });
+    }
     *format = mlt_image_rgba;
     const int erreur = mlt_frame_get_image(trame, image, format, largeur, hauteur, 1);
     if (erreur || !*image || *format != mlt_image_rgba)
@@ -595,6 +791,86 @@ mlt_filter couleurInit(mlt_profile, mlt_service_type, const char *, const void *
 // « transition.rect » : « x% y% l% h% opacité » (images clés possibles) ; l'image tient dans ce rectangle, centrée,
 // sans déformation ; « transition.fix_rotate_x » : rotation en degrés ; le reste est transparent.
 
+// la même chose pour une vidéo HDR (image de travail)
+struct PlaceCadre { int sl, sh, L, H; double cx, cy, affL, affH, angle, opacite; };
+int cadreHdr(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *largeur, int *hauteur, const PlaceCadre &c)
+{
+    int lw = c.sl, lh = c.sh;
+    uint8_t *lue = nullptr;
+    const int16_t *src = lireTravail(trame, &lue, format, &lw, &lh);
+    if (!src || lw < 1 || lh < 1)
+        return 1;
+    std::vector<int16_t> reduite; // moitié de taille tant que l'image dépasse 1,5 fois l'affichage
+    while (c.affH >= 8 && lh > c.affH * 1.5 && lw >= 4 && lh >= 4) {
+        const int nw = lw / 2, nh = lh / 2, sw = lw;
+        std::vector<int16_t> n(size_t(nw) * nh * 4);
+        image::parLignes(nh, size_t(nw) * nh, [&](int ya, int yb) {
+            for (int y = ya; y < yb; ++y)
+                for (int x = 0; x < nw; ++x) {
+                    const int16_t *a = src + (size_t(2 * y) * sw + 2 * x) * 4, *b = a + size_t(sw) * 4;
+                    int16_t *o = n.data() + (size_t(y) * nw + x) * 4;
+                    const int al = a[3] + a[7] + b[3] + b[7]; // couleurs pondérées par l'opacité
+                    for (int k = 0; k < 3 && al > 0; ++k)
+                        o[k] = int16_t(std::lrint(double(int64_t(a[k]) * a[3] + int64_t(a[k + 4]) * a[7] + int64_t(b[k]) * b[3] + int64_t(b[k + 4]) * b[7]) / al));
+                    o[3] = int16_t((al + 2) >> 2);
+                }
+        });
+        reduite.swap(n);
+        src = reduite.data();
+        lw = nw;
+        lh = nh;
+    }
+    const size_t taille = size_t(c.L) * c.H * 8;
+    auto *dst = static_cast<int16_t *>(mlt_pool_alloc(int(taille)));
+    if (!dst)
+        return 1;
+    const double ex = c.affL / lw, ey = c.affH / lh, co = std::cos(c.angle), si = std::sin(c.angle);
+    const double ux = co / ex, uy = si / ex, vx = -si / ey, vy = co / ey;
+    image::parLignes(c.H, size_t(c.L) * c.H, [&](int ya, int yb) {
+        for (int y = ya; y < yb; ++y) {
+            int16_t *o = dst + size_t(y) * c.L * 4;
+            const double dy = y + 0.5 - c.cy;
+            for (int x = 0; x < c.L; ++x, o += 4) {
+                const double dx = x + 0.5 - c.cx, u = dx * ux + dy * uy + lw / 2.0 - 0.5, v = dx * vx + dy * vy + lh / 2.0 - 0.5;
+                if (!(u > -1 && v > -1 && u < lw && v < lh)) {
+                    std::memset(o, 0, 8);
+                    continue;
+                }
+                const int x0 = int(u + 1) - 1, y0 = int(v + 1) - 1;
+                const float fx = float(u - x0), fy = float(v - y0);
+                __m128 s = _mm_setzero_ps(); // couleurs x opacité, opacité
+                for (int j = 0; j < 2; ++j)
+                    for (int i = 0; i < 2; ++i) {
+                        const int xx = x0 + i, yy = y0 + j;
+                        if (xx < 0 || yy < 0 || xx >= lw || yy >= lh)
+                            continue;
+                        const __m128i e = _mm_loadl_epi64(reinterpret_cast<const __m128i *>(src + (size_t(yy) * lw + xx) * 4));
+                        const __m128 q = _mm_cvtepi32_ps(_mm_srai_epi32(_mm_unpacklo_epi16(e, e), 16));
+                        const __m128 a = _mm_mul_ps(_mm_shuffle_ps(q, q, 0xFF), _mm_set1_ps((i ? fx : 1 - fx) * (j ? fy : 1 - fy)));
+                        const __m128 un = _mm_setr_ps(1, 1, 1, 0);
+                        s = _mm_add_ps(s, _mm_mul_ps(a, _mm_add_ps(_mm_mul_ps(q, un), _mm_setr_ps(0, 0, 0, 1))));
+                    }
+                alignas(16) float t[4];
+                _mm_store_ps(t, s);
+                if (t[3] < 1) {
+                    std::memset(o, 0, 8);
+                    continue;
+                }
+                for (int k = 0; k < 3; ++k)
+                    o[k] = int16_t(std::lrintf(t[k] / t[3]));
+                o[3] = int16_t(std::min(float(TRAVAIL), t[3]) * float(c.opacite) + 0.5f);
+            }
+        }
+    });
+    mlt_frame_set_image(trame, reinterpret_cast<uint8_t *>(dst), int(taille), mlt_pool_release);
+    mlt_properties_set_int(MLT_FRAME_PROPERTIES(trame), "pixane.compose", 1);
+    *image = reinterpret_cast<uint8_t *>(dst);
+    *format = mlt_image_rgba64;
+    *largeur = c.L;
+    *hauteur = c.H;
+    return 0;
+}
+
 int cadreImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *largeur, int *hauteur, int)
 {
     auto filtre = static_cast<mlt_filter>(mlt_frame_pop_service(trame));
@@ -641,6 +917,8 @@ int cadreImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *
     mlt_image_format f = mlt_image_rgba;
     uint8_t *src = nullptr;
     int lw = sl, lh = sh;
+    if (peutEtreHdr(trame))
+        return cadreHdr(trame, image, format, largeur, hauteur, {sl, sh, L, H, r.x + r.w / 2, r.y + r.h / 2, affL, affH, angle, opacite});
     const int erreur = mlt_frame_get_image(trame, &src, &f, &lw, &lh, 0);
     if (erreur || !src || f != mlt_image_rgba || lw < 1 || lh < 1)
         return erreur ? erreur : 1;
@@ -846,6 +1124,16 @@ int styleImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *
     const double fl = lire("flou"), ne = lire("nettete"), vi = lire("vignette"), gr = lire("grain"), gl = lire("glitch");
     if (fl < 1e-4 && ne < 1e-4 && vi < 1e-4 && gr < 1e-4 && gl < 1e-4)
         return mlt_frame_get_image(trame, image, format, largeur, hauteur, ecriture);
+    if (peutEtreHdr(trame)) {
+        const auto g = uint32_t(mlt_frame_get_position(trame) + 1);
+        return enLumieres(trame, image, format, largeur, hauteur, g_plafond, [&](float *px, int l, int h) {
+            image::glitch(px, l, h, gl, g);
+            image::flou(px, l, h, fl * h / 25.0);
+            image::nettete(px, l, h, ne);
+            image::grain(px, l, h, gr, g);
+            image::vignette(px, l, h, vi);
+        });
+    }
     *format = mlt_image_rgba;
     const int erreur = mlt_frame_get_image(trame, image, format, largeur, hauteur, 1);
     if (erreur || !*image || *format != mlt_image_rgba)
@@ -897,6 +1185,14 @@ int pileImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *l
     }
     if (pile.empty())
         return mlt_frame_get_image(trame, image, format, largeur, hauteur, ecriture);
+    if (peutEtreHdr(trame)) {
+        const mlt_position pos = mlt_filter_get_position(filtre, trame);
+        const double fps = mlt_profile_fps(mlt_service_profile(MLT_FILTER_SERVICE(filtre)));
+        return enLumieres(trame, image, format, largeur, hauteur, g_plafond, [&](float *px, int l, int h) {
+            for (const effets::Element &e : pile)
+                effets::appliquer(e.id, px, l, h, e.valeurs, fps > 0 ? pos / fps : 0, uint32_t(pos + 1));
+        });
+    }
     *format = mlt_image_rgba;
     const int erreur = mlt_frame_get_image(trame, image, format, largeur, hauteur, 1);
     if (erreur || !*image || *format != mlt_image_rgba)
@@ -936,18 +1232,22 @@ int incrustationImage(mlt_frame trame, uint8_t **image, mlt_image_format *format
     auto lire = [&](const char *nom, double mini, double maxi) {
         return std::clamp(mlt_properties_anim_get_double(p, nom, pos, longueur), mini, maxi) / 100;
     };
+    auto calculer = [&](auto *px, int l, int h) {
+        if (mlt_properties_get_int(p, "incruster"))
+            image::incrustation(px, l, h, uint32_t(mlt_properties_get_int(p, "couleur")) & 0xFFFFFF,
+                                lire("tolerance", 0, 100), lire("douceur", 0, 100), lire("debordement", 0, 100));
+        if (const int forme = mlt_properties_get_int(p, "masque"); forme > 0)
+            image::masque(px, l, h, forme, lire("masque_x", -100, 200), lire("masque_y", -100, 200),
+                          lire("masque_l", 0, 300), lire("masque_h", 0, 300), lire("masque_douceur", 0, 100),
+                          mlt_properties_get_int(p, "masque_inverse") != 0);
+    };
+    if (peutEtreHdr(trame))
+        return enLumieres(trame, image, format, largeur, hauteur, SANS_PLAFOND, calculer);
     *format = mlt_image_rgba;
     const int erreur = mlt_frame_get_image(trame, image, format, largeur, hauteur, 1);
     if (erreur || !*image || *format != mlt_image_rgba)
         return erreur;
-    const int l = *largeur, h = *hauteur;
-    if (mlt_properties_get_int(p, "incruster"))
-        image::incrustation(*image, l, h, uint32_t(mlt_properties_get_int(p, "couleur")) & 0xFFFFFF,
-                            lire("tolerance", 0, 100), lire("douceur", 0, 100), lire("debordement", 0, 100));
-    if (const int forme = mlt_properties_get_int(p, "masque"); forme > 0)
-        image::masque(*image, l, h, forme, lire("masque_x", -100, 200), lire("masque_y", -100, 200),
-                      lire("masque_l", 0, 300), lire("masque_h", 0, 300), lire("masque_douceur", 0, 100),
-                      mlt_properties_get_int(p, "masque_inverse") != 0);
+    calculer(*image, *largeur, *hauteur);
     return 0;
 }
 
@@ -984,6 +1284,21 @@ int recadrageImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, i
     if (g + d + h + b < 1e-4)
         return mlt_frame_get_image(trame, image, format, largeur, hauteur, ecriture);
 
+    if (peutEtreHdr(trame)) {
+        int16_t *px = lireTravail(trame, image, format, largeur, hauteur);
+        if (!px)
+            return 1;
+        const int L = *largeur, H = *hauteur;
+        const int x0 = std::clamp(int(std::lround(L * g / 100)), 0, L), x1 = std::clamp(L - int(std::lround(L * d / 100)), x0, L);
+        const int y0 = std::clamp(int(std::lround(H * h / 100)), 0, H), y1 = std::clamp(H - int(std::lround(H * b / 100)), y0, H);
+        for (int y = 0; y < H; ++y) {
+            int16_t *ligne = px + size_t(y) * L * 4;
+            const bool vide = y < y0 || y >= y1;
+            std::fill(ligne, ligne + size_t(vide ? L : x0) * 4, int16_t(0));
+            std::fill(ligne + size_t(vide ? L : x1) * 4, ligne + size_t(L) * 4, int16_t(0));
+        }
+        return 0;
+    }
     *format = mlt_image_rgba;
     const int erreur = mlt_frame_get_image(trame, image, format, largeur, hauteur, 1);
     if (erreur || !*image || *format != mlt_image_rgba)
@@ -1045,21 +1360,27 @@ int retournerImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, i
 {
     auto filtre = static_cast<mlt_filter>(mlt_frame_pop_service(trame));
     const int sens = mlt_properties_get_int(MLT_FILTER_PROPERTIES(filtre), "sens") & 3;
+    auto retourner = [&](auto *px) { // un élément par pixel
+        const int L = *largeur, H = *hauteur;
+        if (sens & 1)
+            image::parLignes(H, size_t(L) * H, [&](int a, int b) {
+                for (int y = a; y < b; ++y)
+                    std::reverse(px + size_t(y) * L, px + size_t(y) * L + L);
+            });
+        if (sens & 2)
+            for (int y = 0; y < H / 2; ++y)
+                std::swap_ranges(px + size_t(y) * L, px + size_t(y) * L + L, px + size_t(H - 1 - y) * L);
+        return 0;
+    };
+    if (peutEtreHdr(trame)) {
+        int16_t *px = lireTravail(trame, image, format, largeur, hauteur);
+        return px ? retourner(reinterpret_cast<uint64_t *>(px)) : 1;
+    }
     *format = mlt_image_rgba;
     const int erreur = mlt_frame_get_image(trame, image, format, largeur, hauteur, 1);
     if (erreur || !*image || *format != mlt_image_rgba || !sens)
         return erreur;
-    const int L = *largeur, H = *hauteur;
-    auto *px = reinterpret_cast<uint32_t *>(*image);
-    if (sens & 1)
-        image::parLignes(H, size_t(L) * H, [&](int a, int b) {
-            for (int y = a; y < b; ++y)
-                std::reverse(px + size_t(y) * L, px + size_t(y) * L + L);
-        });
-    if (sens & 2)
-        for (int y = 0; y < H / 2; ++y)
-            std::swap_ranges(px + size_t(y) * L, px + size_t(y) * L + L, px + size_t(H - 1 - y) * L);
-    return 0;
+    return retourner(reinterpret_cast<uint32_t *>(*image));
 }
 
 mlt_frame retournerProcess(mlt_filter filtre, mlt_frame trame)
@@ -1195,6 +1516,16 @@ int detourageImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, i
     if (!m->lire(numero, masque))
         return mlt_frame_get_image(trame, image, format, largeur, hauteur, ecriture);
 
+    if (peutEtreHdr(trame)) {
+        const int ml = int(m->largeur), mh = int(m->hauteur);
+        return opaciteTravail(trame, image, format, largeur, hauteur, [&](int x, int y) { // largeur et hauteur lues d'abord
+            const float fx = std::clamp((x + 0.5f) * ml / *largeur - 0.5f, 0.f, ml - 1.f), fy = std::clamp((y + 0.5f) * mh / *hauteur - 0.5f, 0.f, mh - 1.f);
+            const int x0 = int(fx), y0 = int(fy), x1 = std::min(x0 + 1, ml - 1), y1 = std::min(y0 + 1, mh - 1);
+            auto v = [&](int i, int j) { return float(masque[size_t(j) * ml + i]); };
+            const float a = v(x0, y0) + (v(x1, y0) - v(x0, y0)) * (fx - x0), b = v(x0, y1) + (v(x1, y1) - v(x0, y1)) * (fx - x0);
+            return (a + (b - a) * (fy - y0)) / 255;
+        });
+    }
     *format = mlt_image_rgba;
     const int erreur = mlt_frame_get_image(trame, image, format, largeur, hauteur, 1);
     if (erreur || !*image || *format != mlt_image_rgba)
@@ -2028,6 +2359,8 @@ mlt_frame modeProcess(mlt_filter filter, mlt_frame frame)
 {
     mlt_properties_set_int(MLT_FRAME_PROPERTIES(frame), "pixane.fusion",
                            mlt_properties_get_int(MLT_FILTER_PROPERTIES(filter), "mode"));
+    if (mlt_properties_get_int(MLT_FILTER_PROPERTIES(filter), "melee")) // élément fusionné : HDR et normal peuvent s'y mêler
+        mlt_properties_set_int(MLT_FRAME_PROPERTIES(frame), "pixane.melee", 1);
     return frame;
 }
 
@@ -2263,9 +2596,6 @@ int directImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *wid
 
 // --- superposition en 10 bits (exportation HDR), directement en Y Cb Cr 4:2:0 : mélanger ces valeurs revient au même que
 // mélanger R'V'B' (changement linéaire), et une vidéo seulement coupée garde ses valeurs exactes.
-bool g_hdr = false;
-bool g_hlg = false;
-
 // Élément normal (SDR : titre, image, vidéo) posé sur une image HDR. Son blanc vaut 203 nits (recommandation UIT-R
 // BT.2408), sa courbe est celle d'un écran normal (gamma 2,4), ses couleurs BT.709 sont écrites en BT.2020. Les parties
 // transparentes sont mélangées dans cette même courbe : bords, ombres et fondus gardent l'allure de l'aperçu.
@@ -2277,7 +2607,8 @@ template <typename T>
 void poserNormal(uint8_t *const plan[4], const int pas[4], const T *dessus, int dl, int dh, int dx, int dy)
 {
     const CourbesHdr &courbes = CourbesHdr::lui();
-    constexpr float MAX = sizeof(T) == 1 ? 255.f : 65535.f;
+    constexpr bool FIN = std::is_same_v<T, int16_t>; // image de travail d'une vidéo HDR
+    constexpr float MAX = FIN ? float(TRAVAIL) : sizeof(T) == 1 ? 255.f : 65535.f;
     constexpr int VERS16 = sizeof(T) == 1 ? 257 : 1;
     image::parLignes(dh / 2, size_t(dl) * dh, [&](int ya, int yb) {
         std::vector<float> cb(size_t(dl) * 2), cr(size_t(dl) * 2);
@@ -2317,8 +2648,14 @@ void poserNormal(uint8_t *const plan[4], const int pas[4], const T *dessus, int 
                         continue;
                     }
                     if (!connu || p[0] != memo[0] || p[1] != memo[1] || p[2] != memo[2]) {
-                        const uint16_t c[3] = {uint16_t(p[0] * VERS16), uint16_t(p[1] * VERS16), uint16_t(p[2] * VERS16)};
-                        courbes.force(c, memoF);
+                        if constexpr (FIN) {
+                            courbes.force(p, memoF);
+                        } else {
+                            uint16_t c[3] = {uint16_t(p[0] * VERS16), uint16_t(p[1] * VERS16), uint16_t(p[2] * VERS16)};
+                            for (int i = 0; i < 3 && sizeof(T) == 2; ++i) // vidéo passée par swscale
+                                c[i] = uint16_t(std::min(65535.f, c[i] * (65535 / CourbesHdr::BLANC_SWS) + 0.5f));
+                            courbes.force(c, memoF);
+                        }
                         courbes.signal(memoF, memoS, g_hlg);
                         std::copy_n(p, 3, memo);
                         connu = true;
@@ -2355,6 +2692,199 @@ void poserNormal(uint8_t *const plan[4], const int pas[4], const T *dessus, int 
             }
         }
     });
+}
+
+// Mode de fusion (écran, produit…) sur une image HDR : le dessous est lu en lumières, mélangé, puis reposé où il a changé.
+// octets : 0 = image de travail, 4 ou 8 = élément normal
+void poserFusion(uint8_t *const plan[4], const int pas[4], const uint8_t *dessus, int octets, int dl, int dh, int dx, int dy, int mode)
+{
+    const size_t n = size_t(dl) * dh;
+    struct Tampon {
+        explicit Tampon(size_t t) : p(mlt_pool_alloc(int(t))) {}
+        ~Tampon() { mlt_pool_release(p); }
+        void *p;
+    } td(n * 16), tf(n * 16), tr(n * 8);
+    auto *d = static_cast<float *>(td.p), *f = static_cast<float *>(tf.p);
+    auto *r = static_cast<int16_t *>(tr.p);
+    image::parLignes(dh, n, [&](int ya, int yb) {
+        std::vector<uint16_t> ligne(size_t(dl) * 4);
+        std::vector<int16_t> t(size_t(dl) * 4);
+        for (int y = ya; y < yb; ++y) {
+            const size_t debut = size_t(y) * dl * 4;
+            for (size_t i = debut; i < debut + size_t(dl) * 4; ++i)
+                d[i] = octets == 4   ? float(dessus[i])
+                       : octets == 8 ? float(reinterpret_cast<const uint16_t *>(dessus)[i]) / 257
+                                     : float(reinterpret_cast<const int16_t *>(dessus)[i]) * (255.f / TRAVAIL);
+            const auto *Y = reinterpret_cast<const uint16_t *>(plan[0] + size_t(y + dy) * pas[0]) + dx;
+            const auto *U = reinterpret_cast<const uint16_t *>(plan[1] + size_t((y + dy) / 2) * pas[1]) + dx / 2;
+            const auto *V = reinterpret_cast<const uint16_t *>(plan[2] + size_t((y + dy) / 2) * pas[2]) + dx / 2;
+            for (int x = 0; x < dl; ++x) {
+                const float lum = (float(Y[x]) - 64) / 876, b = (float(U[x / 2]) - 512) / 896, c = (float(V[x / 2]) - 512) / 896;
+                const float q[3] = {lum + 1.4746f * c, lum - 0.16455313f * b - 0.57135313f * c, lum + 1.8814f * b};
+                for (int k = 0; k < 3; ++k)
+                    ligne[size_t(x) * 4 + k] = uint16_t(std::clamp(q[k], 0.f, 1.f) * CourbesHdr::BLANC_SWS + 0.5f);
+                ligne[size_t(x) * 4 + 3] = 65535;
+            }
+            CourbesHdr::lui().versTravail(ligne.data(), t.data(), size_t(dl), g_hlg);
+            for (int i = 0; i < dl * 4; ++i)
+                f[debut + i] = float(t[size_t(i)]) * (255.f / TRAVAIL);
+        }
+    });
+    image::fusionner(f, d, int(n), mode);
+    image::parLignes(dh, n, [&](int ya, int yb) {
+        for (size_t i = size_t(ya) * dl * 4; i < size_t(yb) * dl * 4; i += 4) {
+            float v[3] = {f[i] / 255, f[i + 1] / 255, f[i + 2] / 255};
+            CourbesHdr::lui().plafonner(v, g_plafond / 255);
+            for (int k = 0; k < 3; ++k)
+                r[i + k] = int16_t(std::lrintf(std::clamp(v[k] * TRAVAIL, -32767.f, 32767.f)));
+            r[i + 3] = d[i + 3] > 0 ? int16_t(TRAVAIL) : int16_t(0);
+        }
+    });
+    poserNormal(plan, pas, r, dl, dh, dx, dy);
+}
+
+// --- pixane_passage : transition entre deux clips d'une piste, pour l'exportation HDR. pixane-export le met à la place de
+// « luma » (fondu enchaîné, volets : « resource » = motif, « softness ») et de « affine » (glissements, zoom : « rect »).
+// Mêmes formules que MLT, sur les images de travail ; un clip normal y est converti.
+int passageImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *largeur, int *hauteur, int)
+{
+    mlt_frame b = mlt_frame_pop_frame(a);
+    auto *t = static_cast<mlt_transition>(mlt_frame_pop_service(a));
+    mlt_properties p = MLT_TRANSITION_PROPERTIES(t);
+    const int L = *largeur, H = *hauteur;
+    // un clip d'autres proportions ou sans image : posé au centre, transparent autour
+    auto lire = [&](mlt_frame f, uint8_t **i) -> int16_t * {
+        mlt_properties pf = MLT_FRAME_PROPERTIES(f);
+        int dl = L, dh = H;
+        const int ml = mlt_properties_get_int(pf, "meta.media.width"), mh = mlt_properties_get_int(pf, "meta.media.height");
+        const double sar = mlt_properties_get_double(pf, "aspect_ratio") > 0 ? mlt_properties_get_double(pf, "aspect_ratio") : 1.0;
+        mlt_profile profil = mlt_service_profile(MLT_TRANSITION_SERVICE(t));
+        if (ml > 0 && mh > 0) {
+            const double voulu = ml * sar / mh, cadre = double(L) / H * (profil ? mlt_profile_sar(profil) : 1.0);
+            if (voulu > cadre * 1.001)
+                dh = std::clamp(int(std::lround(H * cadre / voulu / 2)) * 2, 2, H);
+            else if (voulu < cadre * 0.999)
+                dl = std::clamp(int(std::lround(L * voulu / cadre / 2)) * 2, 2, L);
+            mlt_properties_set_int(pf, "distort", 1);
+        }
+        mlt_image_format ff = mlt_image_rgba64;
+        const int16_t *lue = mlt_properties_get_int(pf, "test_image") ? nullptr : lireTravail(f, i, &ff, &dl, &dh);
+        if (lue && dl == L && dh == H)
+            return const_cast<int16_t *>(lue);
+        const size_t taille = size_t(L) * H * 8;
+        auto *o = static_cast<int16_t *>(mlt_pool_alloc(int(taille)));
+        std::memset(o, 0, taille);
+        const int dx = (L - dl) / 4 * 2, dy = (H - dh) / 4 * 2;
+        for (int y = 0; lue && dl <= L && dh <= H && y < dh; ++y)
+            std::memcpy(o + (size_t(y + dy) * L + dx) * 4, lue + size_t(y) * dl * 4, size_t(dl) * 8);
+        *i = reinterpret_cast<uint8_t *>(o);
+        mlt_frame_set_image(f, *i, int(taille), mlt_pool_release);
+        mlt_properties_set_int(pf, "color_trc", TRC_TRAVAIL);
+        return o;
+    };
+    uint8_t *ia = nullptr, *ib = nullptr;
+    int16_t *da = lire(a, &ia);
+    const int16_t *db = lire(b, &ib);
+    // part du second clip
+    if (mlt_properties_get(p, "rect")) { // glissement, zoom : posé dans un rectangle qui bouge
+        mlt_rect r = mlt_properties_anim_get_rect(p, "rect", mlt_transition_get_position(t, a), mlt_transition_get_length(t));
+        mlt_profile profil = mlt_service_profile(MLT_TRANSITION_SERVICE(t));
+        const double kx = profil ? double(L) / profil->width : 1, ky = profil ? double(H) / profil->height : 1;
+        r.x *= kx, r.w *= kx, r.y *= ky, r.h *= ky;
+        image::parLignes(H, size_t(L) * H, [&](int ya, int yb) {
+            for (int y = ya; y < yb && r.w > 0.5 && r.h > 0.5; ++y)
+                for (int x = 0; x < L; ++x) {
+                    const double u = (x + 0.5 - r.x) * L / r.w - 0.5, v = (y + 0.5 - r.y) * H / r.h - 0.5;
+                    if (u < -0.5 || v < -0.5 || u >= L - 0.5 || v >= H - 0.5)
+                        continue;
+                    const int x0 = std::max(0, int(u)), y0 = std::max(0, int(v)), x1 = std::min(L - 1, x0 + 1), y1 = std::min(H - 1, y0 + 1);
+                    const float fx = float(std::max(0.0, u - x0)), fy = float(std::max(0.0, v - y0));
+                    float s[4] = {0, 0, 0, 0};
+                    const int16_t *coins[4] = {db + (size_t(y0) * L + x0) * 4, db + (size_t(y0) * L + x1) * 4, db + (size_t(y1) * L + x0) * 4, db + (size_t(y1) * L + x1) * 4};
+                    const float w[4] = {(1 - fx) * (1 - fy), fx * (1 - fy), (1 - fx) * fy, fx * fy};
+                    for (int i = 0; i < 4; ++i) {
+                        const float al = coins[i][3] * w[i];
+                        for (int k = 0; k < 3; ++k)
+                            s[k] += coins[i][k] * al;
+                        s[3] += al;
+                    }
+                    if (s[3] < 1)
+                        continue;
+                    int16_t *o = da + (size_t(y) * L + x) * 4;
+                    const float ab = s[3], aa = o[3] * (1 - ab / TRAVAIL), as = aa + ab;
+                    for (int k = 0; k < 3; ++k)
+                        o[k] = int16_t(std::lrintf((s[k] + o[k] * aa) / as));
+                    o[3] = int16_t(std::lrintf(std::min(as, float(TRAVAIL))));
+                }
+        });
+    } else {
+        const float pos = float(mlt_transition_get_progress(t, a)), doux = float(mlt_properties_get_double(p, "softness"));
+        int ml = 0, mh = 0;
+        const uint16_t *motif = nullptr;
+        if (const char *chemin = mlt_properties_get(p, "resource"); chemin && *chemin) { // lu une fois, gardé par la transition
+            mlt_service_lock(MLT_TRANSITION_SERVICE(t));
+            motif = static_cast<uint16_t *>(mlt_properties_get_data(p, "_motif", nullptr));
+            if (!motif && !mlt_properties_get_int(p, "_essaye")) {
+                uint16_t *lu = nullptr;
+                mlt_properties_set_int(p, "_essaye", 1);
+                if (mlt_luma_map_from_pgm(chemin, &lu, &ml, &mh) == 0 && lu) {
+                    mlt_properties_set_data(p, "_motif", lu, 0, mlt_pool_release, nullptr);
+                    mlt_properties_set_int(p, "_motif_l", ml);
+                    mlt_properties_set_int(p, "_motif_h", mh);
+                    motif = lu;
+                } else {
+                    mlt_log_warning(MLT_TRANSITION_SERVICE(t), "HDR : motif de transition pas lu : %s\n", chemin);
+                }
+            }
+            ml = mlt_properties_get_int(p, "_motif_l");
+            mh = mlt_properties_get_int(p, "_motif_h");
+            mlt_service_unlock(MLT_TRANSITION_SERVICE(t));
+        }
+        image::parLignes(H, size_t(L) * H, [&](int ya, int yb) {
+            for (int y = ya; y < yb; ++y) {
+                const uint16_t *lm = motif ? motif + size_t(int64_t(y) * mh / H) * ml : nullptr;
+                int16_t *o = da + size_t(y) * L * 4;
+                const int16_t *q = db + size_t(y) * L * 4;
+                for (int x = 0; x < L; ++x, o += 4, q += 4) {
+                    float part = pos;
+                    if (lm) {
+                        const float v = lm[int64_t(x) * ml / L] / 65535.f, e = pos * (1 + doux) - v;
+                        part = e < 0 ? 0 : e >= doux ? 1 : e / doux;
+                        part = part * part * (3 - 2 * part);
+                    }
+                    const float aa = (1 - part) * o[3], ab = part * q[3], as = aa + ab;
+                    for (int k = 0; k < 3 && as > 0; ++k)
+                        o[k] = int16_t(std::lrintf((o[k] * aa + q[k] * ab) / as));
+                    o[3] = int16_t(std::lrintf(as));
+                }
+            }
+        });
+    }
+    *image = reinterpret_cast<uint8_t *>(da);
+    *format = mlt_image_rgba64;
+    *largeur = L;
+    *hauteur = H;
+    mlt_properties_set_int(MLT_FRAME_PROPERTIES(a), "width", L);
+    mlt_properties_set_int(MLT_FRAME_PROPERTIES(a), "height", H);
+    return 0;
+}
+
+mlt_frame passageProcess(mlt_transition t, mlt_frame a, mlt_frame b)
+{
+    mlt_frame_push_service(a, t);
+    mlt_frame_push_frame(a, b);
+    mlt_frame_push_get_image(a, passageImage);
+    return a;
+}
+
+mlt_transition passageInit(mlt_profile, mlt_service_type, const char *, const void *)
+{
+    mlt_transition t = mlt_transition_new();
+    if (t) {
+        t->process = passageProcess;
+        mlt_properties_set_int(MLT_TRANSITION_PROPERTIES(t), "_transition_type", 1); // image seulement
+    }
+    return t;
 }
 
 // --- pixane_hdr_normal : vidéo HDR (PQ ou HLG) ramenée en couleurs normales dès sa lecture, avant ses effets : aperçu,
@@ -2437,11 +2967,21 @@ int hdrImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *width,
             dl = std::clamp(int(std::lround(l * voulu / cadre / 2)) * 2, 2, l);
         mlt_properties_set_int(pb, "distort", 1); // taille exacte, sans bandes
     }
-    const int dx = (l - dl) / 4 * 2, dy = (h - dh) / 4 * 2;
-    const bool plein = dl == l && dh == h;
+    int dx = (l - dl) / 4 * 2, dy = (h - dh) / 4 * 2;
     // élément normal (titre, image, vidéo SDR) : calculé comme d'habitude avec ses effets, puis converti en étant posé
     const int courbe = mlt_properties_get_int(pb, "color_trc"); // écrite par MLT sur chaque image d'une vidéo
-    const bool normal = courbe != mlt_color_trc_smpte2084 && courbe != mlt_color_trc_arib_std_b67;
+    const int mode = mlt_properties_get_int(pb, "pixane.fusion");
+    const bool travail = peutEtreHdr(b) && (mode != -1 || mlt_properties_get_int(pb, "pixane.melee") || courbe == TRC_TRAVAIL);
+    const bool normal = !travail && courbe != mlt_color_trc_smpte2084 && courbe != mlt_color_trc_arib_std_b67;
+    // image déjà posée à sa place, à la taille du montage (pixane_cadre)
+    auto accepter = [&](int lb, int hb) {
+        if (lb == l && hb == h) {
+            dl = l;
+            dh = h;
+            dx = dy = 0;
+        }
+        return lb == dl && hb == dh;
+    };
     uint8_t *dessus = nullptr;
     const uint8_t *alpha = nullptr; // transparence ; nul = opaque
     int octets = 0;                 // élément normal : 4 ou 8 par pixel
@@ -2450,17 +2990,27 @@ int hdrImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *width,
             // vidéo sans effet : prise en 16 bits (bandeaux ProRes, vidéos 10 bits)
             mlt_image_format fb = mlt_properties_get(pb, "color_trc") && mlt_properties_get_int(pb, "pixane.fusion") == -1 ? mlt_image_rgba64 : mlt_image_rgba;
             int lb = dl, hb = dh;
-            if (mlt_frame_get_image(b, &dessus, &fb, &lb, &hb, 0) || lb != dl || hb != dh
+            if (mlt_frame_get_image(b, &dessus, &fb, &lb, &hb, 0) || !accepter(lb, hb)
                 || (fb != mlt_image_rgba && fb != mlt_image_rgba64)) {
                 dessus = nullptr;
                 mlt_log_warning(nullptr, "HDR : element normal pas lu (%s %dx%d)\n", mlt_image_format_name(fb), lb, hb);
             }
             octets = fb == mlt_image_rgba64 ? 8 : 4;
         }
+    } else if (travail) { // vidéo HDR avec effets, transition, élément fusionné
+        if (!mlt_properties_get_int(pb, "test_image")) {
+            mlt_image_format fb = mlt_image_rgba64;
+            int lb = dl, hb = dh;
+            if (!lireTravail(b, &dessus, &fb, &lb, &hb) || !accepter(lb, hb)) {
+                mlt_log_warning(nullptr, "HDR : image pas lue (%s %dx%d)\n", mlt_image_format_name(fb), lb, hb);
+                dessus = nullptr;
+            }
+        }
     } else {
         dessus = lire(b, dl, dh, 0);
     }
-    if (dessus && !normal) {
+    const bool plein = dl == l && dh == h;
+    if (dessus && !normal && !travail) {
         int taille = 0;
         alpha = mlt_frame_get_alpha_size(b, &taille);
         if (alpha && taille < dl * dh)
@@ -2476,7 +3026,7 @@ int hdrImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *width,
                 alpha = nullptr;
         }
     }
-    const bool cache = dessus && !normal && !alpha && plein; // rien à voir en dessous
+    const bool cache = dessus && !normal && !travail && !alpha && plein; // rien à voir en dessous
     uint8_t *fond = cache ? nullptr : lire(a, l, h, 1);
     if (!fond) { // image du dessus seule, ou fond noir
         const int taille = mlt_image_format_size(mlt_image_yuv420p10, l, h, nullptr);
@@ -2492,7 +3042,13 @@ int hdrImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *width,
         mlt_frame_set_image(a, fond, taille, mlt_pool_release);
         mlt_properties_set_int(pa, "test_image", 0);
     }
-    if (dessus && normal) {
+    if (dessus && mode > 0 && (normal || travail)) {
+        const Plans f = plans(fond, l, h);
+        poserFusion(f.p, f.pas, dessus, travail ? 0 : octets, dl, dh, dx, dy, mode);
+    } else if (dessus && travail) {
+        const Plans f = plans(fond, l, h);
+        poserNormal(f.p, f.pas, reinterpret_cast<const int16_t *>(dessus), dl, dh, dx, dy);
+    } else if (dessus && normal) {
         const Plans f = plans(fond, l, h);
         if (octets == 8)
             poserNormal(f.p, f.pas, reinterpret_cast<const uint16_t *>(dessus), dl, dh, dx, dy);
@@ -2526,6 +3082,7 @@ int hdrImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *width,
     mlt_frame_set_alpha(a, nullptr, 0, nullptr);
     mlt_properties_set_int(pa, "colorspace", mlt_colorspace_bt2020_ncl);
     mlt_properties_set_int(pa, "full_range", 0);
+    mlt_properties_set_int(pa, "color_trc", g_hlg ? mlt_color_trc_arib_std_b67 : mlt_color_trc_smpte2084);
     *image = fond;
     *format = mlt_image_yuv420p10;
     return 0;
@@ -2573,10 +3130,19 @@ mlt_transition melangeInit(mlt_profile profile, mlt_service_type, const char *, 
 
 } // namespace
 
-void activerHdr(bool oui, bool hlg)
+void activerHdr(bool oui, bool hlg, double nits)
 {
     g_hdr = oui;
     g_hlg = hlg;
+    g_plafond = float(255 * std::pow(std::clamp(nits > 0 ? nits : 1000.0, 203.0, 10000.0) / 203, 1 / 2.4));
+}
+
+void poserSurHdr(uint8_t *image, int l, int h, const uint8_t *rgba, int dl, int dh, int dx, int dy)
+{
+    uint8_t *p[4];
+    int pas[4];
+    mlt_image_format_planes(mlt_image_yuv420p10, l, h, image, p, pas);
+    poserNormal(p, pas, rgba, dl, dh, dx, dy);
 }
 
 void enregistrerFiltresPixane(Mlt::Repository *depot)
@@ -2584,6 +3150,7 @@ void enregistrerFiltresPixane(Mlt::Repository *depot)
     if (!depot)
         return;
     depot->register_service(mlt_service_producer_type, "pixane_lottie", reinterpret_cast<mlt_register_callback>(lottieInit));
+    depot->register_service(mlt_service_transition_type, "pixane_passage", reinterpret_cast<mlt_register_callback>(passageInit));
     depot->register_service(mlt_service_filter_type, "pixane_hdr_normal", reinterpret_cast<mlt_register_callback>(hdrNormalInit));
     depot->register_service(mlt_service_filter_type, "pixane_fondu", reinterpret_cast<mlt_register_callback>(fonduInit));
     depot->register_service(mlt_service_filter_type, "pixane_mode", reinterpret_cast<mlt_register_callback>(modeInit));

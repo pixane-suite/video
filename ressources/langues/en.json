@@ -2371,8 +2371,6 @@
   "Voir l'endroit": "Show the place",
   "« Je ne suis pas développeur : c'est une IA qui a tapé l'essentiel du code, moi j'ai donné les idées. Si ça ne vous convient pas, à vous de vibe coder la vôtre ! »": "\"I am not a developer: an AI typed most of the code, I came up with the ideas. If that does not suit you, go ahead and vibe code your own!\"",
   "HDR10 et HLG mélangés": "HDR10 and HLG mixed together",
-  "éléments fusionnés": "merged items",
-  "transitions": "transitions",
   "10 bits": "10-bit",
   "%1 : vraie vidéo HDR, lumières et couleurs étendues.": "%1: true HDR video, extended light and colours.",
   "Vidéo normale (SDR) en %1 bits : dégradés plus fins.": "Standard (SDR) video in %1-bit: finer gradients.",
@@ -2383,7 +2381,6 @@
   "%1, comme l'original": "%1, like the original",
   "Normal (SDR)": "Standard (SDR)",
   "%1 pas encore possible avec : %2.": "%1 is not possible yet with: %2.",
-  "%1 pas encore possible avec un logo.": "%1 is not possible yet with a logo.",
   "À regarder sur un écran HDR. L'aperçu, ici, montre la version en couleurs normales.": "To be watched on an HDR screen. The preview here shows the version in standard colours.",
   "La vidéo d'origine est en %1 : ses lumières et ses couleurs seront ramenées en normal.": "The original video is in %1: its light and colours will be brought down to standard.",
   "Vidéo HDR": "HDR video",
@@ -2395,8 +2392,6 @@
   "Piste masquée : %1.": "Hidden track: %1.",
   "Ce qu'elle contient ne sera pas dans le fichier exporté.\n\nPour la montrer : revenez au montage et cliquez sur l'œil de la piste.": "What it holds will not be in the exported file.\n\nTo show it: go back to the edit and click the track's eye.",
   "Exporter quand même": "Export anyway",
-  "images figées d'une vidéo HDR": "frozen frames of an HDR video",
-  "effets et réglages d'une vidéo HDR": "effects and settings of an HDR video",
-  "fondus d'une vidéo HDR": "fades of an HDR video",
-  "modes de fusion": "blend modes"
+  "texte ou élément enlevé d'une vidéo HDR": "text or element removed from an HDR video",
+  "effets de plugins OpenFX sur une vidéo HDR": "OpenFX plugin effects on an HDR video"
 }

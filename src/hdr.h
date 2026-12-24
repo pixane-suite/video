@@ -1,7 +1,8 @@
 // HDR (HDR10 = courbe PQ, HLG) : ce que dit un fichier vidéo, et ce que le montage permet (24/12/2026).
 // Une vidéo HDR coupée, déplacée ou superposée est exportée en HDR ; titres, photos et vidéos normales sont convertis en
-// étant posés (hdr_normal.h). Pas encore : effets et fondus d'une vidéo HDR, transitions, modes de fusion : le montage est
-// alors refusé en HDR, avec la raison.
+// étant posés (hdr_normal.h) ; effets, fondus, transitions et modes de fusion sont calculés en lumières HDR (image de
+// travail, filtres_pixane.cpp). Pas encore : texte enlevé et plugins OpenFX sur une vidéo HDR, HDR10 et HLG mélangés : le
+// montage est alors refusé en HDR, avec la raison.
 #pragma once
 
 #include <QJsonObject>

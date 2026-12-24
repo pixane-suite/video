@@ -11,6 +11,7 @@
 #include <cstring>
 #include <emmintrin.h>
 #include <thread>
+#include <type_traits>
 #include <vector>
 
 namespace image {
@@ -444,7 +445,9 @@ void grain(uint8_t *px, int l, int h, double force, uint32_t graine)
     });
 }
 
-void glitch(uint8_t *px, int l, int h, double force, uint32_t graine)
+namespace {
+template <class P>
+void glitchDe(P *px, int l, int h, double force, uint32_t graine)
 {
     if (force <= 0.001 || l < 8 || h < 8)
         return;
@@ -454,13 +457,13 @@ void glitch(uint8_t *px, int l, int h, double force, uint32_t graine)
     const double tirage = (hasard(g) % 1000) / 1000.0;
     const bool fort = tirage < 0.15 + 0.5 * force;
     const double k = fort ? force : force * 0.25;
-    std::vector<uint8_t> ligne(size_t(l) * 4);
+    std::vector<P> ligne(size_t(l) * 4);
     // couleurs séparées : le rouge à gauche, le bleu à droite
     const int ecart = int(std::lround(k * h / 60.0));
     if (ecart > 0)
         for (int y = 0; y < h; ++y) {
-            uint8_t *p = px + size_t(y) * l * 4;
-            std::memcpy(ligne.data(), p, ligne.size());
+            P *p = px + size_t(y) * l * 4;
+            std::memcpy(ligne.data(), p, ligne.size() * sizeof(P));
             for (int x = 0; x < l; ++x) {
                 p[size_t(x) * 4 + 0] = ligne[size_t(std::clamp(x + ecart, 0, l - 1)) * 4 + 0];
                 p[size_t(x) * 4 + 2] = ligne[size_t(std::clamp(x - ecart, 0, l - 1)) * 4 + 2];
@@ -475,13 +478,16 @@ void glitch(uint8_t *px, int l, int h, double force, uint32_t graine)
         const int hb = std::max(2, int(hasard(g) % unsigned(std::max(3, int(h * (0.02 + 0.1 * force))))));
         const int dx = int(int(hasard(g) % 2001) - 1000) * int(l * 0.12 * force) / 1000;
         for (int y = y0; y < std::min(h, y0 + hb); ++y) {
-            uint8_t *p = px + size_t(y) * l * 4;
-            std::memcpy(ligne.data(), p, ligne.size());
+            P *p = px + size_t(y) * l * 4;
+            std::memcpy(ligne.data(), p, ligne.size() * sizeof(P));
             for (int x = 0; x < l; ++x)
-                std::memcpy(p + size_t(x) * 4, ligne.data() + size_t(((x - dx) % l + l) % l) * 4, 3);
+                std::memcpy(p + size_t(x) * 4, ligne.data() + size_t(((x - dx) % l + l) % l) * 4, 3 * sizeof(P));
         }
     }
 }
+} // namespace
+void glitch(uint8_t *px, int l, int h, double force, uint32_t graine) { glitchDe(px, l, h, force, graine); }
+void glitch(float *px, int l, int h, double force, uint32_t graine) { glitchDe(px, l, h, force, graine); }
 
 namespace {
 
@@ -493,6 +499,17 @@ inline void chroma(double r, double g, double b, double &cb, double &cr)
     cr = (r - y) / 1.5748;
 }
 
+template <class P>
+P composante(double v) // 0 à 1 -> valeur de l'image
+{
+    if constexpr (std::is_same_v<P, float>)
+        return float(v * 255);
+    else
+        return uint8_t(std::clamp(std::lround(v * 255), 0L, 255L));
+}
+inline uint8_t opacite(uint8_t v, double a) { return uint8_t(std::lround(v * a)); }
+inline float opacite(float v, double a) { return float(v * a); }
+
 inline double lisse(double a, double b, double x)
 {
     if (b <= a)
@@ -503,7 +520,9 @@ inline double lisse(double a, double b, double x)
 
 } // namespace
 
-void incrustation(uint8_t *px, int l, int h, uint32_t cle, double tolerance, double douceur, double debordement)
+namespace {
+template <class P>
+void incrustationDe(P *px, int l, int h, uint32_t cle, double tolerance, double douceur, double debordement)
 {
     double kb, kr;
     chroma(((cle >> 16) & 255) / 255.0, ((cle >> 8) & 255) / 255.0, (cle & 255) / 255.0, kb, kr);
@@ -515,7 +534,7 @@ void incrustation(uint8_t *px, int l, int h, uint32_t cle, double tolerance, dou
     const double d0 = kn * (0.15 + 0.75 * tolerance), d1 = d0 + kn * (0.02 + 0.8 * douceur);
     enParallele(h, size_t(l) * h, [&](int ya, int yb) {
     for (size_t i = size_t(ya) * l; i < size_t(yb) * l; ++i) {
-        uint8_t *p = px + i * 4;
+        P *p = px + i * 4;
         if (p[3] == 0)
             continue;
         const double r = p[0] / 255.0, g = p[1] / 255.0, b = p[2] / 255.0;
@@ -531,16 +550,21 @@ void incrustation(uint8_t *px, int l, int h, uint32_t cle, double tolerance, dou
             const double y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
             const double R = y + 1.5748 * nr, B = y + 1.8556 * nb;
             const double G = (y - 0.2126 * R - 0.0722 * B) / 0.7152;
-            p[0] = uint8_t(std::clamp(std::lround(R * 255), 0L, 255L));
-            p[1] = uint8_t(std::clamp(std::lround(G * 255), 0L, 255L));
-            p[2] = uint8_t(std::clamp(std::lround(B * 255), 0L, 255L));
+            p[0] = composante<P>(R);
+            p[1] = composante<P>(G);
+            p[2] = composante<P>(B);
         }
-        p[3] = uint8_t(std::lround(p[3] * a));
+        p[3] = opacite(p[3], a);
     }
     });
 }
+} // namespace
+void incrustation(uint8_t *px, int l, int h, uint32_t cle, double tolerance, double douceur, double debordement) { incrustationDe(px, l, h, cle, tolerance, douceur, debordement); }
+void incrustation(float *px, int l, int h, uint32_t cle, double tolerance, double douceur, double debordement) { incrustationDe(px, l, h, cle, tolerance, douceur, debordement); }
 
-void masque(uint8_t *px, int l, int h, int forme, double cx, double cy, double largeur, double hauteur, double douceur,
+namespace {
+template <class P>
+void masqueDe(P *px, int l, int h, int forme, double cx, double cy, double largeur, double hauteur, double douceur,
             bool inverse)
 {
     if (forme <= 0 || l < 1 || h < 1)
@@ -551,7 +575,7 @@ void masque(uint8_t *px, int l, int h, int forme, double cx, double cy, double l
     enParallele(h, size_t(l) * h, [&](int ya, int yb) {
     for (int y = ya; y < yb; ++y) {
         const double dy = y + 0.5 - y0;
-        uint8_t *p = px + size_t(y) * l * 4;
+        P *p = px + size_t(y) * l * 4;
         for (int x = 0; x < l; ++x, p += 4) {
             const double dx = x + 0.5 - x0;
             double d; // distance au bord, négative à l'intérieur (en pixels)
@@ -566,11 +590,14 @@ void masque(uint8_t *px, int l, int h, int forme, double cx, double cy, double l
             if (inverse)
                 a = 1 - a;
             if (a < 1)
-                p[3] = uint8_t(std::lround(p[3] * a));
+                p[3] = opacite(p[3], a);
         }
     }
     });
 }
+} // namespace
+void masque(uint8_t *px, int l, int h, int forme, double cx, double cy, double largeur, double hauteur, double douceur, bool inverse) { masqueDe(px, l, h, forme, cx, cy, largeur, hauteur, douceur, inverse); }
+void masque(float *px, int l, int h, int forme, double cx, double cy, double largeur, double hauteur, double douceur, bool inverse) { masqueDe(px, l, h, forme, cx, cy, largeur, hauteur, douceur, inverse); }
 
 uint32_t couleurDuFond(const uint8_t *px, int l, int h)
 {
@@ -664,6 +691,187 @@ void fusionner(uint8_t *dessous, const uint8_t *dessus, int nombre, int mode)
         }
         o[3] = uint8_t(o[3] + ((255 - o[3]) * ab + 127) / 255);
     }
+    });
+}
+
+// --- images « float » (vidéo HDR, voir image_calcul.h) : un pixel = 4 valeurs, calculées ensemble
+
+namespace {
+void boiteLigne(const float *src, float *dst, int n, int pasS, int r) // n pixels, pasS valeurs entre deux
+{
+    const __m128 inv = _mm_set1_ps(1.0f / (2 * r + 1));
+    auto pixel = [&](int i) { return _mm_loadu_ps(src + size_t(std::clamp(i, 0, n - 1)) * pasS); };
+    __m128 somme = _mm_setzero_ps();
+    for (int i = -r; i <= r; ++i)
+        somme = _mm_add_ps(somme, pixel(i));
+    for (int i = 0; i < n; ++i) {
+        _mm_storeu_ps(dst + size_t(i) * pasS, _mm_mul_ps(somme, inv));
+        somme = _mm_add_ps(somme, _mm_sub_ps(pixel(i + r + 1), pixel(i - r)));
+    }
+}
+void flouBoite(float *px, int l, int h, int r, std::vector<float> &tmp)
+{
+    if (r <= 0)
+        return;
+    const size_t pas = size_t(l) * 4;
+    tmp.resize(pas * h);
+    enParallele(h, size_t(l) * h, [&](int a, int b) {
+        for (int y = a; y < b; ++y)
+            boiteLigne(px + y * pas, tmp.data() + y * pas, l, 4, r);
+    });
+    // de haut en bas : toutes les colonnes d'un paquet avancent ensemble
+    enParallele((l + 15) / 16, size_t(l) * h, [&](int a, int b) {
+        const size_t d = size_t(a) * 64, n = std::min(pas, size_t(b) * 64) - d;
+        std::vector<float> somme(n, 0.f);
+        auto ligne = [&](int y) { return tmp.data() + size_t(std::clamp(y, 0, h - 1)) * pas + d; };
+        for (int y = -r; y <= r; ++y) {
+            const float *s = ligne(y);
+            for (size_t i = 0; i < n; ++i)
+                somme[i] += s[i];
+        }
+        const float inv = 1.0f / (2 * r + 1);
+        for (int y = 0; y < h; ++y) {
+            float *o = px + size_t(y) * pas + d;
+            const float *entre = ligne(y + r + 1), *sort = ligne(y - r);
+            for (size_t i = 0; i < n; ++i) {
+                o[i] = somme[i] * inv;
+                somme[i] += entre[i] - sort[i];
+            }
+        }
+    });
+}
+} // namespace
+
+void flou(float *px, int l, int h, double rayon)
+{
+    if (rayon < 0.5 || l < 2 || h < 2)
+        return;
+    const int f = std::clamp(int(rayon / 6), 1, 8); // mêmes étapes que l'image 8 bits
+    if (f >= 2 && l / f >= 4 && h / f >= 4) {
+        const int pl = (l + f - 1) / f, ph = (h + f - 1) / f;
+        std::vector<float> petit(size_t(pl) * ph * 4);
+        enParallele(ph, size_t(l) * h, [&](int ya, int yb) {
+            for (int y = ya; y < yb; ++y)
+                for (int x = 0; x < pl; ++x) {
+                    const int j1 = std::min(h, y * f + f), i1 = std::min(l, x * f + f);
+                    __m128 s = _mm_setzero_ps();
+                    for (int j = y * f; j < j1; ++j)
+                        for (int i = x * f; i < i1; ++i)
+                            s = _mm_add_ps(s, _mm_loadu_ps(px + (size_t(j) * l + i) * 4));
+                    _mm_storeu_ps(&petit[(size_t(y) * pl + x) * 4], _mm_mul_ps(s, _mm_set1_ps(1.0f / float((j1 - y * f) * (i1 - x * f)))));
+                }
+        });
+        flou(petit.data(), pl, ph, rayon / f);
+        enParallele(h, size_t(l) * h, [&](int ya, int yb) {
+            auto entre = [](__m128 u, __m128 v, float t) { return _mm_add_ps(u, _mm_mul_ps(_mm_sub_ps(v, u), _mm_set1_ps(t))); };
+            for (int y = ya; y < yb; ++y) {
+                const float fy = std::clamp((y + 0.5f) / f - 0.5f, 0.0f, float(ph - 1));
+                const int y0 = int(fy), y1 = std::min(y0 + 1, ph - 1);
+                const float *a = &petit[size_t(y0) * pl * 4], *b = &petit[size_t(y1) * pl * 4];
+                for (int x = 0; x < l; ++x) {
+                    const float fx = std::clamp((x + 0.5f) / f - 0.5f, 0.0f, float(pl - 1));
+                    const int x0 = int(fx), x1 = std::min(x0 + 1, pl - 1);
+                    _mm_storeu_ps(px + (size_t(y) * l + x) * 4,
+                                  entre(entre(_mm_loadu_ps(a + x0 * 4), _mm_loadu_ps(a + x1 * 4), fx - x0),
+                                        entre(_mm_loadu_ps(b + x0 * 4), _mm_loadu_ps(b + x1 * 4), fx - x0), fy - y0));
+                }
+            }
+        });
+        return;
+    }
+    const int r = std::max(1, int(std::lround(rayon / 1.7)));
+    std::vector<float> tmp;
+    for (int i = 0; i < 3; ++i)
+        flouBoite(px, l, h, r, tmp);
+}
+
+void nettete(float *px, int l, int h, double force)
+{
+    if (force <= 0.001 || l < 3 || h < 3)
+        return;
+    std::vector<float> f(px, px + size_t(l) * h * 4), tmp;
+    flouBoite(f.data(), l, h, std::max(1, int(std::lround(h / 720.0))), tmp);
+    const float k = float(force * 1.6);
+    enParallele(h, size_t(l) * h, [&](int a, int b) {
+        for (size_t i = size_t(a) * l * 4; i < size_t(b) * l * 4; i += 4)
+            for (int c = 0; c < 3; ++c)
+                px[i + c] = std::max(std::min(px[i + c], 0.f), px[i + c] + (px[i + c] - f[i + c]) * k); // jamais sous le noir
+    });
+}
+
+void vignette(float *px, int l, int h, double force)
+{
+    if (force <= 0.001)
+        return;
+    const double cx = l / 2.0, cy = h / 2.0, rayon = std::hypot(cx, cy);
+    enParallele(h, size_t(l) * h, [&](int ya, int yb) {
+        for (int y = ya; y < yb; ++y)
+            for (int x = 0; x < l; ++x) {
+                double t = std::clamp((std::hypot(x + 0.5 - cx, y + 0.5 - cy) / rayon - 0.35) / 0.65, 0.0, 1.0);
+                t = t * t * (3 - 2 * t);
+                float *p = px + (size_t(y) * l + x) * 4;
+                for (int k = 0; k < 3; ++k)
+                    p[k] *= float(1 - force * 0.85 * t);
+            }
+    });
+}
+
+void grain(float *px, int l, int h, double force, uint32_t graine)
+{
+    if (force <= 0.001)
+        return;
+    const float amplitude = float(force * 48);
+    const int pas = std::max(1, h / 1080);
+    enParallele((h + pas - 1) / pas, size_t(l) * h, [&](int a, int b) {
+        for (int y = a * pas; y < std::min(h, b * pas); y += pas) {
+            uint32_t g = (graine * 2654435761u) ^ (uint32_t(y + 1) * 2246822519u); // les mêmes grains que l'aperçu
+            g = (g ^ (g >> 15)) * 2654435769u;
+            g = g ? g : 1;
+            hasard(g);
+            for (int x = 0; x < l; x += pas) {
+                const float v = float(int((hasard(g) & 255) + (hasard(g) & 255)) - 255) * amplitude / 255;
+                for (int yy = y; yy < std::min(h, y + pas); ++yy)
+                    for (int xx = x; xx < std::min(l, x + pas); ++xx) {
+                        float *p = px + (size_t(yy) * l + xx) * 4;
+                        const float lu = (77 * p[0] + 150 * p[1] + 29 * p[2]) / 256; // pas de grain dans le noir pur
+                        const float vv = v * std::clamp(lu, 0.f, 64.f) / 64;
+                        for (int k = 0; k < 3; ++k)
+                            p[k] = std::max(std::min(p[k], 0.f), p[k] + vv);
+                    }
+            }
+        }
+    });
+}
+
+void fusionner(float *dessous, const float *dessus, int nombre, int mode)
+{
+    mode = std::clamp(mode, 1, 9);
+    enParallele(nombre, size_t(nombre), [=](int debut, int fin) {
+        for (size_t i = size_t(debut) * 4; i < size_t(fin) * 4; i += 4) {
+            const float ab = dessus[i + 3] / 255;
+            if (ab <= 0)
+                continue;
+            for (int c = 0; c < 3; ++c) {
+                // une composante négative (couleur plus vive que le BT.709) garde sa valeur là où le mode le permet
+                const float sa = dessous[i + c] / 255, sb = dessus[i + c] / 255, a = std::max(0.f, sa), b = std::max(0.f, sb), na = std::min(0.f, sa);
+                // modes de contraste : la lumière au-dessus du blanc (HDR) est mise de côté, puis rendue
+                const float au = std::max(1.f, a), a1 = a / au, b1 = std::min(1.f, b);
+                float r = b;
+                switch (mode) {
+                case 1: r = sa + b1 * std::max(0.f, 1 - a) + std::max(0.f, b - 1); break;
+                case 2: r = sa + sb; break;
+                case 3: r = sa * b; break;
+                case 4: r = na + au * (a1 < 0.5f ? 2 * a1 * b1 : 1 - 2 * (1 - a1) * (1 - b1)); break;
+                case 5: r = na + au * ((1 - 2 * b1) * a1 * a1 + 2 * b1 * a1); break;
+                case 6: r = na + au * (b1 < 0.5f ? 2 * a1 * b1 : 1 - 2 * (1 - a1) * (1 - b1)); break;
+                case 7: r = std::max(sa, sb); break;
+                case 8: r = std::min(sa, sb); break;
+                case 9: r = std::abs(a - b); break;
+                }
+                dessous[i + c] += (r * 255 - dessous[i + c]) * ab;
+            }
+            dessous[i + 3] += (255 - dessous[i + 3]) * ab;
+        }
     });
 }
 

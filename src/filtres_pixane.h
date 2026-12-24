@@ -19,7 +19,10 @@ void enregistrerFiltresPixane(Mlt::Repository *depot);
 
 // Exportation en HDR (pixane-export seulement) : les pistes sont superposées en 10 bits. Jamais mis dans un
 // montage normal, dont le calcul ne change pas.
-void activerHdr(bool oui, bool hlg = false);
+// nits : lumière la plus forte qu'un effet peut créer (écran de référence ; 0 = 1000).
+void activerHdr(bool oui, bool hlg = false, double nits = 0);
+// Image normale RVBA posée sur une image HDR (yuv420p10, l x h) à (dx, dy), pairs : le logo.
+void poserSurHdr(unsigned char *image, int l, int h, const unsigned char *rgba, int dl, int dh, int dx, int dy);
 
 // Avertissements et erreurs de MLT (et de FFmpeg par MLT) écrits dans le journal de bord (journal_bord.h).
 void journalMlt();

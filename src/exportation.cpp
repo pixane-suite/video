@@ -418,7 +418,7 @@ Reglages enHdr(Reglages r, const QString &lumiere)
 {
     r.lumiere.clear();
     const QStringList codecs = format(r.format).videos;
-    if (lumiere.isEmpty() || r.video.isEmpty() || !r.logo.isEmpty())
+    if (lumiere.isEmpty() || r.video.isEmpty())
         return r;
     if (r.video != QLatin1String("av1") && r.video != QLatin1String("h265") && r.video != QLatin1String("h264")
         && r.video != QLatin1String("vp9"))
