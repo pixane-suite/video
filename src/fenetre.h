@@ -226,6 +226,8 @@ private:
     bool m_refusModeleDetourage = false; // modèle refusé : ne pas redemander à chaque modification
     bool m_verifDetourage = false;
     void verifierDetourages();
+    void proposerHdr(); // première vidéo HDR du montage
+    bool m_questionHdr = false;
     FileTextes *m_textes = nullptr;
     class QLabel *m_etatTextes = nullptr;
     class Occupation *m_occupation = nullptr;  // jauges CPU / GPU / mémoire (au milieu, en bas)

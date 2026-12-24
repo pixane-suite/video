@@ -1248,13 +1248,23 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
   - **Sound only (MP3)** and **Sound only (WAV)**: the sound of the edit without the picture.
 - **Like the original file** (under the presets): takes the format, video and sound codecs, bit rate, sample rate,
   channels of the video file most present in the edit; the picture size stays the edit's size (Sequence > Edit settings).
+- **Light and colours** (shown when the edit holds an HDR video): **HDR10, like the original** (or **HLG**) keeps all the
+  light and extended colours, in 10-bit, for an HDR screen or TV; **Standard (SDR)** plays everywhere, but the colours of
+  an HDR video look dull for now. **Like the original file** picks HDR when the original is HDR. HDR needs H.265 or AV1:
+  the codec changes by itself. At the end the file is read back and its line in EXPORTS says “HDR10 checked”. An HDR
+  video has an **HDR10** or **HLG** badge in **MEDIA** (**10-bit**: standard video with finer gradients), and Pixane Video
+  asks, when the first one is placed, whether the edit switches to HDR. Not possible in HDR yet: titles, photos, effects
+  and picture settings, fades, transitions, logo, mixing with standard videos; the window then says what blocks it. The
+  preview stays in standard colours.
 - The window takes the settings of the last export. If the exported picture is **smaller than the edit** (a 4K edit
   exported in 1080p), a message says so, with the **Use the edit's size** button. A **fixed bit rate too low** for the
   chosen size is pointed out too, with a button to set the advised bit rate. Nothing is blocked: export anyway if you
   mean it.
 - **Forgotten tracks**: before exporting, the window also points out an edit where **no sound** plays, **muted audio
   tracks** and **hidden video tracks** that hold clips (they will not be in the file), and **videos without sound** (no
-  sound clip while they are shown). To fix it: **Cancel**, then the track's sound or eye button. Empty tracks and the
+  sound clip while they are shown). To fix it: **Cancel**, then the track's sound or eye button. A hidden video track
+  that is not empty is asked about again when you click the button that adds the export to the queue (**Export anyway** or
+  **Go back**). Empty tracks and the
   camera tracks of a multicamera edit are not pointed out.
 - **File name**: the name of the video file most present in the edit is suggested (otherwise the project's name).
 - **Artist**, **Title** and **Year**: three boxes written into the exported file (VLC, File Explorer and music players

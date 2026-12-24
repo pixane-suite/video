@@ -72,6 +72,7 @@
 #include "etiquettes.h"
 #include "dialogue_infos_fichier.h"
 #include "langue.h"
+#include "medias.h"
 #include "moteur.h"
 #include "theme.h"
 #include "panneau_transitions.h"
@@ -1054,7 +1055,50 @@ int main(int argc, char *argv[])
                                 break;
                             }
                     }
+                    // piste masquée : question au clic sur « Ajouter » (-export-masquee.png) ; « Revenir » n'exporte pas
+                    QTimer::singleShot(300, &de, [&de, &capture] {
+                        if (auto *q = de.findChild<QMessageBox *>(QStringLiteral("question_masquees"))) {
+                            q->grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-export-masquee.png")));
+                            q->defaultButton()->click();
+                        }
+                    });
+                    de.accept();
+                    std::printf("%s  piste masquee : question posee, Revenir n'exporte pas\n",
+                                de.isVisible() && de.result() != QDialog::Accepted ? "ok    " : "ERREUR");
+                    std::fflush(stdout);
                     s.setValue("export/reglages", garde);
+                }
+                // PIXANE_HDR=<vidéo HDR> : question (-hdr-question.png), Exporter (-hdr-export-<n>.png), MÉDIAS (-hdr-fenetre.png)
+                if (const QString v = qEnvironmentVariable("PIXANE_HDR"); !v.isEmpty()) {
+                    auto prendre = [&capture](QWidget *w, const char *nom) {
+                        for (int i = 0; i < 15; ++i)
+                            QApplication::processEvents(QEventLoop::AllEvents, 20);
+                        w->grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-hdr-%1.png").arg(QLatin1String(nom))));
+                    };
+                    if (auto *me = f->findChild<Medias *>())
+                        me->importer({v});
+                    if (auto *mo = f->findChild<Moteur *>())
+                        mo->ajouterALaFin(v);
+                    QApplication::processEvents();
+                    if (auto *q = f->findChild<QMessageBox *>(QStringLiteral("question_hdr"))) {
+                        prendre(q, "question");
+                        q->defaultButton()->click();
+                    }
+                    prendre(f, "fenetre");
+                    Moteur m;
+                    m.ajouterALaFin(v);
+                    DialogueExport de(m.tailleImage(), 16.0 / 9.0, m.duree(), m.ips(), QString(), f);
+                    de.setFichierOrigine(v);
+                    de.setHdr(m.controleHdr(), false);
+                    de.show();
+                    prendre(&de, "export-normal");
+                    for (auto *b : de.findChildren<QPushButton *>())
+                        if (b->text() == QApplication::translate("DialogueExport", "Comme le fichier d'origine"))
+                            b->click();
+                    prendre(&de, "export-origine");
+                    m.ajouterTitre(Titre(), 0);
+                    de.setHdr(m.controleHdr(), true);
+                    prendre(&de, "export-titre");
                 }
                 // fenêtre d'exportation : YouTube, ProRes, son seul (MP3) : -export-<n>.png
                 {

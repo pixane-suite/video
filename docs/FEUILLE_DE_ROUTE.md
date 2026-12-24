@@ -186,7 +186,9 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 
 Essai du 24/12/2026 : MLT + hevc_nvenc écrivent bien un H.265 4K 10 bits marqué BT.2020 / PQ.
 
-- [ ] 1. Montage HDR et export HDR10 / HLG : calcul en 16 bits, filtres Pixane adaptés, images et titres SDR convertis.
+- [x] 1. Montage de vidéos HDR et export HDR10 / HLG en 10 bits, choix dans Exporter, pastille dans MÉDIAS (24/12/2026).
+- [ ] Petit défaut ancien (vu le 24/12/2026) : à plusieurs fils, la 2e image d'un montage sort parfois un peu différente.
+- [ ] 1 bis. Titres, effets, transitions, logo en HDR ; mélange de vidéos normales et HDR (convertir le SDR).
 - [ ] 2. Aperçu : image HDR ramenée en SDR pour être juste sur un écran normal ; vidéos HDR dans un montage SDR aussi.
 - [ ] 3. Option « SDR vers HDR » (luminosité étendue), sans promettre une vraie image HDR.
 

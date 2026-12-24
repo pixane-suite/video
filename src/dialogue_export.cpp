@@ -121,6 +121,9 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
         }
         m_liste->clearSelection();
         charger(r);
+        if (m_hdr.possible())
+            choisirLumiere(m_hdr.genre); // l'original est en HDR : l'exportation aussi (« Normal » reste au choix)
+        majResume();
     });
 
     // --- à droite : les réglages, dans une zone qui défile
@@ -268,6 +271,18 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
     m_notePerte->setObjectName("discret");
     m_notePerte->setWordWrap(true);
     m_formVideo->addRow(tr("Codec"), m_codec);
+    m_lumiere = new QComboBox(formeVideo); // rempli par setHdr : seulement si le montage a une vidéo HDR
+    m_lumiere->setToolTip(tr("HDR : lumières et couleurs étendues, pour un écran ou une télé HDR (H.265 ou AV1, 10 bits).\n"
+                             "Normal (SDR) : lisible partout."));
+    m_noteLumiere = new QLabel(formeVideo);
+    m_noteLumiere->setObjectName("discret");
+    m_noteLumiere->setWordWrap(true);
+    m_formVideo->addRow(tr("Lumière et couleurs"), m_lumiere);
+    m_formVideo->addRow(QString(), m_noteLumiere);
+    connect(m_lumiere, &QComboBox::activated, this, [this] {
+        choisirLumiere(m_lumiere->currentData().toString());
+        change();
+    });
     m_formVideo->addRow(tr("Calcul"), m_materiel);
     m_formVideo->addRow(tr("Taille de l'image"), m_taille);
     // logo : liste des logos enregistrés (aucun, ceux enregistrés, nouveau…) + bouton pour le placer et le régler
@@ -528,6 +543,9 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
         change();
     });
     connect(m_codec, &QComboBox::currentIndexChanged, this, [this] {
+        if (!m_chargement && !m_lumiere->currentData().toString().isEmpty()
+            && !exportation::hdrPossible(m_codec->currentData().toString()))
+            m_lumiere->setCurrentIndex(m_lumiere->findData(QString())); // ce codec ne porte pas le HDR
         majCodec();
         change();
     });
@@ -671,6 +689,63 @@ void DialogueExport::charger(const Reglages &r)
     choisir(m_debitSon, r.debitSon);
     majCodec();
     m_chargement = false;
+    // un préréglage ne parle pas de HDR : le choix fait dans la fenêtre est gardé
+    if (const QString l = m_lumiere->currentData().toString(); !l.isEmpty())
+        choisirLumiere(l);
+}
+
+void DialogueExport::setHdr(const hdr::Controle &c, bool prefere)
+{
+    m_hdr = c;
+    m_lumiere->clear();
+    if (!c.genre.isEmpty()) {
+        m_lumiere->addItem(tr("%1, comme l'original").arg(hdr::nom(c.genre)), c.genre);
+        activer(m_lumiere, 0, c.possible());
+    }
+    m_lumiere->addItem(tr("Normal (SDR)"), QString());
+    m_lumiere->setCurrentIndex(m_lumiere->findData(QString()));
+    if (prefere && c.possible())
+        choisirLumiere(c.genre);
+    majCodec();
+    majResume();
+}
+
+void DialogueExport::choisirLumiere(const QString &lumiere)
+{
+    // le HDR demande H.265 ou AV1 : le codec suit
+    Reglages r = reglages();
+    if (!lumiere.isEmpty() && m_hdr.possible()) {
+        r = exportation::enHdr(r, lumiere);
+        const bool avant = m_chargement;
+        m_chargement = true;
+        choisir(m_codec, r.video);
+        m_chargement = avant;
+    } else {
+        r.lumiere.clear();
+    }
+    m_lumiere->setCurrentIndex(std::max(0, m_lumiere->findData(r.lumiere)));
+    majCodec();
+}
+
+void DialogueExport::majLumiere()
+{
+    const bool visible = !m_hdr.genre.isEmpty();
+    m_formVideo->setRowVisible(m_lumiere, visible);
+    m_formVideo->setRowVisible(m_noteLumiere, visible);
+    if (!visible)
+        return;
+    const QString nom = hdr::nom(m_hdr.genre);
+    QString note;
+    if (!m_hdr.possible())
+        note = tr("%1 pas encore possible avec : %2.").arg(nom, m_hdr.bloque.join(QStringLiteral(", ")));
+    else if (!m_logo.isEmpty())
+        note = tr("%1 pas encore possible avec un logo.").arg(nom);
+    else if (!m_lumiere->currentData().toString().isEmpty())
+        note = tr("À regarder sur un écran HDR. L'aperçu, ici, reste en couleurs normales.");
+    if (reglages().lumiere.isEmpty())
+        note += (note.isEmpty() ? QString() : QStringLiteral(" "))
+                + tr("La vidéo d'origine est en %1 : en normal, ses couleurs seront ternes.").arg(nom);
+    m_noteLumiere->setText(note);
 }
 
 void DialogueExport::majFormat()
@@ -706,6 +781,7 @@ void DialogueExport::majCodec()
     const QString v = m_codec->currentData().toString();
     const bool h26x = v == QLatin1String("h264") || v == QLatin1String("h265");
     const bool qualite = exportation::avecQualite(v);
+    majLumiere();
     m_formVideo->setRowVisible(m_materiel, h26x);
     activer(m_materiel, 3, v != QLatin1String("h265")); // pas d'encodeur H.265 libre pour le processeur
     m_formVideo->setRowVisible(m_lignePerso, m_taille->currentData().toInt() == -3);
@@ -789,6 +865,7 @@ Reglages DialogueExport::reglages() const
     r.frequence = m_frequence->currentData().toInt();
     r.canaux = m_canaux->currentData().toInt();
     r.sonie = m_sonie->currentData().toInt();
+    r.lumiere = m_logo.isEmpty() && m_hdr.possible() ? m_lumiere->currentData().toString() : QString();
     r.cote = m_taille->currentData().toInt();
     r.perso = QSize(m_largeur->value(), m_hauteur->value());
     r.logo = m_logo;
@@ -910,7 +987,7 @@ QSize DialogueExport::taille() const
 
 QStringList DialogueExport::proprietes() const
 {
-    return exportation::proprietes(reglages(), taille(), m_ips) + (m_artiste->isEnabled() ? etiquettes::proprietes(infos()) : QStringList());
+    return exportation::proprietes(reglages(), taille(), m_ips) + (reglages().lumiere.isEmpty() ? QStringList() : m_hdr.proprietes()) + (m_artiste->isEnabled() ? etiquettes::proprietes(infos()) : QStringList());
 }
 
 void DialogueExport::setApercu(const QString &montage, int position)
@@ -1135,6 +1212,7 @@ void DialogueExport::modifierTache(const Reglages &r, const QString &fichier, co
 {
     setWindowTitle(tr("Modifier l'exportation"));
     charger(r);
+    choisirLumiere(r.lumiere);
     // préréglage d'origine s'il existe encore avec ces réglages, sinon « Personnalisé »
     for (const exportation::Prereglage &p : exportation::prereglages())
         if (p.nom == prereglage && p.r == r) {
@@ -1201,6 +1279,19 @@ void DialogueExport::accept()
     }
     const Reglages r = reglages();
     const QString dossier = QFileInfo(fichier()).absolutePath();
+    // pistes image masquées qui portent des clips : le petit message de la fenêtre se rate, on redemande ici
+    if (!r.video.isEmpty() && !m_pistes.masquees.isEmpty()) {
+        QMessageBox q(QMessageBox::Warning, windowTitle(),
+                      tr("Piste masquée : %1.").arg(m_pistes.masquees.join(QStringLiteral(", "))), QMessageBox::NoButton, this);
+        q.setObjectName("question_masquees");
+        q.setInformativeText(tr("Ce qu'elle contient ne sera pas dans le fichier exporté.\n\nPour la montrer : revenez au montage et cliquez sur l'œil de la piste."));
+        QPushButton *exporter = q.addButton(tr("Exporter quand même"), QMessageBox::AcceptRole);
+        QPushButton *revenir = q.addButton(tr("Revenir"), QMessageBox::RejectRole);
+        q.setDefaultButton(revenir);
+        q.exec();
+        if (q.clickedButton() != exporter)
+            return;
+    }
     if (r.cote == -3 && (m_largeur->value() < 16 || m_hauteur->value() < 16))
         return;
     if (exportation::suiteImages(r) && QDir(dossier).exists()

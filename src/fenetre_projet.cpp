@@ -414,6 +414,16 @@ bool Fenetre::finirRetouche(bool mettreAJour)
                 reglagesTache["codec_copie"] = copie.codec;
             }
         }
+        const hdr::Controle controleHdr = m_moteur->controleHdr();
+        reglagesTache.remove("hdr");
+        if (!controleHdr.genre.isEmpty())
+            reglagesTache["hdr"] = controleHdr.json();
+        if (!reglages.lumiere.isEmpty() && (!controleHdr.possible() || controleHdr.genre != reglages.lumiere)) {
+            note += tr(" Le montage ne peut plus être exporté en %1 (%2) : il sera en couleurs normales.")
+                        .arg(hdr::nom(reglages.lumiere), controleHdr.bloque.join(QStringLiteral(", ")));
+            reglages.lumiere.clear();
+            reglagesTache["lumiere"] = QString();
+        }
         const QSize taille = exportation::tailleExport(m_moteur->tailleImage(), m_moteur->rapportAffichage(), reglages);
         const QString montage = t->montage, nouveau = t->montage + QStringLiteral(".nouveau");
         QFile::remove(nouveau);
@@ -431,6 +441,8 @@ bool Fenetre::finirRetouche(bool mettreAJour)
         }
         ecrireProjet(FileExport::projetDe(montage), projetVersJson(QString()));
         QStringList proprietes = exportation::proprietes(reglages, taille, m_moteur->ips());
+        if (!reglages.lumiere.isEmpty())
+            proprietes += controleHdr.proprietes();
         if (etiquettes::formatPossible(reglages.format))
             proprietes += etiquettes::proprietes(etiquettes::Infos::depuis(reglagesTache.value("infos").toObject()));
         if (reglages.son == QLatin1String("copie"))

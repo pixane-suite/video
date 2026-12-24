@@ -307,6 +307,8 @@ void PanneauExports::maj(int id)
         etat = tr("%1 · terminé en %2").arg(t->prereglage, duree(t->dureeMs));
         if (t->finLe > 0 && QDateTime::fromMSecsSinceEpoch(t->finLe).date() != QDate::currentDate()) // ligne gardée
             etat += QStringLiteral(" · ") + tr("le %1").arg(QLocale().toString(QDateTime::fromMSecsSinceEpoch(t->finLe).date(), QLocale::ShortFormat));
+        if (!t->controle.isEmpty())
+            etat += QLatin1Char('\n') + t->controle;
         break;
     case FileExport::Etat::Annule:
         etat = tr("%1 · annulé").arg(t->prereglage);

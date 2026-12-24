@@ -197,6 +197,7 @@ Fenetre::Fenetre(QWidget *parent)
     m_etatProfil->setText(tr("Montage vide"));
     statusBar()->addPermanentWidget(m_etatProfil);
     connect(m_moteur, &Moteur::montageChange, this, [this] { m_etatProfil->setText(m_moteur->descriptionProfil()); });
+    connect(m_moteur, &Moteur::montageChange, this, &Fenetre::proposerHdr);
 
     // copies allégées des grosses vidéos (proxys), faites en arrière-plan pour un aperçu fluide
     m_proxys = new FileProxys(this);
@@ -578,6 +579,43 @@ bool Fenetre::telechargerModele(const modelesia::Modele &modele, const QString &
         QMessageBox::warning(this, tr("Intelligence artificielle"),
                              tr("Le téléchargement a échoué :") + QStringLiteral("\n") + erreur);
     return reussi;
+}
+
+// Première vidéo HDR posée dans un montage : le montage passe-t-il en HDR ? Demandé une fois ; le choix se change dans
+// Exporter. Fenêtre non bloquante (un assistant IA peut aussi poser des clips).
+void Fenetre::proposerHdr()
+{
+    if (m_questionHdr || !m_moteur->lumiere().isEmpty())
+        return;
+    QString genre;
+    const auto liste = m_moteur->clips();
+    for (const ClipPose &c : liste) {
+        if (c.estSon || c.estTitre || c.estImage || c.chemin.isEmpty())
+            continue;
+        const InfosMedia i = m_medias->infos(c.chemin); // déjà lu à l'importation
+        genre = i.valide ? i.lumiere : hdr::lire(c.chemin).genre;
+        if (!genre.isEmpty())
+            break;
+    }
+    if (genre.isEmpty())
+        return;
+    m_questionHdr = true;
+    const QString nom = hdr::nom(genre);
+    auto *q = new QMessageBox(QMessageBox::Question, tr("Vidéo HDR"), tr("Cette vidéo est en %1.").arg(nom), QMessageBox::NoButton, this);
+    q->setObjectName("question_hdr");
+    q->setAttribute(Qt::WA_DeleteOnClose);
+    q->setInformativeText(tr("Passer le montage en %1 garde toute sa lumière à l'exportation, pour un écran ou une télé HDR. "
+                             "L'aperçu reste en couleurs normales, un peu ternes.\n\n"
+                             "Rester en normal : le fichier se lit partout, mais les couleurs de cette vidéo seront ternes.\n\n"
+                             "Ce choix se change dans la fenêtre Exporter.").arg(nom));
+    QPushButton *oui = q->addButton(tr("Passer en %1").arg(nom), QMessageBox::AcceptRole);
+    q->addButton(tr("Rester en normal"), QMessageBox::RejectRole);
+    q->setDefaultButton(oui);
+    connect(q, &QMessageBox::finished, this, [this, q, oui, genre] {
+        m_questionHdr = false;
+        m_moteur->reglerLumiere(q->clickedButton() == oui ? genre : QStringLiteral("sdr"));
+    });
+    q->open();
 }
 
 void Fenetre::verifierDetourages()
@@ -3563,6 +3601,7 @@ void Fenetre::exporter()
     exportation::qsvDisponible();
     QApplication::restoreOverrideCursor();
     const auto copiable = m_moteur->sonCopiable();
+    const hdr::Controle controleHdr = m_moteur->controleHdr();
     DialogueExport d(m_moteur->tailleImage(), m_moteur->rapportAffichage(), m_moteur->duree(), m_moteur->ips(),
                      copiable.possible ? copiable.codec : QString(), this);
     d.setImageFond(m_moniteur->ecran()->image());
@@ -3576,6 +3615,7 @@ void Fenetre::exporter()
             d.setNom(QFileInfo(m_projet).completeBaseName());
         if (!principal.chemin.isEmpty() && !principal.estSon && !principal.estImage)
             d.setFichierOrigine(principal.chemin);
+        d.setHdr(controleHdr, m_moteur->enHdr());
         // artiste, titre, année : ceux du projet, sinon ceux du fichier d'origine ou de son nom
         if (!m_infos.isEmpty())
             d.setInfos(etiquettes::Infos::depuis(m_infos));
@@ -3593,6 +3633,8 @@ void Fenetre::exporter()
         return;
 
     garderInfos(d.infos());
+    if (!controleHdr.genre.isEmpty() && !d.reglages().video.isEmpty() && controleHdr.possible())
+        m_moteur->reglerLumiere(d.reglages().lumiere.isEmpty() ? QStringLiteral("sdr") : d.reglages().lumiere);
     // le montage est enregistré tel qu'il est maintenant : on peut continuer à monter pendant l'export
     const QString dossier = dossiers::travail(QStringLiteral("exports"));
     const QString montage =
@@ -3609,7 +3651,9 @@ void Fenetre::exporter()
     QJsonObject reglagesTache = d.reglages().json();
     reglagesTache["infos"] = d.infos().json();
     if (d.reglages().son == QLatin1String("copie"))
-        reglagesTache["codec_copie"] = copiable.codec; // pour « Modifier… » plus tard, quel que soit le montage ouvert
+        reglagesTache["codec_copie"] = copiable.codec;
+    if (!controleHdr.genre.isEmpty())
+        reglagesTache["hdr"] = controleHdr.json(); // pour « Modifier… » plus tard, quel que soit le montage ouvert
     const int id = m_exports->ajouter(d.fichier(), montage, proprietes, d.nomExport(), reglagesTache);
     if (auto *dock = findChild<QDockWidget *>("dock_exports")) {
         dock->show();
@@ -3695,6 +3739,8 @@ void Fenetre::modifierExport(int id)
     QStringList autres = m_exports->fichiersEnFile();
     autres.removeAll(QDir::cleanPath(ancien));
     d.setFichiersEnFile(autres);
+    const QJsonObject hdrTache = t->reglages.value("hdr").toObject();
+    d.setHdr(hdr::Controle::depuis(hdrTache), false);
     d.modifierTache(exportation::Reglages::depuis(t->reglages), ancien, t->prereglage);
     d.setInfos(etiquettes::Infos::depuis(t->reglages["infos"].toObject()));
     d.setApercu(montage, m_moteur->position());
@@ -3717,6 +3763,8 @@ void Fenetre::modifierExport(int id)
     reglagesTache["infos"] = d.infos().json();
     if (!codecCopie.isEmpty())
         reglagesTache["codec_copie"] = codecCopie;
+    if (!hdrTache.isEmpty())
+        reglagesTache["hdr"] = hdrTache;
     if (!m_exports->modifier(id, d.fichier(), proprietes, d.nomExport(), reglagesTache))
         QMessageBox::warning(this, tr("Modifier l'exportation"), tr("Cette exportation ne peut plus être modifiée."));
     else

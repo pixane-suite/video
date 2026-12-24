@@ -67,6 +67,9 @@ QVector<Format> formats();
 // le fichier n'a pas pu être lu. tailleMontage : la taille d'origine égale à celle du montage garde « comme le montage ».
 Reglages depuisFichier(const QString &chemin, const Reglages &base, QSize tailleMontage, bool *ok = nullptr);
 Format format(const QString &cle);
+// Mêmes réglages en HDR (« pq » ou « hlg ») : H.265 si ce PC sait le faire en 10 bits, sinon AV1. Inchangés (normaux) si
+// le format ne peut pas porter le HDR, ou avec un logo (posé en 8 bits pour l'instant).
+Reglages enHdr(Reglages r, const QString &lumiere);
 QVector<Choix> codecsVideo();
 QVector<Choix> codecsSon();
 QString nomCodec(const QString &cle);
@@ -149,6 +152,7 @@ public:
         qint64 debutMs = 0;  // moment du début du calcul
         qint64 dureeMs = 0;  // durée totale, une fois fini
         QString erreur;
+        QString controle;    // finie en HDR : fichier relu (« HDR10 vérifié »)
         QJsonObject reglages; // réglages de la fenêtre d'exportation (pour « Modifier… »)
         bool relancer = false; // modifiée pendant le calcul : repart de zéro avec les nouveaux réglages
         bool remettre = false; // file arrêtée : son fichier commencé est effacé, elle attend de nouveau

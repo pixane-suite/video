@@ -1292,6 +1292,14 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
 - **Comme le fichier d'origine** (sous les préréglages) : reprend le format, les codecs vidéo et son, le débit, la
   fréquence et les canaux du fichier vidéo le plus présent dans le montage ; la taille de l'image reste celle du montage
   (Montage > Réglages du montage).
+- **Lumière et couleurs** (visible si le montage contient une vidéo HDR) : **HDR10, comme l'original** (ou **HLG**) garde
+  toute la lumière et les couleurs étendues, en 10 bits, pour un écran ou une télé HDR ; **Normal (SDR)** se lit partout,
+  mais les couleurs d'une vidéo HDR y sont ternes pour l'instant. **Comme le fichier d'origine** coche le HDR si
+  l'original l'est. Le HDR demande H.265 ou AV1 : le codec change tout seul. À la fin, le fichier est relu et la ligne
+  d'EXPORTATIONS indique « HDR10 vérifié ». Une vidéo HDR porte une pastille **HDR10** ou **HLG** dans **MÉDIAS** (**10
+  bits** : vidéo normale aux dégradés plus fins), et Pixane Video demande, à la première posée, si le montage passe en HDR.
+  Pas encore possible en HDR : titres, photos, effets et réglages d'image, fondus, transitions, logo, mélange avec des
+  vidéos normales ; la fenêtre dit alors ce qui bloque. L'aperçu reste en couleurs normales.
 - La fenêtre reprend les réglages de la dernière exportation. Si l'image exportée est **plus petite que le montage** (un
   montage en 4K exporté en 1080p), un message le dit, avec le bouton **Reprendre la taille du montage**. Un **débit
   fixe trop bas** pour la taille choisie est signalé aussi, avec un bouton pour mettre le débit conseillé. Rien n'est bloqué :
@@ -1299,7 +1307,8 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
 - **Pistes oubliées** : la fenêtre signale aussi, avant d'exporter, un montage où **aucun son** ne joue, les **pistes son
   coupées** et les **pistes image masquées** qui portent des clips (elles ne seront pas dans le fichier), et les **vidéos
   sans son** (aucun clip de son pendant qu'on les voit). Pour corriger : **Annuler**, puis le bouton du son ou de l'œil de
-  la piste. Les pistes vides et celles des caméras d'un montage multicaméra ne sont pas signalées.
+  la piste. Une piste image masquée qui n'est pas vide est redemandée au clic sur **Ajouter à la file d'exportation**
+  (**Exporter quand même** ou **Revenir**). Les pistes vides et celles des caméras d'un montage multicaméra ne sont pas signalées.
 - **Nom du fichier** : le nom du fichier vidéo le plus présent dans le montage est proposé (sinon celui du projet).
 - **Artiste**, **Titre** et **Année** : trois cases écrites dans le fichier exporté (VLC, l'Explorateur et les lecteurs
   de musique les affichent). Elles sont proposées d'après le premier fichier posé : ce qu'il contient déjà, sinon son nom

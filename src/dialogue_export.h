@@ -2,6 +2,7 @@
 // préréglages »), à droite tous les réglages : fichier et format, vidéo (codec, calcul, taille, qualité), son.
 #pragma once
 
+#include "hdr.h"
 #include "etiquettes.h"
 #include "exportation.h"
 
@@ -56,6 +57,8 @@ public:
     etiquettes::Infos infos() const;
     void setNom(const QString &nom);                   // nom proposé pour le fichier
     void setPistes(const ControlePistes &c);           // pistes coupées ou masquées, vidéos sans son : signalées
+    // vidéos HDR du montage (« HDR10, comme l'original » proposé) ; prefere : le montage est réglé en HDR
+    void setHdr(const hdr::Controle &c, bool prefere);
     void setFichierOrigine(const QString &chemin);     // pour « Comme le fichier d'origine »
     void setApercu(const QString &montage, int position); // montage enregistré (.mlt) : aperçu dans la fenêtre
     // fichiers des exportations pas finies de la file : un nom déjà pris est signalé (remplacer, renommer, annuler)
@@ -102,6 +105,11 @@ private:
     void remplirListe(const QString &selection);
     void choisirPrereglage();
     void charger(const exportation::Reglages &r);
+    hdr::Controle m_hdr;
+    QComboBox *m_lumiere = nullptr;
+    QLabel *m_noteLumiere = nullptr;
+    void majLumiere();            // ligne visible, choix possible, explication
+    void choisirLumiere(const QString &lumiere);
     void majFormat();             // codecs possibles pour le format
     void majCodec();              // lignes visibles selon le codec
     void change();                // un réglage a été modifié à la main

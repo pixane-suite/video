@@ -437,6 +437,7 @@ public:
     SonCopiable sonCopiable() const;
     // HDR du montage : vide = pas encore choisi, « sdr », « pq » (HDR10) ou « hlg » ; gardé dans le projet
     QString lumiere() const { return m_lumiere; }
+    bool enHdr() const { return m_lumiere == QLatin1String("pq") || m_lumiere == QLatin1String("hlg"); }
     void reglerLumiere(const QString &lumiere);
     hdr::Controle controleHdr() const; // vidéos HDR du montage, et ce qui empêche de l'exporter en HDR
     ControlePistes controlePistes() const; // pistes coupées ou masquées, vidéos sans son (avant d'exporter)

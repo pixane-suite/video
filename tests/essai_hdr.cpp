@@ -427,6 +427,28 @@ int main(int argc, char *argv[])
                          t.nom + QStringLiteral(" : luminosité de référence gardée (%1 / %2, %3)").arg(r.maxCll).arg(r.maxFall).arg(r.mastering));
             };
             lancer(m, "coupe-h265-mp4", reglages("mp4", v, "pq"), juger);
+            { // préréglage H.264 passé en HDR : le codec suit ; file d'exportation : fichier relu à la fin
+                exportation::Reglages h = exportation::prereglage(QStringLiteral("youtube")).r;
+                h = exportation::enHdr(h, QStringLiteral("pq"));
+                verifier(h.lumiere == QLatin1String("pq") && h.video != QLatin1String("h264"), QStringLiteral("préréglage H.264 en HDR : codec %1").arg(h.video));
+                exportation::Reglages logo = exportation::prereglage(QStringLiteral("youtube")).r;
+                logo.logo = QStringLiteral("x");
+                verifier(exportation::enHdr(logo, QStringLiteral("pq")).lumiere.isEmpty(), QStringLiteral("logo : pas de HDR"));
+                const QString mlt = g_dossier + QStringLiteral("/file.mlt"), sortie = g_dossier + QStringLiteral("/file.mp4");
+                m.enregistrerMontage(mlt);
+                FileExport f;
+                const int id = f.ajouter(sortie, mlt, exportation::proprietes(h, m.tailleImage(), m.ips()) + m.controleHdr().proprietes(),
+                                         QStringLiteral("Essai"), h.json());
+                f.demarrer();
+                using Etat = FileExport::Etat;
+                for (QElapsedTimer c = [] { QElapsedTimer x; x.start(); return x; }(); c.elapsed() < 90000;) {
+                    QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+                    if (const Etat e = f.tache(id)->etat; e == Etat::Fini || e == Etat::Erreur)
+                        break;
+                }
+                verifier(f.tache(id)->etat == Etat::Fini && f.tache(id)->controle == QStringLiteral("HDR10 vérifié"),
+                         QStringLiteral("file d'exportation : « %1 » %2").arg(f.tache(id)->controle, f.tache(id)->erreur));
+            }
             lancer(m, "coupe-h265-mkv", reglages("mkv", v, "pq"), juger);
             lancer(m, "coupe-av1-mkv", reglages("mkv", "av1", "pq"), juger);
             lancer(m, "reduite-720", reglages("mp4", v, "pq"), [](const Tache &t) {

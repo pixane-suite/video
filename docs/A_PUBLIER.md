@@ -9,6 +9,13 @@ Les installateurs gardent le numéro 0.32.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
+- **HDR10 et HLG (première partie, branche hdr10)** : un montage de vidéos HDR s'exporte en vrai HDR 10 bits (H.265 ou
+  AV1), lumière de référence gardée, fichier relu à la fin (« HDR10 vérifié ») ; pastille HDR10 / HLG / 10 bits dans
+  MÉDIAS, question à la première vidéo HDR posée, ligne « Lumière et couleurs » dans Exporter. Pas encore : titres,
+  effets, transitions, mélange avec des vidéos normales.
+- **Exporter : piste masquée redemandée** : au clic sur « Ajouter à la file d'exportation », une question signale une
+  piste image cachée qui contient quelque chose (« Exporter quand même » ou « Revenir »).
+
 - **Assistant IA : 7 outils de plus et des réglages en plus** (32 outils). Recadrage, Ken Burns, glitch, fond vert,
   masque, LUT, détourage de la personne, mode de fusion et cadrage d'un clip ; masquer / couper / supprimer une piste ;
   désactiver un clip ; format du montage ; enregistrer le projet ; voix ou musique seule (IA) ; agrandir ou ralentir un

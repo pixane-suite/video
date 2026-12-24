@@ -54,6 +54,7 @@ protected:
 
 private:
     QIcon iconeDe(const InfosMedia &infos) const;
+    static QString marqueLumiere(const InfosMedia &infos);
     QString texteDe(const InfosMedia &infos) const; // texte sous la vignette ou dans la liste
     void majMotion(const QString &chemin, const QString &motion); // projet Pixane Motion recalculé
 

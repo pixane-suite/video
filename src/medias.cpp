@@ -219,7 +219,12 @@ int Medias::importer(const QStringList &cheminsDonnes)
         item->setData(Qt::UserRole, propre);
         item->setData(ROLE_GLISSER, donneesGlisser(infos, propre));
         const QString motion = projets_motion::source(propre);
-        item->setToolTip(QDir::toNativeSeparators(motion.isEmpty() ? propre : motion));
+        QString bulle = QDir::toNativeSeparators(motion.isEmpty() ? propre : motion);
+        if (!infos.lumiere.isEmpty())
+            bulle += QLatin1Char('\n') + tr("%1 : vraie vidéo HDR, lumières et couleurs étendues.").arg(hdr::nom(infos.lumiere));
+        else if (!marqueLumiere(infos).isEmpty())
+            bulle += QLatin1Char('\n') + tr("Vidéo normale (SDR) en %1 bits : dégradés plus fins.").arg(infos.bits);
+        item->setToolTip(bulle);
         ++ajoutes;
         emit importe(infos);
         QApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
@@ -366,6 +371,16 @@ bool Medias::montrer(const QString &chemin)
     return false;
 }
 
+// « HDR10 », « HLG », « 10 bits » (vidéo normale aux dégradés fins) ; vide pour les autres
+QString Medias::marqueLumiere(const InfosMedia &infos)
+{
+    if (infos.genre != QLatin1String("video"))
+        return {};
+    if (!infos.lumiere.isEmpty())
+        return hdr::nom(infos.lumiere);
+    return infos.bits >= 10 ? tr("10 bits") : QString();
+}
+
 QIcon Medias::iconeDe(const InfosMedia &infos) const
 {
     // la vignette (ou un symbole pour les sons) centrée dans un cadre 16:9 arrondi
@@ -390,6 +405,20 @@ QIcon Medias::iconeDe(const InfosMedia &infos) const
         const int cote = TAILLE_VIGNETTE.height() * 4 / 9;
         icones::icone(nom, c.discret, c.accent, cote)
             .paint(&p, QRect((TAILLE_VIGNETTE.width() - cote) / 2, (TAILLE_VIGNETTE.height() - cote) / 2, cote, cote));
+    }
+    if (const QString marque = marqueLumiere(infos); !marque.isEmpty()) { // pastille en haut à droite
+        QFont f = p.font();
+        f.setPixelSize(TAILLE_VIGNETTE.height() / 7);
+        f.setWeight(QFont::DemiBold);
+        p.setFont(f);
+        const QFontMetricsF fm(f);
+        const QSizeF t(fm.horizontalAdvance(marque) + 10, fm.height() + 4);
+        const QRectF r(cadre.right() - t.width() - 5, 5, t.width(), t.height());
+        QPainterPath fond;
+        fond.addRoundedRect(r, t.height() / 2, t.height() / 2);
+        p.fillPath(fond, infos.lumiere.isEmpty() ? QColor(0, 0, 0, 170) : QColor(c.accent));
+        p.setPen(infos.lumiere.isEmpty() || QColor(c.accent).lightnessF() < 0.6 ? Qt::white : Qt::black);
+        p.drawText(r, Qt::AlignCenter, marque);
     }
     p.end();
     return QIcon(pm);
@@ -429,6 +458,8 @@ QString Medias::texteDe(const InfosMedia &infos) const
         details << temps::code(infos.duree, infos.ips);
     if (infos.largeur > 0 && infos.hauteur > 0)
         details << QStringLiteral("%1 × %2").arg(infos.largeur).arg(infos.hauteur);
+    if (const QString marque = marqueLumiere(infos); !marque.isEmpty())
+        details << marque;
     return infos.nom + QLatin1Char('\n') + details.join(QStringLiteral(" · "));
 }
 

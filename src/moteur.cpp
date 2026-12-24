@@ -4918,7 +4918,8 @@ QString Moteur::descriptionProfil() const
     return tr("%1 × %2 · %3 i/s")
         .arg(m_profil->width())
         .arg(m_profil->height())
-        .arg(QLocale().toString(m_profil->fps(), 'g', 4));
+        .arg(QLocale().toString(m_profil->fps(), 'g', 4))
+        + (enHdr() ? QStringLiteral(" · ") + hdr::nom(m_lumiere) : QString());
 }
 
 double Moteur::rapportAffichage() const

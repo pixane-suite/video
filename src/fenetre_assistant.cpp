@@ -909,7 +909,21 @@ assistant::Reponse Fenetre::outilAssistant(const QString &nom, const QJsonObject
         exportation::Reglages r = p.r;
         if (r.son == QLatin1String("copie"))
             r.son = QStringLiteral("aac");
-        const int idExport = m_exports->ajouter(fichier, montage, exportation::proprietes(r, taille, ips), p.nom, r.json());
+        // montage réglé en HDR : exporté en HDR s'il le peut, sinon l'assistant le dit
+        const hdr::Controle controleHdr = m_moteur->controleHdr();
+        QString noteHdr;
+        if (m_moteur->enHdr() && !r.video.isEmpty()) {
+            if (controleHdr.possible())
+                r = exportation::enHdr(r, controleHdr.genre);
+            noteHdr = r.lumiere.isEmpty() ? QStringLiteral("\nWarning: the edit is set to HDR but this export is SDR (not possible in HDR yet with: %1).")
+                                                .arg(controleHdr.possible() ? QStringLiteral("this format or a logo") : controleHdr.bloque.join(QStringLiteral(", ")))
+                                          : QStringLiteral("\nExported in %1.").arg(hdr::nom(r.lumiere));
+        }
+        QJsonObject reglagesTache = r.json();
+        if (!controleHdr.genre.isEmpty())
+            reglagesTache["hdr"] = controleHdr.json();
+        const int idExport = m_exports->ajouter(fichier, montage, exportation::proprietes(r, taille, ips)
+                                                    + (r.lumiere.isEmpty() ? QStringList() : controleHdr.proprietes()), p.nom, reglagesTache);
         if (a.value("start").toBool())
             m_exports->demarrer(idExport);
         if (auto *dock = findChild<QDockWidget *>("dock_exports")) {
@@ -919,7 +933,7 @@ assistant::Reponse Fenetre::outilAssistant(const QString &nom, const QJsonObject
         // ce qui manquera dans le fichier : l'assistant le dit à l'utilisateur
         const ControlePistes pistes = m_moteur->controlePistes();
         const QString separateur = QStringLiteral(", ");
-        QString alertes;
+        QString alertes = noteHdr;
         if (!r.son.isEmpty()) {
             if (pistes.aucunSon)
                 alertes += QStringLiteral("\nWarning: no sound plays in the edit, the exported file will be silent.");

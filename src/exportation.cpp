@@ -132,6 +132,8 @@ Reglages Reglages::depuis(const QJsonObject &o)
     r.lumiere = o.value("lumiere").toString();
     if (r.lumiere != QLatin1String("pq") && r.lumiere != QLatin1String("hlg"))
         r.lumiere.clear();
+    if (r.video != QLatin1String("h265") && r.video != QLatin1String("av1"))
+        r.lumiere.clear();
     r.cote = o.value("cote").toInt(0);
     r.logo = o.value("logo").toString();
     r.logoL = std::clamp(o.value("logoL").toDouble(r.logoL), 0.01, 1.0);
@@ -410,6 +412,25 @@ bool hdrPossible(const QString &video)
 {
     return video == QLatin1String("av1")
            || (video == QLatin1String("h265") && (h265DixBits(QStringLiteral("nvidia")) || h265DixBits(QStringLiteral("intel"))));
+}
+
+Reglages enHdr(Reglages r, const QString &lumiere)
+{
+    r.lumiere.clear();
+    const QStringList codecs = format(r.format).videos;
+    if (lumiere.isEmpty() || r.video.isEmpty() || !r.logo.isEmpty())
+        return r;
+    if (r.video != QLatin1String("av1") && r.video != QLatin1String("h265") && r.video != QLatin1String("h264")
+        && r.video != QLatin1String("vp9"))
+        return r; // ProRes, sans perte, GIF… : choisis exprès
+    QStringList essais{r.video, QStringLiteral("h265"), QStringLiteral("av1")};
+    for (const QString &c : essais)
+        if (codecs.contains(c) && hdrPossible(c)) {
+            r.video = c;
+            r.lumiere = lumiere;
+            break;
+        }
+    return r;
 }
 
 QString materielUtilise(const Reglages &r)
@@ -1934,6 +1955,13 @@ void FileExport::termine(int code)
             jb::ecrire(jb::Partie::Exportation, jb::Niveau::Info, "exportation finie en %.1f s (%s, %.1f Mo)", t->dureeMs / 1000.0, (QStringLiteral(".") + QFileInfo(t->fichier).suffix().toLower()).toUtf8().constData(), QFileInfo(t->fichier).size() / 1048576.0);
             t->etat = Etat::Fini;
             t->image = t->total;
+            t->controle.clear();
+            if (const QString voulu = t->reglages.value("lumiere").toString(); !voulu.isEmpty()) { // HDR : fichier relu
+                const hdr::Infos lu = hdr::lire(t->fichier);
+                t->controle = lu.genre == voulu && lu.bits >= 10
+                                  ? tr("%1 vérifié").arg(hdr::nom(voulu))
+                                  : tr("Attention : le fichier n'est pas reconnu comme %1").arg(hdr::nom(voulu));
+            }
         } else {
             t->etat = Etat::Erreur;
             QStringList lignes = m_journal.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
