@@ -169,6 +169,9 @@ Vignettes::Bande Vignettes::calculer(const QString &chemin, bool image, const st
     if (!p.is_valid() || p.get_int("video_index") < 0)
         return b;
     p.set("audio_index", -1);
+    Mlt::Filter normal(profil, "pixane_hdr_normal"); // vidéo HDR : couleurs normales (ouverte sans les réglages de MLT)
+    if (normal.is_valid())
+        p.attach(normal);
     const int largeurSrc = p.get_int("meta.media.width"), hauteurSrc = p.get_int("meta.media.height");
     double rapport = hauteurSrc > 0 ? double(largeurSrc) / hauteurSrc : 16.0 / 9.0;
     const double aspect = p.get_double("meta.media.sample_aspect_num") / std::max(1.0, p.get_double("meta.media.sample_aspect_den"));

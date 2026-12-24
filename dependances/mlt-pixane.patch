@@ -152,15 +152,15 @@ index 3f6690d..72beea6 100644
      int deinterlace = mlt_properties_get_int(MLT_FRAME_PROPERTIES(frame), "consumer.progressive");
  
 diff --git a/src/modules/avformat/filter_swscale.c b/src/modules/avformat/filter_swscale.c
-index 5d31862..1218cd7 100644
+index 5d31862..b628e03 100644
 --- a/src/modules/avformat/filter_swscale.c
 +++ b/src/modules/avformat/filter_swscale.c
 @@ -154,6 +154,12 @@ static int filter_scale(mlt_frame frame,
          int src_full_range = mlt_properties_get_int(properties, "full_range");
          const char *dst_color_range = mlt_properties_get(properties, "consumer.color_range");
          int dst_full_range = mlt_image_full_range(dst_color_range);
-+        // Pixane Video : HDR edit (BT.2020 profile), RGB image only resized: no YCbCr matrix change
-+        if (dst_colorspace == mlt_colorspace_bt2020_ncl
++        // Pixane Video : HDR edit (BT.2020 profile) or HDR source, RGB image only resized: no YCbCr matrix change
++        if ((dst_colorspace == mlt_colorspace_bt2020_ncl || src_colorspace == mlt_colorspace_bt2020_ncl)
 +            && (*format == mlt_image_rgb || *format == mlt_image_rgba || *format == mlt_image_rgba64)) {
 +            src_colorspace = dst_colorspace;
 +            src_full_range = dst_full_range;
@@ -203,6 +203,19 @@ index 32a4be7..0f7b245 100644
  *.jxl=qimage
  *.kdenlivetitle=kdenlivetitle
  *.kino=xml
+diff --git a/src/modules/core/loader.ini b/src/modules/core/loader.ini
+index a753b2e..ba8f888 100644
+--- a/src/modules/core/loader.ini
++++ b/src/modules/core/loader.ini
+@@ -13,6 +13,8 @@ deinterlace=deinterlace,avdeinterlace
+ fieldorder=fieldorder
+ crop=movit.crop,crop:1
+ rescaler=movit.resample,swscale,gtkrescale,rescale
++# Pixane Video : HDR video to SDR (registered by the program), except when exporting in HDR
++hdr_normal=pixane_hdr_normal
+ resizer=movit.resize,resize
+ 
+ # audio filters
 diff --git a/src/modules/kdenlive/filter_freeze.c b/src/modules/kdenlive/filter_freeze.c
 index 1cdac86..3a3ec5e 100644
 --- a/src/modules/kdenlive/filter_freeze.c

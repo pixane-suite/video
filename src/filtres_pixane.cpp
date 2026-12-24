@@ -3,6 +3,7 @@
 
 #include "couleurs_calcul.h"
 #include "effets_image.h"
+#include "hdr_normal.h"
 #include "image_calcul.h"
 #include "particules.h"
 #include "son_calcul.h"
@@ -2269,83 +2270,7 @@ bool g_hlg = false;
 // BT.2408), sa courbe est celle d'un écran normal (gamma 2,4), ses couleurs BT.709 sont écrites en BT.2020. Les parties
 // transparentes sont mélangées dans cette même courbe : bords, ombres et fondus gardent l'allure de l'aperçu.
 // « Force » f ci-dessous : lumière = 203 nits x f^2,4, par couleur BT.2020 (1 = blanc normal, plus de 5 = 10 000 nits).
-class CourbesHdr {
-public:
-    static const CourbesHdr &lui()
-    {
-        static const CourbesHdr c;
-        return c;
-    }
-    // élément SDR, composantes 0 à 65535 -> forces BT.2020
-    void force(const uint16_t *s, float *f) const
-    {
-        const float r = m_lineaire[s[0]], v = m_lineaire[s[1]], b = m_lineaire[s[2]];
-        const float c[3] = {0.627404f * r + 0.329283f * v + 0.043313f * b, 0.069097f * r + 0.919541f * v + 0.011362f * b,
-                            0.016391f * r + 0.088013f * v + 0.895595f * b};
-        for (int i = 0; i < 3; ++i)
-            f[i] = lue(m_puissance, std::sqrt(std::sqrt(c[i])));
-    }
-    // forces -> signal du fichier (PQ ou HLG), 0 à 1
-    void signal(const float *f, float *s) const
-    {
-        if (!g_hlg) {
-            for (int i = 0; i < 3; ++i)
-                s[i] = lue(m_pq, std::sqrt(std::max(0.f, f[i]) / FORCE_MAX));
-            return;
-        }
-        float d[3]; // HLG, écran de référence de 1000 nits, gamma de système 1,2
-        for (int i = 0; i < 3; ++i)
-            d[i] = std::min(1.f, 0.203f * std::pow(std::max(0.f, f[i]), 2.4f));
-        const float y = 0.2627f * d[0] + 0.678f * d[1] + 0.0593f * d[2];
-        const float k = y > 0 ? std::pow(y, -1 / 6.f) : 0;
-        for (int i = 0; i < 3; ++i) {
-            const float e = std::min(1.f, d[i] * k);
-            s[i] = e <= 1 / 12.f ? std::sqrt(3 * e) : 0.17883277f * std::log(12 * e - 0.28466892f) + 0.55991073f;
-        }
-    }
-    // signal du fichier -> forces
-    void inverse(const float *s, float *f) const
-    {
-        if (!g_hlg) {
-            for (int i = 0; i < 3; ++i)
-                f[i] = lue(m_inverse, s[i]);
-            return;
-        }
-        float e[3];
-        for (int i = 0; i < 3; ++i) {
-            const float v = std::clamp(s[i], 0.f, 1.f);
-            e[i] = v <= 0.5f ? v * v / 3 : (std::exp((v - 0.55991073f) / 0.17883277f) + 0.28466892f) / 12;
-        }
-        const float k = std::pow(0.2627f * e[0] + 0.678f * e[1] + 0.0593f * e[2], 0.2f) / 0.203f;
-        for (int i = 0; i < 3; ++i)
-            f[i] = std::pow(e[i] * k, 1 / 2.4f);
-    }
-
-private:
-    static constexpr int N = 8192;
-    static constexpr float FORCE_MAX = 5.08f;
-    CourbesHdr() : m_lineaire(65536), m_puissance(N + 2), m_pq(N + 2), m_inverse(N + 2)
-    {
-        const double m1 = 2610.0 / 16384, m2 = 2523.0 / 32, c1 = 3424.0 / 4096, c2 = 2413.0 / 128, c3 = 2392.0 / 128;
-        for (int i = 0; i < 65536; ++i)
-            m_lineaire[size_t(i)] = float(std::pow(i / 65535.0, 2.4));
-        for (int i = 0; i < N + 2; ++i) {
-            const double x = double(i) / N;
-            m_puissance[size_t(i)] = float(std::pow(x, 4 / 2.4));
-            const double y = std::pow(std::min(1.0, 0.0203 * std::pow(x * x * FORCE_MAX, 2.4)), m1);
-            m_pq[size_t(i)] = float(std::pow((c1 + c2 * y) / (1 + c3 * y), m2));
-            const double p = std::pow(std::min(1.0, x), 1 / m2);
-            m_inverse[size_t(i)] = float(std::pow(std::pow(std::max(0.0, p - c1) / (c2 - c3 * p), 1 / m1) / 0.0203, 1 / 2.4));
-        }
-    }
-    static float lue(const std::vector<float> &t, float x)
-    {
-        const float p = std::clamp(x, 0.f, 1.f) * N;
-        const int i = int(p);
-        return t[size_t(i)] + (t[size_t(i) + 1] - t[size_t(i)]) * (p - float(i));
-    }
-    std::vector<float> m_lineaire, m_puissance, m_pq, m_inverse;
-};
+// (calcul : CourbesHdr, hdr_normal.h)
 
 // Pose un élément SDR (RVBA, 8 ou 16 bits par composante, dl x dh) à (dx, dy), pairs, sur une image Y Cb Cr 10 bits.
 template <typename T>
@@ -2394,7 +2319,7 @@ void poserNormal(uint8_t *const plan[4], const int pas[4], const T *dessus, int 
                     if (!connu || p[0] != memo[0] || p[1] != memo[1] || p[2] != memo[2]) {
                         const uint16_t c[3] = {uint16_t(p[0] * VERS16), uint16_t(p[1] * VERS16), uint16_t(p[2] * VERS16)};
                         courbes.force(c, memoF);
-                        courbes.signal(memoF, memoS);
+                        courbes.signal(memoF, memoS, g_hlg);
                         std::copy_n(p, 3, memo);
                         connu = true;
                     }
@@ -2404,10 +2329,10 @@ void poserNormal(uint8_t *const plan[4], const int pas[4], const T *dessus, int 
                         const float fond[3] = {y + fr * (1.4746f / 896), y - fb * (0.16455313f / 896) - fr * (0.57135313f / 896),
                                                y + fb * (1.8814f / 896)};
                         float f[3];
-                        courbes.inverse(fond, f);
+                        courbes.inverse(fond, f, g_hlg);
                         for (int i = 0; i < 3; ++i)
                             f[i] = memoF[i] * a + f[i] * (1 - a);
-                        courbes.signal(f, s);
+                        courbes.signal(f, s, g_hlg);
                     }
                     const float y = 0.2627f * s[0] + 0.678f * s[1] + 0.0593f * s[2];
                     lum[x] = uint16_t(64.5f + 876 * y);
@@ -2430,6 +2355,52 @@ void poserNormal(uint8_t *const plan[4], const int pas[4], const T *dessus, int 
             }
         }
     });
+}
+
+// --- pixane_hdr_normal : vidéo HDR (PQ ou HLG) ramenée en couleurs normales dès sa lecture, avant ses effets : aperçu,
+// vignettes, copies allégées, exportation normale. Posé tout seul par MLT sur chaque fichier ouvert (loader.ini, après
+// la mise à la taille). Une exportation HDR garde les valeurs du fichier.
+int hdrNormalImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *width, int *height, int)
+{
+    mlt_properties p = MLT_FRAME_PROPERTIES(trame);
+    const bool hlg = mlt_properties_get_int(p, "color_trc") == mlt_color_trc_arib_std_b67;
+    *format = mlt_image_rgba64;
+    const int erreur = mlt_frame_get_image(trame, image, format, width, height, 0);
+    if (erreur || !*image || *format != mlt_image_rgba64)
+        return erreur;
+    const int l = *width, h = *height, taille = l * h * 4;
+    const auto *s = reinterpret_cast<const uint16_t *>(*image);
+    auto *d = static_cast<uint8_t *>(mlt_pool_alloc(taille));
+    const CourbesHdr &courbes = CourbesHdr::lui();
+    image::parLignes(h, size_t(l) * h, [&](int ya, int yb) {
+        courbes.normale(s + size_t(ya) * l * 4, 4, d + size_t(ya) * l * 4, 4, size_t(yb - ya) * l, hlg);
+        for (size_t i = size_t(ya) * l; i < size_t(yb) * l; ++i)
+            d[i * 4 + 3] = uint8_t(s[i * 4 + 3] >> 8);
+    });
+    mlt_frame_set_image(trame, d, taille, mlt_pool_release);
+    mlt_properties_set_int(p, "colorspace", mlt_colorspace_bt709);
+    mlt_properties_set_int(p, "color_trc", mlt_color_trc_bt709);
+    mlt_properties_set_int(p, "color_primaries", mlt_color_pri_bt709);
+    mlt_properties_set_int(p, "full_range", 1);
+    *image = d;
+    *format = mlt_image_rgba;
+    return 0;
+}
+
+mlt_frame hdrNormalProcess(mlt_filter, mlt_frame trame)
+{
+    const int courbe = mlt_properties_get_int(MLT_FRAME_PROPERTIES(trame), "color_trc");
+    if (!g_hdr && (courbe == mlt_color_trc_smpte2084 || courbe == mlt_color_trc_arib_std_b67))
+        mlt_frame_push_get_image(trame, hdrNormalImage);
+    return trame;
+}
+
+mlt_filter hdrNormalInit(mlt_profile, mlt_service_type, const char *, const void *)
+{
+    mlt_filter f = mlt_filter_new();
+    if (f)
+        f->process = hdrNormalProcess;
+    return f;
 }
 
 int hdrImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *width, int *height, int)
@@ -2613,6 +2584,7 @@ void enregistrerFiltresPixane(Mlt::Repository *depot)
     if (!depot)
         return;
     depot->register_service(mlt_service_producer_type, "pixane_lottie", reinterpret_cast<mlt_register_callback>(lottieInit));
+    depot->register_service(mlt_service_filter_type, "pixane_hdr_normal", reinterpret_cast<mlt_register_callback>(hdrNormalInit));
     depot->register_service(mlt_service_filter_type, "pixane_fondu", reinterpret_cast<mlt_register_callback>(fonduInit));
     depot->register_service(mlt_service_filter_type, "pixane_mode", reinterpret_cast<mlt_register_callback>(modeInit));
     depot->register_service(mlt_service_filter_type, "pixane_particules", reinterpret_cast<mlt_register_callback>(particulesInit));

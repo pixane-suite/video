@@ -1293,15 +1293,15 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
   fréquence et les canaux du fichier vidéo le plus présent dans le montage ; la taille de l'image reste celle du montage
   (Montage > Réglages du montage).
 - **Lumière et couleurs** (visible si le montage contient une vidéo HDR) : **HDR10, comme l'original** (ou **HLG**) garde
-  toute la lumière et les couleurs étendues, en 10 bits, pour un écran ou une télé HDR ; **Normal (SDR)** se lit partout,
-  mais les couleurs d'une vidéo HDR y sont ternes pour l'instant. **Comme le fichier d'origine** coche le HDR si
+  toute la lumière et les couleurs étendues, en 10 bits, pour un écran ou une télé HDR ; **Normal (SDR)** se lit partout :
+  les lumières et les couleurs de la vidéo HDR sont ramenées en normal, en douceur. **Comme le fichier d'origine** coche le HDR si
   l'original l'est. Le HDR demande H.265 ou AV1 : le codec change tout seul. À la fin, le fichier est relu et la ligne
   d'EXPORTATIONS indique « HDR10 vérifié ». Une vidéo HDR porte une pastille **HDR10** ou **HLG** dans **MÉDIAS** (**10
   bits** : vidéo normale aux dégradés plus fins), et Pixane Video demande, à la première posée, si le montage passe en HDR.
   **Titres, bandeaux, photos et vidéos normales** peuvent être posés avec une vidéo HDR : ils sont convertis à
   l'exportation (leur blanc vaut 203 nits, la valeur conseillée), avec leurs effets, leurs fondus et leur transparence.
   Pas encore possible en HDR : effets, réglages, fondus et image figée **d'une vidéo HDR**, transitions, modes de fusion,
-  éléments fusionnés, logo de la fenêtre Exporter ; la fenêtre dit alors ce qui bloque. L'aperçu reste en couleurs normales.
+  éléments fusionnés, logo de la fenêtre Exporter ; la fenêtre dit alors ce qui bloque. L'aperçu et les vignettes montrent la version en couleurs normales.
 - La fenêtre reprend les réglages de la dernière exportation. Si l'image exportée est **plus petite que le montage** (un
   montage en 4K exporté en 1080p), un message le dit, avec le bouton **Reprendre la taille du montage**. Un **débit
   fixe trop bas** pour la taille choisie est signalé aussi, avec un bouton pour mettre le débit conseillé. Rien n'est bloqué :

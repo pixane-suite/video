@@ -605,8 +605,8 @@ void Fenetre::proposerHdr()
     q->setObjectName("question_hdr");
     q->setAttribute(Qt::WA_DeleteOnClose);
     q->setInformativeText(tr("Passer le montage en %1 garde toute sa lumière à l'exportation, pour un écran ou une télé HDR. "
-                             "L'aperçu reste en couleurs normales, un peu ternes.\n\n"
-                             "Rester en normal : le fichier se lit partout, mais les couleurs de cette vidéo seront ternes.\n\n"
+                             "L'aperçu montre la version en couleurs normales.\n\n"
+                             "Rester en normal : le fichier se lit partout ; les lumières et les couleurs sont ramenées en normal.\n\n"
                              "Ce choix se change dans la fenêtre Exporter.").arg(nom));
     QPushButton *oui = q->addButton(tr("Passer en %1").arg(nom), QMessageBox::AcceptRole);
     q->addButton(tr("Rester en normal"), QMessageBox::RejectRole);

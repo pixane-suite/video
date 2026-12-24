@@ -741,10 +741,10 @@ void DialogueExport::majLumiere()
     else if (!m_logo.isEmpty())
         note = tr("%1 pas encore possible avec un logo.").arg(nom);
     else if (!m_lumiere->currentData().toString().isEmpty())
-        note = tr("À regarder sur un écran HDR. L'aperçu, ici, reste en couleurs normales.");
+        note = tr("À regarder sur un écran HDR. L'aperçu, ici, montre la version en couleurs normales.");
     if (reglages().lumiere.isEmpty())
         note += (note.isEmpty() ? QString() : QStringLiteral(" "))
-                + tr("La vidéo d'origine est en %1 : en normal, ses couleurs seront ternes.").arg(nom);
+                + tr("La vidéo d'origine est en %1 : ses lumières et ses couleurs seront ramenées en normal.").arg(nom);
     m_noteLumiere->setText(note);
 }
 

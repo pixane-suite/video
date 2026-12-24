@@ -24,6 +24,7 @@ extern "C" {
 #include <libavutil/imgutils.h>
 #include <libswscale/swscale.h>
 }
+#include "hdr_image.h"
 
 #include <zlib.h>
 
@@ -282,7 +283,8 @@ int detourer(int argc, wchar_t **argv)
                                    SWS_BILINEAR, nullptr, nullptr, nullptr);
         uint8_t *dst[1] = {rgb.data()};
         int pas[1] = {3 * le};
-        sws_scale(sws, im->data, im->linesize, 0, im->height, dst, pas);
+        if (!hdrVersNormal(im, rgb.data(), 3 * le, le, he, false, SWS_BILINEAR))
+            sws_scale(sws, im->data, im->linesize, 0, im->height, dst, pas);
         const size_t plan = size_t(le) * he;
         for (size_t i = 0; i < plan; ++i)
             for (int c = 0; c < 3; ++c)

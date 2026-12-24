@@ -19,6 +19,7 @@ extern "C" {
 #include <libavformat/avformat.h>
 #include <libswscale/swscale.h>
 }
+#include "hdr_image.h"
 
 #include <windows.h>
 
@@ -181,7 +182,8 @@ int cadrer(int argc, wchar_t **argv)
                                    SWS_BILINEAR, nullptr, nullptr, nullptr);
         uint8_t *dst[1] = {rgb.data()};
         int lignes[1] = {3 * le};
-        sws_scale(sws, im->data, im->linesize, 0, im->height, dst, lignes);
+        if (!hdrVersNormal(im, rgb.data(), 3 * le, le, he, false, SWS_BILINEAR))
+            sws_scale(sws, im->data, im->linesize, 0, im->height, dst, lignes);
         const size_t plan = size_t(le) * he;
         for (size_t i = 0; i < plan; ++i)
             gris[i] = uint8_t((77 * rgb[i * 3] + 150 * rgb[i * 3 + 1] + 29 * rgb[i * 3 + 2]) >> 8);

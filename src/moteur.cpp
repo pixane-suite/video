@@ -190,6 +190,16 @@ Moteur::~Moteur()
     m_sortie.reset(); // avant son profil (m_profilSortie, déclaré après elle)
 }
 
+namespace {
+// Un montage se calcule toujours en couleurs normales, même si sa première vidéo est en BT.2020 (HDR) : pixane-export passe
+// lui-même en BT.2020 pour une exportation HDR.
+void couleursDuMontage(Mlt::Profile &p)
+{
+    if (p.colorspace() == mlt_colorspace_bt2020_ncl)
+        p.set_colorspace(709);
+}
+} // namespace
+
 InfosMedia Moteur::analyser(const QString &chemin, QSize tailleVignette)
 {
     InfosMedia infos;
@@ -434,6 +444,7 @@ int Moteur::poser(const QString &chemin, int position, int pisteVisee, const QSt
         if (video && !image && !animation) {
             const double avant = m_profil->fps();
             m_profil->from_producer(*p);
+            couleursDuMontage(*m_profil);
             m_profil->set_explicit(1);
             // longueur comptée à l'ouverture avec l'ancienne cadence (25 i/s) : relire le fichier à la bonne cadence,
             // sinon une vidéo à 30 i/s perd ses dernières secondes
@@ -2247,6 +2258,7 @@ void Moteur::fixerProfil(const QString &chemin)
         return;
     const double avant = m_profil->fps();
     m_profil->from_producer(p);
+    couleursDuMontage(*m_profil);
     m_profil->set_explicit(1);
     m_profilFixe = true;
     if (std::abs(m_profil->fps() - avant) > 1e-6)
@@ -5369,6 +5381,7 @@ bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringLis
                                      std::max(1, pr.value("affichage_den").toInt(9)));
         m_profil->set_progressive(pr.value("progressif").toInt(1));
         m_profil->set_colorspace(pr.value("espace_couleur").toInt(709));
+        couleursDuMontage(*m_profil);
         m_profil->set_explicit(1);
         m_profilFixe = pr.value("fixe").toBool(true);
         m_lumiere = pr.value("lumiere").toString(QStringLiteral("sdr")); // ancien projet : normal, sans question

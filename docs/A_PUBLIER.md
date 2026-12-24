@@ -14,6 +14,9 @@ Les installateurs gardent le numéro 0.32.0 jusqu'à la prochaine publication.
   MÉDIAS, question à la première vidéo HDR posée, ligne « Lumière et couleurs » dans Exporter. Titres,
   bandeaux, photos et vidéos normales posés sur du HDR sont convertis (blanc à 203 nits), avec effets, fondus et
   transparence. Pas encore : effets et fondus d'une vidéo HDR, transitions, modes de fusion, logo.
+- **Vidéo HDR en couleurs normales** : aperçu, vignettes, copies allégées et exportation normale ne sont plus ternes ; les
+  lumières fortes sont resserrées en douceur. L'IA (enlever un texte, agrandir, détourer, recadrer) lit les vidéos HDR
+  pareil. Le fichier normal est marqué BT.709 (il gardait la marque BT.2020 de la source).
 - **Exporter : piste masquée redemandée** : au clic sur « Ajouter à la file d'exportation », une question signale une
   piste image cachée qui contient quelque chose (« Exporter quand même » ou « Revenir »).
 

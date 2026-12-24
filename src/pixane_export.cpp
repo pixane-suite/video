@@ -33,6 +33,8 @@ extern "C" {
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -222,6 +224,24 @@ struct LogoPose
 
 } // namespace
 
+// Montage lu avec ses couleurs de calcul remplacées (vide : rien à changer, ou fichier pas lu). « siBt2020 » : seulement
+// s'il est en BT.2020 (exportation normale d'un montage préparé par une ancienne version).
+static std::string avecCouleurs(const wchar_t *fichier, const std::string &couleurs, bool siBt2020)
+{
+    std::ifstream f(std::filesystem::path(fichier), std::ios::binary);
+    std::string t((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    const size_t p = t.find("<profile"), fin = p == std::string::npos ? p : t.find('>', p);
+    size_t c = fin == std::string::npos ? fin : t.find(" colorspace=\"", p);
+    if (c == std::string::npos || c > fin)
+        return {};
+    c += 13;
+    const size_t g = t.find('"', c);
+    const std::string avant = t.substr(c, g - c);
+    if (avant == couleurs || (siBt2020 && avant != "2020"))
+        return {};
+    return t.replace(c, g - c, couleurs);
+}
+
 static int principal(int argc, wchar_t **argv)
 {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
@@ -294,15 +314,15 @@ static int principal(int argc, wchar_t **argv)
     {
         LogoPose logoPose;   // avant le montage : encore là quand ses dernières images sont rendues
         Mlt::Profile profil; // pris dans le fichier du montage (taille, cadence, proportions)
-        Mlt::Producer complet(profil, "xml", montage.c_str());
+        if (!hdr.empty())
+            activerHdr(true, hdr == "hlg");
+        // couleurs du calcul réglées avant d'ouvrir le montage : un ralenti, par exemple, garde celles de l'ouverture
+        const std::string texte = avecCouleurs(argv[1], hdr.empty() ? "709" : "2020", hdr.empty());
+        Mlt::Producer complet(profil, texte.empty() ? "xml" : "xml-string", texte.empty() ? montage.c_str() : texte.c_str());
         if (!complet.is_valid() || complet.get_playtime() <= 0) {
             std::printf("erreur montage\n");
             Mlt::Factory::close();
             return 2;
-        }
-        if (!hdr.empty()) {
-            profil.set_colorspace(2020);
-            activerHdr(true, hdr == "hlg");
         }
         // un morceau seulement : une « coupe » du montage (ses images sont numérotées depuis 0)
         std::unique_ptr<Mlt::Producer> coupe;

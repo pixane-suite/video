@@ -61,6 +61,7 @@ extern "C" {
 #include <libavutil/imgutils.h>
 #include <libswscale/swscale.h>
 }
+#include "hdr_image.h"
 
 #include <zlib.h>
 
@@ -335,7 +336,8 @@ struct Lecteur {
                 }
                 uint8_t *dst[1] = {bgr.data};
                 int pas[1] = {int(bgr.step)};
-                sws_scale(sws, image->data, image->linesize, 0, image->height, dst, pas);
+                if (!hdrVersNormal(image, bgr.data, int(bgr.step), image->width, image->height, true, SWS_BILINEAR))
+                    sws_scale(sws, image->data, image->linesize, 0, image->height, dst, pas);
                 for (auto &c : couches)
                     c->appliquer(numero, bgr);
                 return true;

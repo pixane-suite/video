@@ -11,6 +11,7 @@ Pixane Video utilise MLT 7.42.0 (LGPL 2.1) avec quelques petites corrections, da
 - dans `consumer_avformat.c`, écrire la luminosité de référence du HDR10 (`pixane.mastering`, `pixane.cll`).
 - dans `filter_avdeinterlace.c`, laisser passer les images 10 et 16 bits. Sans cela, elles sont ramenées en 8 bits.
 - dans `filter_swscale.c`, montage HDR : une image RVB redimensionnée garde ses couleurs.
+- dans `loader.ini`, poser le filtre `pixane_hdr_normal` (le nôtre) sur chaque fichier ouvert : vidéo HDR en couleurs normales.
 
 Pour l'appliquer : `patch -p1 < mlt-pixane.patch` dans le dossier des sources de MLT, puis compiler.
 

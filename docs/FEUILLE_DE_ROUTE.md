@@ -190,7 +190,7 @@ Essai du 24/12/2026 : MLT + hevc_nvenc écrivent bien un H.265 4K 10 bits marqu�
 - [ ] Petit défaut ancien (vu le 24/12/2026) : à plusieurs fils, la 2e image d'un montage sort parfois un peu différente.
 - [x] 1 bis. Titres, bandeaux, photos et vidéos normales (avec leurs effets et fondus) posés sur du HDR (24/12/2026).
 - [ ] 1 ter. Effets et fondus des vidéos HDR, transitions, modes de fusion, éléments fusionnés, logo en HDR.
-- [ ] 2. Aperçu : image HDR ramenée en SDR pour être juste sur un écran normal ; vidéos HDR dans un montage SDR aussi.
+- [x] 2. Aperçu : image HDR ramenée en SDR pour être juste sur un écran normal ; vidéos HDR dans un montage SDR aussi (24/12/2026).
 - [ ] 3. Option « SDR vers HDR » (luminosité étendue), sans promettre une vraie image HDR.
 
 ### Défauts trouvés en faisant les tutoriels (30/11/2026), corrigés le 30/11/2026

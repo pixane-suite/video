@@ -22,6 +22,7 @@ extern "C" {
 #include <libavutil/opt.h>
 #include <libswscale/swscale.h>
 }
+#include "hdr_image.h"
 
 #include <opencv2/imgproc.hpp>
 
@@ -134,7 +135,8 @@ struct Lecture {
                 rvb.create(H, L, CV_8UC3);
                 uint8_t *d[1] = {rvb.data};
                 const int ls[1] = {int(rvb.step)};
-                sws_scale(sws, f->data, f->linesize, 0, f->height, d, ls);
+                if (!hdrVersNormal(f, rvb.data, int(rvb.step), L, H, false, SWS_BICUBIC))
+                    sws_scale(sws, f->data, f->linesize, 0, f->height, d, ls);
                 return true;
             }
             if (r == AVERROR_EOF || fin && r == AVERROR(EAGAIN))
@@ -193,6 +195,11 @@ struct Ecriture {
         AVColorSpace cs = source ? source->color_space : AVCOL_SPC_UNSPECIFIED;
         AVColorPrimaries pr = source ? source->color_primaries : AVCOL_PRI_UNSPECIFIED;
         AVColorTransferCharacteristic trc = source ? source->color_trc : AVCOL_TRC_UNSPECIFIED;
+        if (estHdr(trc)) { // vidéo HDR : lue en couleurs normales (hdr_image.h)
+            cs = AVCOL_SPC_BT709;
+            pr = AVCOL_PRI_BT709;
+            trc = AVCOL_TRC_BT709;
+        }
         coef = matrice(cs, source ? source->height : H);
         if (cs == AVCOL_SPC_UNSPECIFIED || cs == AVCOL_SPC_RESERVED) {
             cs = coef == SWS_CS_ITU709 ? AVCOL_SPC_BT709 : AVCOL_SPC_SMPTE170M;
