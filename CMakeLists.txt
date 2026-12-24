@@ -91,6 +91,7 @@ set(PIXANE_MOTEUR
     src/packs.cpp src/packs.h
     src/plugins_audio.cpp src/plugins_audio.h
     src/infos_fichier.cpp src/infos_fichier.h
+    src/hdr.cpp src/hdr.h
     src/polices_chaud.cpp src/polices_chaud.h
     src/import_montage.cpp src/import_montage.h
     src/export_montage.cpp src/export_montage.h
@@ -233,6 +234,16 @@ endif()
 target_include_directories(essai_export PRIVATE "${PIXANE_VCPKG}/include")
 target_link_libraries(essai_export PRIVATE Qt6::Gui Qt6::Widgets Qt6::Network Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" "${PIXANE_VCPKG}/lib/ebur128.lib")
 add_dependencies(essai_export PixaneVideo)
+
+# Essai automatique du HDR10 / HLG : build\essai_hdr.exe <dossier de sortie>
+add_executable(essai_hdr tests/essai_hdr.cpp ${PIXANE_MOTEUR} src/exportation.cpp src/exportation.h)
+target_compile_definitions(essai_hdr PRIVATE NOMINMAX UNICODE _UNICODE)
+if(MSVC)
+    target_compile_options(essai_hdr PRIVATE /utf-8)
+endif()
+target_include_directories(essai_hdr PRIVATE "${PIXANE_VCPKG}/include")
+target_link_libraries(essai_hdr PRIVATE Qt6::Gui Qt6::Widgets Qt6::Network Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" "${PIXANE_VCPKG}/lib/ebur128.lib" "${PIXANE_VCPKG}/lib/avformat.lib" "${PIXANE_VCPKG}/lib/avcodec.lib" "${PIXANE_VCPKG}/lib/avutil.lib")
+add_dependencies(essai_hdr PixaneVideo)
 
 # Essai des copies allégées (proxys) : build\essai_proxys.exe <vidéo plus haute que 1080 lignes>
 add_executable(essai_proxys tests/essai_proxys.cpp ${PIXANE_MOTEUR} src/proxys.cpp src/proxys.h

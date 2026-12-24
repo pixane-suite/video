@@ -243,6 +243,7 @@ static int principal(int argc, wchar_t **argv)
     int partieDebut = -1, partieFin = -1;
     double sonieVoulue = 0;
     std::string logo; // « fichier|x%/y%:l%xh% » : image posée sur toute la vidéo
+    std::string hdr; // « pq » (HDR10) ou « hlg » : calcul et vidéo en 10 bits, BT.2020
     int passes = 1;         // 2 : première passe d'analyse (VP9, AV1), puis l'encodage
     int logoOpacite = 100;  // %
     double logoFondu = 0;   // secondes, au début et à la fin
@@ -270,6 +271,8 @@ static int principal(int argc, wchar_t **argv)
             logoFondu = std::clamp(std::atof(arg.c_str() + 11), 0.0, 10.0);
         else if (arg.rfind("passes=", 0) == 0)
             passes = std::clamp(std::atoi(arg.c_str() + 7), 1, 2);
+        else if (arg.rfind("hdr=", 0) == 0)
+            hdr = arg.substr(4);
     }
     const std::wstring cible = std::wstring(argv[2]) + (copier.empty() ? L"" : L".image.part");
     const std::string cibleUtf8 = utf8(cible.c_str());
@@ -283,7 +286,8 @@ static int principal(int argc, wchar_t **argv)
         std::printf("erreur moteur\n");
         return 2;
     }
-    journalMlt();
+    if (!std::getenv("PIXANE_EXPORT_DEBUG")) // sinon les messages de MLT sortent tels quels
+        journalMlt();
     enregistrerFiltresPixane(depot); // fondus et volume de Pixane Video
 
     int code = 0;
@@ -295,6 +299,10 @@ static int principal(int argc, wchar_t **argv)
             std::printf("erreur montage\n");
             Mlt::Factory::close();
             return 2;
+        }
+        if (!hdr.empty()) {
+            profil.set_colorspace(2020);
+            activerHdr(true);
         }
         // un morceau seulement : une « coupe » du montage (ses images sont numérotées depuis 0)
         std::unique_ptr<Mlt::Producer> coupe;
@@ -321,11 +329,19 @@ static int principal(int argc, wchar_t **argv)
             e.set("channels", 2);
             e.set("frequency", 48000);
             e.set("pix_fmt", "yuv420p");
+            if (!hdr.empty()) {
+                e.set("pix_fmt", "yuv420p10le");
+                e.set("mlt_image_format", "yuv420p10"); // sans lui : 8 bits avec p010le
+                e.set("colorspace", 2020);
+                e.set("color_primaries", "bt2020");
+                e.set("color_trc", hdr == "hlg" ? "arib-std-b67" : "smpte2084");
+                e.set("color_range", "tv");
+            }
             for (int i = 3; i < argc; ++i) {
                 const std::string arg = utf8(argv[i]);
                 const auto egal = arg.find('=');
                 if (egal != std::string::npos && egal > 0 && arg.rfind("copier_", 0) != 0 && arg.rfind("morceau_", 0) != 0
-                    && arg.rfind("sonie=", 0) != 0 && arg.rfind("passes=", 0) != 0)
+                    && arg.rfind("sonie=", 0) != 0 && arg.rfind("passes=", 0) != 0 && arg.rfind("hdr=", 0) != 0)
                     e.set(arg.substr(0, egal).c_str(), arg.substr(egal + 1).c_str());
             }
         };

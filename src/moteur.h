@@ -12,6 +12,7 @@
 #include "couleurs_calcul.h"
 #include "sous_titres.h"
 #include "texte_efface.h"
+#include "hdr.h"
 #include "titres.h"
 
 #include <QColor>
@@ -55,6 +56,8 @@ struct InfosMedia {
     double ips = 0;       // images par seconde du fichier
     int largeur = 0, hauteur = 0;
     QString codecVideo, codecAudio;
+    QString lumiere;           // « pq » (HDR10), « hlg », vide = normale
+    int bits = 0;              // profondeur de l'image (0 = inconnue)
     bool transparence = false; // vidéo avec une couche de transparence (ProRes 4444, WebM VP9 alpha…)
     QImage vignette;
 };
@@ -432,6 +435,10 @@ public:
         double entree = 0, duree = 0, debut = 0; // secondes : dans le fichier, longueur, dans le montage
     };
     SonCopiable sonCopiable() const;
+    // HDR du montage : vide = pas encore choisi, « sdr », « pq » (HDR10) ou « hlg » ; gardé dans le projet
+    QString lumiere() const { return m_lumiere; }
+    void reglerLumiere(const QString &lumiere);
+    hdr::Controle controleHdr() const; // vidéos HDR du montage, et ce qui empêche de l'exporter en HDR
     ControlePistes controlePistes() const; // pistes coupées ou masquées, vidéos sans son (avant d'exporter)
     QVector<texteefface::Travail> textesAEnlever() const; // calculs nécessaires aux clips dont un texte est enlevé
     // Voix et musique (IA) : le son du clip (ou de ses clips de son liés) joue sans la voix (« sans_voix »), la voix
@@ -712,6 +719,7 @@ private:
     Mlt::Producer &apercu(const Clip &c);        // la copie allégée si elle sert, sinon la source
 
     std::unique_ptr<Mlt::Profile> m_profil;
+    QString m_lumiere;
     std::unique_ptr<Mlt::Tractor> m_tracteur;
     std::unique_ptr<Mlt::Producer> m_noir;
     std::unique_ptr<Mlt::Playlist> m_fond;

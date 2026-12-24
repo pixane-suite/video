@@ -17,5 +17,9 @@ class Repository;
 
 void enregistrerFiltresPixane(Mlt::Repository *depot);
 
+// Exportation en HDR (pixane-export seulement) : les pistes sont superposées en 10 bits. Jamais mis dans un
+// montage normal, dont le calcul ne change pas.
+void activerHdr(bool oui);
+
 // Avertissements et erreurs de MLT (et de FFmpeg par MLT) écrits dans le journal de bord (journal_bord.h).
 void journalMlt();

@@ -35,6 +35,7 @@ struct Reglages {
     int debitSon = 320;                      // kb/s (sons compressés)
     int frequence = 48000;
     int canaux = 2;                          // 1, 2, ou 6 (5.1)
+    QString lumiere;                         // vide = normale (SDR) ; pq = HDR10 ; hlg = HLG (H.265 ou AV1, 10 bits)
     int sonie = -14;                         // volume final du mélange (LUFS : -14, -16, -23) ; 0 = tel quel
     int cote = 0;                            // 0 = comme le montage ; > 0 = petit côté ; -1 vertical ; -2 carré ;
                                              // -3 = taille personnalisée
@@ -85,6 +86,8 @@ QString materielUtilise(const Reglages &r);
 QString videoUtilisee(const Reglages &r);
 bool nvencDisponible();  // la carte NVIDIA sait-elle encoder ? essai fait une fois (environ 1 s), puis retenu
 bool qsvDisponible();    // Intel Quick Sync, même essai
+bool h265DixBits(const QString &carte); // « nvidia » ou « intel » : H.265 10 bits (HDR), même essai
+bool hdrPossible(const QString &video); // ce codec peut-il porter le HDR sur ce PC ?
 
 // Propriétés passées à pixane-export.exe.
 QStringList proprietes(const Reglages &r, QSize taille, double ips);

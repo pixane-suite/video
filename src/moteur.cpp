@@ -218,6 +218,11 @@ InfosMedia Moteur::analyser(const QString &chemin, QSize tailleVignette)
             const AVPixFmtDescriptor *pixels = nomPixels ? av_pix_fmt_desc_get(av_get_pix_fmt(nomPixels)) : nullptr;
             infos.transparence = (pixels && (pixels->flags & AV_PIX_FMT_FLAG_ALPHA))
                                  || p.get_int("meta.attr." + QByteArray::number(i) + ".stream.alpha_mode.markup") == 1; // WebM
+            infos.bits = pixels ? pixels->comp[0].depth : 0;
+            const int courbe = p.get_int(cle + ".codec.color_trc");
+            infos.lumiere = courbe == mlt_color_trc_smpte2084        ? QStringLiteral("pq")
+                            : courbe == mlt_color_trc_arib_std_b67 ? QStringLiteral("hlg")
+                                                                    : QString();
             const double cadence = p.get_double(cle + ".stream.frame_rate");
             if (cadence > 0)
                 infos.ips = cadence;
@@ -1088,6 +1093,77 @@ QStringList Moteur::fichiersDetoures() const
         if (c.effets.detourer && !c.chemin.isEmpty() && !f.contains(c.chemin))
             f << c.chemin;
     return f;
+}
+
+void Moteur::reglerLumiere(const QString &lumiere)
+{
+    if (lumiere == m_lumiere)
+        return;
+    m_lumiere = lumiere;
+    m_etatEnregistre = -1; // le projet est à enregistrer
+    emit montageChange();
+}
+
+hdr::Controle Moteur::controleHdr() const
+{
+    hdr::Controle r;
+    bool melange = false, mastering = true, cll = true;
+    auto bloquer = [&r](const QString &quoi) {
+        if (!r.bloque.contains(quoi))
+            r.bloque << quoi;
+    };
+    const auto liste = clipsDeplies();
+    for (const ClipPose &c : liste) {
+        if (!c.actif || c.estSon || piste(c.piste).masquee)
+            continue;
+        if (c.estTitre) {
+            bloquer(tr("titres"));
+            continue;
+        }
+        if (c.estImage) {
+            bloquer(tr("photos et images"));
+            continue;
+        }
+        if (c.figee >= 0)
+            bloquer(tr("images figées"));
+        if (!c.effets.neutres())
+            bloquer(tr("effets et réglages d'image"));
+        if (c.ouverture.duree > 0 || c.fermeture.duree > 0)
+            bloquer(tr("fondus"));
+        const hdr::Infos i = hdr::lire(c.chemin);
+        if (i.genre.isEmpty()) {
+            bloquer(tr("vidéos normales (SDR)"));
+            continue;
+        }
+        if (r.genre.isEmpty())
+            r.genre = i.genre;
+        melange = melange || i.genre != r.genre;
+        // écran de référence : le plus lumineux ; s'il manque dans un fichier, rien n'est inventé
+        if (i.mastering.isEmpty())
+            mastering = false;
+        else if (r.mastering.isEmpty()
+                 || i.mastering.section(QLatin1Char(','), -1).toInt() > r.mastering.section(QLatin1Char(','), -1).toInt())
+            r.mastering = i.mastering;
+        if (i.maxCll <= 0)
+            cll = false;
+        r.maxCll = std::max(r.maxCll, i.maxCll);
+        r.maxFall = std::max(r.maxFall, i.maxFall);
+    }
+    if (melange)
+        bloquer(tr("HDR10 et HLG mélangés"));
+    const auto poses = clips();
+    for (const ClipPose &c : poses)
+        if (c.fusionne() && c.actif && !c.estSon && !piste(c.piste).masquee)
+            bloquer(tr("éléments fusionnés"));
+    const auto passages = transitions();
+    for (const TransitionPose &t : passages)
+        if (!t.son && !piste(t.piste).masquee)
+            bloquer(tr("transitions"));
+    if (!mastering)
+        r.mastering.clear();
+    if (!cll)
+        r.maxCll = r.maxFall = 0;
+    return r;
 }
 
 ControlePistes Moteur::controlePistes() const
@@ -5118,6 +5194,8 @@ QJsonObject Moteur::versJson(const QString &dossier) const
                        {"progressif", m_profil->progressive()},
                        {"espace_couleur", m_profil->colorspace()},
                        {"fixe", m_profilFixe}};
+    if (!m_lumiere.isEmpty())
+        profil["lumiere"] = m_lumiere;
     QJsonArray pistes;
     for (const PisteInfo &p : m_pistes)
     {
@@ -5257,6 +5335,7 @@ void Moteur::vider()
     }
     nommerPistes();
     m_profilFixe = false;
+    m_lumiere.clear();
     m_position = 0;
     m_titresPrets.clear();
     m_figees.clear();
@@ -5293,6 +5372,7 @@ bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringLis
         m_profil->set_colorspace(pr.value("espace_couleur").toInt(709));
         m_profil->set_explicit(1);
         m_profilFixe = pr.value("fixe").toBool(true);
+        m_lumiere = pr.value("lumiere").toString(QStringLiteral("sdr")); // ancien projet : normal, sans question
     }
 
     int maxId = 0;

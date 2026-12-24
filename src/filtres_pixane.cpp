@@ -13,6 +13,7 @@
 #include <Mlt.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cfloat>
 #include <sstream>
 #include <cmath>
@@ -2259,8 +2260,120 @@ int directImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *wid
     return mlt_frame_get_image(a, image, format, width, height, writable);
 }
 
+// --- superposition en 10 bits (exportation HDR), directement en Y Cb Cr 4:2:0 : mélanger ces valeurs revient au même que
+// mélanger R'V'B' (changement linéaire), et une vidéo seulement coupée garde ses valeurs exactes.
+bool g_hdr = false;
+
+int hdrImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *width, int *height, int)
+{
+    mlt_frame b = mlt_frame_pop_frame(a);
+    mlt_properties pa = MLT_FRAME_PROPERTIES(a), pb = MLT_FRAME_PROPERTIES(b);
+    const int l = *width, h = *height;
+    auto lire = [](mlt_frame f, int fl, int fh, int ecriture) -> uint8_t * {
+        if (mlt_properties_get_int(MLT_FRAME_PROPERTIES(f), "test_image")) // rien à cet endroit
+            return nullptr;
+        mlt_image_format ff = mlt_image_yuv420p10;
+        const int vl = fl, vh = fh;
+        uint8_t *p = nullptr;
+        if (mlt_frame_get_image(f, &p, &ff, &fl, &fh, ecriture) || ff != mlt_image_yuv420p10 || fl != vl || fh != vh)
+            return nullptr;
+        return p;
+    };
+    struct Plans { uint8_t *p[4]; int pas[4]; };
+    auto plans = [](uint8_t *o, int pl, int ph) {
+        Plans r{};
+        mlt_image_format_planes(mlt_image_yuv420p10, pl, ph, o, r.p, r.pas);
+        return r;
+    };
+    // autres proportions que le montage : demandée à sa taille ajustée, posée au centre (le filtre « resize » de MLT ne
+    // sait pas faire les bandes en 4:2:0). Tailles et décalages pairs.
+    int dl = l, dh = h;
+    const int ml = mlt_properties_get_int(pb, "meta.media.width"), mh = mlt_properties_get_int(pb, "meta.media.height");
+    const double sar = mlt_properties_get_double(pb, "aspect_ratio") > 0 ? mlt_properties_get_double(pb, "aspect_ratio") : 1.0;
+    if (ml > 0 && mh > 0) {
+        const double voulu = ml * sar / mh, cadre = double(l) / h * mlt_frame_get_aspect_ratio(a);
+        if (voulu > cadre * 1.001)
+            dh = std::clamp(int(std::lround(h * cadre / voulu / 2)) * 2, 2, h);
+        else if (voulu < cadre * 0.999)
+            dl = std::clamp(int(std::lround(l * voulu / cadre / 2)) * 2, 2, l);
+        mlt_properties_set_int(pb, "distort", 1); // taille exacte, sans bandes
+    }
+    const int dx = (l - dl) / 4 * 2, dy = (h - dh) / 4 * 2;
+    const bool plein = dl == l && dh == h;
+    uint8_t *dessus = lire(b, dl, dh, 0);
+    const uint8_t *alpha = nullptr; // transparence ; nul = opaque
+    if (dessus) {
+        int taille = 0;
+        alpha = mlt_frame_get_alpha_size(b, &taille);
+        if (alpha && taille < dl * dh)
+            alpha = nullptr;
+        if (alpha) {
+            std::atomic<bool> opaque{true};
+            image::parLignes(dh, size_t(dl) * dh, [&](int ya, int yb) {
+                const uint8_t *fin = alpha + size_t(yb) * dl;
+                if (std::find_if(alpha + size_t(ya) * dl, fin, [](uint8_t v) { return v != 255; }) != fin)
+                    opaque = false;
+            });
+            if (opaque)
+                alpha = nullptr;
+        }
+    }
+    const bool cache = dessus && !alpha && plein; // rien à voir en dessous
+    uint8_t *fond = cache ? nullptr : lire(a, l, h, 1);
+    if (!fond) { // image du dessus seule, ou fond noir
+        const int taille = mlt_image_format_size(mlt_image_yuv420p10, l, h, nullptr);
+        fond = static_cast<uint8_t *>(mlt_pool_alloc(taille));
+        if (cache) {
+            std::memcpy(fond, dessus, size_t(taille));
+        } else {
+            const Plans f = plans(fond, l, h);
+            for (int k = 0; k < 3; ++k)
+                for (int y = 0; y < (k ? h / 2 : h); ++y)
+                    std::fill_n(reinterpret_cast<uint16_t *>(f.p[k] + size_t(y) * f.pas[k]), k ? l / 2 : l, uint16_t(k ? 512 : 64));
+        }
+        mlt_frame_set_image(a, fond, taille, mlt_pool_release);
+        mlt_properties_set_int(pa, "test_image", 0);
+    }
+    if (dessus && !cache) {
+        const Plans f = plans(fond, l, h), d = plans(dessus, dl, dh);
+        image::parLignes(dh / 2, size_t(dl) * dh, [&](int ya, int yb) { // deux lignes de luminance pour une de couleur
+            for (int k = 0; k < 3; ++k) {
+                const int e = k ? 2 : 1, n = dl / e;
+                for (int y = ya * 2 / e; y < yb * 2 / e; ++y) {
+                    const auto *s = reinterpret_cast<const uint16_t *>(d.p[k] + size_t(y) * d.pas[k]);
+                    auto *o = reinterpret_cast<uint16_t *>(f.p[k] + size_t(y + dy / e) * f.pas[k]) + dx / e;
+                    if (!alpha) {
+                        std::copy_n(s, n, o);
+                    } else if (!k) {
+                        const uint8_t *t = alpha + size_t(y) * dl;
+                        for (int x = 0; x < n; ++x)
+                            o[x] = uint16_t((s[x] * t[x] + o[x] * (255 - t[x]) + 127) / 255);
+                    } else {
+                        const uint8_t *t = alpha + size_t(y) * 2 * dl, *u = t + dl;
+                        for (int x = 0; x < n; ++x) {
+                            const int v = t[x * 2] + t[x * 2 + 1] + u[x * 2] + u[x * 2 + 1];
+                            o[x] = uint16_t((s[x] * v + o[x] * (1020 - v) + 510) / 1020);
+                        }
+                    }
+                }
+            }
+        });
+    }
+    mlt_frame_set_alpha(a, nullptr, 0, nullptr);
+    mlt_properties_set_int(pa, "colorspace", mlt_colorspace_bt2020_ncl);
+    mlt_properties_set_int(pa, "full_range", 0);
+    *image = fond;
+    *format = mlt_image_yuv420p10;
+    return 0;
+}
+
 mlt_frame melangeProcess(mlt_transition t, mlt_frame a, mlt_frame b)
 {
+    if (g_hdr) {
+        mlt_frame_push_frame(a, b);
+        mlt_frame_push_get_image(a, hdrImage);
+        return a;
+    }
     auto *affine = static_cast<mlt_transition>(mlt_properties_get_data(MLT_TRANSITION_PROPERTIES(t), "affine", nullptr));
     if ((mlt_properties_get_int(MLT_FRAME_PROPERTIES(b), "pixane.fusion") == -1 || mlt_properties_get_int(MLT_FRAME_PROPERTIES(b), "pixane.fusion") == -3) && affine) { // -1 : sans effet, -3 : avec effets
         mlt_frame_push_service(a, affine);
@@ -2295,6 +2408,11 @@ mlt_transition melangeInit(mlt_profile profile, mlt_service_type, const char *, 
 }
 
 } // namespace
+
+void activerHdr(bool oui)
+{
+    g_hdr = oui;
+}
 
 void enregistrerFiltresPixane(Mlt::Repository *depot)
 {

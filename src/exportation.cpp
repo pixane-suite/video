@@ -1,4 +1,5 @@
 #include "exportation.h"
+#include "hdr.h"
 #include "dossiers.h"
 #include "fichiers_tenus.h"
 #include <QDateTime>
@@ -51,7 +52,7 @@ QString tr(const char *t)
 }
 
 // premier essai d'un encodeur : une seconde d'image noire ; résultat retenu
-bool essaiEncodeur(const char *codec)
+bool essaiEncodeur(const char *codec, const QStringList &plus = {})
 {
     const QString dossier = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
     const QString montage = dossier + QStringLiteral("/pixane-essai-%1.mlt").arg(QLatin1String(codec));
@@ -72,7 +73,7 @@ bool essaiEncodeur(const char *codec)
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.insert(QStringLiteral("PIXANE_SANS_JOURNAL"), QStringLiteral("1"));
     p.setProcessEnvironment(env);
-    p.start(programme(), {montage, sortie, "f=mp4", QStringLiteral("vcodec=%1").arg(QLatin1String(codec)), "an=1"});
+    p.start(programme(), QStringList{montage, sortie, "f=mp4", QStringLiteral("vcodec=%1").arg(QLatin1String(codec)), "an=1"} + plus);
     if (p.waitForFinished(15000) && p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0)
         ok = true;
     else if (p.state() != QProcess::NotRunning)
@@ -105,7 +106,7 @@ QJsonObject Reglages::json() const
 {
     return {{"format", format},       {"video", video},         {"materiel", materiel}, {"qualite", qualite},
             {"debit", debit},         {"plafond", plafond},     {"compression", compression}, {"variante", variante},   {"son", son},           {"debitSon", debitSon},
-            {"frequence", frequence}, {"canaux", canaux},       {"sonie", sonie},       {"cote", cote},         {"largeur", perso.width()},
+            {"frequence", frequence}, {"canaux", canaux},       {"sonie", sonie},       {"lumiere", lumiere},   {"cote", cote},         {"largeur", perso.width()},
             {"hauteur", perso.height()}, {"logo", logo}, {"logoX", logoX}, {"logoY", logoY}, {"logoL", logoL},
             {"logoOpacite", logoOpacite}, {"logoFondu", logoFondu}};
 }
@@ -128,6 +129,9 @@ Reglages Reglages::depuis(const QJsonObject &o)
     r.sonie = o.value("sonie").toInt(-14);
     if (r.sonie != 0 && r.sonie != -16 && r.sonie != -23)
         r.sonie = -14;
+    r.lumiere = o.value("lumiere").toString();
+    if (r.lumiere != QLatin1String("pq") && r.lumiere != QLatin1String("hlg"))
+        r.lumiere.clear();
     r.cote = o.value("cote").toInt(0);
     r.logo = o.value("logo").toString();
     r.logoL = std::clamp(o.value("logoL").toDouble(r.logoL), 0.01, 1.0);
@@ -391,11 +395,30 @@ bool qsvDisponible()
     return ok;
 }
 
+bool h265DixBits(const QString &carte)
+{
+    const QStringList dix{"vprofile=main10", "pix_fmt=p010le", "hdr=pq"};
+    if (carte == QLatin1String("nvidia")) {
+        static const bool ok = nvencDisponible() && essaiEncodeur("hevc_nvenc", dix);
+        return ok;
+    }
+    static const bool ok = qsvDisponible() && essaiEncodeur("hevc_qsv", dix);
+    return ok;
+}
+
+bool hdrPossible(const QString &video)
+{
+    return video == QLatin1String("av1")
+           || (video == QLatin1String("h265") && (h265DixBits(QStringLiteral("nvidia")) || h265DixBits(QStringLiteral("intel"))));
+}
+
 QString materielUtilise(const Reglages &r)
 {
     if (r.video != QLatin1String("h264") && r.video != QLatin1String("h265"))
         return QStringLiteral("processeur");
-    const bool nv = nvencDisponible(), intel = qsvDisponible();
+    const bool dix = !r.lumiere.isEmpty();
+    const bool nv = dix ? h265DixBits(QStringLiteral("nvidia")) : nvencDisponible();
+    const bool intel = dix ? h265DixBits(QStringLiteral("intel")) : qsvDisponible();
     if (r.materiel == QLatin1String("nvidia") && nv)
         return QStringLiteral("nvidia");
     if (r.materiel == QLatin1String("intel") && intel)
@@ -535,6 +558,16 @@ QStringList proprietes(const Reglages &r, QSize taille, double ips)
         p << "vcodec=png" << "pix_fmt=rgb24";
     }
 
+    // HDR : 10 bits, couleurs BT.2020 (pixane-export pose les marques PQ ou HLG)
+    if (!r.lumiere.isEmpty() && (v == QLatin1String("h265") || v == QLatin1String("av1"))) {
+        p << "hdr=" + r.lumiere;
+        if (v == QLatin1String("h265")) {
+            p << "vprofile=main10" << "pix_fmt=p010le";
+            if (f == QLatin1String("mp4") || f == QLatin1String("mov"))
+                p << "vtag=hvc1"; // demandé par les appareils Apple
+        }
+    }
+
     // son
     const QString s = r.son;
     if (s.isEmpty() || s == QLatin1String("copie")) {
@@ -609,6 +642,8 @@ QString resume(const Reglages &r)
                    : m == QLatin1String("intel") ? tr(" (Intel Quick Sync)")
                                                  : tr(" (processeur)");
         l << nom;
+        if (!r.lumiere.isEmpty())
+            l << hdr::nom(r.lumiere);
     }
     if (!r.son.isEmpty()) {
         QString s = nomCodec(r.son).section(QLatin1String(" ("), 0, 0);

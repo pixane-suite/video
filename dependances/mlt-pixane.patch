@@ -36,7 +36,7 @@ index d8b851e..52dc5b8 100644
  
      // Invoke the child callback
 diff --git a/src/modules/avformat/consumer_avformat.c b/src/modules/avformat/consumer_avformat.c
-index 030b0b7..64ea5f7 100644
+index 030b0b7..a7485bc 100644
 --- a/src/modules/avformat/consumer_avformat.c
 +++ b/src/modules/avformat/consumer_avformat.c
 @@ -35,6 +35,8 @@
@@ -48,6 +48,109 @@ index 030b0b7..64ea5f7 100644
  #else
  #include <sys/time.h>
  #include <unistd.h>
+@@ -49,6 +51,7 @@
+ #include <libavformat/avio.h>
+ #include <libavutil/channel_layout.h>
+ #include <libavutil/imgutils.h>
++#include <libavutil/mastering_display_metadata.h>
+ #include <libavutil/mathematics.h>
+ #include <libavutil/opt.h>
+ #include <libavutil/pixdesc.h>
+@@ -923,6 +926,70 @@ static int open_audio(mlt_properties properties,
+     return audio_input_frame_size;
+ }
+ 
++/** Pixane : HDR10, luminosité de référence écrite dans le fichier.
++ * pixane.mastering = rx,ry,gx,gy,bx,by,wx,wy (1/50000), min,max (1/10000 cd/m2) ; pixane.cll = MaxCLL,MaxFALL
++ */
++
++static void pixane_hdr_metadata(mlt_properties properties, AVCodecContext *c)
++{
++    const char *m = mlt_properties_get(properties, "pixane.mastering");
++    const char *l = mlt_properties_get(properties, "pixane.cll");
++    int v[10];
++    if (m
++        && sscanf(m, "%d,%d,%d,%d,%d,%d,%d,%d,%d,%d", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5],
++                  &v[6], &v[7], &v[8], &v[9]) == 10) {
++        size_t size = 0;
++        AVMasteringDisplayMetadata *d = av_mastering_display_metadata_alloc_size(&size);
++        if (d) {
++            for (int i = 0; i < 6; i++)
++                d->display_primaries[i / 2][i % 2] = av_make_q(v[i], 50000);
++            d->white_point[0] = av_make_q(v[6], 50000);
++            d->white_point[1] = av_make_q(v[7], 50000);
++            d->min_luminance = av_make_q(v[8], 10000);
++            d->max_luminance = av_make_q(v[9], 10000);
++            d->has_primaries = d->has_luminance = 1;
++            AVFrameSideData *f = av_frame_side_data_new(&c->decoded_side_data,
++                                                        &c->nb_decoded_side_data,
++                                                        AV_FRAME_DATA_MASTERING_DISPLAY_METADATA,
++                                                        size,
++                                                        0);
++            if (f)
++                memcpy(f->data, d, size);
++            AVPacketSideData *p = av_packet_side_data_new(&c->coded_side_data,
++                                                          &c->nb_coded_side_data,
++                                                          AV_PKT_DATA_MASTERING_DISPLAY_METADATA,
++                                                          size,
++                                                          0);
++            if (p)
++                memcpy(p->data, d, size);
++            av_free(d);
++        }
++    }
++    if (l && sscanf(l, "%d,%d", &v[0], &v[1]) == 2) {
++        size_t size = 0;
++        AVContentLightMetadata *d = av_content_light_metadata_alloc(&size);
++        if (d) {
++            d->MaxCLL = v[0];
++            d->MaxFALL = v[1];
++            AVFrameSideData *f = av_frame_side_data_new(&c->decoded_side_data,
++                                                        &c->nb_decoded_side_data,
++                                                        AV_FRAME_DATA_CONTENT_LIGHT_LEVEL,
++                                                        size,
++                                                        0);
++            if (f)
++                memcpy(f->data, d, size);
++            AVPacketSideData *p = av_packet_side_data_new(&c->coded_side_data,
++                                                          &c->nb_coded_side_data,
++                                                          AV_PKT_DATA_CONTENT_LIGHT_LEVEL,
++                                                          size,
++                                                          0);
++            if (p)
++                memcpy(p->data, d, size);
++            av_free(d);
++        }
++    }
++}
++
+ /** Add a video output stream 
+ */
+ 
+@@ -1060,6 +1127,7 @@ static AVStream *add_video_stream(mlt_consumer consumer,
+ #endif
+ 
+         c->colorspace = av_colorspace;
++        pixane_hdr_metadata(properties, c); // Pixane
+ 
+         if (mlt_properties_get(properties, "aspect")) {
+             // "-aspect" on ffmpeg command line is display aspect ratio
+diff --git a/src/modules/avformat/filter_avdeinterlace.c b/src/modules/avformat/filter_avdeinterlace.c
+index 3f6690d..72beea6 100644
+--- a/src/modules/avformat/filter_avdeinterlace.c
++++ b/src/modules/avformat/filter_avdeinterlace.c
+@@ -310,6 +310,11 @@ static int filter_get_image(mlt_frame frame,
+                             int *height,
+                             int writable)
+ {
++    // Pixane : images 10 et 16 bits (HDR) laissées telles quelles, sinon ramenées en 8 bits
++    if (*format == mlt_image_yuv420p10 || *format == mlt_image_yuv444p10
++        || *format == mlt_image_rgba64)
++        return mlt_frame_get_image(frame, image, format, width, height, writable);
++
+     int error = 0;
+     int deinterlace = mlt_properties_get_int(MLT_FRAME_PROPERTIES(frame), "consumer.progressive");
+ 
 diff --git a/src/modules/avformat/producer_avformat.c b/src/modules/avformat/producer_avformat.c
 index 669d865..823bde2 100644
 --- a/src/modules/avformat/producer_avformat.c
