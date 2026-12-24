@@ -1257,7 +1257,8 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
   photos and standard videos** can be placed with an HDR video: they are converted when exporting (their white is 203
   nits, the advised value), with their effects, fades and transparency. **Effects, settings, fades, transitions, blend modes**,
   frozen frames and the Export window's logo are worked out in HDR too; an effect never creates more light than the
-  video's reference screen (1000 nits when unknown). Not possible in HDR yet: a text or element removed **from an HDR
+  video's reference screen (1000 nits when unknown). With some effects (old film, duotone,
+  comic…), bright highlights and very vivid colours may differ a little from the preview. Not possible in HDR yet: a text or element removed **from an HDR
   video** (AI), an OpenFX plugin on it, HDR10 and HLG mixed together; the window then says what blocks it. The preview and thumbnails show the version in standard colours.
 - The window takes the settings of the last export. If the exported picture is **smaller than the edit** (a 4K edit
   exported in 1080p), a message says so, with the **Use the edit's size** button. A **fixed bit rate too low** for the
