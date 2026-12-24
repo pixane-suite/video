@@ -11,6 +11,8 @@
 #include <QElapsedTimer>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QImage>
+#include <QPainter>
 #include <QProcess>
 #include <QSettings>
 
@@ -312,6 +314,149 @@ void comparerMire(const QString &nom, const Image10 &im)
                                        .arg(nom).arg(niveaux.size()).arg(pireColonne, 0, 'f', 2));
 }
 
+// --- éléments normaux (SDR) posés sur la mire : calcul de référence, indépendant du programme (UIT-R BT.2408 :
+// blanc à 203 nits, gamma 2,4 ; BT.2087 : BT.709 -> BT.2020)
+struct Normal { int r, v, b, a; };
+const Normal OPAQUES[8] = {{255, 255, 255, 255}, {128, 128, 128, 255}, {40, 40, 40, 255}, {255, 0, 0, 255},
+                           {0, 255, 0, 255}, {0, 0, 255, 255}, {249, 115, 22, 255}, {200, 150, 120, 255}};
+const Normal VOILES[4] = {{255, 255, 255, 128}, {0, 0, 0, 128}, {200, 30, 30, 128}, {255, 255, 255, 64}}; // sur 203 à 1000 nits
+V3 forces(const Normal &n) // lumière = 203 x f^2,4
+{
+    const double r = std::pow(n.r / 255.0, 2.4), v = std::pow(n.v / 255.0, 2.4), b = std::pow(n.b / 255.0, 2.4);
+    return {std::pow(0.6274 * r + 0.3293 * v + 0.0433 * b, 1 / 2.4), std::pow(0.0691 * r + 0.9195 * v + 0.0114 * b, 1 / 2.4),
+            std::pow(0.0164 * r + 0.0880 * v + 0.8956 * b, 1 / 2.4)};
+}
+V3 codes(const V3 &f, bool hlg = false)
+{
+    V3 d{203 * std::pow(f[0], 2.4), 203 * std::pow(f[1], 2.4), 203 * std::pow(f[2], 2.4)};
+    if (!hlg)
+        return yuv({pq(d[0]), pq(d[1]), pq(d[2])});
+    const double y = (0.2627 * d[0] + 0.678 * d[1] + 0.0593 * d[2]) / 1000; // UIT-R BT.2100, écran de 1000 nits
+    for (double &x : d) {
+        const double e = y > 0 ? x / 1000 * std::pow(y, (1 - 1.2) / 1.2) : 0;
+        x = e <= 1.0 / 12 ? std::sqrt(3 * e) : 0.17883277 * std::log(12 * e - 0.28466892) + 0.55991073;
+    }
+    return yuv(d);
+}
+QImage dessinNormal(bool transparent)
+{
+    QImage i(L, H, QImage::Format_ARGB32);
+    i.fill(transparent ? QColor(0, 0, 0, 0) : QColor(128, 128, 128));
+    QPainter p(&i);
+    p.setCompositionMode(QPainter::CompositionMode_Source);
+    for (int k = 0; k < 8; ++k)
+        p.fillRect(k * L / 8, H / 4, L / 8, H / 4, QColor(OPAQUES[k].r, OPAQUES[k].v, OPAQUES[k].b));
+    for (int k = 0; k < 4 && transparent; ++k)
+        p.fillRect((k + 4) * L / 8, 0, L / 8, H / 4, QColor(VOILES[k].r, VOILES[k].v, VOILES[k].b, VOILES[k].a));
+    return i;
+}
+// vidéo normale BT.709 : bandeau ProRes 4444 transparent (comme ceux de Pixane Motion), ou H.264 / FFV1 8 bits 4:2:0
+bool fabriquerNormale(const QString &chemin, bool prores, int images)
+{
+    AVFormatContext *fc = nullptr;
+    const QByteArray nom = chemin.toUtf8();
+    if (avformat_alloc_output_context2(&fc, nullptr, nullptr, nom.constData()) < 0)
+        return false;
+    const AVCodec *codec = prores ? avcodec_find_encoder_by_name("prores_ks") : avcodec_find_encoder(AV_CODEC_ID_FFV1);
+    if (!codec)
+        return false;
+    AVStream *s = avformat_new_stream(fc, nullptr);
+    AVCodecContext *c = avcodec_alloc_context3(codec);
+    c->width = L;
+    c->height = H;
+    c->pix_fmt = prores ? AV_PIX_FMT_YUVA444P10LE : AV_PIX_FMT_YUV420P;
+    c->time_base = {1, 25};
+    c->framerate = {25, 1};
+    c->color_primaries = AVCOL_PRI_BT709;
+    c->color_trc = AVCOL_TRC_BT709;
+    c->colorspace = AVCOL_SPC_BT709;
+    c->color_range = AVCOL_RANGE_MPEG;
+    c->thread_count = 8;
+    if (prores) {
+        av_opt_set(c->priv_data, "profile", "4444", 0);
+        av_opt_set_int(c->priv_data, "alpha_bits", 16, 0);
+    }
+    if (fc->oformat->flags & AVFMT_GLOBALHEADER)
+        c->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
+    if (avcodec_open2(c, codec, nullptr) < 0)
+        return false;
+    avcodec_parameters_from_context(s->codecpar, c);
+    s->time_base = c->time_base;
+    s->avg_frame_rate = c->framerate;
+    if (avio_open(&fc->pb, nom.constData(), AVIO_FLAG_WRITE) < 0 || avformat_write_header(fc, nullptr) < 0)
+        return false;
+    AVFrame *f = av_frame_alloc();
+    f->format = c->pix_fmt;
+    f->width = L;
+    f->height = H;
+    av_frame_get_buffer(f, 0);
+    const QImage dessin = dessinNormal(prores);
+    for (int k = 0; k < (prores ? 4 : 3); ++k) {
+        const int e = !prores && k ? 2 : 1;
+        for (int y = 0; y < H / e; ++y) {
+            const auto *q = reinterpret_cast<const QRgb *>(dessin.constScanLine(y * e));
+            for (int x = 0; x < L / e; ++x) {
+                const QRgb p = q[x * e];
+                const double lum = (0.2126 * qRed(p) + 0.7152 * qGreen(p) + 0.0722 * qBlue(p)) / 255;
+                const double v = k == 0 ? 16 + 219 * lum : k == 1 ? 128 + 224 * (qBlue(p) / 255.0 - lum) / 1.8556
+                                          : k == 2 ? 128 + 224 * (qRed(p) / 255.0 - lum) / 1.5748 : 0;
+                if (prores)
+                    reinterpret_cast<uint16_t *>(f->data[k] + y * f->linesize[k])[x] = uint16_t(std::lround(k == 3 ? qAlpha(p) * 1023 / 255.0 : v * 4));
+                else
+                    (f->data[k] + y * f->linesize[k])[x] = uint8_t(std::lround(v));
+            }
+        }
+    }
+    AVPacket *pk = av_packet_alloc();
+    for (int n = 0; n <= images; ++n) {
+        f->pts = n;
+        avcodec_send_frame(c, n < images ? f : nullptr);
+        while (avcodec_receive_packet(c, pk) >= 0) {
+            av_packet_rescale_ts(pk, c->time_base, s->time_base);
+            pk->stream_index = 0;
+            av_interleaved_write_frame(fc, pk);
+        }
+    }
+    const bool ok = av_write_trailer(fc) >= 0;
+    av_packet_free(&pk);
+    av_frame_free(&f);
+    avcodec_free_context(&c);
+    avio_closep(&fc->pb);
+    avformat_free_context(fc);
+    return ok;
+}
+// couleurs posées, voiles à moitié transparents, et la mire intacte autour
+void comparerNormal(const QString &nom, const Image10 &im, bool transparent, bool hlg = false, double niveau = 1)
+{
+    double pire = 0, pireVoile = 0, pireGris = 0;
+    QString detail;
+    for (int i = 0; i < 8; ++i) {
+        V3 f = forces(OPAQUES[i]);
+        for (double &x : f)
+            x *= niveau;
+        const V3 lu = im.moyenne((i + .25) / 8, .3, (i + .75) / 8, .45), v = codes(f, hlg);
+        const double e = hlg ? std::max({std::abs(lu[0] - v[0]), std::abs(lu[1] - v[1]), std::abs(lu[2] - v[2])}) : ecartItp(lu, v);
+        pire = std::max(pire, e);
+        detail += QStringLiteral(" %1").arg(e, 0, 'f', 2);
+    }
+    verifier(pire < (niveau < 1 ? 4 : 3), nom + QStringLiteral(" : couleurs converties justes (%1 le plus grand :%2)").arg(hlg ? "écart en niveaux" : "ΔE ITP").arg(detail));
+    if (!transparent || hlg)
+        return;
+    detail.clear();
+    for (int i = 0; i < 4; ++i) {
+        const V3 s = forces(VOILES[i]);
+        const double a = VOILES[i].a / 255.0, fond = std::pow(NITS[i + 4] / 203, 1 / 2.4);
+        const V3 lu = im.moyenne((i + 4.25) / 8, .05, (i + 4.75) / 8, .2);
+        const double e = ecartItp(lu, codes({s[0] * a + fond * (1 - a), s[1] * a + fond * (1 - a), s[2] * a + fond * (1 - a)}));
+        pireVoile = std::max(pireVoile, e);
+        detail += QStringLiteral(" %1").arg(e, 0, 'f', 2);
+    }
+    verifier(pireVoile < 3, nom + QStringLiteral(" : transparence juste sur 203 à 1000 nits (ΔE ITP%1)").arg(detail));
+    for (int i = 0; i < 4; ++i)
+        pireGris = std::max(pireGris, std::abs(im.moyenne((i + .25) / 8, .05, (i + .75) / 8, .2)[0] - std::lround(carre(0, i)[0])));
+    verifier(pireGris < 1.5, nom + QStringLiteral(" : HDR intact autour (écart %1)").arg(pireGris, 0, 'f', 2));
+}
+
 struct Tache {
     QString nom, fichier;
     std::unique_ptr<QProcess> p;
@@ -474,7 +619,11 @@ int main(int argc, char *argv[])
             // refus expliqué
             Titre titre;
             m.ajouterTitre(titre, 0);
-            verifier(!m.controleHdr().possible() && m.controleHdr().bloque.size() == 1, QStringLiteral("titre : HDR refusé (%1)").arg(m.controleHdr().bloque.join(", ")));
+            verifier(m.controleHdr().possible() && m.controleHdr().maxFall == 203, QStringLiteral("titre : HDR accepté"));
+            Effets e;
+            e.contraste = 20;
+            m.reglerEffets(m.clipsV1().first().id, e);
+            verifier(!m.controleHdr().possible() && m.controleHdr().bloque.size() == 1, QStringLiteral("effet sur la vidéo HDR : refusé (%1)").arg(m.controleHdr().bloque.join(", ")));
         }
         {
             Moteur m; // deux pistes, puis ralenti
@@ -531,6 +680,100 @@ int main(int argc, char *argv[])
             });
             m.poser(a, 60, m.pisteVideo(0));
             verifier(!m.controleHdr().possible(), QStringLiteral("HDR10 et HLG mélangés : refusé"));
+        }
+        { // éléments normaux sur la mire : bandeau ProRes transparent, image PNG, titre
+            const QString bandeau = g_dossier + "/bandeau.mov", png = g_dossier + "/dessin.png", video = g_dossier + "/normale.mkv",
+                          photo = g_dossier + "/photo43.png";
+            QImage quatre(1600, 1200, QImage::Format_RGB32);
+            quatre.fill(QColor(249, 115, 22));
+            verifier(fabriquerNormale(bandeau, true, 20) && fabriquerNormale(video, false, 30) && dessinNormal(true).save(png) && quatre.save(photo),
+                     QStringLiteral("éléments normaux fabriqués"));
+            for (const bool hlg : {false, true}) {
+                Moteur m;
+                m.ajouterALaFin(hlg ? c : a);
+                m.poser(bandeau, 10, m.pisteVideo(1));
+                verifier(m.controleHdr().possible(), QStringLiteral("bandeau sur une vidéo HDR : accepté"));
+                lancer(m, hlg ? "bandeau-hlg" : "bandeau", reglages("mp4", v, hlg ? "hlg" : "pq"), [hlg](const Tache &t) {
+                    const Lu l = relire(t.fichier, {5, 10, 20, 29, 30});
+                    marques(t, l, hlg);
+                    if (l.choisies.size() != 5)
+                        return verifier(false, t.nom + QStringLiteral(" : images relues"));
+                    comparerMire(t.nom + QStringLiteral(" (avant)"), l.choisies[0]);
+                    for (int k : {1, 2, 3}) // dès la première image du bandeau
+                        comparerNormal(t.nom + QStringLiteral(" (image %1)").arg(k == 1 ? 10 : k == 2 ? 20 : 29), l.choisies[size_t(k)], true, hlg);
+                    comparerMire(t.nom + QStringLiteral(" (après)"), l.choisies[4]);
+                });
+            }
+            { // redimensionné : 720p et 4K
+                Moteur m;
+                m.ajouterALaFin(a);
+                m.poser(bandeau, 10, m.pisteVideo(1));
+                for (const int haut : {720, 2160})
+                    lancer(m, haut == 720 ? "bandeau-720" : "bandeau-4k", reglages("mp4", v, "pq"), [](const Tache &t) {
+                        const Lu l = relire(t.fichier, {20});
+                        if (l.choisies.empty())
+                            return verifier(false, t.nom + QStringLiteral(" : image relue"));
+                        comparerNormal(t.nom, l.choisies[0], true);
+                    }, QSize(haut * 16 / 9, haut));
+            }
+            Moteur m;
+            m.ajouterALaFin(a);
+            const int image = m.poser(png, 0, m.pisteVideo(1));
+            m.poser(photo, m.clip(image).fin(), m.pisteVideo(1));
+            m.rogner(image, false, 20);
+            for (const ClipPose &x : m.clipsDe(m.pisteVideo(1)))
+                if (x.id != image)
+                    m.deplacer(x.id, 25);
+            lancer(m, "images", reglages("mp4", v, "pq"), [](const Tache &t) {
+                const Lu l = relire(t.fichier, {10, 40});
+                if (l.choisies.size() != 2)
+                    return verifier(false, t.nom + QStringLiteral(" : images relues"));
+                comparerNormal(t.nom + QStringLiteral(" (PNG transparent)"), l.choisies[0], true);
+                const double e = ecartItp(l.choisies[1].moyenne(.3, .1, .7, .9), codes(forces(OPAQUES[6])));
+                const V3 cote = l.choisies[1].moyenne(.02, .55, .04, .7);
+                verifier(e < 3 && std::abs(cote[0] - (64 + 0.03 * 877)) < 1.5, t.nom + QStringLiteral(" : photo 4:3 juste (ΔE ITP %1), HDR visible sur les côtés (%2)").arg(e, 0, 'f', 2).arg(cote[0], 0, 'f', 1));
+            });
+            Moteur m2;
+            m2.ajouterALaFin(a);
+            Titre blanc;
+            blanc.texte = QStringLiteral("ESSAI");
+            blanc.taille = 200;
+            const int titre = m2.ajouterTitre(blanc, 0);
+            m2.rogner(titre, false, 50);
+            lancer(m2, "titre", reglages("mp4", v, "pq"), [](const Tache &t) {
+                const Lu l = relire(t.fichier, {25});
+                if (l.choisies.empty())
+                    return verifier(false, t.nom + QStringLiteral(" : image relue"));
+                const Image10 &im = l.choisies[0];
+                const int blancVoulu = int(std::lround(codes({1, 1, 1})[0]));
+                int n = 0;
+                for (int y = im.h / 2 + 30; y < im.h * 11 / 16; ++y) // bas des lettres, sur le dégradé
+                    for (int x = im.l / 4; x < im.l / 3 * 2; ++x)
+                        n += std::abs(im.p[0][size_t(y) * im.l + x] - blancVoulu) <= 2 && std::abs(im.p[1][size_t(y / 2) * im.l / 2 + x / 2] - 512) <= 2;
+                const V3 gris = im.moyenne(4.25 / 8, .05, 4.75 / 8, .2);
+                verifier(n > 4000 && std::abs(gris[0] - std::lround(carre(0, 4)[0])) < 1.5, t.nom + QStringLiteral(" : lettres blanches à 203 nits (%1 points), HDR intact autour").arg(n));
+            });
+            Moteur m3; // une vidéo normale à la suite d'une vidéo HDR, avec un fondu et sans
+            m3.ajouterALaFin(a);
+            const int n = m3.ajouterALaFin(video);
+            Fondu f;
+            f.duree = 10;
+            verifier(m3.reglerFondu(n, true, f) && m3.controleHdr().possible(), QStringLiteral("fondu d'une vidéo normale : accepté"));
+            lancer(m3, "suite-normale", reglages("mp4", v, "pq"), [](const Tache &t) {
+                const Lu l = relire(t.fichier, {49, 55, 70});
+                if (l.choisies.size() != 3)
+                    return verifier(false, t.nom + QStringLiteral(" : images relues (%1)").arg(l.images));
+                comparerMire(t.nom + QStringLiteral(" (dernière image HDR)"), l.choisies[0]);
+                comparerNormal(t.nom, l.choisies[2], false);
+                const V3 b = l.choisies[1].moyenne(.25 / 8, .3, .75 / 8, .45);
+                const double k = std::pow(pqInverse((b[0] - 64) / 876) / 203, 1 / 2.4);
+                verifier(k > 0.3 && k < 0.75, t.nom + QStringLiteral(" : fondu à %1 %").arg(k * 100, 0, 'f', 0));
+                comparerNormal(t.nom + QStringLiteral(" (pendant le fondu)"), l.choisies[1], false, false, k);
+            });
+            Effets e;
+            e.fusion = 1;
+            m3.reglerEffets(n, e);
+            verifier(!m3.controleHdr().possible(), QStringLiteral("mode de fusion : refusé (%1)").arg(m3.controleHdr().bloque.join(", ")));
         }
         for (Tache &t : g_taches) {
             t.p->waitForFinished(180000);

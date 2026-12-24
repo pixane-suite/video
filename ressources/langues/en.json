@@ -2370,12 +2370,6 @@
   "Une trace du texte reste visible de %1 à %2 (environ %3 %).": "A trace of the text is still visible from %1 to %2 (about %3 %).",
   "Voir l'endroit": "Show the place",
   "« Je ne suis pas développeur : c'est une IA qui a tapé l'essentiel du code, moi j'ai donné les idées. Si ça ne vous convient pas, à vous de vibe coder la vôtre ! »": "\"I am not a developer: an AI typed most of the code, I came up with the ideas. If that does not suit you, go ahead and vibe code your own!\"",
-  "titres": "titles",
-  "photos et images": "photos and pictures",
-  "images figées": "frozen frames",
-  "effets et réglages d'image": "effects and picture settings",
-  "fondus": "fades",
-  "vidéos normales (SDR)": "standard (SDR) videos",
   "HDR10 et HLG mélangés": "HDR10 and HLG mixed together",
   "éléments fusionnés": "merged items",
   "transitions": "transitions",
@@ -2400,5 +2394,9 @@
   " Le montage ne peut plus être exporté en %1 (%2) : il sera en couleurs normales.": " The edit can no longer be exported in %1 (%2): it will be in standard colours.",
   "Piste masquée : %1.": "Hidden track: %1.",
   "Ce qu'elle contient ne sera pas dans le fichier exporté.\n\nPour la montrer : revenez au montage et cliquez sur l'œil de la piste.": "What it holds will not be in the exported file.\n\nTo show it: go back to the edit and click the track's eye.",
-  "Exporter quand même": "Export anyway"
+  "Exporter quand même": "Export anyway",
+  "images figées d'une vidéo HDR": "frozen frames of an HDR video",
+  "effets et réglages d'une vidéo HDR": "effects and settings of an HDR video",
+  "fondus d'une vidéo HDR": "fades of an HDR video",
+  "modes de fusion": "blend modes"
 }

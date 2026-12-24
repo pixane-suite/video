@@ -151,6 +151,23 @@ index 3f6690d..72beea6 100644
      int error = 0;
      int deinterlace = mlt_properties_get_int(MLT_FRAME_PROPERTIES(frame), "consumer.progressive");
  
+diff --git a/src/modules/avformat/filter_swscale.c b/src/modules/avformat/filter_swscale.c
+index 5d31862..1218cd7 100644
+--- a/src/modules/avformat/filter_swscale.c
++++ b/src/modules/avformat/filter_swscale.c
+@@ -154,6 +154,12 @@ static int filter_scale(mlt_frame frame,
+         int src_full_range = mlt_properties_get_int(properties, "full_range");
+         const char *dst_color_range = mlt_properties_get(properties, "consumer.color_range");
+         int dst_full_range = mlt_image_full_range(dst_color_range);
++        // Pixane Video : HDR edit (BT.2020 profile), RGB image only resized: no YCbCr matrix change
++        if (dst_colorspace == mlt_colorspace_bt2020_ncl
++            && (*format == mlt_image_rgb || *format == mlt_image_rgba || *format == mlt_image_rgba64)) {
++            src_colorspace = dst_colorspace;
++            src_full_range = dst_full_range;
++        }
+ 
+         result = mlt_set_luma_transfer(context,
+                                        src_colorspace,
 diff --git a/src/modules/avformat/producer_avformat.c b/src/modules/avformat/producer_avformat.c
 index 669d865..823bde2 100644
 --- a/src/modules/avformat/producer_avformat.c

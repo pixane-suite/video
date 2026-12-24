@@ -1107,7 +1107,7 @@ void Moteur::reglerLumiere(const QString &lumiere)
 hdr::Controle Moteur::controleHdr() const
 {
     hdr::Controle r;
-    bool melange = false, mastering = true, cll = true;
+    bool melange = false, mastering = true, cll = true, normal = false;
     auto bloquer = [&r](const QString &quoi) {
         if (!r.bloque.contains(quoi))
             r.bloque << quoi;
@@ -1116,25 +1116,19 @@ hdr::Controle Moteur::controleHdr() const
     for (const ClipPose &c : liste) {
         if (!c.actif || c.estSon || piste(c.piste).masquee)
             continue;
-        if (c.estTitre) {
-            bloquer(tr("titres"));
-            continue;
-        }
-        if (c.estImage) {
-            bloquer(tr("photos et images"));
+        const hdr::Infos i = c.estTitre || c.estImage ? hdr::Infos() : hdr::lire(c.chemin);
+        if (i.genre.isEmpty()) { // titre, image, vidéo normale : calculés comme d'habitude, puis convertis en étant posés
+            normal = true;
+            if (c.effets.fusion > 0)
+                bloquer(tr("modes de fusion"));
             continue;
         }
         if (c.figee >= 0)
-            bloquer(tr("images figées"));
+            bloquer(tr("images figées d'une vidéo HDR"));
         if (!c.effets.neutres())
-            bloquer(tr("effets et réglages d'image"));
+            bloquer(tr("effets et réglages d'une vidéo HDR"));
         if (c.ouverture.duree > 0 || c.fermeture.duree > 0)
-            bloquer(tr("fondus"));
-        const hdr::Infos i = hdr::lire(c.chemin);
-        if (i.genre.isEmpty()) {
-            bloquer(tr("vidéos normales (SDR)"));
-            continue;
-        }
+            bloquer(tr("fondus d'une vidéo HDR"));
         if (r.genre.isEmpty())
             r.genre = i.genre;
         melange = melange || i.genre != r.genre;
@@ -1161,8 +1155,12 @@ hdr::Controle Moteur::controleHdr() const
             bloquer(tr("transitions"));
     if (!mastering)
         r.mastering.clear();
-    if (!cll)
+    if (!cll) {
         r.maxCll = r.maxFall = 0;
+    } else if (normal && r.maxCll > 0) { // le blanc des éléments normaux vaut 203 nits
+        r.maxCll = std::max(r.maxCll, 203);
+        r.maxFall = std::max(r.maxFall, 203);
+    }
     return r;
 }
 

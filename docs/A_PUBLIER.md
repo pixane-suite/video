@@ -11,8 +11,9 @@ Les installateurs gardent le numéro 0.32.0 jusqu'à la prochaine publication.
 
 - **HDR10 et HLG (première partie, branche hdr10)** : un montage de vidéos HDR s'exporte en vrai HDR 10 bits (H.265 ou
   AV1), lumière de référence gardée, fichier relu à la fin (« HDR10 vérifié ») ; pastille HDR10 / HLG / 10 bits dans
-  MÉDIAS, question à la première vidéo HDR posée, ligne « Lumière et couleurs » dans Exporter. Pas encore : titres,
-  effets, transitions, mélange avec des vidéos normales.
+  MÉDIAS, question à la première vidéo HDR posée, ligne « Lumière et couleurs » dans Exporter. Titres,
+  bandeaux, photos et vidéos normales posés sur du HDR sont convertis (blanc à 203 nits), avec effets, fondus et
+  transparence. Pas encore : effets et fondus d'une vidéo HDR, transitions, modes de fusion, logo.
 - **Exporter : piste masquée redemandée** : au clic sur « Ajouter à la file d'exportation », une question signale une
   piste image cachée qui contient quelque chose (« Exporter quand même » ou « Revenir »).
 

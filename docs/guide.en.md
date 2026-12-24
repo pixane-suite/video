@@ -1253,9 +1253,11 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
   an HDR video look dull for now. **Like the original file** picks HDR when the original is HDR. HDR needs H.265 or AV1:
   the codec changes by itself. At the end the file is read back and its line in EXPORTS says “HDR10 checked”. An HDR
   video has an **HDR10** or **HLG** badge in **MEDIA** (**10-bit**: standard video with finer gradients), and Pixane Video
-  asks, when the first one is placed, whether the edit switches to HDR. Not possible in HDR yet: titles, photos, effects
-  and picture settings, fades, transitions, logo, mixing with standard videos; the window then says what blocks it. The
-  preview stays in standard colours.
+  asks, when the first one is placed, whether the edit switches to HDR. **Titles, banners,
+  photos and standard videos** can be placed with an HDR video: they are converted when exporting (their white is 203
+  nits, the advised value), with their effects, fades and transparency. Not possible in HDR yet: effects, settings, fades
+  and frozen frames **of an HDR video**, transitions, blend modes, merged items, the Export window's logo; the window then
+  says what blocks it. The preview stays in standard colours.
 - The window takes the settings of the last export. If the exported picture is **smaller than the edit** (a 4K edit
   exported in 1080p), a message says so, with the **Use the edit's size** button. A **fixed bit rate too low** for the
   chosen size is pointed out too, with a button to set the advised bit rate. Nothing is blocked: export anyway if you

@@ -302,7 +302,7 @@ static int principal(int argc, wchar_t **argv)
         }
         if (!hdr.empty()) {
             profil.set_colorspace(2020);
-            activerHdr(true);
+            activerHdr(true, hdr == "hlg");
         }
         // un morceau seulement : une « coupe » du montage (ses images sont numérotées depuis 0)
         std::unique_ptr<Mlt::Producer> coupe;

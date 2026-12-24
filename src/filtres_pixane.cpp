@@ -2263,6 +2263,174 @@ int directImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *wid
 // --- superposition en 10 bits (exportation HDR), directement en Y Cb Cr 4:2:0 : mélanger ces valeurs revient au même que
 // mélanger R'V'B' (changement linéaire), et une vidéo seulement coupée garde ses valeurs exactes.
 bool g_hdr = false;
+bool g_hlg = false;
+
+// Élément normal (SDR : titre, image, vidéo) posé sur une image HDR. Son blanc vaut 203 nits (recommandation UIT-R
+// BT.2408), sa courbe est celle d'un écran normal (gamma 2,4), ses couleurs BT.709 sont écrites en BT.2020. Les parties
+// transparentes sont mélangées dans cette même courbe : bords, ombres et fondus gardent l'allure de l'aperçu.
+// « Force » f ci-dessous : lumière = 203 nits x f^2,4, par couleur BT.2020 (1 = blanc normal, plus de 5 = 10 000 nits).
+class CourbesHdr {
+public:
+    static const CourbesHdr &lui()
+    {
+        static const CourbesHdr c;
+        return c;
+    }
+    // élément SDR, composantes 0 à 65535 -> forces BT.2020
+    void force(const uint16_t *s, float *f) const
+    {
+        const float r = m_lineaire[s[0]], v = m_lineaire[s[1]], b = m_lineaire[s[2]];
+        const float c[3] = {0.627404f * r + 0.329283f * v + 0.043313f * b, 0.069097f * r + 0.919541f * v + 0.011362f * b,
+                            0.016391f * r + 0.088013f * v + 0.895595f * b};
+        for (int i = 0; i < 3; ++i)
+            f[i] = lue(m_puissance, std::sqrt(std::sqrt(c[i])));
+    }
+    // forces -> signal du fichier (PQ ou HLG), 0 à 1
+    void signal(const float *f, float *s) const
+    {
+        if (!g_hlg) {
+            for (int i = 0; i < 3; ++i)
+                s[i] = lue(m_pq, std::sqrt(std::max(0.f, f[i]) / FORCE_MAX));
+            return;
+        }
+        float d[3]; // HLG, écran de référence de 1000 nits, gamma de système 1,2
+        for (int i = 0; i < 3; ++i)
+            d[i] = std::min(1.f, 0.203f * std::pow(std::max(0.f, f[i]), 2.4f));
+        const float y = 0.2627f * d[0] + 0.678f * d[1] + 0.0593f * d[2];
+        const float k = y > 0 ? std::pow(y, -1 / 6.f) : 0;
+        for (int i = 0; i < 3; ++i) {
+            const float e = std::min(1.f, d[i] * k);
+            s[i] = e <= 1 / 12.f ? std::sqrt(3 * e) : 0.17883277f * std::log(12 * e - 0.28466892f) + 0.55991073f;
+        }
+    }
+    // signal du fichier -> forces
+    void inverse(const float *s, float *f) const
+    {
+        if (!g_hlg) {
+            for (int i = 0; i < 3; ++i)
+                f[i] = lue(m_inverse, s[i]);
+            return;
+        }
+        float e[3];
+        for (int i = 0; i < 3; ++i) {
+            const float v = std::clamp(s[i], 0.f, 1.f);
+            e[i] = v <= 0.5f ? v * v / 3 : (std::exp((v - 0.55991073f) / 0.17883277f) + 0.28466892f) / 12;
+        }
+        const float k = std::pow(0.2627f * e[0] + 0.678f * e[1] + 0.0593f * e[2], 0.2f) / 0.203f;
+        for (int i = 0; i < 3; ++i)
+            f[i] = std::pow(e[i] * k, 1 / 2.4f);
+    }
+
+private:
+    static constexpr int N = 8192;
+    static constexpr float FORCE_MAX = 5.08f;
+    CourbesHdr() : m_lineaire(65536), m_puissance(N + 2), m_pq(N + 2), m_inverse(N + 2)
+    {
+        const double m1 = 2610.0 / 16384, m2 = 2523.0 / 32, c1 = 3424.0 / 4096, c2 = 2413.0 / 128, c3 = 2392.0 / 128;
+        for (int i = 0; i < 65536; ++i)
+            m_lineaire[size_t(i)] = float(std::pow(i / 65535.0, 2.4));
+        for (int i = 0; i < N + 2; ++i) {
+            const double x = double(i) / N;
+            m_puissance[size_t(i)] = float(std::pow(x, 4 / 2.4));
+            const double y = std::pow(std::min(1.0, 0.0203 * std::pow(x * x * FORCE_MAX, 2.4)), m1);
+            m_pq[size_t(i)] = float(std::pow((c1 + c2 * y) / (1 + c3 * y), m2));
+            const double p = std::pow(std::min(1.0, x), 1 / m2);
+            m_inverse[size_t(i)] = float(std::pow(std::pow(std::max(0.0, p - c1) / (c2 - c3 * p), 1 / m1) / 0.0203, 1 / 2.4));
+        }
+    }
+    static float lue(const std::vector<float> &t, float x)
+    {
+        const float p = std::clamp(x, 0.f, 1.f) * N;
+        const int i = int(p);
+        return t[size_t(i)] + (t[size_t(i) + 1] - t[size_t(i)]) * (p - float(i));
+    }
+    std::vector<float> m_lineaire, m_puissance, m_pq, m_inverse;
+};
+
+// Pose un élément SDR (RVBA, 8 ou 16 bits par composante, dl x dh) à (dx, dy), pairs, sur une image Y Cb Cr 10 bits.
+template <typename T>
+void poserNormal(uint8_t *const plan[4], const int pas[4], const T *dessus, int dl, int dh, int dx, int dy)
+{
+    const CourbesHdr &courbes = CourbesHdr::lui();
+    constexpr float MAX = sizeof(T) == 1 ? 255.f : 65535.f;
+    constexpr int VERS16 = sizeof(T) == 1 ? 257 : 1;
+    image::parLignes(dh / 2, size_t(dl) * dh, [&](int ya, int yb) {
+        std::vector<float> cb(size_t(dl) * 2), cr(size_t(dl) * 2);
+        for (int yy = ya; yy < yb; ++yy) {
+            auto *ub = reinterpret_cast<uint16_t *>(plan[1] + size_t(yy + dy / 2) * pas[1]) + dx / 2;
+            auto *vr = reinterpret_cast<uint16_t *>(plan[2] + size_t(yy + dy / 2) * pas[2]) + dx / 2;
+            const T *ligne = dessus + size_t(yy) * 2 * dl * 4;
+            // partie visible de ces deux lignes
+            int g = dl, d = -1;
+            for (int k = 0; k < 2; ++k) {
+                const T *l = ligne + size_t(k) * dl * 4;
+                int x = 0;
+                while (x < g && !l[x * 4 + 3])
+                    ++x;
+                g = std::min(g, x);
+                for (x = dl - 1; x > d && !l[x * 4 + 3];)
+                    --x;
+                d = std::max(d, x);
+            }
+            if (d < g)
+                continue;
+            g = std::max(0, (g & ~1) - 2); // la couleur d'un pixel touche aussi le bloc voisin
+            d = std::min(dl - 1, (d | 1) + 2);
+            for (int k = 0; k < 2; ++k) {
+                const T *l = ligne + size_t(k) * dl * 4;
+                auto *lum = reinterpret_cast<uint16_t *>(plan[0] + size_t(yy * 2 + k + dy) * pas[0]) + dx;
+                float *b = cb.data() + size_t(k) * dl, *r = cr.data() + size_t(k) * dl;
+                T memo[3] = {};
+                float memoS[3] = {}, memoF[3] = {};
+                bool connu = false;
+                for (int x = g; x <= d; ++x) {
+                    const T *p = l + size_t(x) * 4;
+                    const float fb = float(ub[x / 2]) - 512, fr = float(vr[x / 2]) - 512;
+                    if (!p[3]) {
+                        b[x] = fb;
+                        r[x] = fr;
+                        continue;
+                    }
+                    if (!connu || p[0] != memo[0] || p[1] != memo[1] || p[2] != memo[2]) {
+                        const uint16_t c[3] = {uint16_t(p[0] * VERS16), uint16_t(p[1] * VERS16), uint16_t(p[2] * VERS16)};
+                        courbes.force(c, memoF);
+                        courbes.signal(memoF, memoS);
+                        std::copy_n(p, 3, memo);
+                        connu = true;
+                    }
+                    float s[3] = {memoS[0], memoS[1], memoS[2]};
+                    if (float(p[3]) < MAX) {
+                        const float a = float(p[3]) / MAX, y = (float(lum[x]) - 64) / 876;
+                        const float fond[3] = {y + fr * (1.4746f / 896), y - fb * (0.16455313f / 896) - fr * (0.57135313f / 896),
+                                               y + fb * (1.8814f / 896)};
+                        float f[3];
+                        courbes.inverse(fond, f);
+                        for (int i = 0; i < 3; ++i)
+                            f[i] = memoF[i] * a + f[i] * (1 - a);
+                        courbes.signal(f, s);
+                    }
+                    const float y = 0.2627f * s[0] + 0.678f * s[1] + 0.0593f * s[2];
+                    lum[x] = uint16_t(64.5f + 876 * y);
+                    b[x] = (s[2] - y) * (896 / 1.8814f);
+                    r[x] = (s[0] - y) * (896 / 1.4746f);
+                }
+            }
+            // une couleur pour quatre pixels, placée sur la colonne de gauche (comme les fichiers H.265 / AV1)
+            const T *l2 = ligne + size_t(dl) * 4;
+            for (int x = g & ~1; x + 1 <= d; x += 2) {
+                const int x0 = std::max(x - 1, g);
+                if (!(ligne[x0 * 4 + 3] || ligne[x * 4 + 3] || ligne[x * 4 + 7] || l2[x0 * 4 + 3] || l2[x * 4 + 3] || l2[x * 4 + 7]))
+                    continue;
+                auto moyenne = [&](const std::vector<float> &c) {
+                    const float *a = c.data(), *b = a + dl;
+                    return uint16_t(std::clamp(512.5f + (a[x0] + b[x0] + 2 * (a[x] + b[x]) + a[x + 1] + b[x + 1]) / 8, 0.f, 1023.f));
+                };
+                ub[x / 2] = moyenne(cb);
+                vr[x / 2] = moyenne(cr);
+            }
+        }
+    });
+}
 
 int hdrImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *width, int *height, int)
 {
@@ -2300,9 +2468,28 @@ int hdrImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *width,
     }
     const int dx = (l - dl) / 4 * 2, dy = (h - dh) / 4 * 2;
     const bool plein = dl == l && dh == h;
-    uint8_t *dessus = lire(b, dl, dh, 0);
+    // élément normal (titre, image, vidéo SDR) : calculé comme d'habitude avec ses effets, puis converti en étant posé
+    const int courbe = mlt_properties_get_int(pb, "color_trc"); // écrite par MLT sur chaque image d'une vidéo
+    const bool normal = courbe != mlt_color_trc_smpte2084 && courbe != mlt_color_trc_arib_std_b67;
+    uint8_t *dessus = nullptr;
     const uint8_t *alpha = nullptr; // transparence ; nul = opaque
-    if (dessus) {
+    int octets = 0;                 // élément normal : 4 ou 8 par pixel
+    if (normal) {
+        if (!mlt_properties_get_int(pb, "test_image")) {
+            // vidéo sans effet : prise en 16 bits (bandeaux ProRes, vidéos 10 bits)
+            mlt_image_format fb = mlt_properties_get(pb, "color_trc") && mlt_properties_get_int(pb, "pixane.fusion") == -1 ? mlt_image_rgba64 : mlt_image_rgba;
+            int lb = dl, hb = dh;
+            if (mlt_frame_get_image(b, &dessus, &fb, &lb, &hb, 0) || lb != dl || hb != dh
+                || (fb != mlt_image_rgba && fb != mlt_image_rgba64)) {
+                dessus = nullptr;
+                mlt_log_warning(nullptr, "HDR : element normal pas lu (%s %dx%d)\n", mlt_image_format_name(fb), lb, hb);
+            }
+            octets = fb == mlt_image_rgba64 ? 8 : 4;
+        }
+    } else {
+        dessus = lire(b, dl, dh, 0);
+    }
+    if (dessus && !normal) {
         int taille = 0;
         alpha = mlt_frame_get_alpha_size(b, &taille);
         if (alpha && taille < dl * dh)
@@ -2318,7 +2505,7 @@ int hdrImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *width,
                 alpha = nullptr;
         }
     }
-    const bool cache = dessus && !alpha && plein; // rien à voir en dessous
+    const bool cache = dessus && !normal && !alpha && plein; // rien à voir en dessous
     uint8_t *fond = cache ? nullptr : lire(a, l, h, 1);
     if (!fond) { // image du dessus seule, ou fond noir
         const int taille = mlt_image_format_size(mlt_image_yuv420p10, l, h, nullptr);
@@ -2334,7 +2521,13 @@ int hdrImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *width,
         mlt_frame_set_image(a, fond, taille, mlt_pool_release);
         mlt_properties_set_int(pa, "test_image", 0);
     }
-    if (dessus && !cache) {
+    if (dessus && normal) {
+        const Plans f = plans(fond, l, h);
+        if (octets == 8)
+            poserNormal(f.p, f.pas, reinterpret_cast<const uint16_t *>(dessus), dl, dh, dx, dy);
+        else
+            poserNormal(f.p, f.pas, dessus, dl, dh, dx, dy);
+    } else if (dessus && !cache) {
         const Plans f = plans(fond, l, h), d = plans(dessus, dl, dh);
         image::parLignes(dh / 2, size_t(dl) * dh, [&](int ya, int yb) { // deux lignes de luminance pour une de couleur
             for (int k = 0; k < 3; ++k) {
@@ -2409,9 +2602,10 @@ mlt_transition melangeInit(mlt_profile profile, mlt_service_type, const char *, 
 
 } // namespace
 
-void activerHdr(bool oui)
+void activerHdr(bool oui, bool hlg)
 {
     g_hdr = oui;
+    g_hlg = hlg;
 }
 
 void enregistrerFiltresPixane(Mlt::Repository *depot)
