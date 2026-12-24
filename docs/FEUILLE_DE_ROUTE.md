@@ -182,6 +182,15 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 - Exportation : garder la transparence (ProRes 4444, Animation, PNG avec couche alpha), n'exporter qu'une partie
   (entre deux marqueurs), changer le nombre d'images par seconde.
 
+### HDR puis Dolby Vision (noté le 24/12/2026, rien de commencé)
+
+- [ ] 1. Export HDR10 / HLG (H.265 NVENC 10 bits, AV1) : filtres Pixane à passer de 8 à 16 bits, conversions SDR / HDR,
+  aperçu adapté.
+- [ ] 2. Option « SDR vers HDR » (luminosité étendue), sans promettre une vraie image HDR.
+- [ ] 3. Dolby Vision expérimental : AV1 profil 10 (SVT-AV1, déjà dans FFmpeg) ; H.265 profil 8 en ajoutant les données
+  après NVENC (dovi_tool, licence à revérifier ; pas x265, GPL). Marque et brevets à vérifier avant de publier.
+- [ ] À essayer : couper une vidéo Dolby Vision sans réencoder, en gardant ses données.
+
 ### Défauts trouvés en faisant les tutoriels (30/11/2026), corrigés le 30/11/2026
 
 - [x] Marqueurs sur le rythme : aucun marqueur posé (src/fenetre.cpp, marqueursRythme : wasCanceled() lu après
