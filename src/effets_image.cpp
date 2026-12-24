@@ -1236,7 +1236,9 @@ bool appliquer(const std::string &id, uint8_t *px, int l, int h, const std::vect
 
 bool appliquer(const std::string &id, float *px, int l, int h, const std::vector<double> &valeurs, double t, uint32_t graine)
 {
-    return !estOfx(id) && appliquerA(id, px, l, h, valeurs, t, graine);
+    if (estOfx(id))
+        return ofx::appliquer(id.substr(std::strlen(ofx::PREFIXE)), px, l, h, valeurs, t * 25);
+    return appliquerA(id, px, l, h, valeurs, t, graine);
 }
 
 std::vector<Element> lirePile(const std::string &texte)

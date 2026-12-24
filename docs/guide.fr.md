@@ -322,7 +322,8 @@ Pour qu'un clip normal profite d'un écran ou d'une télé HDR : les reflets, le
 1. Choisissez un ou plusieurs clips, puis clic droit > **Convertir en HDR…** (ou menu Montage).
 2. Choisissez l'**intensité** : **Douce** (petits points les plus clairs à 400 nits), **Normale** (600) ou **Forte** (1000).
    Un blanc normal vaut 203 nits. **Toutes les vidéos et photos normales du montage** convertit tout d'un coup.
-3. Dans **Exporter**, gardez **HDR10, clips convertis** à la ligne **Lumière et couleurs**.
+3. Dans **Exporter**, choisissez **YouTube HDR** ou **Télé HDR**, ou gardez **HDR10, clips convertis** à la ligne **Lumière
+   et couleurs**.
 
 Les ombres et les tons moyens restent en place, une grande surface claire (mur, neige) est moins poussée pour ne pas
 éblouir, et les ciels sont calculés sans créer de bandes. **Ce n'est pas du vrai HDR filmé** : un blanc brûlé devient plus
@@ -1295,6 +1296,7 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
 - **Fichier → Exporter…** (**Ctrl+M**) ou le bouton **Exporter…** de la barre d'outils.
 - À gauche, les **préréglages** : un clic remplit tous les réglages de droite. **Enregistrer…** garde vos réglages
   (logo compris) sous un nom, dans la liste ; **Supprimer** retire un préréglage à vous.
+  **YouTube HDR** et **Télé HDR** apparaissent quand le montage contient une vidéo HDR ou un clip converti en HDR.
   - **YouTube** : MP4, H.264 haute qualité, son AAC 320 kb/s (aussi pour Vimeo, Facebook) ;
   - **Instagram / TikTok (vertical)** : MP4 en hauteur 1080 × 1920 (Reels, TikTok, Shorts) ; **Instagram (carré)** :
     1080 × 1080 ; un montage en largeur reçoit des bandes noires ;
@@ -1319,8 +1321,9 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
   Les **effets, réglages, fondus, transitions, modes de fusion**, images figées et le logo de la fenêtre Exporter sont
   calculés en HDR eux aussi ; un effet ne crée pas de lumière plus forte que l'écran de référence de la vidéo (1000 nits
   s'il n'est pas connu). Avec certains effets (vieux film, duotone, BD…), les lumières fortes et les couleurs très vives
-  peuvent différer un peu de l'aperçu. Pas encore possible en HDR : un texte ou un élément enlevé **d'une vidéo HDR** (IA), un plugin
-  OpenFX sur elle, HDR10 et HLG mélangés ; la fenêtre dit alors ce qui bloque. L'aperçu et les vignettes montrent la version en couleurs normales.
+  peuvent différer un peu de l'aperçu. Un texte ou un élément enlevé par l'IA
+  et les plugins OpenFX marchent aussi (une couleur refaite par l'IA reste dans les couleurs d'un écran normal). HDR10 et HLG
+  mélangés : tout sort en HDR10. L'aperçu et les vignettes montrent la version en couleurs normales.
 - La fenêtre reprend les réglages de la dernière exportation. Si l'image exportée est **plus petite que le montage** (un
   montage en 4K exporté en 1080p), un message le dit, avec le bouton **Reprendre la taille du montage**. Un **débit
   fixe trop bas** pour la taille choisie est signalé aussi, avec un bouton pour mettre le débit conseillé. Rien n'est bloqué :

@@ -784,6 +784,14 @@ QVector<Prereglage> prereglages()
                     tr("MKV · H.265 très haute qualité · son FLAC sans perte. Gros fichier, pour garder un original. "
                        "Sans carte graphique : H.264."),
                     fait("mkv", "h265", 95, "flac", 320)};
+    Reglages hdrWeb = fait("mp4", "h265", 85, "aac", 320), hdrTele = fait("mkv", "h265", 92, "flac", 320);
+    hdrWeb.lumiere = hdrTele.lumiere = QStringLiteral("pq");
+    l << Prereglage{"youtube_hdr", tr("YouTube HDR"),
+                    tr("MP4 · H.265 10 bits en HDR · son AAC 320 kb/s. YouTube le montre en HDR sur les écrans HDR, en normal sur "
+                       "les autres."), hdrWeb};
+    l << Prereglage{"tele_hdr", tr("Télé HDR (très haute qualité)"),
+                    tr("MKV · H.265 10 bits en HDR · son FLAC sans perte. À lire sur une télé ou un écran HDR (clé USB, serveur "
+                       "de films)."), hdrTele};
     l << Prereglage{"prores", tr("Pour un autre logiciel (ProRes)"),
                     tr("MOV · Apple ProRes 422 HQ · son PCM 24 bits. Pour continuer le travail dans un autre logiciel de "
                        "montage ou d'effets spéciaux. Très gros fichier."),

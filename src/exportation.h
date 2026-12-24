@@ -118,7 +118,7 @@ struct Prereglage {
     Reglages r;
     bool perso = false;
 };
-QVector<Prereglage> prereglages();
+QVector<Prereglage> prereglages(); // ceux en HDR (r.lumiere) : seulement pour un montage qui peut sortir en HDR
 QVector<Prereglage> mesPrereglages();
 void enregistrerPrereglage(const QString &nom, const Reglages &r);
 void supprimerPrereglage(const QString &nom);

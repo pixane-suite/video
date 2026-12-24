@@ -63,7 +63,7 @@ Free **video editing** software for Windows, with artificial intelligence that *
 **Comfort**
 - Interface in **French** and **English**, **translatable by anyone into their language** (an Excel workbook to fill in, tried right away); light or dark theme, **font and text size** of your choice, interface size from 75 % to 200 %; **PC usage** (processor, graphics card, memory) at the bottom of the window
 - **Customizable toolbar**; **activity log** with nothing personal and **Report a bug** (GitHub form prepared, nothing is sent on its own)
-- Built-in guide with search (F1) and **45 illustrated step-by-step tutorials** ([first tutorial](docs/tutoriels/en/01-first-edit.md))
+- Built-in guide with search (F1) and **46 illustrated step-by-step tutorials** ([first tutorial](docs/tutoriels/en/01-first-edit.md))
 - **Pixane packs** (.pixpack): LUTs, Lottie animations, effect videos and title templates to add, create and share
 - **One-click updates**, **signed by the author** and checked before being installed
 

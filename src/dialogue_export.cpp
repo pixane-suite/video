@@ -573,7 +573,8 @@ void DialogueExport::remplirListe(const QString &selection)
     };
     ajouter(tr("Personnalisé"), PERSONNALISE, tr("Vos propres réglages"));
     for (const auto &p : exportation::prereglages())
-        ajouter(p.nom, p.cle, p.description);
+        if (p.r.lumiere.isEmpty() || m_hdr.possible()) // HDR : seulement si le montage peut sortir en HDR
+            ajouter(p.nom, p.cle, p.description);
     const auto miens = exportation::mesPrereglages();
     if (!miens.isEmpty()) {
         auto *titre = new QListWidgetItem(tr("MES PRÉRÉGLAGES"), m_liste);
@@ -601,7 +602,10 @@ void DialogueExport::choisirPrereglage()
         majResume();
         return;
     }
-    charger(exportation::prereglage(cle).r);
+    const Reglages r = exportation::prereglage(cle).r;
+    charger(r);
+    if (!r.lumiere.isEmpty() && !cle.startsWith(QLatin1String("perso:")))
+        choisirLumiere(m_hdr.genre);
     majResume();
 }
 
@@ -704,6 +708,10 @@ void DialogueExport::setHdr(const hdr::Controle &c, bool prefere)
     }
     m_lumiere->addItem(tr("Normal (SDR)"), QString());
     m_lumiere->setCurrentIndex(m_lumiere->findData(QString()));
+    { // les préréglages HDR apparaissent ou disparaissent
+        auto *item = m_liste->currentItem();
+        remplirListe(item ? item->data(Qt::UserRole).toString() : QString());
+    }
     if (prefere && c.possible())
         choisirLumiere(c.genre);
     majCodec();
@@ -877,6 +885,16 @@ Reglages DialogueExport::reglages() const
     return Reglages::depuis(r.json()); // valeurs rendues sûres
 }
 
+// mêmes réglages ; un préréglage HDR vaut pour HDR10 et HLG
+static bool pareils(Reglages a, const Reglages &b)
+{
+    if (!a.lumiere.isEmpty() && !b.lumiere.isEmpty()) {
+        a.lumiere = b.lumiere;
+        a.video = b.video; // H.265, ou AV1 si ce PC ne sait pas le faire en 10 bits
+    }
+    return a == b;
+}
+
 void DialogueExport::change()
 {
     if (m_chargement)
@@ -885,7 +903,7 @@ void DialogueExport::change()
     // les réglages ne sont plus ceux du préréglage choisi : « Personnalisé »
     auto *item = m_liste->currentItem();
     const QString cle = item ? item->data(Qt::UserRole).toString() : QString();
-    if (cle != PERSONNALISE && !(exportation::prereglage(cle).r == reglages())) {
+    if (cle != PERSONNALISE && !pareils(exportation::prereglage(cle).r, reglages())) {
         m_liste->blockSignals(true);
         m_liste->setCurrentRow(0);
         m_liste->blockSignals(false);
@@ -1215,7 +1233,7 @@ void DialogueExport::modifierTache(const Reglages &r, const QString &fichier, co
     choisirLumiere(r.lumiere);
     // préréglage d'origine s'il existe encore avec ces réglages, sinon « Personnalisé »
     for (const exportation::Prereglage &p : exportation::prereglages())
-        if (p.nom == prereglage && p.r == r) {
+        if (p.nom == prereglage && pareils(p.r, r)) {
             remplirListe(p.cle);
             break;
         }

@@ -1695,6 +1695,82 @@ void detruireRetouches(void *r)
     delete static_cast<Retouches *>(r);
 }
 
+// Exportation HDR : la retouche, calculée en couleurs normales, retrouve les lumières de la vidéo HDR (l'inverse de ce que
+// l'IA a lu) ; sur un clip normal, elle garde ses couleurs.
+int texteTravail(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *largeur, int *hauteur, const Retouches &r)
+{
+    const bool deHdr = mlt_properties_get_int(MLT_FRAME_PROPERTIES(trame), "pixane.source_hdr") != 0;
+    int16_t *px = lireTravail(trame, image, format, largeur, hauteur);
+    if (!px)
+        return 1;
+    const int L = *largeur, H = *hauteur, rl = r.rl, rh = r.rh;
+    std::vector<float> q(size_t(rl) * rh * 4); // retouche en image de travail
+    image::parLignes(rh, size_t(rl) * rh, [&](int a, int b) {
+        uint32_t memo = 0;
+        float couleur[3] = {0, 0, 0};
+        for (size_t i = size_t(a) * rl * 4; i < size_t(b) * rl * 4; i += 4) {
+            const uint8_t *s = r.pixels.data() + i;
+            if (!s[3])
+                continue;
+            const uint32_t c = 0x1000000u | uint32_t(s[0]) << 16 | uint32_t(s[1]) << 8 | s[2];
+            if (c != memo) {
+                memo = c;
+                if (deHdr)
+                    CourbesHdr::lui().depuisNormale(s, couleur, g_plafond / 255);
+                for (int k = 0; k < 3; ++k)
+                    couleur[k] = deHdr ? couleur[k] * TRAVAIL : s[k] * (TRAVAIL / 255.f);
+            }
+            std::copy_n(couleur, 3, q.data() + i);
+            q[i + 3] = s[3] / 255.f;
+        }
+    });
+    const double sx = double(L) / r.largeur, sy = double(H) / r.hauteur;
+    const int x0 = std::max(0, int(std::floor(r.rx * sx))), x1 = std::min(L, int(std::ceil((r.rx + rl) * sx)));
+    const int y0 = std::max(0, int(std::floor(r.ry * sy))), y1 = std::min(H, int(std::ceil((r.ry + rh) * sy)));
+    image::parLignes(std::max(0, y1 - y0), size_t(std::max(0, x1 - x0)) * std::max(0, y1 - y0), [&](int a, int b) {
+        for (int y = y0 + a; y < y0 + b; ++y) {
+            const double fy = std::clamp((y + 0.5) / sy - 0.5 - r.ry, 0.0, rh - 1.0);
+            const int ya = int(fy), yb = std::min(ya + 1, rh - 1);
+            const float ay = float(fy - ya);
+            for (int x = x0; x < x1; ++x) {
+                const double fx = std::clamp((x + 0.5) / sx - 0.5 - r.rx, 0.0, rl - 1.0);
+                const int xa = int(fx), xb = std::min(xa + 1, rl - 1);
+                const float ax = float(fx - xa);
+                const float *p[4] = {q.data() + (size_t(ya) * rl + xa) * 4, q.data() + (size_t(ya) * rl + xb) * 4,
+                                     q.data() + (size_t(yb) * rl + xa) * 4, q.data() + (size_t(yb) * rl + xb) * 4};
+                const float w[4] = {(1 - ax) * (1 - ay), ax * (1 - ay), (1 - ax) * ay, ax * ay};
+                float v[3] = {0, 0, 0}, part = 0;
+                for (int i = 0; i < 4; ++i) {
+                    const float o = p[i][3] * w[i];
+                    part += o;
+                    for (int k = 0; k < 3; ++k)
+                        v[k] += p[i][k] * o;
+                }
+                if (part <= 0)
+                    continue;
+                int16_t *d = px + (size_t(y) * L + x) * 4;
+                if (deHdr) { // là où la retouche n'a rien changé, la vidéo garde ses vraies valeurs (couleurs très vives, 10 bits)
+                    float f[3], avant[3], c[3], ecart = 0;
+                    const int16_t rendu[3] = {int16_t(std::clamp(v[0] / part, -32767.f, 32767.f)), int16_t(std::clamp(v[1] / part, -32767.f, 32767.f)),
+                                              int16_t(std::clamp(v[2] / part, -32767.f, 32767.f))};
+                    CourbesHdr::lui().force(d, f);
+                    CourbesHdr::lui().normaleDeForces(f, avant);
+                    CourbesHdr::lui().force(rendu, f);
+                    CourbesHdr::lui().normaleDeForces(f, c);
+                    for (int k = 0; k < 3; ++k)
+                        ecart = std::max(ecart, std::abs(c[k] - avant[k]));
+                    part *= std::clamp((ecart - 2) / 4, 0.f, 1.f); // jusqu'à 2 niveaux sur 255 : pareil ; dès 6 : la retouche
+                    for (int k = 0; k < 3; ++k)
+                        v[k] = float(rendu[k]) * part;
+                }
+                for (int k = 0; k < 3; ++k)
+                    d[k] = int16_t(std::lrintf(std::clamp(d[k] * (1 - part) + v[k], -32767.f, 32767.f)));
+            }
+        }
+    });
+    return 0;
+}
+
 int texteImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *largeur, int *hauteur, int ecriture)
 {
     auto filtre = static_cast<mlt_filter>(mlt_frame_pop_service(trame));
@@ -1735,6 +1811,8 @@ int texteImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *
     std::lock_guard<std::mutex> verrou(r->verrou);
     if (!r->lire(numero))
         return mlt_frame_get_image(trame, image, format, largeur, hauteur, ecriture);
+    if (peutEtreHdr(trame))
+        return texteTravail(trame, image, format, largeur, hauteur, *r);
     *format = mlt_image_rgba;
     const int erreur = mlt_frame_get_image(trame, image, format, largeur, hauteur, 1);
     if (erreur || !*image || *format != mlt_image_rgba)
@@ -1788,6 +1866,8 @@ int texteImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *
 
 mlt_frame texteProcess(mlt_filter filtre, mlt_frame trame)
 {
+    if (g_hdr && trcHdr(mlt_properties_get_int(MLT_FRAME_PROPERTIES(trame), "color_trc")))
+        mlt_properties_set_int(MLT_FRAME_PROPERTIES(trame), "pixane.source_hdr", 1);
     mlt_frame_push_service(trame, filtre);
     mlt_frame_push_get_image(trame, texteImage);
     return trame;
@@ -3005,7 +3085,8 @@ int hdrImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *width,
     // élément normal (titre, image, vidéo SDR) : calculé comme d'habitude avec ses effets, puis converti en étant posé
     const int courbe = mlt_properties_get_int(pb, "color_trc"); // écrite par MLT sur chaque image d'une vidéo
     const int mode = mlt_properties_get_int(pb, "pixane.fusion");
-    const bool travail = peutEtreHdr(b) && (mode != -1 || mlt_properties_get_int(pb, "pixane.melee") || courbe == TRC_TRAVAIL);
+    const bool travail = peutEtreHdr(b) && (mode != -1 || mlt_properties_get_int(pb, "pixane.melee") || courbe == TRC_TRAVAIL
+                                             || (trcHdr(courbe) && courbe != (g_hlg ? mlt_color_trc_arib_std_b67 : mlt_color_trc_smpte2084))); // HLG dans un HDR10
     const bool normal = !travail && courbe != mlt_color_trc_smpte2084 && courbe != mlt_color_trc_arib_std_b67;
     // image déjà posée à sa place, à la taille du montage (pixane_cadre)
     auto accepter = [&](int lb, int hb) {

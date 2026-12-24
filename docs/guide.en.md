@@ -311,7 +311,7 @@ To make a standard clip benefit from an HDR screen or TV: reflections, lamps and
 1. Select one or more clips, then right-click > **Convert to HDR…** (or the Sequence menu).
 2. Choose the **intensity**: **Soft** (small brightest spots at 400 nits), **Normal** (600) or **Strong** (1000). A standard
    white is 203 nits. **All standard videos and photos in the edit** converts everything at once.
-3. In **Export**, keep **HDR10, converted clips** on the **Light and colours** line.
+3. In **Export**, choose **YouTube HDR** or **HDR TV**, or keep **HDR10, converted clips** on the **Light and colours** line.
 
 Shadows and midtones stay in place, a large bright area (wall, snow) is pushed less so as not to dazzle, and skies are
 worked out without creating bands. **This is not true filmed HDR**: a blown-out white gets brighter, its details do not come
@@ -1252,6 +1252,7 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
 - **File → Export…** (**Ctrl+M**) or the **Export…** button in the toolbar.
 - On the left, the **presets**: one click fills in all the settings on the right. **Save…** keeps your settings
   (logo included) under a name, in the list; **Delete** removes one of your presets.
+  **YouTube HDR** and **HDR TV** appear when the edit holds an HDR video or a clip converted to HDR.
   - **YouTube**: MP4, high quality H.264, AAC sound 320 kb/s (also for Vimeo, Facebook);
   - **Instagram / TikTok (vertical)**: upright MP4 1080 × 1920 (Reels, TikTok, Shorts); **Instagram (square)**:
     1080 × 1080; a landscape edit gets black bars;
@@ -1274,8 +1275,9 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
   nits, the advised value), with their effects, fades and transparency. **Effects, settings, fades, transitions, blend modes**,
   frozen frames and the Export window's logo are worked out in HDR too; an effect never creates more light than the
   video's reference screen (1000 nits when unknown). With some effects (old film, duotone,
-  comic…), bright highlights and very vivid colours may differ a little from the preview. Not possible in HDR yet: a text or element removed **from an HDR
-  video** (AI), an OpenFX plugin on it, HDR10 and HLG mixed together; the window then says what blocks it. The preview and thumbnails show the version in standard colours.
+  comic…), bright highlights and very vivid colours may differ a little from the preview. A text or element removed by the AI and OpenFX
+  plugins work too (a colour rebuilt by the AI stays within the colours of a standard screen). HDR10 and HLG mixed together:
+  everything comes out in HDR10. The preview and thumbnails show the version in standard colours.
 - The window takes the settings of the last export. If the exported picture is **smaller than the edit** (a 4K edit
   exported in 1080p), a message says so, with the **Use the edit's size** button. A **fixed bit rate too low** for the
   chosen size is pointed out too, with a button to set the advised bit rate. Nothing is blocked: export anyway if you

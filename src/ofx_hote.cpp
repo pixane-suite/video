@@ -1,4 +1,7 @@
 #include "ofx_hote.h"
+#include "hdr_normal.h"
+#include "image_calcul.h"
+#include <type_traits>
 
 #include "ofxCore.h"
 #include "ofxImageEffect.h"
@@ -132,6 +135,40 @@ std::vector<uint8_t> versOfx(const uint8_t *px, int l, int h, int oc)
                 reinterpret_cast<float *>(o)[i] = s[i] / 255.0f;
     }
     return d;
+}
+
+// Image « float » (0 à 1), pour une vidéo HDR
+std::vector<uint8_t> versOfx(const float *px, int l, int h, int oc)
+{
+    std::vector<uint8_t> d(size_t(l) * h * 4 * oc);
+    image::parLignes(h, size_t(l) * h, [&](int a, int b) {
+        for (int y = a; y < b; ++y) {
+            const float *s = px + size_t(h - 1 - y) * l * 4;
+            uint8_t *o = d.data() + size_t(y) * l * 4 * oc;
+            for (int i = 0; i < l * 4; ++i)
+                if (oc == 4)
+                    reinterpret_cast<float *>(o)[i] = s[i];
+                else if (oc == 2)
+                    reinterpret_cast<uint16_t *>(o)[i] = uint16_t(std::clamp(s[i], 0.0f, 1.0f) * 65535.0f + 0.5f);
+                else
+                    o[i] = uint8_t(std::clamp(s[i], 0.0f, 1.0f) * 255.0f + 0.5f);
+        }
+    });
+    return d;
+}
+
+void depuisOfx(const uint8_t *d, float *px, int l, int h, int oc)
+{
+    image::parLignes(h, size_t(l) * h, [&](int a, int b) {
+        for (int y = a; y < b; ++y) {
+            float *o = px + size_t(h - 1 - y) * l * 4;
+            const uint8_t *s = d + size_t(y) * l * 4 * oc;
+            for (int i = 0; i < l * 4; ++i) {
+                const float v = oc == 4 ? reinterpret_cast<const float *>(s)[i] : oc == 2 ? reinterpret_cast<const uint16_t *>(s)[i] / 65535.0f : s[i] / 255.0f;
+                o[i] = std::isfinite(v) ? v : 0.0f;
+            }
+        }
+    });
 }
 
 void depuisOfx(const uint8_t *d, uint8_t *px, int l, int h, int oc)
@@ -439,6 +476,7 @@ public:
     Valeurs valeurs;
     int l = 0, h = 0;
     double temps = 0;
+    const float *sourceFine = nullptr; // la même en « float » (0 à 1), pour une vidéo HDR
     const uint8_t *source = nullptr; // image d'entrée (RGBA 8 bits, haut en bas)
 };
 
@@ -464,9 +502,9 @@ HE::Image *Clip::getImage(OfxTime, const OfxRectD *)
         sortie->addReference();
         return sortie;
     }
-    if (!m_effet->source)
+    if (!m_effet->source && !m_effet->sourceFine)
         return nullptr;
-    return new Image(*this, versOfx(m_effet->source, l, h, oc), l, h, l * 4 * oc);
+    return new Image(*this, m_effet->sourceFine ? versOfx(m_effet->sourceFine, l, h, oc) : versOfx(m_effet->source, l, h, oc), l, h, l * 4 * oc);
 }
 
 HE::Instance *Hote::newInstance(void *, HE::ImageEffectPlugin *plugin, HE::Descriptor &desc, const std::string &contexte)
@@ -647,7 +685,8 @@ std::vector<double> valeursParDefaut(const std::string &id)
     return v;
 }
 
-bool appliquer(const std::string &id, uint8_t *px, int l, int h, const std::vector<double> &valeurs, double temps)
+template <class P>
+static bool calculer(const std::string &id, P *px, int l, int h, const std::vector<double> &valeurs, double temps)
 {
     const Plugin *desc = plugin(id);
     if (!desc || !px || l < 1 || h < 1)
@@ -694,7 +733,10 @@ bool appliquer(const std::string &id, uint8_t *px, int l, int h, const std::vect
     try {
         ef->l = l, ef->h = h;
         ef->temps = temps;
-        ef->source = px;
+        if constexpr (std::is_same_v<P, float>)
+            ef->sourceFine = px;
+        else
+            ef->source = px;
         if (!ef->getClipPreferences())
             return false;
         auto *sortie = dynamic_cast<Clip *>(ef->getClip(kOfxImageEffectOutputClipName));
@@ -719,11 +761,43 @@ bool appliquer(const std::string &id, uint8_t *px, int l, int h, const std::vect
             sortie->sortie = nullptr;
         }
         ef->source = nullptr;
+        ef->sourceFine = nullptr;
         return ok;
     } catch (...) {
         ef->source = nullptr;
+        ef->sourceFine = nullptr;
         return false;
     }
+}
+
+bool appliquer(const std::string &id, uint8_t *px, int l, int h, const std::vector<double> &valeurs, double temps)
+{
+    return calculer(id, px, l, h, valeurs, temps);
+}
+
+bool appliquer(const std::string &id, float *px, int l, int h, const std::vector<double> &valeurs, double temps)
+{
+    // beaucoup de plugins coupent tout ce qui dépasse 1 : les lumières HDR leur sont données resserrées, comme dans l'aperçu
+    std::vector<float> t(size_t(l) * h * 4);
+    image::parLignes(h, size_t(l) * h, [&](int a, int b) {
+        for (size_t i = size_t(a) * l * 4; i < size_t(b) * l * 4; ++i)
+            t[i] = (i & 3) == 3 ? px[i] / 255 : CourbesHdr::serrer(std::max(0.0f, px[i] / 255));
+    });
+    if (!calculer(id, t.data(), l, h, valeurs, temps))
+        return false;
+    image::parLignes(h, size_t(l) * h, [&](int a, int b) {
+        for (size_t i = size_t(a) * l * 4; i < size_t(b) * l * 4; i += 4) {
+            // couleur plus vive que le BT.709 (composante sous 0, que le plugin ne voit pas) : gardée là où il change peu
+            float change = 0;
+            for (int k = 0; k < 3; ++k)
+                change = std::max(change, std::abs(t[i + k] - CourbesHdr::serrer(std::max(0.0f, px[i + k] / 255))));
+            const float garde = std::clamp(1 - 4 * change, 0.0f, 1.0f);
+            for (int k = 0; k < 3; ++k)
+                px[i + k] = 255 * CourbesHdr::ouvrir(t[i + k]) + std::min(0.0f, px[i + k]) * garde;
+            px[i + 3] = 255 * std::clamp(t[i + 3], 0.0f, 1.0f);
+        }
+    });
+    return true;
 }
 
 } // namespace ofx

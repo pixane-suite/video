@@ -30,7 +30,10 @@ extern "C" {
 #include <clocale>
 #include <cmath>
 #include <cstdio>
+#include <Mlt.h>
 #include <future>
+#include "../src/ofx_hote.h"
+#include "../src/texte_efface.h"
 #include <map>
 #include <functional>
 #include <memory>
@@ -671,6 +674,47 @@ V3 fois(V3 f, double k)
 }
 V3 source(int rang, int i) { return forceDe(carre(rang, i)); }
 
+// retouche « .texte » (voir ia_texte.cpp) : la moitié haute de la vidéo, telle que l'IA la lit, ou un gris uni
+struct Couche2 {
+    QImage lue;
+    explicit Couche2(const QString &video)
+    {
+        Mlt::Profile p;
+        p.set_width(L), p.set_height(H);
+        Mlt::Producer s(p, video.toUtf8().constData());
+        std::unique_ptr<Mlt::Frame> f(s.get_frame());
+        mlt_image_format format = mlt_image_rgba;
+        int l = L, h = H;
+        if (const uint8_t *o = f->get_image(format, l, h); o && format == mlt_image_rgba)
+            lue = QImage(o, l, h, l * 4, QImage::Format_RGBA8888).copy(0, 0, l, h / 2);
+    }
+    bool ecrire(const QString &chemin, int gris = -1) const
+    {
+        QImage i = lue;
+        if (gris >= 0)
+            i.fill(QColor(gris, gris, gris));
+        else if (gris == -2)
+            i = i.mirrored(true, false);
+        const QByteArray z = qCompress(i.constBits(), int(i.sizeInBytes())).mid(4);
+        QDir().mkpath(QFileInfo(chemin).absolutePath());
+        QFile f(chemin);
+        if (i.isNull() || !f.open(QIODevice::WriteOnly))
+            return false;
+        auto mettre = [&f](auto v) { f.write(reinterpret_cast<const char *>(&v), sizeof v); };
+        f.write("PXTEXT01", 8);
+        mettre(uint32_t(L)), mettre(uint32_t(H)), mettre(25.0);
+        const uint64_t debut = uint64_t(f.pos());
+        mettre(int32_t(0)), mettre(int32_t(0)), mettre(int32_t(i.width())), mettre(int32_t(i.height()));
+        f.write(z);
+        const uint64_t table = uint64_t(f.pos());
+        for (int k = 0; k < 300; ++k)
+            mettre(debut), mettre(uint32_t(16 + z.size()));
+        mettre(table), mettre(int32_t(0)), mettre(uint32_t(300));
+        f.write("PXTEXT01", 8);
+        return true;
+    }
+};
+
 void essaisEffets(const QString &a, const QString &b, const QString &c, const QString &v)
 {
     const QString seulement = QCoreApplication::arguments().value(3);
@@ -855,6 +899,74 @@ void essaisEffets(const QString &a, const QString &b, const QString &c, const QS
         p.end();
         i.save(photo);
     }
+    // retouche de l'IA (couleurs normales) recollée dans la vidéo HDR : ici, la mire elle-même, relue comme l'IA la lit
+    {
+        const Couche2 retouche(a);
+        const QString normale = g_dossier + QStringLiteral("/normale-2.mkv");
+        fabriquerNormale(normale, false, IMAGES);
+        essai("retouche", [&](Moteur &m, int id) {
+            Effets e;
+            e.textes = {texteefface::Couche{{QRectF(0, 0, 1, .5)}, 2}};
+            m.reglerEffets(id, e);
+            verifier(retouche.ecrire(texteefface::chemin(a, e.textes, 0)), QStringLiteral("retouche écrite"));
+        }, [](const QString &n, const Image10 &im) { comparerCarres(n, im, source); }); // rien de changé : tout reste
+        essai("retouche-refaite", [&](Moteur &m, int id) { // image retournée : tout est refait par la retouche
+            Effets e;
+            e.textes = {texteefface::Couche{{QRectF(0, 0, 1, .49)}, 2}};
+            m.reglerEffets(id, e);
+            verifier(retouche.ecrire(texteefface::chemin(a, e.textes, 0), -2), QStringLiteral("retouche retournée écrite"));
+        }, [](const QString &n, const Image10 &im) { // les gris (en couleurs normales, 8 bits) retrouvent leurs lumières
+            double pire = 0;
+            for (int i = 0; i < 8; ++i)
+                pire = std::max(pire, ecartItp(im.moyenne((i + .3) / 8, .05, (i + .7) / 8, .2), carre(0, 7 - i)));
+            verifier(pire < 5, n + QStringLiteral(" : 0 à 1000 nits retrouvés (ΔE ITP %1)").arg(pire, 0, 'f', 2));
+        });
+        essai("retouche-convertie", [&](Moteur &m, int id) { // sur un clip normal converti : couleurs gardées, puis lumières étendues
+            Effets e;
+            e.lumieresHdr = 600;
+            e.textes = {texteefface::Couche{{QRectF(0, 0, 1, .5)}, 2}};
+            m.reglerEffets(id, e);
+            verifier(retouche.ecrire(texteefface::chemin(m.clip(id).chemin, e.textes, 0), 60), QStringLiteral("retouche grise écrite"));
+        }, [](const QString &n, const Image10 &im) {
+            const double e = ecartItp(im.moyenne(.1, .1, .9, .4), codes(vers2020({60 / 255., 60 / 255., 60 / 255.})));
+            verifier(e < 2, n + QStringLiteral(" : retouche à sa couleur (ΔE ITP %1)").arg(e, 0, 'f', 2));
+        }, 25, {}, normale);
+    }
+    if (ofx::plugin("net.sf.openfx.invertPlugin")) { // inversé deux fois : rien ne doit changer, lumières comprises
+        const EffetAjoute i{QStringLiteral("ofx:net.sf.openfx.invertPlugin"), {}, true};
+        essai("openfx", effet([i](Effets &e) { e.pile = {i, i}; }), [](const QString &n, const Image10 &im) { 
+            double pire = 0;
+            for (int i = 0; i < 8; ++i)
+                pire = std::max(pire, ecartItp(im.moyenne((i + .3) / 8, .05, (i + .7) / 8, .2), carre(0, i)));
+            verifier(pire < 3, n + QStringLiteral(" : lumières justes après deux passages (ΔE ITP %1)").arg(pire, 0, 'f', 2));
+        });
+        for (const ofx::Plugin &x : ofx::plugins()) // un plugin réglé au neutre : couleurs très vives gardées
+            if (x.id.find("asic") != std::string::npos) {
+                const std::vector<double> d = ofx::valeursParDefaut(x.id);
+                const EffetAjoute neutre{QStringLiteral("ofx:") + QString::fromStdString(x.id), QVector<double>(d.cbegin(), d.cend()), true};
+                essai("openfx-neutre", effet([neutre](Effets &e) { e.pile = {neutre}; }), [](const QString &n, const Image10 &im) { comparerCarres(n, im, source); });
+            }
+    } else {
+        std::printf("       pas de plugin OpenFX d'exemple : essai passé\n");
+    }
+    essai("hlg-dans-hdr10", [&](Moteur &m, int) { // vidéo HLG posée sur une vidéo HDR10
+        m.poser(c, 0, m.pisteVideo(1));
+        verifier(m.controleHdr().genre == QLatin1String("pq"), QStringLiteral("HDR10 et HLG mélangés : sortie en HDR10"));
+    }, [](const QString &n, const Image10 &im) {
+        comparerCarres(n, im, [](int rang, int i) {
+            const V3 x = carre(rang, i);
+            const double y = (x[0] - 64) / 876, cb = (x[1] - 512) / 896, cr = (x[2] - 512) / 896;
+            const double s[3] = {y + 1.4746 * cr, y - .16455313 * cb - .57135313 * cr, y + 1.8814 * cb};
+            double e[3]; // HLG, écran de 1000 nits (UIT-R BT.2100)
+            for (int k = 0; k < 3; ++k) {
+                const double v = std::clamp(s[k], 0., 1.);
+                e[k] = v <= .5 ? v * v / 3 : (std::exp((v - .55991073) / .17883277) + .28466892) / 12;
+            }
+            const double l = std::pow(.2627 * e[0] + .678 * e[1] + .0593 * e[2], .2);
+            return V3{std::pow(1000 * e[0] * l / 203, 1 / 2.4), std::pow(1000 * e[1] * l / 203, 1 / 2.4), std::pow(1000 * e[2] * l / 203, 1 / 2.4)};
+        });
+    });
+
     auto nits = [](double y) { return pqInverse((y - 64) / 876); };
     for (int voulu : {400, 600, 1000})
         essai(QStringLiteral("convertir-%1").arg(voulu), [voulu](Moteur &m, int id) {
@@ -949,6 +1061,8 @@ int main(int argc, char *argv[])
     verifier(i.genre == "pq" && i.bits == 10 && i.maxCll == 1000 && i.maxFall == 180 && i.mastering.endsWith(",50,10000000"),
              QStringLiteral("HDR10 reconnu : %1 bits, %2 / %3 nits, %4").arg(i.bits).arg(i.maxCll).arg(i.maxFall).arg(i.mastering));
     verifier(hdr::lire(c).genre == "hlg", QStringLiteral("HLG reconnu"));
+    if (QDir(QStringLiteral("D:/dev-pixane/ofx-plugins")).exists()) // plugins OpenFX d'exemple
+        qputenv("OFX_PLUGIN_PATH", "D:\\dev-pixane\\ofx-plugins");
     if (!Moteur::demarrer())
         return 1;
     int code = 0;
@@ -1047,7 +1161,7 @@ int main(int argc, char *argv[])
             verifier(m.controleHdr().possible() && m.controleHdr().maxCll == 0, QStringLiteral("effet sur la vidéo HDR : accepté, maximum mesuré retiré"));
             e.pile = {EffetAjoute{QStringLiteral("ofx:essai"), {}, true}};
             m.reglerEffets(m.clipsV1().first().id, e);
-            verifier(!m.controleHdr().possible() && m.controleHdr().bloque.size() == 1, QStringLiteral("plugin OpenFX : refusé (%1)").arg(m.controleHdr().bloque.join(", ")));
+            verifier(m.controleHdr().possible(), QStringLiteral("plugin OpenFX : accepté"));
         }
         {
             Moteur m; // deux pistes, puis ralenti
@@ -1103,7 +1217,7 @@ int main(int argc, char *argv[])
                     comparerMire(t.nom, l.choisies[0]);
             });
             m.poser(a, 60, m.pisteVideo(0));
-            verifier(!m.controleHdr().possible(), QStringLiteral("HDR10 et HLG mélangés : refusé"));
+            verifier(m.controleHdr().possible() && m.controleHdr().genre == "pq", QStringLiteral("HDR10 et HLG mélangés : tout en HDR10"));
         }
         { // en couleurs normales : redimensionné, HLG, montage carré, avec un effet
             Moteur m;

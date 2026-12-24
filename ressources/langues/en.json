@@ -2370,7 +2370,6 @@
   "Une trace du texte reste visible de %1 à %2 (environ %3 %).": "A trace of the text is still visible from %1 to %2 (about %3 %).",
   "Voir l'endroit": "Show the place",
   "« Je ne suis pas développeur : c'est une IA qui a tapé l'essentiel du code, moi j'ai donné les idées. Si ça ne vous convient pas, à vous de vibe coder la vôtre ! »": "\"I am not a developer: an AI typed most of the code, I came up with the ideas. If that does not suit you, go ahead and vibe code your own!\"",
-  "HDR10 et HLG mélangés": "HDR10 and HLG mixed together",
   "10 bits": "10-bit",
   "%1 : vraie vidéo HDR, lumières et couleurs étendues.": "%1: true HDR video, extended light and colours.",
   "Vidéo normale (SDR) en %1 bits : dégradés plus fins.": "Standard (SDR) video in %1-bit: finer gradients.",
@@ -2392,8 +2391,6 @@
   "Piste masquée : %1.": "Hidden track: %1.",
   "Ce qu'elle contient ne sera pas dans le fichier exporté.\n\nPour la montrer : revenez au montage et cliquez sur l'œil de la piste.": "What it holds will not be in the exported file.\n\nTo show it: go back to the edit and click the track's eye.",
   "Exporter quand même": "Export anyway",
-  "texte ou élément enlevé d'une vidéo HDR": "text or element removed from an HDR video",
-  "effets de plugins OpenFX sur une vidéo HDR": "OpenFX plugin effects on an HDR video",
   "%1 clip(s) converti(s) : choisissez HDR10 dans Exporter.": "%1 clip(s) converted: choose HDR10 in Export.",
   "%1 clip(s) remis en normal.": "%1 clip(s) back to standard.",
   "%1, clips convertis": "%1, converted clips",
@@ -2410,5 +2407,9 @@
   "Lumière des petits points les plus clairs ; un blanc normal vaut 203 nits.\nUne grande surface claire est moins poussée, pour ne pas éblouir.": "Light of the small brightest spots; a standard white is 203 nits.\nA large bright area is pushed less, so as not to dazzle.",
   "Remettre en normal": "Back to standard",
   "Toutes les vidéos et photos normales du montage (%1)": "All standard videos and photos in the edit (%1)",
-  "Vidéos et photos normales : lumières plus fortes dans un fichier HDR10": "Standard videos and photos: stronger highlights in an HDR10 file"
+  "Vidéos et photos normales : lumières plus fortes dans un fichier HDR10": "Standard videos and photos: stronger highlights in an HDR10 file",
+  "YouTube HDR": "YouTube HDR",
+  "MP4 · H.265 10 bits en HDR · son AAC 320 kb/s. YouTube le montre en HDR sur les écrans HDR, en normal sur les autres.": "MP4 · 10-bit H.265 in HDR · AAC sound at 320 kb/s. YouTube shows it in HDR on HDR screens, in standard on the others.",
+  "Télé HDR (très haute qualité)": "HDR TV (very high quality)",
+  "MKV · H.265 10 bits en HDR · son FLAC sans perte. À lire sur une télé ou un écran HDR (clé USB, serveur de films).": "MKV · 10-bit H.265 in HDR · lossless FLAC sound. To play on an HDR TV or screen (USB stick, movie server)."
 }

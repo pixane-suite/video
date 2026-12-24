@@ -157,10 +157,42 @@ public:
             d[2] = uint8_t(o >> 16);
         }
     }
+    // L'inverse : couleur normale (0 à 255, comme rendue par normale()) -> image de travail (float, 1 = blanc normal). Pour
+    // une retouche calculée en couleurs normales et recollée dans la vidéo HDR ; plafond : lumière la plus forte.
+    void depuisNormale(const uint8_t *s, float *d, float plafond) const
+    {
+        const uint16_t t[3] = {uint16_t(s[0] * 257), uint16_t(s[1] * 257), uint16_t(s[2] * 257)};
+        float f[3];
+        force(t, f);
+        const float m = std::max({f[0], f[1], f[2]});
+        if (m > GENOU) {
+            const float M = std::min(plafond, ouvrir(m)), k = serrer(M) / M;
+            for (float &x : f) { // 0,5 (x k + serrer(x)) = o
+                const float o = x;
+                x = std::min(M, o / k);
+                for (int i = 0; i < 8; ++i)
+                    x -= (0.5f * (x * k + serrer(x)) - o) / (0.5f * (k + (x > GENOU ? std::exp((GENOU - x) / (1 - GENOU)) : 1.f)));
+                x = std::clamp(x, 0.f, M);
+            }
+        }
+        for (float &x : f)
+            x = std::pow(x, 2.4f);
+        const float c[3] = {1.660491f * f[0] - 0.587641f * f[1] - 0.07285f * f[2], -0.12455f * f[0] + 1.1329f * f[1] - 0.00835f * f[2],
+                            -0.018151f * f[0] - 0.100579f * f[1] + 1.11873f * f[2]};
+        for (int k = 0; k < 3; ++k)
+            d[k] = std::copysign(std::pow(std::abs(c[k]), 1 / 2.4f), c[k]);
+    }
+    // lumières au-dessus du genou resserrées sous 1 (même forme que normale()), et rouvertes sans perte
+    static float serrer(float f) { return f <= GENOU ? f : GENOU + (1 - GENOU) * (1 - std::exp(-(f - GENOU) / (1 - GENOU))); }
+    static float ouvrir(float y) { return y <= GENOU ? y : GENOU - (1 - GENOU) * std::log(std::max(1e-5f, (1 - y) / (1 - GENOU))); }
     void exacte(const float *v, float *d, bool hlg) const // signal du fichier, 0 à 1 -> 0 à 255
     {
         float f[3];
         inverse(v, f, hlg);
+        normaleDeForces(f, d);
+    }
+    void normaleDeForces(float (&f)[3], float *d) const // forces BT.2020 -> couleur normale, 0 à 255
+    {
         const float m = std::max({f[0], f[1], f[2]});
         if (m > GENOU) {
             const float k = lue(m_epaule, m / FORCE_MAX) / m;

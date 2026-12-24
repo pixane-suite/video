@@ -14,7 +14,8 @@ Les installateurs gardent le numéro 0.32.0 jusqu'à la prochaine publication.
   MÉDIAS, question à la première vidéo HDR posée, ligne « Lumière et couleurs » dans Exporter. Titres,
   bandeaux, photos et vidéos normales posés sur du HDR sont convertis (blanc à 203 nits), avec effets, fondus et
   transparence. Effets, réglages, fondus, transitions, modes de fusion, images figées, éléments fusionnés et logo
-  sont calculés en HDR aussi. Pas encore : texte enlevé (IA) et plugins OpenFX sur une vidéo HDR, HDR10 et HLG mélangés.
+  sont calculés en HDR aussi. Texte ou élément enlevé (IA) et plugins OpenFX compris ;
+  HDR10 et HLG mélangés sortent en HDR10. Préréglages « YouTube HDR » et « Télé HDR ». Tutoriel 46.
 - **Convertir en HDR…** (clic droit sur un clip) : reflets, lampes et ciel plus lumineux dans un fichier HDR10, trois
   intensités (400, 600, 1000 nits), un clip, plusieurs ou tout le montage. Lumières étendues, pas du vrai HDR filmé.
 - **Vidéo HDR en couleurs normales** : aperçu, vignettes, copies allégées et exportation normale ne sont plus ternes ; les

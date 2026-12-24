@@ -1119,10 +1119,6 @@ hdr::Controle Moteur::controleHdr() const
 {
     hdr::Controle r;
     bool melange = false, mastering = true, cll = true, normal = false, nouvelles = false, converti = false; // nouvelles lumières
-    auto bloquer = [&r](const QString &quoi) {
-        if (!r.bloque.contains(quoi))
-            r.bloque << quoi;
-    };
     const auto liste = clipsDeplies();
     for (const ClipPose &c : liste) {
         if (!c.actif || c.estSon || piste(c.piste).masquee)
@@ -1133,17 +1129,9 @@ hdr::Controle Moteur::controleHdr() const
             nouvelles = nouvelles || c.effets.fusion > 0;
             if (c.effets.lumieresHdr > 0 && !c.estTitre) {
                 converti = nouvelles = true;
-                for (const EffetAjoute &a : c.effets.pile)
-                    if (a.actif && effets::estOfx(a.id.toStdString()))
-                        bloquer(tr("effets de plugins OpenFX sur une vidéo HDR"));
             }
             continue;
         }
-        if (!c.effets.textes.isEmpty())
-            bloquer(tr("texte ou élément enlevé d'une vidéo HDR")); // retouches faites en couleurs normales
-        for (const EffetAjoute &a : c.effets.pile)
-            if (a.actif && effets::estOfx(a.id.toStdString()))
-                bloquer(tr("effets de plugins OpenFX sur une vidéo HDR")); // 8 bits
         // un effet peut éclaircir : les maximums mesurés dans le fichier ne valent plus
         nouvelles = nouvelles || c.effets.couleurs() || c.effets.style() || c.effets.pileActive() || c.effets.fusion > 0
                     || c.ouverture.genre == QLatin1String("film") || c.fermeture.genre == QLatin1String("film");
@@ -1163,16 +1151,14 @@ hdr::Controle Moteur::controleHdr() const
         r.maxFall = std::max(r.maxFall, i.maxFall);
     }
     if (r.genre.isEmpty()) {
-        if (!converti)
-            r.bloque.clear(); // montage normal
-        else { // écran de référence : le nôtre (P3 D65, 0,0001 à 1000 nits), jamais dépassé par la conversion
+        if (converti) { // écran de référence : le nôtre (P3 D65, 0,0001 à 1000 nits), jamais dépassé par la conversion
             r.converti = true;
             r.genre = QStringLiteral("pq");
             r.mastering = QStringLiteral("34000,16000,13250,34500,7500,3000,15635,16450,1,10000000");
         }
     }
-    if (melange)
-        bloquer(tr("HDR10 et HLG mélangés"));
+    if (melange) // HDR10 et HLG : le montage sort en HDR10, le HLG est converti (écran de référence de 1000 nits)
+        r.genre = QStringLiteral("pq");
     if (!mastering)
         r.mastering.clear();
     if (!cll || nouvelles) {

@@ -920,11 +920,13 @@ assistant::Reponse Fenetre::outilAssistant(const QString &nom, const QJsonObject
         // montage réglé en HDR : exporté en HDR s'il le peut, sinon l'assistant le dit
         const hdr::Controle controleHdr = m_moteur->controleHdr();
         QString noteHdr;
-        if (m_moteur->veutHdr(controleHdr) && !r.video.isEmpty()) {
+        const bool prereglageHdr = !r.lumiere.isEmpty();
+        r.lumiere.clear();
+        if ((m_moteur->veutHdr(controleHdr) || prereglageHdr) && !r.video.isEmpty()) {
             if (controleHdr.possible())
                 r = exportation::enHdr(r, controleHdr.genre);
-            noteHdr = r.lumiere.isEmpty() ? QStringLiteral("\nWarning: the edit is set to HDR but this export is SDR (not possible in HDR yet with: %1).")
-                                                .arg(controleHdr.possible() ? QStringLiteral("this format") : controleHdr.bloque.join(QStringLiteral(", ")))
+            noteHdr = r.lumiere.isEmpty() ? QStringLiteral("\nWarning: this export is SDR, not HDR: %1.")
+                                                .arg(controleHdr.possible() ? QStringLiteral("this format cannot hold HDR") : QStringLiteral("no HDR clip in the edit (see lumieresHdr in set_effects)"))
                                           : QStringLiteral("\nExported in %1.").arg(hdr::nom(r.lumiere));
         }
         QJsonObject reglagesTache = r.json();

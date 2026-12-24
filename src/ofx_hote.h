@@ -39,6 +39,8 @@ std::vector<double> valeursParDefaut(const std::string &id);
 // Applique le plugin à une image RGBA 8 bits (non prémultipliée). « valeurs » : toutes les valeurs des paramètres à la
 // suite (voir Parametre::dimensions). temps en images. false si le plugin manque ou refuse.
 bool appliquer(const std::string &id, uint8_t *px, int l, int h, const std::vector<double> &valeurs, double temps);
+// La même en « float » (0 à 255 = normal, au-dessus = lumières HDR, resserrées pour le plugin puis rouvertes)
+bool appliquer(const std::string &id, float *px, int l, int h, const std::vector<double> &valeurs, double temps);
 
 // Préfixe des effets OpenFX dans la pile d'effets de Pixane (« ofx:identifiant »).
 inline const char *PREFIXE = "ofx:";
