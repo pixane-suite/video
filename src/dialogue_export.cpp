@@ -121,7 +121,7 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
         }
         m_liste->clearSelection();
         charger(r);
-        if (m_hdr.possible())
+        if (m_hdr.possible() && !m_hdr.converti)
             choisirLumiere(m_hdr.genre); // l'original est en HDR : l'exportation aussi (« Normal » reste au choix)
         majResume();
     });
@@ -699,7 +699,7 @@ void DialogueExport::setHdr(const hdr::Controle &c, bool prefere)
     m_hdr = c;
     m_lumiere->clear();
     if (!c.genre.isEmpty()) {
-        m_lumiere->addItem(tr("%1, comme l'original").arg(hdr::nom(c.genre)), c.genre);
+        m_lumiere->addItem((c.converti ? tr("%1, clips convertis") : tr("%1, comme l'original")).arg(hdr::nom(c.genre)), c.genre);
         activer(m_lumiere, 0, c.possible());
     }
     m_lumiere->addItem(tr("Normal (SDR)"), QString());
@@ -740,7 +740,9 @@ void DialogueExport::majLumiere()
         note = tr("%1 pas encore possible avec : %2.").arg(nom, m_hdr.bloque.join(QStringLiteral(", ")));
     else if (!m_lumiere->currentData().toString().isEmpty())
         note = tr("À regarder sur un écran HDR. L'aperçu, ici, montre la version en couleurs normales.");
-    if (reglages().lumiere.isEmpty())
+    if (reglages().lumiere.isEmpty() && m_hdr.converti)
+        note += (note.isEmpty() ? QString() : QStringLiteral(" ")) + tr("Les clips convertis en HDR sortiront comme dans l'aperçu, en normal.");
+    else if (reglages().lumiere.isEmpty())
         note += (note.isEmpty() ? QString() : QStringLiteral(" "))
                 + tr("La vidéo d'origine est en %1 : ses lumières et ses couleurs seront ramenées en normal.").arg(nom);
     m_noteLumiere->setText(note);

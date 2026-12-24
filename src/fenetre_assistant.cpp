@@ -332,6 +332,8 @@ void Fenetre::creerOutilsAssistant()
     for (const auto &r : REGLAGES_EFFETS)
         effets.insert(QLatin1String(r.nom), nombre(QStringLiteral("%1 to %2").arg(r.mini).arg(r.maxi)));
     effets.insert("miroir", entier("Flip: 0 none, 1 left-right, 2 top-bottom, 3 both"));
+    effets.insert("lumieresHdr", entier("Convert an SDR clip to HDR: brightest highlights in nits (0 = off, 400 soft, 600 normal, "
+                                        "1000 strong). Only visible in an HDR10 export, not in the preview"));
     effets.insert("gauche", nombre("Crop: % of the picture removed on the left (0 to 95; also droite, haut, bas)"));
     effets.insert("anime", booleen("Ken Burns: true = the frame moves from zoom / x / y (start of the clip) to zoomFin / "
                                    "xFin / yFin (end of the clip)"));
@@ -416,7 +418,7 @@ void Fenetre::creerOutilsAssistant()
                      {"clip_id", "speed"}), true},
         Outil{"set_effects", "Picture settings of a video or image clip. Only the given ones change. Neutral values: "
               "luminosite 0, contraste 0, saturation 100, temperature 0, teinte 0, flou 0, nettete 0, vignette 0, grain 0, "
-              "debruit 0, zoom 100, x 0, y 0, rotation 0, opacite 100, miroir 0, gauche / droite / haut / bas 0 (crop), "
+              "debruit 0, zoom 100, x 0, y 0, rotation 0, opacite 100, miroir 0, lumieresHdr 0, gauche / droite / haut / bas 0 (crop), "
               "anime false (Ken Burns), glitch 0, fusion 0, incruster false (green screen), masque 0, lut \"\", "
               "detourer false, cadrage \"\".",
               schema(effets, {"clip_id"}), true},
@@ -577,6 +579,8 @@ assistant::Reponse Fenetre::outilAssistant(const QString &nom, const QJsonObject
                     ef.insert(QLatin1String(r.nom), c.effets.*r.membre);
             if (c.effets.miroir)
                 ef.insert("miroir", c.effets.miroir);
+            if (c.effets.lumieresHdr)
+                ef.insert("lumieresHdr", c.effets.lumieresHdr);
             if (c.effets.anime)
                 ef.insert("anime", true);
             if (c.effets.fusion)
@@ -792,6 +796,10 @@ assistant::Reponse Fenetre::outilAssistant(const QString &nom, const QJsonObject
                 e.*r.membre = std::clamp(a.value(QLatin1String(r.nom)).toDouble(), r.mini, r.maxi);
         if (a.contains("miroir"))
             e.miroir = std::clamp(a.value("miroir").toInt(), 0, 3);
+        if (a.contains("lumieresHdr")) {
+            const int n = a.value("lumieresHdr").toInt();
+            e.lumieresHdr = n > 0 ? std::clamp(n, 203, 1000) : 0;
+        }
         if (a.contains("anime"))
             e.anime = a.value("anime").toBool();
         if (a.contains("fusion"))
@@ -912,7 +920,7 @@ assistant::Reponse Fenetre::outilAssistant(const QString &nom, const QJsonObject
         // montage réglé en HDR : exporté en HDR s'il le peut, sinon l'assistant le dit
         const hdr::Controle controleHdr = m_moteur->controleHdr();
         QString noteHdr;
-        if (m_moteur->enHdr() && !r.video.isEmpty()) {
+        if (m_moteur->veutHdr(controleHdr) && !r.video.isEmpty()) {
             if (controleHdr.possible())
                 r = exportation::enHdr(r, controleHdr.genre);
             noteHdr = r.lumiere.isEmpty() ? QStringLiteral("\nWarning: the edit is set to HDR but this export is SDR (not possible in HDR yet with: %1).")

@@ -103,6 +103,7 @@ extern "C" {
 #include <QCloseEvent>
 #include <QDir>
 #include "titre_panneau.h"
+#include "dialogue_hdr.h"
 #include <QDockWidget>
 #include <QFile>
 #include <QFileDialog>
@@ -616,6 +617,41 @@ void Fenetre::proposerHdr()
         m_moteur->reglerLumiere(q->clickedButton() == oui ? genre : QStringLiteral("sdr"));
     });
     q->open();
+}
+
+void Fenetre::convertirHdr(const QVector<int> &ids)
+{
+    QVector<int> choisis, tous;
+    const auto liste = m_moteur->clips();
+    for (const ClipPose &c : liste) {
+        if (c.estSon || c.estTitre || c.fusionne() || c.chemin.isEmpty() || (!c.estImage && !hdr::lire(c.chemin).genre.isEmpty()))
+            continue;
+        tous << c.id;
+        bool choisi = ids.contains(c.id);
+        for (int l : m_moteur->lies(c.id))
+            choisi = choisi || ids.contains(l); // son choisi : son image
+        if (choisi)
+            choisis << c.id;
+    }
+    if (choisis.isEmpty()) {
+        statusBar()->showMessage(tr("Choisissez une vidéo ou une photo normale (un clip déjà en HDR n'a pas besoin de conversion)."), 8000);
+        return;
+    }
+    DialogueHdr d(m_moteur->clip(choisis.first()).effets.lumieresHdr, int(choisis.size()), int(tous.size()), this);
+    if (d.exec() != QDialog::Accepted)
+        return;
+    int n = 0;
+    m_moteur->commencerLot();
+    for (int id : d.tous() ? tous : choisis) {
+        Effets e = m_moteur->clip(id).effets;
+        e.lumieresHdr = d.nits();
+        n += m_moteur->reglerEffets(id, e) ? 1 : 0;
+    }
+    m_moteur->finirLot(n ? (d.nits() ? tr("Convertir en HDR") : tr("Remettre en normal")) : QString());
+    if (d.nits() && m_moteur->lumiere() == QLatin1String("sdr"))
+        m_moteur->reglerLumiere(QString()); // le HDR est de nouveau proposé à l'exportation
+    statusBar()->showMessage(d.nits() ? tr("%1 clip(s) converti(s) : choisissez HDR10 dans Exporter.").arg(n)
+                                      : tr("%1 clip(s) remis en normal.").arg(n), 8000);
 }
 
 void Fenetre::verifierDetourages()
@@ -1896,6 +1932,8 @@ void Fenetre::creerMenus()
     m->addAction(m_aLier);
     m->addAction(m_aDelier);
     m->addAction(m_aFusionner);
+    m->addAction(tr("Convertir en HDR…"), this, [this] { convertirHdr(m_ligneTemps->selectionMultiple()); })
+        ->setToolTip(tr("Vidéos et photos normales : lumières plus fortes dans un fichier HDR10"));
     m->addAction(m_aDefusionner);
     m->addAction(m_aFiger);
     {
@@ -2524,6 +2562,7 @@ void Fenetre::creerPanneaux()
     // après la fin du glisser-déposer : une question peut être posée
     connect(m_ligneTemps, &LigneTemps::mediaDepose, this, &Fenetre::poserMedia, Qt::QueuedConnection);
     connect(m_ligneTemps, &LigneTemps::texteDemande, this, &Fenetre::enleverTexte);
+    connect(m_ligneTemps, &LigneTemps::hdrDemande, this, &Fenetre::convertirHdr);
     connect(m_ligneTemps, &LigneTemps::volumeEgaliseDemande, this, &Fenetre::egaliserVolume);
     connect(m_ligneTemps, &LigneTemps::sonPisteDemande, this, [this](int piste) {
         DialogueSonPiste d(m_moteur, piste, this);
@@ -3615,7 +3654,7 @@ void Fenetre::exporter()
             d.setNom(QFileInfo(m_projet).completeBaseName());
         if (!principal.chemin.isEmpty() && !principal.estSon && !principal.estImage)
             d.setFichierOrigine(principal.chemin);
-        d.setHdr(controleHdr, m_moteur->enHdr());
+        d.setHdr(controleHdr, m_moteur->veutHdr(controleHdr));
         // artiste, titre, année : ceux du projet, sinon ceux du fichier d'origine ou de son nom
         if (!m_infos.isEmpty())
             d.setInfos(etiquettes::Infos::depuis(m_infos));

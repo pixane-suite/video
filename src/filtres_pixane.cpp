@@ -3,6 +3,7 @@
 
 #include "couleurs_calcul.h"
 #include "effets_image.h"
+#include "hdr_etendre.h"
 #include "hdr_normal.h"
 #include "image_calcul.h"
 #include "particules.h"
@@ -223,6 +224,39 @@ int opaciteTravail(mlt_frame trame, uint8_t **image, mlt_image_format *format, i
             }
     });
     return 0;
+}
+
+// ---------- pixane_hdr_etendre --------------------------------------------------------------------------------
+// « Convertir en HDR » : lumières fortes d'un clip normal étendues jusqu'à « nits » (hdr_etendre.h). Seulement dans une
+// exportation HDR ; ailleurs l'image passe telle quelle. La suite des effets se calcule alors en lumières HDR.
+
+int etendreImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *largeur, int *hauteur, int)
+{
+    auto filtre = static_cast<mlt_filter>(mlt_frame_pop_service(trame));
+    int16_t *px = lireTravail(trame, image, format, largeur, hauteur);
+    if (!px)
+        return 1;
+    hdretendre::etendre(px, *largeur, *hauteur, mlt_properties_get_double(MLT_FILTER_PROPERTIES(filtre), "nits"));
+    return 0;
+}
+
+mlt_frame etendreProcess(mlt_filter filtre, mlt_frame trame)
+{
+    mlt_properties p = MLT_FRAME_PROPERTIES(trame);
+    if (g_hdr && !trcHdr(mlt_properties_get_int(p, "color_trc"))) { // une vraie vidéo HDR garde ses lumières
+        mlt_properties_set_int(p, "pixane.melee", 1); // image de travail : hdrImage et les effets suivants doivent le savoir
+        mlt_frame_push_service(trame, filtre);
+        mlt_frame_push_get_image(trame, etendreImage);
+    }
+    return trame;
+}
+
+mlt_filter etendreInit(mlt_profile, mlt_service_type, const char *, const void *)
+{
+    mlt_filter f = mlt_filter_new();
+    if (f)
+        f->process = etendreProcess;
+    return f;
 }
 
 // ---------- pixane_fondu --------------------------------------------------------------------------------------
@@ -3151,6 +3185,7 @@ void enregistrerFiltresPixane(Mlt::Repository *depot)
         return;
     depot->register_service(mlt_service_producer_type, "pixane_lottie", reinterpret_cast<mlt_register_callback>(lottieInit));
     depot->register_service(mlt_service_transition_type, "pixane_passage", reinterpret_cast<mlt_register_callback>(passageInit));
+    depot->register_service(mlt_service_filter_type, "pixane_hdr_etendre", reinterpret_cast<mlt_register_callback>(etendreInit));
     depot->register_service(mlt_service_filter_type, "pixane_hdr_normal", reinterpret_cast<mlt_register_callback>(hdrNormalInit));
     depot->register_service(mlt_service_filter_type, "pixane_fondu", reinterpret_cast<mlt_register_callback>(fonduInit));
     depot->register_service(mlt_service_filter_type, "pixane_mode", reinterpret_cast<mlt_register_callback>(modeInit));

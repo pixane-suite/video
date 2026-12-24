@@ -1118,7 +1118,7 @@ void Moteur::reglerLumiere(const QString &lumiere)
 hdr::Controle Moteur::controleHdr() const
 {
     hdr::Controle r;
-    bool melange = false, mastering = true, cll = true, normal = false, nouvelles = false; // nouvelles lumières
+    bool melange = false, mastering = true, cll = true, normal = false, nouvelles = false, converti = false; // nouvelles lumières
     auto bloquer = [&r](const QString &quoi) {
         if (!r.bloque.contains(quoi))
             r.bloque << quoi;
@@ -1131,6 +1131,12 @@ hdr::Controle Moteur::controleHdr() const
         if (i.genre.isEmpty()) { // titre, image, vidéo normale : calculés comme d'habitude, puis convertis en étant posés
             normal = true;
             nouvelles = nouvelles || c.effets.fusion > 0;
+            if (c.effets.lumieresHdr > 0 && !c.estTitre) {
+                converti = nouvelles = true;
+                for (const EffetAjoute &a : c.effets.pile)
+                    if (a.actif && effets::estOfx(a.id.toStdString()))
+                        bloquer(tr("effets de plugins OpenFX sur une vidéo HDR"));
+            }
             continue;
         }
         if (!c.effets.textes.isEmpty())
@@ -1155,6 +1161,15 @@ hdr::Controle Moteur::controleHdr() const
             cll = false;
         r.maxCll = std::max(r.maxCll, i.maxCll);
         r.maxFall = std::max(r.maxFall, i.maxFall);
+    }
+    if (r.genre.isEmpty()) {
+        if (!converti)
+            r.bloque.clear(); // montage normal
+        else { // écran de référence : le nôtre (P3 D65, 0,0001 à 1000 nits), jamais dépassé par la conversion
+            r.converti = true;
+            r.genre = QStringLiteral("pq");
+            r.mastering = QStringLiteral("34000,16000,13250,34500,7500,3000,15635,16450,1,10000000");
+        }
     }
     if (melange)
         bloquer(tr("HDR10 et HLG mélangés"));
@@ -2073,6 +2088,11 @@ void Moteur::appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int d
             f.set("av.sigma", 1 + e.debruit * 0.14); // 1 (léger) à 15 (fort)
             p.attach(f);
         }
+    }
+    if (e.lumieresHdr > 0) { // clip normal converti en HDR : lumières étendues, exportation HDR seulement
+        Mlt::Filter f(*m_profil, "pixane_hdr_etendre");
+        f.set("nits", e.lumieresHdr);
+        p.attach(f);
     }
     if (e.incruste()) { // avant les couleurs : la couleur du fond est celle du fichier
         Mlt::Filter f(*m_profil, "pixane_incrustation");
@@ -4574,6 +4594,8 @@ QJsonObject Effets::versJson() const
     mettre("rotation", rotation, 0);
     if (miroir > 0)
         o.insert("miroir", miroir);
+    if (lumieresHdr > 0)
+        o.insert("lumieres_hdr", lumieresHdr);
     mettre("opacite", opacite, 100);
     if (fusion > 0)
         o.insert("fusion", fusion);
@@ -4698,6 +4720,8 @@ Effets Effets::depuisJson(const QJsonObject &o)
     e.yFin = lire("y_fin", 0, -200, 200);
     e.rotation = lire("rotation", 0, -360, 360);
     e.miroir = std::clamp(o.value("miroir").toInt(), 0, 3);
+    if (const int n = o.value("lumieres_hdr").toInt(); n > 0)
+        e.lumieresHdr = std::clamp(n, 203, 1000);
     e.opacite = lire("opacite", 100, 0, 100);
     e.fusion = std::clamp(o.value("fusion").toInt(), 0, 9);
     e.flou = lire("flou", 0, 0, 100);

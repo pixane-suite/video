@@ -192,7 +192,8 @@ Essai du 24/12/2026 : MLT + hevc_nvenc écrivent bien un H.265 4K 10 bits marqu�
 - [x] 1 ter. Effets et fondus des vidéos HDR, transitions, modes de fusion, éléments fusionnés, logo en HDR (24/12/2026).
 - [ ] 1 quater. Texte ou élément enlevé (IA) et plugins OpenFX sur une vidéo HDR ; HDR10 et HLG mélangés.
 - [x] 2. Aperçu : image HDR ramenée en SDR pour être juste sur un écran normal ; vidéos HDR dans un montage SDR aussi (24/12/2026).
-- [ ] 3. Option « SDR vers HDR » (luminosité étendue), sans promettre une vraie image HDR.
+- [x] 3. « Convertir en HDR… » (luminosité étendue), sans promettre une vraie image HDR (24/12/2026).
+- [ ] 4. Essais sur une vraie vidéo HDR et un écran HDR (avec Christophe), puis préréglages HDR, tutoriel, installateur.
 
 ### Défauts trouvés en faisant les tutoriels (30/11/2026), corrigés le 30/11/2026
 

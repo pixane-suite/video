@@ -137,7 +137,7 @@ QStringList Controle::proprietes() const
 QJsonObject Controle::json() const
 {
     return {{"genre", genre}, {"bloque", QJsonArray::fromStringList(bloque)}, {"mastering", mastering},
-            {"maxCll", maxCll}, {"maxFall", maxFall}};
+            {"maxCll", maxCll}, {"maxFall", maxFall}, {"converti", converti}};
 }
 
 Controle Controle::depuis(const QJsonObject &o)
@@ -149,6 +149,7 @@ Controle Controle::depuis(const QJsonObject &o)
     c.mastering = o.value("mastering").toString();
     c.maxCll = o.value("maxCll").toInt();
     c.maxFall = o.value("maxFall").toInt();
+    c.converti = o.value("converti").toBool();
     return c;
 }
 

@@ -71,6 +71,7 @@ signals:
     // enlever un texte (IA) : 1 = un texte de plus (choisir les zones), 0 = remettre tous les textes, 2 = remettre le
     // dernier texte enlevé
     void mediaDepose(const QString &chemin, int debut, int piste); // média glissé depuis MÉDIAS, à poser
+    void hdrDemande(const QVector<int> &ids); // « Convertir en HDR… »
     void texteDemande(int id, int action);
     void volumeEgaliseDemande(int id); // égaliser le volume de ce clip
     void montrerMedia(const QString &chemin); // le fichier du clip dans MÉDIAS

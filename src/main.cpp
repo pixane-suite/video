@@ -21,6 +21,7 @@
 #include "etalonnage.h"
 #include "voix_off.h"
 #include "dialogue_export.h"
+#include "dialogue_hdr.h"
 #include "dialogue_logo.h"
 #include "dialogue_montage.h"
 #include "dialogue_texte.h"
@@ -1099,6 +1100,23 @@ int main(int argc, char *argv[])
                     m.ajouterTitre(Titre(), 0);
                     de.setHdr(m.controleHdr(), true);
                     prendre(&de, "export-titre");
+                }
+                // PIXANE_CONVERTIR=<vidéo normale> : « Convertir en HDR » (-convertir.png), Exporter ensuite (-convertir-export.png)
+                if (const QString v = qEnvironmentVariable("PIXANE_CONVERTIR"); !v.isEmpty()) {
+                    DialogueHdr dh(600, 1, 3, f);
+                    dh.show();
+                    QApplication::processEvents();
+                    dh.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-convertir.png")));
+                    Moteur m;
+                    m.ajouterALaFin(v);
+                    Effets e;
+                    e.lumieresHdr = 600;
+                    m.reglerEffets(m.clipsV1().first().id, e);
+                    DialogueExport de(m.tailleImage(), 16.0 / 9.0, m.duree(), m.ips(), QString(), f);
+                    de.setHdr(m.controleHdr(), m.veutHdr(m.controleHdr()));
+                    de.show();
+                    QApplication::processEvents();
+                    de.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-convertir-export.png")));
                 }
                 // fenêtre d'exportation : YouTube, ProRes, son seul (MP3) : -export-<n>.png
                 {

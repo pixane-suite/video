@@ -301,7 +301,23 @@ Right-click a clip on the timeline:
 - **Sound**: **Volume…** (in dB), volume at 0 dB, **Loudness normalization…**, **Channels** (stereo, left only or right
   only on both sides, mono: useful for a microphone plugged into one side only), **Reduce background noise**, **Voice
   and music (AI)**, beat markers, audio visualizer.
+- **Convert to HDR…** (standard video or photo; ticked when already done): see “Convert to HDR” below.
 - **Remove a text or an object (AI)**.
+
+### Convert to HDR
+
+To make a standard clip benefit from an HDR screen or TV: reflections, lamps and sky get brighter.
+
+1. Select one or more clips, then right-click > **Convert to HDR…** (or the Sequence menu).
+2. Choose the **intensity**: **Soft** (small brightest spots at 400 nits), **Normal** (600) or **Strong** (1000). A standard
+   white is 203 nits. **All standard videos and photos in the edit** converts everything at once.
+3. In **Export**, keep **HDR10, converted clips** on the **Light and colours** line.
+
+Shadows and midtones stay in place, a large bright area (wall, snow) is pushed less so as not to dazzle, and skies are
+worked out without creating bands. **This is not true filmed HDR**: a blown-out white gets brighter, its details do not come
+back. White subtitles burned into the picture get brighter too. **The preview does not change**, nor does a **Standard (SDR)**
+export: judge the result on an HDR screen. To go back: same menu, **Back to standard** (or **Remove effects**). Convert clips
+before merging them into one item.
 
 ## Markers and chapters
 
@@ -1248,7 +1264,7 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
   - **Sound only (MP3)** and **Sound only (WAV)**: the sound of the edit without the picture.
 - **Like the original file** (under the presets): takes the format, video and sound codecs, bit rate, sample rate,
   channels of the video file most present in the edit; the picture size stays the edit's size (Sequence > Edit settings).
-- **Light and colours** (shown when the edit holds an HDR video): **HDR10, like the original** (or **HLG**) keeps all the
+- **Light and colours** (shown when the edit holds an HDR video or a clip converted to HDR): **HDR10, like the original** (or **HLG**) keeps all the
   light and extended colours, in 10-bit, for an HDR screen or TV; **Standard (SDR)** plays everywhere: the light and
   colours of the HDR video are gently brought down to standard. **Like the original file** picks HDR when the original is HDR. HDR needs H.265 or AV1:
   the codec changes by itself. At the end the file is read back and its line in EXPORTS says “HDR10 checked”. An HDR

@@ -226,6 +226,7 @@ private:
     bool m_refusModeleDetourage = false; // modèle refusé : ne pas redemander à chaque modification
     bool m_verifDetourage = false;
     void verifierDetourages();
+    void convertirHdr(const QVector<int> &ids); // « Convertir en HDR… » : clips normaux choisis, ou tous
     void proposerHdr(); // première vidéo HDR du montage
     bool m_questionHdr = false;
     FileTextes *m_textes = nullptr;

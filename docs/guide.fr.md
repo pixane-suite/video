@@ -312,7 +312,23 @@ Clic droit sur un clip de la ligne de temps :
 - **Son** : **Volume…** (en dB), volume à 0 dB, **Égaliser le volume…**, **Canaux** (stéréo, gauche seul ou droite seul
   sur les deux côtés, mono : utile pour un micro branché d'un seul côté), **Réduire le bruit de fond**, **Voix et
   musique (IA)**, marqueurs sur le rythme, visualiseur audio.
+- **Convertir en HDR…** (vidéo ou photo normale ; coché si c'est déjà fait) : voir « Convertir en HDR » ci-dessous.
 - **Enlever un texte ou un élément (IA)**.
+
+### Convertir en HDR
+
+Pour qu'un clip normal profite d'un écran ou d'une télé HDR : les reflets, les lampes et le ciel deviennent plus lumineux.
+
+1. Choisissez un ou plusieurs clips, puis clic droit > **Convertir en HDR…** (ou menu Montage).
+2. Choisissez l'**intensité** : **Douce** (petits points les plus clairs à 400 nits), **Normale** (600) ou **Forte** (1000).
+   Un blanc normal vaut 203 nits. **Toutes les vidéos et photos normales du montage** convertit tout d'un coup.
+3. Dans **Exporter**, gardez **HDR10, clips convertis** à la ligne **Lumière et couleurs**.
+
+Les ombres et les tons moyens restent en place, une grande surface claire (mur, neige) est moins poussée pour ne pas
+éblouir, et les ciels sont calculés sans créer de bandes. **Ce n'est pas du vrai HDR filmé** : un blanc brûlé devient plus
+lumineux, ses détails ne reviennent pas. Des sous-titres blancs gravés dans l'image deviennent eux aussi plus lumineux.
+**L'aperçu ne change pas**, et une exportation **Normal (SDR)** non plus : le résultat se juge sur un écran HDR. Pour revenir
+en arrière : même menu, **Remettre en normal** (ou **Retirer les effets**). Un élément fusionné se convertit avant la fusion.
 
 ## Marqueurs et chapitres
 
@@ -1292,7 +1308,7 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
 - **Comme le fichier d'origine** (sous les préréglages) : reprend le format, les codecs vidéo et son, le débit, la
   fréquence et les canaux du fichier vidéo le plus présent dans le montage ; la taille de l'image reste celle du montage
   (Montage > Réglages du montage).
-- **Lumière et couleurs** (visible si le montage contient une vidéo HDR) : **HDR10, comme l'original** (ou **HLG**) garde
+- **Lumière et couleurs** (visible si le montage contient une vidéo HDR ou un clip converti en HDR) : **HDR10, comme l'original** (ou **HLG**) garde
   toute la lumière et les couleurs étendues, en 10 bits, pour un écran ou une télé HDR ; **Normal (SDR)** se lit partout :
   les lumières et les couleurs de la vidéo HDR sont ramenées en normal, en douceur. **Comme le fichier d'origine** coche le HDR si
   l'original l'est. Le HDR demande H.265 ou AV1 : le codec change tout seul. À la fin, le fichier est relu et la ligne

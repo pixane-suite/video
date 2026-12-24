@@ -162,6 +162,7 @@ struct Effets {
     double zoomFin = 100, xFin = 0, yFin = 0;
     double rotation = 0; // degrés
     int miroir = 0;      // retourner : 1 = de gauche à droite, 2 = de haut en bas, 3 = les deux
+    int lumieresHdr = 0; // « Convertir en HDR » d'un clip normal : lumière des blancs les plus vifs, en nits (0 = non)
     double opacite = 100; // % (0 = invisible : on voit les pistes du dessous)
     int fusion = 0;       // mode de fusion avec les pistes du dessous (0 normal ; voir modesFusion())
     // effets d'image, 0 à 100 : flou, netteté, vignette (bords sombres), grain de film, glitch
@@ -200,7 +201,7 @@ struct Effets {
     bool neutres() const
     {
         return !couleurs() && !recadre() && !cadre() && !style() && !incruste() && !detourer && textes.isEmpty() && cadrage.isEmpty()
-               && miroir == 0
+               && miroir == 0 && lumieresHdr == 0
                && cles.isEmpty() && fusion == 0 && pile.isEmpty();
     }
     QJsonObject versJson() const;
@@ -439,6 +440,8 @@ public:
     QString lumiere() const { return m_lumiere; }
     bool enHdr() const { return m_lumiere == QLatin1String("pq") || m_lumiere == QLatin1String("hlg"); }
     void reglerLumiere(const QString &lumiere);
+    // exporter en HDR par défaut : choisi, ou clips convertis en HDR sans avoir choisi « normal » depuis
+    bool veutHdr(const hdr::Controle &c) const { return enHdr() || (c.converti && m_lumiere.isEmpty()); }
     hdr::Controle controleHdr() const; // vidéos HDR du montage, et ce qui empêche de l'exporter en HDR
     ControlePistes controlePistes() const; // pistes coupées ou masquées, vidéos sans son (avant d'exporter)
     QVector<texteefface::Travail> textesAEnlever() const; // calculs nécessaires aux clips dont un texte est enlevé

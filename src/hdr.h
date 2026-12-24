@@ -2,7 +2,8 @@
 // Une vidéo HDR coupée, déplacée ou superposée est exportée en HDR ; titres, photos et vidéos normales sont convertis en
 // étant posés (hdr_normal.h) ; effets, fondus, transitions et modes de fusion sont calculés en lumières HDR (image de
 // travail, filtres_pixane.cpp). Pas encore : texte enlevé et plugins OpenFX sur une vidéo HDR, HDR10 et HLG mélangés : le
-// montage est alors refusé en HDR, avec la raison.
+// montage est alors refusé en HDR, avec la raison. « Convertir en HDR » : clip normal aux lumières étendues
+// (hdr_etendre.h, Effets::lumieresHdr), calculé seulement à l'exportation HDR.
 #pragma once
 
 #include <QJsonObject>
@@ -28,6 +29,7 @@ struct Controle {
     QStringList bloque; // ce qui empêche l'exportation en HDR (vide : possible)
     QString mastering;
     int maxCll = 0, maxFall = 0;
+    bool converti = false; // aucune vidéo HDR : clips normaux « convertis en HDR » (hdr_etendre.h)
     bool possible() const { return !genre.isEmpty() && bloque.isEmpty(); }
     QStringList proprietes() const; // pour pixane-export : luminosité de référence reprise des fichiers
     QJsonObject json() const;

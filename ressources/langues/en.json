@@ -2393,5 +2393,22 @@
   "Ce qu'elle contient ne sera pas dans le fichier exporté.\n\nPour la montrer : revenez au montage et cliquez sur l'œil de la piste.": "What it holds will not be in the exported file.\n\nTo show it: go back to the edit and click the track's eye.",
   "Exporter quand même": "Export anyway",
   "texte ou élément enlevé d'une vidéo HDR": "text or element removed from an HDR video",
-  "effets de plugins OpenFX sur une vidéo HDR": "OpenFX plugin effects on an HDR video"
+  "effets de plugins OpenFX sur une vidéo HDR": "OpenFX plugin effects on an HDR video",
+  "%1 clip(s) converti(s) : choisissez HDR10 dans Exporter.": "%1 clip(s) converted: choose HDR10 in Export.",
+  "%1 clip(s) remis en normal.": "%1 clip(s) back to standard.",
+  "%1, clips convertis": "%1, converted clips",
+  "Ce n'est pas du vrai HDR filmé : les détails perdus dans un blanc brûlé ne reviennent pas. L'aperçu ne change pas ; le résultat se voit dans le fichier exporté en HDR10, sur un écran HDR.": "This is not true filmed HDR: details lost in a blown-out white do not come back. The preview does not change; the result shows in the file exported in HDR10, on an HDR screen.",
+  "Choisissez une vidéo ou une photo normale (un clip déjà en HDR n'a pas besoin de conversion).": "Choose a standard video or photo (a clip already in HDR needs no conversion).",
+  "Convertir": "Convert",
+  "Convertir en HDR": "Convert to HDR",
+  "Convertir en HDR…": "Convert to HDR…",
+  "Douce (jusqu'à 400 nits)": "Soft (up to 400 nits)",
+  "Forte (jusqu'à 1000 nits)": "Strong (up to 1000 nits)",
+  "Normale (jusqu'à 600 nits)": "Normal (up to 600 nits)",
+  "Les clips convertis en HDR sortiront comme dans l'aperçu, en normal.": "Clips converted to HDR will come out as in the preview, in standard.",
+  "Les reflets, les lampes et le ciel deviennent plus lumineux sur un écran ou une télé HDR. Les ombres, les tons moyens et les couleurs ne changent pas.": "Reflections, lamps and sky get brighter on an HDR screen or TV. Shadows, midtones and colours do not change.",
+  "Lumière des petits points les plus clairs ; un blanc normal vaut 203 nits.\nUne grande surface claire est moins poussée, pour ne pas éblouir.": "Light of the small brightest spots; a standard white is 203 nits.\nA large bright area is pushed less, so as not to dazzle.",
+  "Remettre en normal": "Back to standard",
+  "Toutes les vidéos et photos normales du montage (%1)": "All standard videos and photos in the edit (%1)",
+  "Vidéos et photos normales : lumières plus fortes dans un fichier HDR10": "Standard videos and photos: stronger highlights in an HDR10 file"
 }

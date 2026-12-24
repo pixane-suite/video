@@ -31,6 +31,7 @@ extern "C" {
 #include <cmath>
 #include <cstdio>
 #include <future>
+#include <map>
 #include <functional>
 #include <memory>
 #include <set>
@@ -839,6 +840,80 @@ void essaisEffets(const QString &a, const QString &b, const QString &c, const QS
         }
         verifier(p > .3 && p < .7 && pire < 3, n + QStringLiteral(" : mélange à %1 %, juste (ΔE ITP %2)").arg(p * 100, 0, 'f', 0).arg(pire, 0, 'f', 2));
     }, 50);
+    // « Convertir en HDR » : photo normale (gris, dégradé, petit blanc, grande surface blanche)
+    const QString photo = g_dossier + QStringLiteral("/photo-normale.png");
+    {
+        QImage i(L, H, QImage::Format_RGB32);
+        i.fill(QColor(60, 60, 60));
+        QPainter p(&i);
+        p.fillRect(0, 0, L / 3, H / 2, Qt::white);                                        // grande surface
+        p.fillRect(int(L * .5), int(H * .2), L / 40, L / 40, Qt::white);                  // petite lampe
+        p.fillRect(int(L * .6), int(H * .1), L / 10, H / 10, QColor(128, 128, 128));      // gris moyen
+        p.fillRect(int(L * .75), int(H * .1), L / 10, H / 10, QColor(200, 40, 40));       // rouge
+        for (int x = 0; x < L; ++x) // dégradé de ciel en 8 bits, de 150 à 255
+            p.fillRect(x, int(H * .6), 1, H * 4 / 10, QColor(150 + x * 105 / (L - 1), 150 + x * 105 / (L - 1), 150 + x * 105 / (L - 1)));
+        p.end();
+        i.save(photo);
+    }
+    auto nits = [](double y) { return pqInverse((y - 64) / 876); };
+    for (int voulu : {400, 600, 1000})
+        essai(QStringLiteral("convertir-%1").arg(voulu), [voulu](Moteur &m, int id) {
+            verifier(m.controleHdr().genre.isEmpty(), QStringLiteral("montage normal : pas de HDR proposé"));
+            Effets e;
+            e.lumieresHdr = voulu;
+            m.reglerEffets(id, e);
+            verifier(m.controleHdr().converti && m.veutHdr(m.controleHdr()) && Effets::depuisJson(e.versJson()) == e,
+                     QStringLiteral("converti %1 : HDR10 proposé, réglage gardé dans le projet").arg(voulu));
+        }, [voulu, nits](const QString &n, const Image10 &im) {
+            const V3 g = im.moyenne(.62, .12, .68, .18), r = im.moyenne(.77, .12, .83, .18), fond = im.moyenne(.4, .4, .9, .5);
+            const double pire = std::max({ecartItp(g, codes(vers2020({128 / 255., 128 / 255., 128 / 255.}))), ecartItp(r, codes(vers2020({200 / 255., 40 / 255., 40 / 255.}))),
+                                          ecartItp(fond, codes(vers2020({60 / 255., 60 / 255., 60 / 255.})))});
+            verifier(pire < 2, n + QStringLiteral(" : gris, rouge et fond inchangés (ΔE ITP %1)").arg(pire, 0, 'f', 2));
+            const double petit = nits(im.moyenne(.507, .213, .518, .23)[0]), grand = nits(im.moyenne(.1, .15, .2, .35)[0]);
+            verifier(petit > voulu * .8 && petit < voulu * 1.03, n + QStringLiteral(" : petite lampe à %1 nits").arg(petit, 0, 'f', 0));
+            verifier(grand > 215 && grand < 203 + (petit - 203) * .75, n + QStringLiteral(" : grande surface retenue, %1 nits").arg(grand, 0, 'f', 0));
+            // dégradé : toujours croissant, et pas de marche plus haute que celles du fichier d'origine
+            double avant = 0, saut = 0, recul = 0;
+            const int y = int(im.h * .8);
+            for (int x = 8; x < im.l - 8; ++x) {
+                double v = 0;
+                for (int k = -4; k <= 4; ++k)
+                    v += im.p[0][size_t(y + k) * im.l + x] / 9.0;
+                if (avant > 0) {
+                    saut = std::max(saut, v - avant);
+                    recul = std::max(recul, avant - v);
+                }
+                avant = v;
+            }
+            verifier(saut < 5 && recul < 1.5, n + QStringLiteral(" : ciel sans bandes (marche la plus haute %1 niveau, recul %2)").arg(saut, 0, 'f', 1).arg(recul, 0, 'f', 1));
+        }, 25, {}, photo);
+    essai("convertir-miroir", effet([](Effets &e) { e.lumieresHdr = 600; e.miroir = 1; e.vignette = 0; e.zoom = 100; }), [nits](const QString &n, const Image10 &im) {
+        const double petit = nits(im.moyenne(.482, .213, .493, .23)[0]);
+        verifier(petit > 480 && petit < 618, n + QStringLiteral(" : conversion puis autre effet, lampe à %1 nits de l'autre côté").arg(petit, 0, 'f', 0));
+    }, 25, {}, photo);
+    essai("convertir-deja-hdr", effet([](Effets &e) { e.lumieresHdr = 1000; }), tel); // une vraie vidéo HDR garde ses lumières
+    { // en exportation normale, la conversion ne change rien
+        exportation::Reglages normal = reglages("mp4", "h264", "");
+        for (const bool oui : {false, true}) {
+            const QString nom = oui ? QStringLiteral("convertir-sdr") : QStringLiteral("normal-photo");
+            if (!seulement.isEmpty() && !QStringLiteral("convertir-sdr").contains(seulement))
+                continue;
+            Moteur m;
+            m.ajouterALaFin(photo);
+            Effets e;
+            e.lumieresHdr = oui ? 1000 : 0;
+            m.reglerEffets(m.clipsV1().first().id, e);
+            lancer(m, nom, normal, [](const Tache &t) {
+                static std::map<QString, std::vector<uint16_t>> lus;
+                const Lu l = relire(t.fichier, {25});
+                if (l.choisies.empty())
+                    return verifier(false, t.nom + QStringLiteral(" : image relue"));
+                lus[t.nom] = l.choisies[0].p[0];
+                if (lus.size() == 2)
+                    verifier(lus.begin()->second == lus.rbegin()->second, QStringLiteral("clip converti, exportation normale : image identique"));
+            }, {}, 27);
+        }
+    }
 }
 } // namespace
 

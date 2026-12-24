@@ -2324,6 +2324,15 @@ void LigneTemps::menuClip(QMenu &menu, int id, int x)
         ms->addAction(tr("Ajouter un visualiseur audio"), this, [this, id] { emit visualiseurDemande(id); });
     }
 
+    if ((video || c.estImage) && fichier && !c.fusionne()) {
+        QAction *a = menu.addAction(tr("Convertir en HDR…"), this, [this, id] {
+            const QVector<int> choisis = selectionMultiple();
+            emit hdrDemande(choisis.contains(id) ? choisis : QVector<int>{id});
+        });
+        a->setCheckable(c.effets.lumieresHdr > 0);
+        a->setChecked(c.effets.lumieresHdr > 0);
+    }
+
     // --- IA sur l'image
     if (video && fichier) {
         auto *mi = menu.addMenu(tr("Enlever un texte ou un élément (IA)"));
