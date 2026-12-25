@@ -55,6 +55,8 @@ public:
     QRectF rectDeTransition(int id) const;
     QRectF rectTete() const;
 
+    int pisteMemeGenre(int piste, bool video) const; // piste de même rang de l'autre genre
+
 signals:
     void selectionChangee(int id);
     void outilChange(LigneTemps::Outil o);
@@ -71,6 +73,7 @@ signals:
     // enlever un texte (IA) : 1 = un texte de plus (choisir les zones), 0 = remettre tous les textes, 2 = remettre le
     // dernier texte enlevé
     void mediaDepose(const QString &chemin, int debut, int piste); // média glissé depuis MÉDIAS, à poser
+    void fichiersDeposes(const QStringList &fichiers, int debut, int piste); // depuis l'Explorateur de Windows
     void hdrDemande(const QVector<int> &ids); // « Convertir en HDR… »
     void texteDemande(int id, int action);
     void volumeEgaliseDemande(int id); // égaliser le volume de ce clip
@@ -110,13 +113,15 @@ private:
         double haut = 0;      // y du haut (défilement compris)
         double hauteur = 0;
     };
-    struct Depot {            // média en train d'être glissé depuis MÉDIAS
+    struct Depot {            // média en train d'être glissé depuis MÉDIAS, ou fichiers depuis l'Explorateur
         QString chemin;
         int duree = 0;        // en images du montage
         bool video = false, son = false;
         int debut = -1;
         int piste = 0;
+        QStringList fichiers; // glissés depuis l'Explorateur (« chemin » est le premier)
     };
+    void entrerFichiers(const QStringList &fichiers);
 
     int imageA(double x) const;      // image sous la position x (en pixels)
     double xDe(int image) const;     // position x d'une image
@@ -128,7 +133,6 @@ private:
     void suivreTete();
     const Rangee *rangee(int piste) const;
     int pisteA(double y) const;      // id de la piste sous y, 0 si aucune
-    int pisteMemeGenre(int piste, bool video) const; // piste de même rang de l'autre genre
     QRectF rectClip(const ClipPose &c) const;
     QRectF rectTransition(const TransitionPose &t) const;
     QRectF croixTransition(const QRectF &bande) const; // bouton × de la transition choisie (coin haut droit)

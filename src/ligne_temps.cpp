@@ -45,6 +45,10 @@
 #include <QScrollBar>
 #include <QSettings>
 #include <QToolTip>
+#include <QCollator>
+#include <QRegularExpression>
+#include "medias.h"
+#include "projets_motion.h"
 
 #include <cmath>
 
@@ -1166,6 +1170,8 @@ void LigneTemps::paintEvent(QPaintEvent *)
             g.sortie = m_depot.duree - 1;
             g.estSon = son;
             g.nom = m_depot.chemin.section(QLatin1Char('/'), -1);
+            if (m_depot.fichiers.size() > 1)
+                g.nom += QStringLiteral("  + %1").arg(m_depot.fichiers.size() - 1);
             dessinerClip(g, false);
         };
         if (m_depot.video)
@@ -1970,8 +1976,67 @@ void LigneTemps::wheelEvent(QWheelEvent *e)
 // ---------------------------------------------------------------------------------------------------------------
 // Glisser-déposer : médias (panneau MÉDIAS) et transitions (panneau TRANSITIONS)
 
+// Fichiers de l'Explorateur que la ligne de temps peut recevoir, dans l'ordre de leurs noms (2 avant 10).
+static QStringList fichiersRecus(const QMimeData *m)
+{
+    QStringList l;
+    static const QStringList extensions = [] {
+        QStringList x;
+        for (auto i = QRegularExpression(QStringLiteral("\\*\\.(\\w+)")).globalMatch(Medias::filtreFichiers()); i.hasNext();)
+            x << i.next().captured(1);
+        return x;
+    }();
+    for (const QUrl &u : m->urls()) {
+        const QFileInfo f(u.toLocalFile());
+        if (u.isLocalFile() && f.isFile() && extensions.contains(f.suffix().toLower()))
+            l << f.absoluteFilePath();
+    }
+    QCollator ordre;
+    ordre.setNumericMode(true);
+    std::sort(l.begin(), l.end(), ordre);
+    return l;
+}
+
+// Toujours une copie : accepter un « déplacement » (touche Maj) laisserait l'Explorateur effacer l'original.
+static void accepterCopie(QDropEvent *e)
+{
+    e->setDropAction(Qt::CopyAction);
+    e->accept();
+}
+
+void LigneTemps::entrerFichiers(const QStringList &fichiers)
+{
+    m_depot = Depot{};
+    const double ips = m_moteur->ips() > 0 ? m_moteur->ips() : 25;
+    for (const QString &f : fichiers) { // le premier lisible donne la place montrée
+        if (projets_motion::estProjet(f)) { // durée connue seulement une fois calculé
+            m_depot.video = true;
+            m_depot.duree = int(std::lround(5 * ips));
+        } else {
+            const InfosMedia i = m_moteur->analyser(f, QSize(32, 18));
+            if (!i.valide)
+                continue;
+            m_depot.video = i.genre != QLatin1String("son");
+            m_depot.son = i.genre != QLatin1String("image") && !i.codecAudio.isEmpty();
+            // (durée d'un son : comptée à 25 images par seconde)
+            m_depot.duree = i.genre == QLatin1String("image")
+                                ? int(std::lround(5 * ips))
+                                : std::max(1, int(std::lround(i.duree / (i.genre == QLatin1String("video") && i.ips > 0 ? i.ips : 25) * ips)));
+        }
+        m_depot.chemin = f;
+        m_depot.fichiers = fichiers;
+        return;
+    }
+}
+
 void LigneTemps::dragEnterEvent(QDragEnterEvent *e)
 {
+    if (e->mimeData()->hasUrls() && !e->mimeData()->hasFormat(TYPE_MEDIA)) {
+        entrerFichiers(fichiersRecus(e->mimeData()));
+        if (!m_depot.fichiers.isEmpty())
+            accepterCopie(e);
+        return;
+    }
     if (e->mimeData()->hasFormat(PanneauTransitions::TYPE_MIME) || e->mimeData()->hasFormat(PanneauEffets::TYPE_MIME)) {
         e->acceptProposedAction();
         return;
@@ -2010,10 +2075,16 @@ void LigneTemps::dragMoveEvent(QDragMoveEvent *e)
         update();
         return;
     }
-    if (e->mimeData()->hasFormat(TYPE_MEDIA) && !m_depot.chemin.isEmpty()) {
-        const int piste = pisteA(e->position().y());
+    const bool fichiers = !m_depot.fichiers.isEmpty();
+    if ((fichiers || e->mimeData()->hasFormat(TYPE_MEDIA)) && !m_depot.chemin.isEmpty()) {
+        int piste = pisteA(e->position().y());
+        if (fichiers) { // on ne sait pas toujours quel genre de fichier on tient : la bonne piste est prise toute seule
+            if (!piste && !m_rangees.isEmpty())
+                piste = (e->position().y() < m_rangees.first().haut ? m_rangees.first() : m_rangees.last()).piste.id;
+            piste = pisteMemeGenre(piste, m_depot.video);
+        }
         // vidéo ou image : pistes vidéo seulement ; son : pistes audio seulement
-        if (!piste || m_moteur->piste(piste).video != m_depot.video) {
+        if (!piste || m_moteur->piste(piste).video != m_depot.video || (fichiers && m_moteur->piste(piste).verrouillee)) {
             m_depot.debut = -1;
             m_repere = -1;
             e->ignore();
@@ -2031,7 +2102,10 @@ void LigneTemps::dragMoveEvent(QDragMoveEvent *e)
             debut = std::max(0, aimanteFin - m_depot.duree);
         m_repere = rep >= 0 ? rep : repFin;
         m_depot.debut = debut;
-        e->acceptProposedAction();
+        if (fichiers)
+            accepterCopie(e);
+        else
+            e->acceptProposedAction();
         update();
         return;
     }
@@ -2071,6 +2145,17 @@ void LigneTemps::dropEvent(QDropEvent *e)
                              e->position().x() < r.center().x());
             e->acceptProposedAction();
         }
+        return;
+    }
+    if (!m_depot.fichiers.isEmpty()) {
+        const Depot d = m_depot;
+        m_depot = Depot{};
+        m_repere = -1;
+        if (d.debut >= 0) {
+            accepterCopie(e);
+            emit fichiersDeposes(d.fichiers, d.debut, d.piste);
+        }
+        update();
         return;
     }
     if (e->mimeData()->hasFormat(TYPE_MEDIA) && m_depot.debut >= 0) {

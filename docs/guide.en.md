@@ -101,7 +101,8 @@ again on the last section seen).
 
 ## Importing media
 
-- **File > Import media…** (Ctrl+I), the **Import…** button, or drag files from Explorer onto the MEDIA panel.
+- **File > Import media…** (Ctrl+I), the **Import…** button, or drag files from Explorer onto the MEDIA panel or straight onto
+  the timeline.
 - Video: MP4, MKV, MOV, AVI, WebM, MTS, MPEG, WMV…; sound: MP3, WAV, FLAC, M4A/AAC, Ogg, Opus, WMA, AIFF, AC3…;
   pictures: JPG, PNG, BMP, TIFF, WebP; **Lottie** animations (.json).
 - You can also open a file with Pixane Video (right-click > Open with): it goes into MEDIA.
@@ -189,6 +190,10 @@ The project remembers the settings: if the work folder has been emptied, the tit
 
 - **Drag** the media from MEDIA onto the timeline: it goes on the track and at the place aimed at (its place is
   shown while dragging; it snaps to clip edges and to the playhead).
+- **Drag files straight from Windows Explorer** onto the timeline: they are added to MEDIA and placed where you aim. Several
+  files: one after the other, in the order of their names. A video or a picture goes on a video track, a sound on an audio
+  track, even if you aim at the other one. A single **Ctrl+Z** removes everything just placed. As from MEDIA, a clip already
+  at that place is covered. Your files stay where they are.
 - Or: **double-click** the thumbnail, the **On the timeline** button, or right-click > **Put on the timeline**:
   the media goes to the end of track V1 (a sound: to the end of A1).
 - A still picture lasts 5 seconds.

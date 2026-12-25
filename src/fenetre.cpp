@@ -9,6 +9,8 @@
 #include <QPainter>
 #include <QDesktopServices>
 #include <QListWidget>
+#include <QMimeData>
+#include <QDragEnterEvent>
 #include <QMouseEvent>
 #include "journal_bord.h"
 #include "occupation.h"
@@ -2561,6 +2563,7 @@ void Fenetre::creerPanneaux()
     connect(m_ligneTemps, &LigneTemps::separationDemandee, this, &Fenetre::separerVoix);
     // après la fin du glisser-déposer : une question peut être posée
     connect(m_ligneTemps, &LigneTemps::mediaDepose, this, &Fenetre::poserMedia, Qt::QueuedConnection);
+    connect(m_ligneTemps, &LigneTemps::fichiersDeposes, this, &Fenetre::poserFichiers, Qt::QueuedConnection);
     connect(m_ligneTemps, &LigneTemps::texteDemande, this, &Fenetre::enleverTexte);
     connect(m_ligneTemps, &LigneTemps::hdrDemande, this, &Fenetre::convertirHdr);
     connect(m_ligneTemps, &LigneTemps::volumeEgaliseDemande, this, &Fenetre::egaliserVolume);
@@ -3549,6 +3552,160 @@ void Fenetre::poserMedia(const QString &chemin, int debut, int piste)
         m_ligneTemps->choisir(id);
     else
         statusBar()->showMessage(tr("Impossible de lire ce fichier."), 5000);
+}
+
+void Fenetre::poserFichiers(const QStringList &fichiers, int debut, int piste)
+{
+    activateWindow(); // le glissement venait d'une autre fenêtre
+    m_medias->importer(fichiers);
+    const QStringList presents = m_medias->chemins();
+    int videoA = debut, sonA = debut, premier = 0, refuses = 0;
+    QString deja; // une seule question pour tous les fichiers posés ensemble
+    m_moteur->commencerLot();
+    for (const QString &f : fichiers) {
+        QString chemin = f;
+        if (projets_motion::estProjet(f)) { // MÉDIAS contient la vidéo calculée
+            chemin.clear();
+            for (const QString &p : presents)
+                if (QFileInfo(projets_motion::source(p)) == QFileInfo(f))
+                    chemin = p;
+        }
+        const InfosMedia i = m_medias->infos(chemin);
+        if (!i.valide) {
+            ++refuses;
+            continue;
+        }
+        QString cle;
+        if (!cadrage::pour(*m_moteur, chemin, this, cle, &deja))
+            break;
+        // l'un après l'autre ; un son parmi des vidéos va sur la piste audio de même rang (et l'inverse)
+        const bool son = i.genre == QLatin1String("son");
+        const int id = m_moteur->poser(chemin, son ? sonA : videoA, m_ligneTemps->pisteMemeGenre(piste, !son), cle);
+        if (!id) {
+            ++refuses;
+            continue;
+        }
+        const int fin = m_moteur->clip(id).fin();
+        if (son)
+            sonA = fin;
+        else
+            videoA = fin;
+        if (!son && !i.codecAudio.isEmpty()) // le son d'une vidéo occupe aussi la piste audio
+            sonA = std::max(sonA, fin);
+        if (!premier)
+            premier = id;
+    }
+    m_moteur->finirLot(premier ? tr("Poser des fichiers") : QString());
+    if (premier)
+        m_ligneTemps->choisir(premier);
+    if (refuses)
+        statusBar()->showMessage(tr("%n fichier(s) impossible(s) à poser.", nullptr, refuses), 6000);
+}
+
+int Fenetre::essaiDepot(const QStringList &fichiers, const QString &image)
+{
+    int erreurs = 0;
+    auto verifier = [&](bool ok, const QString &quoi) {
+        std::printf("%s  %s\n", ok ? "OK    " : "ERREUR", qUtf8Printable(quoi));
+        erreurs += !ok;
+    };
+    // fichiers : vidéo avec son, image, son, vidéo d'une autre taille
+    auto deposer = [&](const QStringList &l, QPointF p, Qt::DropActions actions, bool poser, Qt::DropAction *action = nullptr) {
+        QMimeData m;
+        QList<QUrl> u;
+        for (const QString &f : l)
+            u << QUrl::fromLocalFile(f);
+        m.setUrls(u);
+        QElapsedTimer t;
+        t.start();
+        QDragEnterEvent entree(p.toPoint(), actions, &m, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(m_ligneTemps, &entree);
+        std::printf("        entrée : %lld ms\n", t.elapsed());
+        QDragMoveEvent bouge(p.toPoint(), actions, &m, Qt::LeftButton, Qt::NoModifier);
+        bouge.ignore();
+        QApplication::sendEvent(m_ligneTemps, &bouge);
+        const bool accepte = entree.isAccepted() && bouge.isAccepted();
+        if (poser) {
+            QDropEvent lache(p, actions, &m, Qt::LeftButton, Qt::NoModifier);
+            QApplication::sendEvent(m_ligneTemps, &lache);
+            if (action)
+                *action = lache.dropAction();
+            for (int i = 0; i < 20; ++i)
+                QApplication::processEvents(QEventLoop::AllEvents, 20);
+        } else if (image.isEmpty() || !accepte) {
+            QDragLeaveEvent sort;
+            QApplication::sendEvent(m_ligneTemps, &sort);
+        }
+        return accepte;
+    };
+    QSettings().setValue("montage/cadrage", QStringLiteral("ajuster"));
+    const int v1 = m_moteur->pisteVideo(0), a1 = m_moteur->pisteAudio(0);
+    const double bas = m_ligneTemps->height() - 30;
+    verifier(!deposer({QCoreApplication::applicationFilePath()}, {400, 60}, Qt::CopyAction, false), QStringLiteral("un programme (.exe) est refusé"));
+    Qt::DropAction action = Qt::IgnoreAction;
+    // tout en bas, sous les pistes : la vidéo va quand même sur V1, son son sur A1 ; « déplacer » proposé par l'Explorateur
+    verifier(deposer({fichiers[0]}, {260, bas}, Qt::MoveAction | Qt::CopyAction, true, &action), QStringLiteral("vidéo acceptée sous les pistes"));
+    verifier(action == Qt::CopyAction, QStringLiteral("toujours une copie, jamais un déplacement du fichier"));
+    auto clips = [&](int piste) { return m_moteur->clipsDe(piste); };
+    verifier(clips(v1).size() == 1 && clips(a1).size() == 1, QStringLiteral("vidéo sur V1 et son sur A1"));
+    verifier(m_medias->chemins() == QStringList{QFileInfo(fichiers[0]).absoluteFilePath()}, QStringLiteral("aussi dans MÉDIAS"));
+    verifier(!clips(v1).isEmpty() && m_ligneTemps->groupeChoisi().contains(clips(v1).first().id), QStringLiteral("clip posé choisi"));
+    m_moteur->annuler();
+    verifier(clips(v1).isEmpty() && clips(a1).isEmpty(), QStringLiteral("Ctrl+Z : enlevé"));
+    m_moteur->retablir();
+    // son au-dessus d'une piste vidéo : va sur la piste audio
+    const int n = int(clips(a1).size());
+    m_ligneTemps->ajusterAuMontage();
+    const QRectF r = m_ligneTemps->rectDuClip(clips(v1).first().id);
+    deposer({fichiers[2]}, {r.right() + 40, r.center().y()}, Qt::CopyAction, true);
+    verifier(int(clips(a1).size()) == n + 1 && clips(v1).size() == 1, QStringLiteral("son lâché sur V1 : posé sur A1"));
+    m_moteur->annuler();
+    // plusieurs à la fois, à la suite
+    if (!image.isEmpty()) {
+        deposer(fichiers, {r.right() + 60, r.center().y()}, Qt::CopyAction, false);
+        m_ligneTemps->grab().save(image);
+        QDragLeaveEvent sort;
+        QApplication::sendEvent(m_ligneTemps, &sort);
+    }
+    deposer(fichiers, {r.right() + 3, r.center().y()}, Qt::CopyAction, true);
+    auto l = clips(v1);
+    std::sort(l.begin(), l.end(), [](const ClipPose &a, const ClipPose &b) { return a.debut < b.debut; });
+    bool suite = l.size() == 4;
+    for (int i = 1; suite && i < l.size(); ++i)
+        suite = l[i].debut == l[i - 1].fin();
+    verifier(suite, QStringLiteral("4 fichiers : 3 sur la piste vidéo, l'un contre l'autre (%1 clips)").arg(l.size()));
+    auto s = clips(a1);
+    std::sort(s.begin(), s.end(), [](const ClipPose &a, const ClipPose &b) { return a.debut < b.debut; });
+    bool libres = true;
+    for (int i = 1; i < s.size(); ++i)
+        libres = libres && s[i].debut >= s[i - 1].fin();
+    verifier(s.size() >= 3 && libres, QStringLiteral("sons sur la piste audio, sans se recouvrir (%1)").arg(s.size()));
+    verifier(m_medias->chemins().size() == 4, QStringLiteral("4 fichiers dans MÉDIAS, sans double"));
+    if (!image.isEmpty()) {
+        m_ligneTemps->ajusterAuMontage();
+        QApplication::processEvents();
+        m_ligneTemps->grab().save(QString(image).replace(QStringLiteral(".png"), QStringLiteral("-apres.png")));
+    }
+    m_moteur->annuler();
+    verifier(clips(v1).size() == 1, QStringLiteral("un seul Ctrl+Z enlève les 4"));
+    // depuis MÉDIAS, comme avant
+    {
+        QMimeData m;
+        m.setData(QString::fromLatin1(LigneTemps::TYPE_MEDIA), Medias::donneesGlisser(m_medias->infos(m_medias->chemins().first()), m_medias->chemins().first()));
+        const QPointF p(r.right() + 40, r.center().y());
+        QDragEnterEvent entree(p.toPoint(), Qt::CopyAction, &m, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(m_ligneTemps, &entree);
+        QDragMoveEvent bouge(p.toPoint(), Qt::CopyAction, &m, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(m_ligneTemps, &bouge);
+        QDropEvent lache(p, Qt::CopyAction, &m, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(m_ligneTemps, &lache);
+        QApplication::processEvents();
+        verifier(clips(v1).size() == 2, QStringLiteral("glisser depuis MÉDIAS : marche toujours"));
+        m_moteur->annuler();
+    }
+    m_moteur->verrouillerPiste(v1, true);
+    verifier(!deposer({fichiers[0]}, {r.right() + 40, r.center().y()}, Qt::CopyAction, false), QStringLiteral("piste verrouillée : refusé"));
+    return erreurs;
 }
 
 void Fenetre::aPropos()

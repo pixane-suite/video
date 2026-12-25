@@ -12,7 +12,7 @@ le montage.
 Trois façons de faire, au choix :
 
 - cliquer sur **Importer…** (**1**), ou appuyer sur **Ctrl+I**, puis choisir les fichiers ;
-- **glisser** les fichiers depuis l'Explorateur dans le panneau **MÉDIAS** ;
+- **glisser** les fichiers depuis l'Explorateur dans le panneau **MÉDIAS**, ou directement sur la **ligne de temps** ;
 - dans l'Explorateur, faire un clic droit sur un fichier, puis **Ouvrir avec > Pixane Video**.
 
 ![Le bouton Importer du panneau MÉDIAS](images/03-1.webp)

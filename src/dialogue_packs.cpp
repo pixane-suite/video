@@ -229,8 +229,10 @@ void DialoguePacks::creer()
 
 void DialoguePacks::dragEnterEvent(QDragEnterEvent *e)
 {
-    if (e->mimeData()->hasUrls())
-        e->acceptProposedAction();
+    if (e->mimeData()->hasUrls()) { // une copie, jamais un déplacement : l'Explorateur effacerait l'original
+        e->setDropAction(Qt::CopyAction);
+        e->accept();
+    }
 }
 
 void DialoguePacks::dropEvent(QDropEvent *e)

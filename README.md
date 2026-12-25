@@ -220,7 +220,7 @@ la dernière rubrique vue).
 ## Importer des médias
 
 - **Fichier > Importer des médias…** (Ctrl+I), le bouton **Importer…**, ou glisser des fichiers depuis l'Explorateur
-  dans le panneau MÉDIAS.
+  dans le panneau MÉDIAS, ou directement sur la ligne de temps.
 - Vidéos : MP4, MKV, MOV, AVI, WebM, MTS, MPEG, WMV… ; sons : MP3, WAV, FLAC, M4A/AAC, Ogg, Opus, WMA, AIFF, AC3… ;
   images : JPG, PNG, BMP, TIFF, WebP ; animations **Lottie** (.json).
 - On peut aussi ouvrir un fichier avec Pixane Video (clic droit > Ouvrir avec) : il arrive dans MÉDIAS.
@@ -309,6 +309,10 @@ Motion et le modèle doivent être là).
 
 - **Glisser** le média depuis MÉDIAS sur la ligne de temps : il se pose sur la piste et à l'endroit visés (sa
   place est montrée pendant le glissement ; il s'aimante aux bords des clips et à la tête de lecture).
+- **Glisser des fichiers directement depuis l'Explorateur de Windows** sur la ligne de temps : ils s'ajoutent à MÉDIAS et se posent
+  à l'endroit visé. Plusieurs fichiers : l'un après l'autre, dans l'ordre de leurs noms. Une vidéo ou une image va
+  sur une piste vidéo, un son sur une piste audio, même si vous visez l'autre. Un seul **Ctrl+Z** enlève tout ce qui vient d'être
+  posé. Comme depuis MÉDIAS, un clip déjà présent à cet endroit est recouvert. Vos fichiers restent où ils sont.
 - Ou : **double-clic** sur la vignette, le bouton **Sur la ligne de temps**, ou clic droit > **Poser sur la ligne
   de temps** : le média se place à la fin de la piste V1 (un son : à la fin de A1).
 - Une image fixe dure 5 secondes.

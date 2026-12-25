@@ -263,6 +263,15 @@ int main(int argc, char *argv[])
             std::fflush(stdout);
             std::_Exit(e ? 1 : 0);
         }
+        // essais : PIXANE_ESSAI_DEPOT=<vidéo avec son>|<image>|<son>|<vidéo> : glissés depuis l'Explorateur, puis quitte
+        if (const QString v = qEnvironmentVariable("PIXANE_ESSAI_DEPOT"); !v.isEmpty()) {
+            fenetre->show();
+            QApplication::processEvents();
+            const int e = fenetre->essaiDepot(v.split(QLatin1Char('|')), qEnvironmentVariable("PIXANE_ESSAI_IMAGE"));
+            std::printf("\n%s (%d erreur(s))\n", e ? "ÉCHEC" : "TOUT EST JUSTE", e);
+            std::fflush(stdout);
+            std::_Exit(e ? 1 : 0);
+        }
         // essais : PIXANE_ESSAI_BARRE=<png> : barre d'outils personnalisable, puis quitte
         if (qEnvironmentVariableIsSet("PIXANE_ESSAI_BARRE")) {
             fenetre->show();

@@ -9,6 +9,7 @@ Les installateurs gardent le numéro 0.32.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
+- **Fichiers posés directement sur la ligne de temps** depuis l'Explorateur de Windows (un ou plusieurs, à la suite), sans passer par MÉDIAS.
 - README, guide, À propos : l'IA travaille sur l'ordinateur, pas en ligne ; plus lent qu'un service payant, mais gratuit et privé.
 - **HDR10 et HLG (première partie, branche hdr10)** : un montage de vidéos HDR s'exporte en vrai HDR 10 bits (H.265 ou
   AV1), lumière de référence gardée, fichier relu à la fin (« HDR10 vérifié ») ; pastille HDR10 / HLG / 10 bits dans
@@ -49,6 +50,7 @@ Les installateurs gardent le numéro 0.32.0 jusqu'à la prochaine publication.
 
 ## Corrections
 
+- Fichiers glissés dans Pixane Video avec Maj enfoncée : toujours copiés, jamais déplacés (l'Explorateur pouvait effacer l'original).
 - **Image en trop à la fin d'une vidéo** : la longueur donnée par MLT comptait souvent une image de plus que le
   fichier (vérifié sur 7 clips) ; sur cette image, un texte effacé pouvait revenir un instant. Pixane Video compte
   maintenant les vraies images (lues à la fin du fichier), aussi dans les projets déjà enregistrés.

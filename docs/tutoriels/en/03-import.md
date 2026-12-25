@@ -11,7 +11,7 @@
 Three ways, take your pick:
 
 - click **Import…** (**1**), or press **Ctrl+I**, then choose the files;
-- **drag** the files from File Explorer into the **MEDIA** panel;
+- **drag** the files from File Explorer into the **MEDIA** panel, or straight onto the **timeline**;
 - in File Explorer, right-click a file, then **Open with > Pixane Video**.
 
 ![The Import button of the MEDIA panel](images/03-1.webp)

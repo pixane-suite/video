@@ -63,6 +63,7 @@ public:
     int essaiRouvrir(const QString &video, const QString &dossier); // essai de Ctrl+Z après fermeture : nb d'erreurs
     int essaiRetouche(const QString &video, const QString &dossier); // essai de « Modifier le montage » : nb d'erreurs
     int essaiLier(const QString &video); // essai de la sélection multiple et du lien (vrais clics) : nb d'erreurs
+    int essaiDepot(const QStringList &fichiers, const QString &image); // fichiers de l'Explorateur sur la ligne de temps : nb d'erreurs
     int essaiQuitter(const QString &video, const QString &dossier); // fermeture pendant une exportation : nb d'erreurs
     int essaiBarre(const QString &image); // essai de la barre personnalisable (image de la fenêtre de choix) : nb d'erreurs
 
@@ -100,6 +101,7 @@ private:
     void supprimerChoix();
     void ajouterALaLigneDeTemps(const QStringList &chemins);
     void poserMedia(const QString &chemin, int debut, int piste);
+    void poserFichiers(const QStringList &fichiers, int debut, int piste); // glissés depuis l'Explorateur : importés puis posés
     void aPropos();
     void ajouterVisualiseur(int id); // pour ce clip (et son son lié), ou tout le son du montage
     void separerVoix(int id, const QString &mode); // voix / musique (IA) pour le son de ce clip
