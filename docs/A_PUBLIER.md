@@ -65,7 +65,7 @@ Les installateurs gardent le numéro 0.32.0 jusqu'à la prochaine publication.
 ## Le jour de la publication
 
 - [ ] Numéro de version (`CMakeLists.txt` et ligne en tête des guides) selon la règle A.B.C.
-- [ ] `python outils/readme.py` (guide recopié dans les README), « Ce que Pixane Video sait faire » à jour.
+- [ ] README (« Ce que Pixane Video sait faire ») à jour ; wiki : `python outils/wiki.py <dossier du wiki>` puis envoi (guide, tutoriels, docs/questions.*.md).
 - [ ] FEUILLE_DE_ROUTE : « Dernière version publiée » ; Issue « Feuille de route » sur GitHub.
 - [ ] **Signature** : après l'installateur, `signer-version.cmd` (dans D:\clone adobe premier, choix 1 = Video) puis joindre
       `pixane-maj.json` et `pixane-maj.json.sig` (publication\installateur) à la release, avec l'installateur.
