@@ -9,6 +9,12 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parent.parent
 DEPOT = "https://github.com/pixane-suite/video"
 IMAGES = "https://raw.githubusercontent.com/pixane-suite/video/main/docs/tutoriels"
+LOGO = "https://raw.githubusercontent.com/pixane-suite/video/main/ressources/pixane-video-256.png"
+
+
+def logo(taille: int, lien: str) -> str:
+    return f'<p align="center"><a href="{lien}"><img src="{LOGO}" alt="Pixane Video" width="{taille}"></a></p>\n\n'
+
 
 # pages du guide : (nom fr, titre fr, nom en, titre en, rang des chapitres du guide)
 PAGES = [
@@ -126,20 +132,20 @@ def fabriquer() -> dict[str, str]:
         guide = "\n".join(f"- [{p[k + 1]}]({p[k]})" for p in PAGES)
         autre = "[English version](Home-English)" if langue == "fr" else "[Version française](Home)"
         pages["Home" if langue == "fr" else t["accueil"]] = (
-            f"{t['intro']} {autre}\n\n{t['debut'].format(liste[0][1], liste[0][0])}\n\n## {t['guide']}\n\n{guide}\n\n"
+            logo(128, DEPOT) + f"{t['intro']} {autre}\n\n{t['debut'].format(liste[0][1], liste[0][0])}\n\n## {t['guide']}\n\n{guide}\n\n"
             f"## {t['tutos']}\n\n[{t['tutos']} ({len(liste)})]({t['tutos']})\n\n## {t['titre_faq']}\n\n[{t['titre_faq']}]({t['faq']})\n\n"
             f"---\n\n{t['note']}\n\n[{t['telecharger']}]({DEPOT}/releases) · [GitHub]({DEPOT})\n")
         menu.append((langue, f"**[{'Français' if langue == 'fr' else 'English'}]({'Home' if langue == 'fr' else t['accueil']})**\n\n"
                      f"- [{t['tutos']}]({t['tutos']})\n- [{t['titre_faq']}]({t['faq']})\n\n<details{' open' if langue == 'fr' else ''}>"
                      f"<summary>{t['guide']}</summary>\n\n{guide}\n\n</details>\n"))
-    pages["_Sidebar"] = "\n---\n\n".join(m for _l, m in menu)
+    pages["_Sidebar"] = logo(72, DEPOT + "/wiki") + "\n---\n\n".join(m for _l, m in menu)
     pages["_Footer"] = f"[Pixane Video]({DEPOT}) · Suite Pixane · © 2026 Georges Christophe (chrypox)\n"
     return pages
 
 
 def verifier(pages: dict[str, str]) -> list[str]:
     """Chaque lien interne mène à une page et à une partie qui existent ; chaque image existe dans le dépôt."""
-    fautes = []
+    fautes = [] if (RACINE / "ressources" / LOGO.rsplit("/", 1)[1]).is_file() else ["logo absent"]
     ancres = {n: {ancre(x) for _k, x in titres(t)} for n, t in pages.items()}
     for nom, texte in pages.items():
         for lien in re.findall(r"\]\(([^)\s]+)\)", texte):
@@ -160,12 +166,16 @@ def apercu(pages: dict[str, str], dossier: Path) -> None:
     dossier.mkdir(parents=True, exist_ok=True)
 
     def html(texte: str) -> str:
+        # le logo (HTML) est mis à part : Qt perd le texte qui suit un bloc HTML
+        m = re.match(r'<p align="center">.*?</p>\n', texte)
+        haut, texte = (m[0], texte[m.end():]) if m else ("", texte)
         d = QTextDocument()
         d.setMarkdown(re.sub(r"</?(details|summary)[^>]*>", "", texte), QTextDocument.MarkdownDialectGitHub)
         h = re.search(r"<body[^>]*>(.*)</body>", d.toHtml(), re.S)[1]
         h = re.sub(r' style="[^"]*"', "", h).replace(IMAGES, (RACINE / "docs/tutoriels").as_uri())
+        haut = haut.replace(LOGO, (RACINE / "ressources/pixane-video-256.png").as_uri())
         h = re.sub(r"<(h[1-4])>(.*?)</\1>", lambda m: f'<{m[1]} id="{ancre(re.sub("<[^>]+>", "", m[2]))}">{m[2]}</{m[1]}>', h, flags=re.S)
-        return re.sub(r'href="(?!http|file|mailto|#)([^"#]+)', r'href="\1.html', h)
+        return haut + re.sub(r'href="(?!http|file|mailto|#)([^"#]+)', r'href="\1.html', h)
 
     style = ("body{font:16px/1.55 'Segoe UI',sans-serif;margin:0;color:#1f2328}main{max-width:900px;padding:24px 32px}"
              "nav{width:270px;padding:24px;border-left:1px solid #d1d9e0;font-size:14px}.p{display:flex;max-width:1280px;margin:auto}"
@@ -174,7 +184,7 @@ def apercu(pages: dict[str, str], dossier: Path) -> None:
     cote = html(pages["_Sidebar"])
     for nom, texte in pages.items():
         if not nom.startswith("_"):
-            titre = "" if texte.startswith("# ") else f"<h1>{nom.replace('-', ' ')}</h1>"
+            titre = "" if re.search(r"(?m)^# ", texte) else f"<h1>{nom.replace('-', ' ')}</h1>"
             (dossier / f"{nom}.html").write_text(
                 f"<!doctype html><meta charset=utf-8><title>{nom.replace('-', ' ')}</title><style>{style}</style><div class=p><main>{titre}"
                 f"{html(texte)}</main><nav>{cote}</nav></div>", encoding="utf-8")
