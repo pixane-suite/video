@@ -86,6 +86,7 @@ def fabriquer() -> dict[str, str]:
         t = T[langue]
         ch = chapitres(langue)
         version = re.search(r"(?m)^\*Version .+$", lire(RACINE / f"docs/guide.{langue}.md"))[0]
+        pour_qui = re.search(r"(?m)^\*\*(?:Pour qui|Who is it for).+$", lire(RACINE / f"docs/guide.{langue}.md"))[0]
         ou = {}                                                    # ancre du guide -> page
         corps = {}
         for p in PAGES:
@@ -133,7 +134,7 @@ def fabriquer() -> dict[str, str]:
         guide = "\n".join(f"- [{p[k + 1]}]({p[k]})" for p in PAGES)
         autre = "[English version](Home-English)" if langue == "fr" else "[Version française](Home)"
         pages["Home" if langue == "fr" else t["accueil"]] = (
-            logo(128, DEPOT) + f"{t['intro']} {autre}\n\n{version}\n\n{t['debut'].format(liste[0][1], liste[0][0])}\n\n## {t['guide']}\n\n{guide}\n\n"
+            logo(128, DEPOT) + f"{t['intro']} {autre}\n\n{version}\n\n{pour_qui}\n\n{t['debut'].format(liste[0][1], liste[0][0])}\n\n## {t['guide']}\n\n{guide}\n\n"
             f"## {t['tutos']}\n\n[{t['tutos']} ({len(liste)})]({t['tutos']})\n\n## {t['titre_faq']}\n\n[{t['titre_faq']}]({t['faq']})\n\n"
             f"---\n\n{t['note']}\n\n[{t['telecharger']}]({DEPOT}/releases) · [GitHub]({DEPOT})\n")
         menu.append((langue, f"**[{'Français' if langue == 'fr' else 'English'}]({'Home' if langue == 'fr' else t['accueil']})**\n\n"

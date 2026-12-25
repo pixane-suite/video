@@ -48,6 +48,8 @@ Les installateurs gardent le numéro 0.32.0 jusqu'à la prochaine publication.
   clair est reconnue ; le décor visible plus tard dans le plan est cherché jusqu'à 3 s plus loin et recalé directement
   (Loïc Nottet, Mr/Mme : vraies fenêtres au lieu de fenêtres inventées).
 
+- README et guide : « Pour qui ? » complété (Pixane Video ne prétend pas remplacer les grands logiciels, il rend le montage accessible), comme dans À propos.
+
 ## Corrections
 
 - Fichiers glissés dans Pixane Video avec Maj enfoncée : toujours copiés, jamais déplacés (l'Explorateur pouvait effacer l'original).

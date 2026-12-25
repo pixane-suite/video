@@ -9,6 +9,8 @@ for readme, guide in (("README.md", "docs/guide.fr.md"), ("README.en.md", "docs/
     lignes = texte.split("\n")
     if lignes and lignes[0].startswith("# "):
         lignes = lignes[1:]
+    # « Pour qui ? » est déjà en haut du README
+    lignes = [x for x in lignes if not x.startswith(("**Pour qui ?**", "**Who is it for?**"))]
     corps = "\n".join(lignes).strip("\n")
     chemin = RACINE / readme
     r = chemin.read_text(encoding="utf-8")

@@ -9,7 +9,7 @@ Part of the **[Pixane Suite](https://github.com/pixane-suite)**: free programs t
 
 Free **video editing** software for Windows, with artificial intelligence that **runs entirely on your PC**. Interface in French and English. For every use: music videos and animated covers, social media videos, family and travel videos, tutorials and screen recordings.
 
-**Who is it for?** Pixane Video is designed for people who are new to video editing, or have little experience: the tools go straight to the point, the AI does the hard work, and the help explains every setting step by step, with 45 illustrated tutorials.
+**Who is it for?** Pixane Video is designed for people who are new to video editing, or have little experience: the tools go straight to the point, the AI does the hard work, and the help explains every setting step by step, with 46 illustrated tutorials. Pixane Video does not claim to replace programs such as Premiere Pro, DaVinci Resolve or Kdenlive, which remain the reference for advanced work: it aims to make video editing accessible to everyone.
 
 > **No online AI.** Pixane Video never sends your videos over the Internet: subtitles, cut-out, voice and music, removed texts… everything is computed on your computer, with models installed on your disk. No account, no subscription, no watermark, no limit.
 >
@@ -114,6 +114,7 @@ What follows is the full guide. It is the same text as the `docs\guide.en.md` fi
 
 <!-- guide -->
 *Version 0.32.0 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
+
 
 ## The window
 
