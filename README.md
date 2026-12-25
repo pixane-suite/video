@@ -20,6 +20,7 @@ Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence arti
 **Montage**
 - Projets **.pixvid** : récents, sauvegarde automatique et récupération après un plantage, rassembler un projet (médias copiés à côté)
 - Import de vidéos, images et sons (MP4, MOV, MKV, WebM, AVI, MTS, ProRes, AV1, PNG, JPEG, WebP, MP3, WAV, FLAC…), clips **avec transparence** (ProRes 4444, suite PNG, WebM VP9) et **animations Lottie** (.json)
+- **Fichiers glissés d'un dossier Windows** directement sur la ligne de temps, un ou plusieurs, posés à la suite
 - Ligne de temps à pistes libres : couper, déplacer, rogner, magnétisme, annuler / rétablir, copier / coller, coller les effets, son lié ou séparé, vignettes et formes d'onde ; **outils de la souris** (rasoir, rogner et décaler la suite, déplacer une coupe, glisser le contenu…), **pistes verrouillables**, couleur des clips, menu du clic droit complet
 - **Lier des clips** (image, son…) pour les déplacer, couper et rogner ensemble ; **Ctrl+Z rouvre même un projet fermé**
 - Marqueurs, chapitres YouTube, marqueurs posés **sur le rythme** de la musique
@@ -61,6 +62,7 @@ Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence arti
 - **File d'exportation** en arrière-plan avec préréglages (YouTube, Instagram, TikTok, famille…) : MP4, MOV, MKV, WebM, GIF, suite PNG, son seul ; H.264, H.265, AV1, VP9, ProRes… par la carte graphique (NVIDIA, Intel Quick Sync) ou le processeur ; son stéréo ou 5.1 ; **volume final** réglé (-14, -16 ou -23 LUFS) pour que chaque vidéo sonne aussi fort
 - File d'exportation lancée quand vous le voulez (**Démarrer**) : **pause et reprise**, **arrêter** toute la file ou un seul export, finir le fichier en cours avant de s'arrêter ou de quitter, **modifier** ou **refaire** un export fini, **liste enregistrée toute seule** pour la finir plus tard, nom déjà pris signalé ; **logo** placé à la souris ; notification et extinction du PC à la fin ; exportations finies gardées après la fermeture, **montage d'une exportation modifié sur la ligne de temps**
 - **Qualité constante, débit maximal** et **compression en 2 passes** (VP9, AV1) pour des fichiers légers ; pistes coupées ou masquées et vidéos sans son signalées avant d'exporter ; **ménage automatique** du dossier de travail
+- **HDR10 et HLG** : une vidéo HDR est montée et exportée en vrai HDR 10 bits, fichier vérifié à la fin (préréglages YouTube HDR et Télé HDR), ou en couleurs normales sans devenir terne ; **Convertir en HDR** donne plus de lumière à une vidéo normale
 
 **Confort**
 - Interface en **français** et en **anglais**, **traduisible par chacun dans sa langue** (classeur Excel à remplir, essayé tout de suite) ; thème clair ou sombre, **police et taille du texte** au choix, taille de l'interface de 75 % à 200 % ; **occupation du PC** (processeur, carte graphique, mémoires) en bas de la fenêtre
@@ -113,7 +115,7 @@ Bienvenue à tous les futurs utilisateurs de Pixane Video !
 Ce qui suit est le guide complet. C'est le même texte que le fichier `docs\guide.fr.md` livré avec le programme et affiché dans sa fenêtre **Aide > Guide de Pixane Video** (avec une recherche ; **F1** l'ouvre sur les raccourcis). Les tutoriels sont dans [`docs/tutoriels/fr`](docs/tutoriels/fr).
 
 <!-- guide -->
-*Version 0.32.0 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
+*Version 0.33.0 — **version en cours de développement, pas encore finie** : des fonctions manquent, d'autres peuvent encore changer ou avoir des défauts.*
 
 
 ## La fenêtre

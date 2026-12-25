@@ -20,6 +20,7 @@ Free **video editing** software for Windows, with artificial intelligence that *
 **Editing**
 - **.pixvid** projects: recent files, autosave and recovery after a crash, collect a project (media copied next to it)
 - Import videos, images and sounds (MP4, MOV, MKV, WebM, AVI, MTS, ProRes, AV1, PNG, JPEG, WebP, MP3, WAV, FLAC…), clips **with transparency** (ProRes 4444, PNG sequence, WebM VP9) and **Lottie animations** (.json)
+- **Files dragged from a Windows folder** straight onto the timeline, one or several, placed one after another
 - Timeline with free tracks: cut, move, trim, snapping, undo / redo, copy / paste, paste effects, linked or separate sound, thumbnails and waveforms; **mouse tools** (razor, ripple trim, rolling edit, slip…), **lockable tracks**, clip colours, full right-click menu
 - **Link clips** (picture, sound…) to move, cut and trim them together; **Ctrl+Z even reopens a closed project**
 - Markers, YouTube chapters, markers placed **on the beat** of the music
@@ -61,6 +62,7 @@ Free **video editing** software for Windows, with artificial intelligence that *
 - Background **export queue** with presets (YouTube, Instagram, TikTok, family…): MP4, MOV, MKV, WebM, GIF, PNG sequence, sound only; H.264, H.265, AV1, VP9, ProRes… by the graphics card (NVIDIA, Intel Quick Sync) or the processor; stereo or 5.1 sound; **final loudness** set (-14, -16 or -23 LUFS) so every video sounds equally loud
 - Export queue started when you want (**Start**): **pause and resume**, **stop** the whole queue or a single export, finish the current file before stopping or quitting, **change** or **redo** a finished export, **list saved automatically** to finish it later, name already taken flagged; **logo** placed with the mouse; notification and PC shutdown at the end; finished exports kept after closing, **an export's sequence changed on the timeline**
 - **Constant quality, maximum bitrate** and **2-pass compression** (VP9, AV1) for light files; muted or hidden tracks and videos without sound flagged before exporting; **automatic clean-up** of the work folder
+- **HDR10 and HLG**: an HDR video is edited and exported in true 10-bit HDR, with the file checked at the end (YouTube HDR and TV HDR presets), or in normal colours without looking dull; **Convert to HDR** gives more light to a normal video
 
 **Comfort**
 - Interface in **French** and **English**, **translatable by anyone into their language** (an Excel workbook to fill in, tried right away); light or dark theme, **font and text size** of your choice, interface size from 75 % to 200 %; **PC usage** (processor, graphics card, memory) at the bottom of the window
@@ -113,7 +115,7 @@ Welcome to all future Pixane Video users!
 What follows is the full guide. It is the same text as the `docs\guide.en.md` file shipped with the program and shown in its **Help > Pixane Video guide** window (with a search; **F1** opens it on the shortcuts). The tutorials are in [`docs/tutoriels/en`](docs/tutoriels/en).
 
 <!-- guide -->
-*Version 0.32.0 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
+*Version 0.33.0 — **work-in-progress version, not finished yet**: some features are missing, others may still change or have flaws.*
 
 
 ## The window
