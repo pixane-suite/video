@@ -40,13 +40,13 @@ T = {
                prec="Précédent", suiv="Suivant", sommaire="Dans cette page", telecharger="Télécharger",
                intro="Bienvenue dans l'aide de **Pixane Video**, logiciel de montage vidéo gratuit pour Windows.",
                debut="Première fois ? Commencez par le tutoriel **[{}]({})**.",
-               note="Les mêmes textes sont dans le logiciel : **Aide > Guide** et **Aide > Tutoriels** (F1), avec une recherche.",
+               note="Les mêmes textes sont dans le logiciel : **Aide > Guide de Pixane Video** et **Aide > Tutoriels** (F1), avec une recherche.",
                liste="Pas à pas, avec des images. Durée : 5 à 10 minutes chacun."),
     "en": dict(accueil="Home-English", guide="Guide", tutos="Tutorials", faq="Frequently-asked-questions",
                titre_faq="Frequently asked questions", prec="Previous", suiv="Next", sommaire="On this page", telecharger="Download",
                intro="Welcome to the help of **Pixane Video**, free video editing software for Windows.",
                debut="First time? Start with the tutorial **[{}]({})**.",
-               note="The same texts are in the program: **Help > Guide** and **Help > Tutorials** (F1), with a search.",
+               note="The same texts are in the program: **Help > Pixane Video guide** and **Help > Tutorials** (F1), with a search.",
                liste="Step by step, with pictures. 5 to 10 minutes each."),
 }
 
@@ -85,6 +85,7 @@ def fabriquer() -> dict[str, str]:
     for langue, k in (("fr", 0), ("en", 2)):
         t = T[langue]
         ch = chapitres(langue)
+        version = re.search(r"(?m)^\*Version .+$", lire(RACINE / f"docs/guide.{langue}.md"))[0]
         ou = {}                                                    # ancre du guide -> page
         corps = {}
         for p in PAGES:
@@ -132,7 +133,7 @@ def fabriquer() -> dict[str, str]:
         guide = "\n".join(f"- [{p[k + 1]}]({p[k]})" for p in PAGES)
         autre = "[English version](Home-English)" if langue == "fr" else "[Version française](Home)"
         pages["Home" if langue == "fr" else t["accueil"]] = (
-            logo(128, DEPOT) + f"{t['intro']} {autre}\n\n{t['debut'].format(liste[0][1], liste[0][0])}\n\n## {t['guide']}\n\n{guide}\n\n"
+            logo(128, DEPOT) + f"{t['intro']} {autre}\n\n{version}\n\n{t['debut'].format(liste[0][1], liste[0][0])}\n\n## {t['guide']}\n\n{guide}\n\n"
             f"## {t['tutos']}\n\n[{t['tutos']} ({len(liste)})]({t['tutos']})\n\n## {t['titre_faq']}\n\n[{t['titre_faq']}]({t['faq']})\n\n"
             f"---\n\n{t['note']}\n\n[{t['telecharger']}]({DEPOT}/releases) · [GitHub]({DEPOT})\n")
         menu.append((langue, f"**[{'Français' if langue == 'fr' else 'English'}]({'Home' if langue == 'fr' else t['accueil']})**\n\n"
