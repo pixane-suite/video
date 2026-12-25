@@ -11,6 +11,7 @@ Les installateurs gardent le numéro 0.33.0 jusqu'à la prochaine publication.
 
 ## Corrections
 
+- Guide FR / EN (wiki déjà à jour) : modèles de l'IA et réglages d'exportation des Préférences, Vider la liste des projets récents ; titre anglais « Search what is said ».
 ## Le jour de la publication
 
 - [ ] Numéro de version (`CMakeLists.txt` et ligne en tête des guides) selon la règle A.B.C.

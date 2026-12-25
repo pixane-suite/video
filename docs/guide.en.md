@@ -39,7 +39,7 @@ Each panel can be hidden or shown again from the **View** menu.
   where they are.
 - **File > Save** (**Ctrl+S**, or the disk button); **Save as…** (**Ctrl+Shift+S**) for a copy under another name.
   Folder suggested the first time: `Documents\Pixane Video`.
-- **File > Open a project…** (**Ctrl+O**, or the folder button), **Recent projects**, or double-click a .pixvid
+- **File > Open a project…** (**Ctrl+O**, or the folder button), **Recent projects** (at the bottom of that menu, **Clear the list**; the projects stay on the disk), or double-click a .pixvid
   file. **New project** (**Ctrl+N**): an empty edit; the **Edit settings** window opens to choose its size and frame
   rate (see below). **Close project** (**Ctrl+Shift+W**): the edit, the MEDIA and the preview picture are cleared.
 - **Sequence > Edit settings…**: the **frame size** and the **frame rate** (frames per second) of the edit. On the left,
@@ -79,7 +79,9 @@ again on the last section seen).
   window** (movable and resizable, it keeps its place and size from one time to the next); the **screen** where it
   opens (automatic: the second screen if there is one); the **light copies** (see below).
 - **Edit**: what to do with a video or picture of another size than the edit (ask, fit, fill, original size);
-  Windows notification when an export is finished, tune at the end of the queue.
+  Windows notification when an export is finished, tune at the end of the queue;
+  export added to a stopped queue: ask whether to start it, start it right away, or wait for **Start**; finished exports
+  kept in the list after closing, with the number of days.
 - **Folders**: projects (`Documents\Pixane Video`), exports (`Videos`, or the last folder chosen when exporting),
   automatic backups and **work folder** (`%LOCALAPPDATA%\Pixane\Pixane Video\travail`). **Browse…** to choose
   another one, the arrow to go back to the default folder. The work folder holds files that are remade
@@ -100,6 +102,10 @@ again on the last section seen).
   **AI power**: *Minimum* (processor and graphics card limited, about twice as slow, the computer stays usable), *Normal*
   (full speed, other programs go first) or *Maximum* (the fastest, other programs may slow down); this choice also
   applies to Pixane Photo and changes at once, even during a calculation.
+  The **other models** are downloaded or deleted in the same place: removing a text (detection and invented background),
+  tracking a moving object, upscaling a video, smooth slow motion. With the AI engine of the Pixane Suite: **Redraw invented
+  areas in high definition (Flux Fill)**, **Finish erasing with the video AI (Wan VACE)** and its **fast mode** (see
+  "Removing a text or an object").
 
 ## Importing media
 
@@ -1129,6 +1135,8 @@ style; the original ones are hidden if the box is ticked (their track stays: the
   goes through English (two models).
 - The translation is automatic: read it again. A subtitle is corrected with a double-click.
 - For a translated subtitle file (YouTube…), then export as .srt: only visible subtitles are written.
+
+### Search what is said
 
 **Subtitles > Search what is said…** (**Ctrl+F**): type a word or phrase, the list shows each passage where it is
 said, with its time. A click (or **Enter** for the next one) takes the playhead **to the exact word**. Accents,

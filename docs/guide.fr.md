@@ -39,7 +39,7 @@ Chaque panneau peut être caché ou remis par le menu **Affichage**.
   dedans : le projet retient où ils se trouvent.
 - **Fichier > Enregistrer** (**Ctrl+S**, ou le bouton disquette) ; **Enregistrer sous…** (**Ctrl+Maj+S**) pour une
   copie sous un autre nom. Dossier proposé la première fois : `Documents\Pixane Video`.
-- **Fichier > Ouvrir un projet…** (**Ctrl+O**, ou le bouton dossier), **Projets récents**, ou double-clic sur un
+- **Fichier > Ouvrir un projet…** (**Ctrl+O**, ou le bouton dossier), **Projets récents** (en bas de ce menu, **Vider la liste** ; les projets restent sur le disque), ou double-clic sur un
   fichier .pixvid. **Nouveau projet** (**Ctrl+N**) : un montage vide ; la fenêtre **Réglages du montage** s'ouvre
   pour choisir sa taille et sa cadence (voir plus bas). **Fermer le projet** (**Ctrl+Maj+W**) : le montage, les
   MÉDIAS et l'image de l'aperçu sont vidés.
@@ -83,7 +83,9 @@ la dernière rubrique vue).
   part** (déplaçable et redimensionnable, elle garde sa place et sa taille d'une fois à l'autre) ; l'**écran** où il
   s'ouvre (automatique : le 2e écran s'il y en a un) ; les **copies allégées** (voir plus bas).
 - **Montage** : que faire d'une vidéo ou d'une image d'une autre taille que le montage (demander, ajuster, remplir,
-  taille d'origine) ; notification de Windows quand une exportation est finie, mélodie à la fin de la liste.
+  taille d'origine) ; notification de Windows quand une exportation est finie, mélodie à la fin de la liste ;
+  exportation ajoutée à une file à l'arrêt : demander s'il faut la lancer, la lancer tout de suite ou attendre
+  **Démarrer** ; exportations finies gardées dans la liste après la fermeture, avec le nombre de jours.
 - **Dossiers** : projets (`Documents\Pixane Video`), exportations (`Vidéos`, ou le dernier dossier choisi en
   exportant), sauvegardes automatiques et **dossier de travail** (`%LOCALAPPDATA%\Pixane\Pixane Video\travail`).
   **Parcourir…** pour en choisir un autre, la flèche pour revenir au dossier de base. Le dossier de travail contient
@@ -103,8 +105,12 @@ la dernière rubrique vue).
   vidéo ; **Processeur seulement** sert si une carte pose problème (plus lent). **Puissance de l'IA** : *Minimum*
   (processeur et carte graphique limités, environ deux fois plus lent, l'ordinateur reste utilisable), *Normal* (pleine
   vitesse, les autres logiciels passent d'abord) ou *Maximum* (le plus rapide, les autres logiciels peuvent ramer) ; ce
-  choix vaut aussi pour Pixane Photo et change tout de suite, même pendant un calcul. Le choix vaut pour les calculs lancés
-  ensuite.
+  choix vaut aussi pour Pixane Photo et change tout de suite, même pendant un calcul. Le choix de la carte vaut pour les
+  calculs lancés ensuite.
+  Les **autres modèles** se téléchargent ou se suppriment au même endroit : enlever un texte (repérage et décor inventé),
+  suivre un élément qui bouge, agrandir une vidéo, ralenti fluide. Avec le moteur IA de la Suite Pixane : **Redessiner en
+  haute définition ce qui est inventé (Flux Fill)**, **Finir l'effacement avec l'IA vidéo (Wan VACE)** et son **mode
+  rapide** (voir « Enlever un texte ou un élément »).
 
 ## Importer des médias
 
