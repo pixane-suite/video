@@ -1,0 +1,26 @@
+## Are my videos sent over the Internet?
+No. The AI runs on your PC. The Internet is only used to download the AI models once, and to look for updates if you want.
+
+## Why is this a "not finished" version?
+Pixane Video is under development (0.x versions). It can already edit and export, but features will still arrive or change. The first finished version will be 1.0.0.
+
+## I have an AMD or Intel card. Does it work?
+Yes. Editing and exporting work with all cards; the AI uses DirectML or Vulkan (NVIDIA, AMD, Intel), otherwise the processor (slower).
+
+## Why no x264 or x265?
+They are under the GPL licence, which is not compatible with Pixane Video's licence. H.264 and H.265 are computed by the graphics card (NVIDIA, Intel Quick Sync) or by OpenH264.
+
+## How do I change the language?
+**View > Language** menu. Pixane Video applies it at the next start.
+
+## How do I translate Pixane Video into my language?
+**Preferences > Display > Translate … into another language** (a part that unfolds): create the translation workbook, fill in the
+"Translation" column (Excel, LibreOffice or Google Sheets), load it to try it, then send it as an attachment to an
+[Issue](../../issues/new). It will be added in a future version and you will be listed among the helpers. Details in the
+guide, part [Translating Pixane Video into your language](#translating-pixane-video-into-your-language).
+
+## Can I use it at work?
+Yes, for free, also in companies. It is only forbidden to sell it, rent it or include it in a paid offer.
+
+## How do I uninstall it?
+Windows Settings > Apps > Pixane Video.
