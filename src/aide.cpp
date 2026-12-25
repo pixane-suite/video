@@ -661,6 +661,12 @@ APropos::APropos(QWidget *parent)
     ia->setTextFormat(Qt::RichText);
     ia->setWordWrap(true);
     lay->addWidget(ia);
+    auto *local = new QLabel(tr("L'IA de Pixane travaille sur votre ordinateur, pas en ligne. Un service payant sur de "
+                                "gros serveurs sera souvent plus rapide : un peu d'attente, c'est le compromis que Pixane "
+                                "vous propose. En échange, c'est gratuit et vos vidéos restent chez vous. Plus votre "
+                                "ordinateur est puissant, plus c'est rapide."), this);
+    local->setWordWrap(true);
+    lay->addWidget(local);
     auto *merci = new QLabel(aidants::texteAPropos(QStringLiteral("Pixane Video")), this);
     merci->setWordWrap(true);
     lay->addWidget(merci);

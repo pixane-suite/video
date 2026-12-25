@@ -2369,6 +2369,7 @@
   "Le texte est encore visible juste à côté de la partie traitée, de %1 à %2 (environ %3 %) : allongez le début ou la fin de la partie.": "The text is still visible just next to the part that was processed, from %1 to %2 (about %3 %): make the start or the end of the part longer.",
   "Une trace du texte reste visible de %1 à %2 (environ %3 %).": "A trace of the text is still visible from %1 to %2 (about %3 %).",
   "Voir l'endroit": "Show the place",
+  "L'IA de Pixane travaille sur votre ordinateur, pas en ligne. Un service payant sur de gros serveurs sera souvent plus rapide : un peu d'attente, c'est le compromis que Pixane vous propose. En échange, c'est gratuit et vos vidéos restent chez vous. Plus votre ordinateur est puissant, plus c'est rapide.": "Pixane's AI works on your computer, not online. A paid service on large servers will often be faster: a little waiting is the trade-off Pixane offers you. In return, it is free and your videos stay with you. The more powerful your computer, the faster it is.",
   "« Je ne suis pas développeur : c'est une IA qui a tapé l'essentiel du code, moi j'ai donné les idées. Si ça ne vous convient pas, à vous de vibe coder la vôtre ! »": "\"I am not a developer: an AI typed most of the code, I came up with the ideas. If that does not suit you, go ahead and vibe code your own!\"",
   "10 bits": "10-bit",
   "%1 : vraie vidéo HDR, lumières et couleurs étendues.": "%1: true HDR video, extended light and colours.",

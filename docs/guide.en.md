@@ -698,6 +698,8 @@ line is the skin-tone line).
 
 ## The AI menu
 
+**The AI in Pixane Video works on your computer, not online in the cloud.** A paid service, computing on large servers, will often be faster: a little waiting is the trade-off Pixane offers you. In return, it is free and your videos stay with you. The more powerful your computer, above all the **graphics card**, the less you wait.
+
 All the artificial intelligence features are gathered in the **AI** menu (as in Pixane Photo). They act on the
 timeline's **chosen clip** (or its linked clip: the picture to remove a text, the sound for voice and music); the
 lines are greyed out if the chosen clip does not fit.

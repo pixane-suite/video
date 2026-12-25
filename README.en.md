@@ -12,6 +12,8 @@ Free **video editing** software for Windows, with artificial intelligence that *
 **Who is it for?** Pixane Video is designed for people who are new to video editing, or have little experience: the tools go straight to the point, the AI does the hard work, and the help explains every setting step by step, with 45 illustrated tutorials.
 
 > **No online AI.** Pixane Video never sends your videos over the Internet: subtitles, cut-out, voice and music, removed texts… everything is computed on your computer, with models installed on your disk. No account, no subscription, no watermark, no limit.
+>
+> **The AI in Pixane Video works on your computer, not online in the cloud.** A paid service, computing on large servers, will often be faster: a little waiting is the trade-off Pixane offers you. In return, it is free and your videos stay with you. The more powerful your computer, above all the **graphics card**, the less you wait. See [Requirements](#requirements).
 
 ## What Pixane Video can do
 
@@ -412,7 +414,23 @@ Right-click a clip on the timeline:
 - **Sound**: **Volume…** (in dB), volume at 0 dB, **Loudness normalization…**, **Channels** (stereo, left only or right
   only on both sides, mono: useful for a microphone plugged into one side only), **Reduce background noise**, **Voice
   and music (AI)**, beat markers, audio visualizer.
+- **Convert to HDR…** (standard video or photo; ticked when already done): see “Convert to HDR” below.
 - **Remove a text or an object (AI)**.
+
+### Convert to HDR
+
+To make a standard clip benefit from an HDR screen or TV: reflections, lamps and sky get brighter.
+
+1. Select one or more clips, then right-click > **Convert to HDR…** (or the Sequence menu).
+2. Choose the **intensity**: **Soft** (small brightest spots at 400 nits), **Normal** (600) or **Strong** (1000). A standard
+   white is 203 nits. **All standard videos and photos in the edit** converts everything at once.
+3. In **Export**, choose **YouTube HDR** or **HDR TV**, or keep **HDR10, converted clips** on the **Light and colours** line.
+
+Shadows and midtones stay in place, a large bright area (wall, snow) is pushed less so as not to dazzle, and skies are
+worked out without creating bands. **This is not true filmed HDR**: a blown-out white gets brighter, its details do not come
+back. White subtitles burned into the picture get brighter too. **The preview does not change**, nor does a **Standard (SDR)**
+export: judge the result on an HDR screen. To go back: same menu, **Back to standard** (or **Remove effects**). Convert clips
+before merging them into one item.
 
 ## Markers and chapters
 
@@ -793,6 +811,8 @@ line is the skin-tone line).
 
 ## The AI menu
 
+**The AI in Pixane Video works on your computer, not online in the cloud.** A paid service, computing on large servers, will often be faster: a little waiting is the trade-off Pixane offers you. In return, it is free and your videos stay with you. The more powerful your computer, above all the **graphics card**, the less you wait.
+
 All the artificial intelligence features are gathered in the **AI** menu (as in Pixane Photo). They act on the
 timeline's **chosen clip** (or its linked clip: the picture to remove a text, the sound for voice and music); the
 lines are greyed out if the chosen clip does not fit.
@@ -946,6 +966,21 @@ surroundings, small piece by small piece to stay sharp.
 - The first time, two models (Apache 2.0 licence, 213 MB in all) are downloaded: **PP-OCRv4** to find the text and
   **LaMa** to rebuild what is hidden (question asked, or buttons in the Preferences). To track an object, the
   **SAM 2.1** model (Meta, Apache 2.0 licence, 165 MB) is also downloaded, in the same way.
+- **Drop shadow and real scenery**: a title's soft shadow (grey on a light wall) is removed with it. When the hidden
+  scenery shows later in the shot (the title goes away, the camera slowly drifts), Pixane Video looks for it up to a
+  few seconds further, aligns it exactly and uses it instead of inventing it.
+- **Living grain**: when the redone area stays still while the scenery flickers (video grain, film dust and
+  scratches, TV snow), Pixane Video lays the grain of the same frame, taken just next to it, back into the area: it no
+  longer shows as a still window. Where the redone scenery already moves like its surroundings, nothing changes.
+- **Automatic check**: when the computation is over, Pixane Video looks at **every frame** it redid, and at those just
+  before and just after the part. It measures how much of the original text can still be seen, comparing the place of
+  the text with the scenery around it. If it finds something, a window says so, with the times, and **Show the place**
+  takes playback there:
+  - **the text is still visible just next to the part**: often the end of a fade; make the start or the end of the
+    part longer and run it again;
+  - **a trace of the text is still visible** from one time to another (about x %);
+  - **the outline of the letters stays visible, still**, during the whole part (while the scenery moves).
+  No window means nothing was found: a good sign, but still look at the result.
 - Only remove texts from videos you are allowed to modify.
 
 ## Removing or keeping the voice (AI)
@@ -1006,8 +1041,18 @@ rest of its configuration is kept, with a copy ending in `.avant-pixane`. In LM 
   Video sends nothing over the Internet; what you tell the assistant follows the rules of the assistant you chose.
 - The assistant can: read the edit, import and place media, cut, trim, move, delete, add tracks, titles,
   transitions, fades and markers, set the volume, speed and colours, look at a picture of the edit, undo, and add an
-  export to the queue. For automatic subtitles and **Remove a text**, it opens the window: you start the
-  calculation.
+  export to the queue. It can also crop, make a Ken Burns move, a green screen, a mask, apply a LUT, **cut out the
+  person**, change the blend mode and the framing, hide or mute a track, delete a track, turn a clip off, change the
+  edit format (vertical…), **save the project**, keep only **the voice or the music** (AI), **enlarge** or **slow down**
+  a clip (AI). It can also **remove a text or an element** from a clip with Pixane Video's engine: it gives the zone
+  (or lets it find the text), the start and the end, follows an element that moves, watches the progress, then checks
+  the result frame by frame. For automatic subtitles, **Even out the volume**, the music under the voice, the format
+  with automatic reframing, multicam, the beat, the visualizer, the voice-over and the capture, it opens the window:
+  you start the calculation.
+- **Its way of working**: it uses **Pixane Video's own tools first** and looks at the result. If it is still not
+  clean enough, it can do better with its own means on your PC (Claude Code, for example, with ffmpeg or a small
+  program), then it brings the result back into the edit as **a new video file**: it can still be undone and it
+  tells you what it did. It never changes your original files.
 - **Everything stays under your control**: every change goes into the history (Ctrl+Z) and into the **Assistant's
   changes** panel. **Keep** accepts them all; **Refuse all** puts the edit back as it was before the first change
   (Ctrl+Z gets them back if you change your mind).
@@ -1322,6 +1367,7 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
 - **File → Export…** (**Ctrl+M**) or the **Export…** button in the toolbar.
 - On the left, the **presets**: one click fills in all the settings on the right. **Save…** keeps your settings
   (logo included) under a name, in the list; **Delete** removes one of your presets.
+  **YouTube HDR** and **HDR TV** appear when the edit holds an HDR video or a clip converted to HDR.
   - **YouTube**: MP4, high quality H.264, AAC sound 320 kb/s (also for Vimeo, Facebook);
   - **Instagram / TikTok (vertical)**: upright MP4 1080 × 1920 (Reels, TikTok, Shorts); **Instagram (square)**:
     1080 × 1080; a landscape edit gets black bars;
@@ -1334,13 +1380,28 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
   - **Sound only (MP3)** and **Sound only (WAV)**: the sound of the edit without the picture.
 - **Like the original file** (under the presets): takes the format, video and sound codecs, bit rate, sample rate,
   channels of the video file most present in the edit; the picture size stays the edit's size (Sequence > Edit settings).
+- **Light and colours** (shown when the edit holds an HDR video or a clip converted to HDR): **HDR10, like the original** (or **HLG**) keeps all the
+  light and extended colours, in 10-bit, for an HDR screen or TV; **Standard (SDR)** plays everywhere: the light and
+  colours of the HDR video are gently brought down to standard. **Like the original file** picks HDR when the original is HDR. HDR needs H.265 or AV1:
+  the codec changes by itself. At the end the file is read back and its line in EXPORTS says “HDR10 checked”. An HDR
+  video has an **HDR10** or **HLG** badge in **MEDIA** (**10-bit**: standard video with finer gradients), and Pixane Video
+  asks, when the first one is placed, whether the edit switches to HDR. **Titles, banners,
+  photos and standard videos** can be placed with an HDR video: they are converted when exporting (their white is 203
+  nits, the advised value), with their effects, fades and transparency. **Effects, settings, fades, transitions, blend modes**,
+  frozen frames and the Export window's logo are worked out in HDR too; an effect never creates more light than the
+  video's reference screen (1000 nits when unknown). With some effects (old film, duotone,
+  comic…), bright highlights and very vivid colours may differ a little from the preview. A text or element removed by the AI and OpenFX
+  plugins work too (a colour rebuilt by the AI stays within the colours of a standard screen). HDR10 and HLG mixed together:
+  everything comes out in HDR10. The preview and thumbnails show the version in standard colours.
 - The window takes the settings of the last export. If the exported picture is **smaller than the edit** (a 4K edit
   exported in 1080p), a message says so, with the **Use the edit's size** button. A **fixed bit rate too low** for the
   chosen size is pointed out too, with a button to set the advised bit rate. Nothing is blocked: export anyway if you
   mean it.
 - **Forgotten tracks**: before exporting, the window also points out an edit where **no sound** plays, **muted audio
   tracks** and **hidden video tracks** that hold clips (they will not be in the file), and **videos without sound** (no
-  sound clip while they are shown). To fix it: **Cancel**, then the track's sound or eye button. Empty tracks and the
+  sound clip while they are shown). To fix it: **Cancel**, then the track's sound or eye button. A hidden video track
+  that is not empty is asked about again when you click the button that adds the export to the queue (**Export anyway** or
+  **Go back**). Empty tracks and the
   camera tracks of a multicamera edit are not pointed out.
 - **File name**: the name of the video file most present in the edit is suggested (otherwise the project's name).
 - **Artist**, **Title** and **Year**: three boxes written into the exported file (VLC, File Explorer and music players

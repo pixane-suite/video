@@ -9,6 +9,7 @@ Les installateurs gardent le numéro 0.32.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
+- README, guide, À propos : l'IA travaille sur l'ordinateur, pas en ligne ; plus lent qu'un service payant, mais gratuit et privé.
 - **HDR10 et HLG (première partie, branche hdr10)** : un montage de vidéos HDR s'exporte en vrai HDR 10 bits (H.265 ou
   AV1), lumière de référence gardée, fichier relu à la fin (« HDR10 vérifié ») ; pastille HDR10 / HLG / 10 bits dans
   MÉDIAS, question à la première vidéo HDR posée, ligne « Lumière et couleurs » dans Exporter. Titres,

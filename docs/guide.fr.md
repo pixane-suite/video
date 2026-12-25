@@ -722,6 +722,8 @@ le vert, le cyan, le bleu et le magenta ; le trait en pointillé est la ligne de
 
 ## Le menu IA
 
+**L'IA de Pixane Video travaille sur votre ordinateur, pas en ligne dans le cloud.** Un service payant, qui calcule sur de gros serveurs, sera souvent plus rapide : un peu d'attente, c'est le compromis que Pixane vous propose. En échange, c'est gratuit et vos vidéos restent chez vous. Plus votre ordinateur est puissant, surtout la **carte graphique**, moins il faut attendre.
+
 Toutes les fonctions d'intelligence artificielle sont réunies dans le menu **IA** (comme dans Pixane Photo). Elles
 agissent sur le **clip choisi** de la ligne de temps (ou sur son clip lié : l'image pour enlever un texte, le son pour
 la voix et la musique) ; les lignes sont grisées si le clip choisi ne convient pas.

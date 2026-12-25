@@ -12,6 +12,8 @@ Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence arti
 **Pour qui ?** Pixane Video est pensé pour celles et ceux qui débutent en montage, ou qui en ont peu l'expérience : les outils vont à l'essentiel, l'IA se charge du travail difficile, et l'aide explique chaque réglage pas à pas, avec 45 tutoriels illustrés.
 
 > **Aucune IA en ligne.** Pixane Video n'envoie jamais vos vidéos sur Internet : sous-titres, détourage, voix et musique, textes enlevés… tout est calculé sur votre ordinateur, avec des modèles installés sur votre disque. Pas de compte, pas d'abonnement, pas de filigrane, pas de limite.
+>
+> **L'IA de Pixane Video travaille sur votre ordinateur, pas en ligne dans le cloud.** Un service payant, qui calcule sur de gros serveurs, sera souvent plus rapide : un peu d'attente, c'est le compromis que Pixane vous propose. En échange, c'est gratuit et vos vidéos restent chez vous. Plus votre ordinateur est puissant, surtout la **carte graphique**, moins il faut attendre. Voir [Configuration](#configuration).
 
 ## Ce que Pixane Video sait faire
 
@@ -423,7 +425,24 @@ Clic droit sur un clip de la ligne de temps :
 - **Son** : **Volume…** (en dB), volume à 0 dB, **Égaliser le volume…**, **Canaux** (stéréo, gauche seul ou droite seul
   sur les deux côtés, mono : utile pour un micro branché d'un seul côté), **Réduire le bruit de fond**, **Voix et
   musique (IA)**, marqueurs sur le rythme, visualiseur audio.
+- **Convertir en HDR…** (vidéo ou photo normale ; coché si c'est déjà fait) : voir « Convertir en HDR » ci-dessous.
 - **Enlever un texte ou un élément (IA)**.
+
+### Convertir en HDR
+
+Pour qu'un clip normal profite d'un écran ou d'une télé HDR : les reflets, les lampes et le ciel deviennent plus lumineux.
+
+1. Choisissez un ou plusieurs clips, puis clic droit > **Convertir en HDR…** (ou menu Montage).
+2. Choisissez l'**intensité** : **Douce** (petits points les plus clairs à 400 nits), **Normale** (600) ou **Forte** (1000).
+   Un blanc normal vaut 203 nits. **Toutes les vidéos et photos normales du montage** convertit tout d'un coup.
+3. Dans **Exporter**, choisissez **YouTube HDR** ou **Télé HDR**, ou gardez **HDR10, clips convertis** à la ligne **Lumière
+   et couleurs**.
+
+Les ombres et les tons moyens restent en place, une grande surface claire (mur, neige) est moins poussée pour ne pas
+éblouir, et les ciels sont calculés sans créer de bandes. **Ce n'est pas du vrai HDR filmé** : un blanc brûlé devient plus
+lumineux, ses détails ne reviennent pas. Des sous-titres blancs gravés dans l'image deviennent eux aussi plus lumineux.
+**L'aperçu ne change pas**, et une exportation **Normal (SDR)** non plus : le résultat se juge sur un écran HDR. Pour revenir
+en arrière : même menu, **Remettre en normal** (ou **Retirer les effets**). Un élément fusionné se convertit avant la fusion.
 
 ## Marqueurs et chapitres
 
@@ -816,6 +835,8 @@ le vert, le cyan, le bleu et le magenta ; le trait en pointillé est la ligne de
 
 ## Le menu IA
 
+**L'IA de Pixane Video travaille sur votre ordinateur, pas en ligne dans le cloud.** Un service payant, qui calcule sur de gros serveurs, sera souvent plus rapide : un peu d'attente, c'est le compromis que Pixane vous propose. En échange, c'est gratuit et vos vidéos restent chez vous. Plus votre ordinateur est puissant, surtout la **carte graphique**, moins il faut attendre.
+
 Toutes les fonctions d'intelligence artificielle sont réunies dans le menu **IA** (comme dans Pixane Photo). Elles
 agissent sur le **clip choisi** de la ligne de temps (ou sur son clip lié : l'image pour enlever un texte, le son pour
 la voix et la musique) ; les lignes sont grisées si le clip choisi ne convient pas.
@@ -972,6 +993,20 @@ qui l'entoure, petit morceau par petit morceau pour rester net.
 - La première fois, deux modèles (licence Apache 2.0, 213 Mo en tout) sont téléchargés : **PP-OCRv4** pour trouver le
   texte et **LaMa** pour refaire ce qui est caché (question posée, ou boutons des Préférences). Pour suivre un élément,
   le modèle **SAM 2.1** (Meta, licence Apache 2.0, 165 Mo) est téléchargé en plus, de la même façon.
+- **Ombre portée et vrai décor** : l'ombre douce d'un titre (gris posé sur un mur clair) est enlevée avec lui. Quand
+  le décor caché est visible plus tard dans le plan (le titre disparaît, la caméra glisse lentement), Pixane Video va
+  le chercher jusqu'à quelques secondes plus loin, le recale exactement et le reprend au lieu de l'inventer.
+- **Grain vivant** : quand la zone refaite reste figée alors que le décor scintille (grain de la vidéo, poussière et
+  rayures de pellicule, neige d'une télé), Pixane Video y repose le grain de la même image, pris juste à côté : la
+  zone ne se voit plus comme une fenêtre immobile. Là où le décor refait bouge déjà comme autour, rien ne change.
+- **Contrôle automatique** : à la fin du calcul, Pixane Video regarde **chaque image** refaite, et celles juste avant
+  et juste après la partie. Il mesure quelle part du texte d'origine se voit encore, en comparant l'endroit du texte au
+  décor voisin. S'il trouve quelque chose, une fenêtre le dit, avec les temps, et **Voir l'endroit** y amène la lecture :
+  - **le texte est encore visible juste à côté de la partie** : c'est souvent la fin d'un fondu ; allongez le début ou
+    la fin de la partie et relancez ;
+  - **une trace du texte reste visible** de tel temps à tel temps (environ x %) ;
+  - **le contour des lettres reste visible, immobile**, pendant toute la partie (alors que le décor bouge).
+  Sans fenêtre, rien n'a été trouvé : c'est bon signe, mais regardez quand même le résultat.
 - Enlevez seulement des textes sur des vidéos que vous avez le droit de modifier.
 
 ## Enlever ou garder la voix (IA)
@@ -1037,8 +1072,19 @@ reste de sa configuration est gardé, avec une copie terminée par `.avant-pixan
   l'assistant que vous avez choisi.
 - L'assistant peut : lire le montage, importer et poser des médias, couper, rogner, déplacer, supprimer, ajouter
   des pistes, des titres, des transitions, des fondus, des marqueurs, régler le volume, la vitesse et les couleurs,
-  regarder une image du montage, annuler, et mettre une exportation dans la file. Pour les sous-titres automatiques
-  et **Enlever un texte**, il ouvre la fenêtre : c'est vous qui lancez le calcul.
+  regarder une image du montage, annuler, et mettre une exportation dans la file. Il sait aussi recadrer, faire un
+  Ken Burns, un fond vert, un masque, poser une LUT, **détourer la personne**, changer le mode de fusion et le cadrage,
+  masquer ou couper une piste, supprimer une piste, désactiver un clip, changer le format du montage (vertical…),
+  **enregistrer le projet**, garder seulement **la voix ou la musique** (IA), **agrandir** ou **ralentir** un clip
+  (IA). Il sait aussi **enlever un texte ou un élément** d'un clip avec le moteur de Pixane Video : il donne la zone
+  (ou laisse trouver le texte), le début et la fin, suit l'élément qui bouge, regarde l'avancement du calcul puis
+  vérifie le résultat image par image. Pour les sous-titres automatiques, **Égaliser le volume**, la musique sous la
+  voix, le format avec recadrage automatique, le multicaméra, le rythme, le visualiseur, la voix off et la capture, il
+  ouvre la fenêtre : c'est vous qui lancez le calcul.
+- **Sa façon de travailler** : il utilise **d'abord les outils de Pixane Video** et regarde le résultat. Si ce n'est
+  toujours pas assez propre, il peut faire mieux par ses propres moyens sur votre PC (Claude Code, par exemple, avec
+  ffmpeg ou un petit programme), puis il remet le résultat dans le montage comme **un nouveau fichier vidéo** : il
+  reste annulable et il vous dit ce qu'il a fait. Il ne touche jamais à vos fichiers d'origine.
 - **Tout reste sous votre contrôle** : chaque changement va dans l'historique (Ctrl+Z) et dans le panneau
   **Changements de l'assistant**. **Garder** les accepte tous ; **Tout refuser** remet le montage comme il était
   avant le premier changement (Ctrl+Z les retrouve si vous changez d'avis).
@@ -1365,6 +1411,7 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
 - **Fichier → Exporter…** (**Ctrl+M**) ou le bouton **Exporter…** de la barre d'outils.
 - À gauche, les **préréglages** : un clic remplit tous les réglages de droite. **Enregistrer…** garde vos réglages
   (logo compris) sous un nom, dans la liste ; **Supprimer** retire un préréglage à vous.
+  **YouTube HDR** et **Télé HDR** apparaissent quand le montage contient une vidéo HDR ou un clip converti en HDR.
   - **YouTube** : MP4, H.264 haute qualité, son AAC 320 kb/s (aussi pour Vimeo, Facebook) ;
   - **Instagram / TikTok (vertical)** : MP4 en hauteur 1080 × 1920 (Reels, TikTok, Shorts) ; **Instagram (carré)** :
     1080 × 1080 ; un montage en largeur reçoit des bandes noires ;
@@ -1378,6 +1425,20 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
 - **Comme le fichier d'origine** (sous les préréglages) : reprend le format, les codecs vidéo et son, le débit, la
   fréquence et les canaux du fichier vidéo le plus présent dans le montage ; la taille de l'image reste celle du montage
   (Montage > Réglages du montage).
+- **Lumière et couleurs** (visible si le montage contient une vidéo HDR ou un clip converti en HDR) : **HDR10, comme l'original** (ou **HLG**) garde
+  toute la lumière et les couleurs étendues, en 10 bits, pour un écran ou une télé HDR ; **Normal (SDR)** se lit partout :
+  les lumières et les couleurs de la vidéo HDR sont ramenées en normal, en douceur. **Comme le fichier d'origine** coche le HDR si
+  l'original l'est. Le HDR demande H.265 ou AV1 : le codec change tout seul. À la fin, le fichier est relu et la ligne
+  d'EXPORTATIONS indique « HDR10 vérifié ». Une vidéo HDR porte une pastille **HDR10** ou **HLG** dans **MÉDIAS** (**10
+  bits** : vidéo normale aux dégradés plus fins), et Pixane Video demande, à la première posée, si le montage passe en HDR.
+  **Titres, bandeaux, photos et vidéos normales** peuvent être posés avec une vidéo HDR : ils sont convertis à
+  l'exportation (leur blanc vaut 203 nits, la valeur conseillée), avec leurs effets, leurs fondus et leur transparence.
+  Les **effets, réglages, fondus, transitions, modes de fusion**, images figées et le logo de la fenêtre Exporter sont
+  calculés en HDR eux aussi ; un effet ne crée pas de lumière plus forte que l'écran de référence de la vidéo (1000 nits
+  s'il n'est pas connu). Avec certains effets (vieux film, duotone, BD…), les lumières fortes et les couleurs très vives
+  peuvent différer un peu de l'aperçu. Un texte ou un élément enlevé par l'IA
+  et les plugins OpenFX marchent aussi (une couleur refaite par l'IA reste dans les couleurs d'un écran normal). HDR10 et HLG
+  mélangés : tout sort en HDR10. L'aperçu et les vignettes montrent la version en couleurs normales.
 - La fenêtre reprend les réglages de la dernière exportation. Si l'image exportée est **plus petite que le montage** (un
   montage en 4K exporté en 1080p), un message le dit, avec le bouton **Reprendre la taille du montage**. Un **débit
   fixe trop bas** pour la taille choisie est signalé aussi, avec un bouton pour mettre le débit conseillé. Rien n'est bloqué :
@@ -1385,7 +1446,8 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
 - **Pistes oubliées** : la fenêtre signale aussi, avant d'exporter, un montage où **aucun son** ne joue, les **pistes son
   coupées** et les **pistes image masquées** qui portent des clips (elles ne seront pas dans le fichier), et les **vidéos
   sans son** (aucun clip de son pendant qu'on les voit). Pour corriger : **Annuler**, puis le bouton du son ou de l'œil de
-  la piste. Les pistes vides et celles des caméras d'un montage multicaméra ne sont pas signalées.
+  la piste. Une piste image masquée qui n'est pas vide est redemandée au clic sur **Ajouter à la file d'exportation**
+  (**Exporter quand même** ou **Revenir**). Les pistes vides et celles des caméras d'un montage multicaméra ne sont pas signalées.
 - **Nom du fichier** : le nom du fichier vidéo le plus présent dans le montage est proposé (sinon celui du projet).
 - **Artiste**, **Titre** et **Année** : trois cases écrites dans le fichier exporté (VLC, l'Explorateur et les lecteurs
   de musique les affichent). Elles sont proposées d'après le premier fichier posé : ce qu'il contient déjà, sinon son nom
