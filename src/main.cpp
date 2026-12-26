@@ -324,6 +324,13 @@ int main(int argc, char *argv[])
             std::fflush(stdout);
             std::_Exit(e ? 1 : 0);
         }
+        // essais : PIXANE_ESSAI_ASSISTANT=<vidéo>|<dossier> : outils de l'assistant IA, puis quitte
+        if (const QStringList v = qEnvironmentVariable("PIXANE_ESSAI_ASSISTANT").split(QLatin1Char('|')); v.size() == 2) {
+            const int e = fenetre->essaiAssistant(v[0], v[1]);
+            std::printf("\n%s (%d erreur(s))\n", e ? "ÉCHEC" : "TOUT EST JUSTE", e);
+            std::fflush(stdout);
+            std::_Exit(e ? 1 : 0);
+        }
         // essais : PIXANE_ESSAI_ROUVRIR=<vidéo>|<dossier> : Ctrl+Z après Fermer / Nouveau, puis quitte
         if (const QStringList v = qEnvironmentVariable("PIXANE_ESSAI_ROUVRIR").split(QLatin1Char('|')); v.size() == 2) {
             const int e = fenetre->essaiRouvrir(v[0], v[1]);

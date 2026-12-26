@@ -556,6 +556,10 @@ QStringList proprietes(const Reglages &r, QSize taille, double ips)
         p << "vcodec=libvpx-vp9" << "deadline=good" << (r.compression >= 2 ? "cpu-used=1" : "cpu-used=3") << "row-mt=1";
         if (r.compression >= 1)
             p << "passes=2"; // lu par pixane-export
+        // calcul « TPL » de libvpx : sur un seul coeur, il triplait la 2e passe en 4K pour la même image et le même poids
+        // (26/12/2026, mesuré sur 2 clips et 2 débits : 0,02 dB d'écart au plus)
+        if (r.compression == 1)
+            p << "enable-tpl=0";
         if (plafond) // qualité contrainte de libvpx : crf, et le débit donné comme limite
             p << QStringLiteral("crf=%1").arg(crf(r.qualite)) << "vb=" + plafondMax << "maxrate=" + plafondMax;
         else if (r.debit > 0)

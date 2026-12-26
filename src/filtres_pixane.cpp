@@ -1432,6 +1432,17 @@ mlt_filter retournerInit(mlt_profile, mlt_service_type, const char *, const void
     return f;
 }
 
+// numéro de l'image du fichier, sans dépasser la fin du clip (voir pixane_bornes) ; pas = images du fichier par position
+int dansLesBornes(mlt_frame trame, int numero, double pas)
+{
+    mlt_properties f = MLT_FRAME_PROPERTIES(trame);
+    if (!mlt_properties_exists(f, "pixane.fin"))
+        return numero;
+    const int premiere = int(std::lround(mlt_properties_get_int(f, "pixane.debut") * pas));
+    const int derniere = int(std::lround(mlt_properties_get_int(f, "pixane.fin") * pas)) - 1;
+    return std::min(numero, std::max(premiere, derniere));
+}
+
 // ---------- pixane_detourage ---------------------------------------------------------------------------------
 // Rend transparent ce qui n'est pas la personne, d'après les masques calculés par pixane-ia (fichier .masque, voir
 // ia_detourage.cpp). Le filtre est posé sur l'enveloppe du clip : « decalage » = image de la source à la position 0
@@ -1545,7 +1556,7 @@ int detourageImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, i
         imageFichier = std::clamp(mlt_properties_get_int(p, "inverse") ? dureeFichier - 1 - f : f, 0.0, dureeFichier - 1);
     }
     const double ips = mlt_properties_get_double(p, "ips") > 0 ? mlt_properties_get_double(p, "ips") : 25.0;
-    const int numero = int(std::lround(imageFichier / ips * m->ips));
+    const int numero = dansLesBornes(trame, int(std::lround(imageFichier / ips * m->ips)), vitesse / ips * m->ips);
     std::vector<uint8_t> masque;
     if (!m->lire(numero, masque))
         return mlt_frame_get_image(trame, image, format, largeur, hauteur, ecriture);
@@ -1806,7 +1817,7 @@ int texteImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *
         imageFichier = std::clamp(mlt_properties_get_int(p, "inverse") ? dureeFichier - 1 - f : f, 0.0, dureeFichier - 1);
     }
     const double ips = mlt_properties_get_double(p, "ips") > 0 ? mlt_properties_get_double(p, "ips") : 25.0;
-    const int numero = int(std::lround(imageFichier / ips * r->ips));
+    const int numero = dansLesBornes(trame, int(std::lround(imageFichier / ips * r->ips)), vitesse / ips * r->ips);
 
     std::lock_guard<std::mutex> verrou(r->verrou);
     if (!r->lire(numero))
@@ -2483,6 +2494,25 @@ mlt_filter modeInit(mlt_profile, mlt_service_type, const char *, const void *)
     mlt_filter f = mlt_filter_new();
     if (f)
         f->process = modeProcess;
+    return f;
+}
+
+// --- pixane_bornes : première position du clip et position juste après lui, dans son fichier (à la cadence du montage).
+// Lues par le lecteur de MLT (dependances/mlt-pixane.patch), pixane_detourage et pixane_texte : une vidéo plus lente que
+// le montage ne montre jamais, sur la dernière image du clip, l'image d'après la coupe.
+mlt_frame bornesProcess(mlt_filter filter, mlt_frame frame)
+{
+    mlt_properties p = MLT_FILTER_PROPERTIES(filter), f = MLT_FRAME_PROPERTIES(frame);
+    mlt_properties_set_int(f, "pixane.debut", mlt_properties_get_int(p, "premiere"));
+    mlt_properties_set_int(f, "pixane.fin", mlt_properties_get_int(p, "suivante"));
+    return frame;
+}
+
+mlt_filter bornesInit(mlt_profile, mlt_service_type, const char *, const void *)
+{
+    mlt_filter f = mlt_filter_new();
+    if (f)
+        f->process = bornesProcess;
     return f;
 }
 
@@ -3270,6 +3300,7 @@ void enregistrerFiltresPixane(Mlt::Repository *depot)
     depot->register_service(mlt_service_filter_type, "pixane_hdr_normal", reinterpret_cast<mlt_register_callback>(hdrNormalInit));
     depot->register_service(mlt_service_filter_type, "pixane_fondu", reinterpret_cast<mlt_register_callback>(fonduInit));
     depot->register_service(mlt_service_filter_type, "pixane_mode", reinterpret_cast<mlt_register_callback>(modeInit));
+    depot->register_service(mlt_service_filter_type, "pixane_bornes", reinterpret_cast<mlt_register_callback>(bornesInit));
     depot->register_service(mlt_service_filter_type, "pixane_particules", reinterpret_cast<mlt_register_callback>(particulesInit));
     depot->register_service(mlt_service_transition_type, "pixane_melange", reinterpret_cast<mlt_register_callback>(melangeInit));
     depot->register_service(mlt_service_filter_type, "pixane_volume",

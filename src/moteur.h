@@ -539,6 +539,7 @@ public:
     // Enregistre le montage dans un fichier MLT XML (lu par pixane-export.exe pour l'exportation).
     // originaux = false : garder les copies allégées (aperçu calculé, bien plus rapide ; jamais pour exporter)
     bool enregistrerMontage(const QString &chemin, bool originaux = true);
+    QImage imageDuMontage(int position); // calculée à part, à la taille du montage et avec les originaux (contrôle à 100 %)
 
     // --- projet (fichier .pixvid)
     // Le montage en JSON ; « dossier » : dossier du projet (chemins des fichiers aussi gardés par rapport à lui).
@@ -644,6 +645,7 @@ private:
         QVector<Marqueur> marqueurs;
         QString action;  // ce qui a été fait pour arriver à cet état (« Couper », « Déplacer »…)
         QString fusion;  // retouches successives du même objet : une seule étape
+        bool assistant = false; // fait par l'assistant IA (son « undo » ne défait que ses propres changements)
     };
 
 public:
@@ -658,6 +660,9 @@ public:
     // de plus (Ctrl+Z refait ce qui avait été refusé).
     using Instantane = Etat;
     Instantane instantane() const { return m_historique.value(m_etat); }
+    void assistantAgit(bool oui) { m_assistantAgit = oui; } // les changements qui suivent sont ceux de l'assistant IA
+    bool annulableParAssistant() const { return m_etat > 0 && m_historique.value(m_etat).assistant; }
+    bool retablissableParAssistant() const { return m_historique.value(m_etat + 1).assistant; }
     bool restaurer(const Instantane &e, const QString &action);
     // Fichiers ouverts : Windows refuse d'effacer un fichier ouvert. Ceux du montage restent ouverts (donc protégés) ; ceux
     // qui n'y sont plus (clip supprimé, projet fermé) sont refermés, et rouverts si Ctrl+Z les ramène.
@@ -767,6 +772,7 @@ private:
     QVector<Trans> m_transitions;
     QVector<Etat> m_historique;  // m_historique[m_etat] == état actuel
     int m_etat = 0;
+    bool m_assistantAgit = false;
     int m_etatEnregistre = 0;    // état de l'historique enregistré dans le projet (-1 : aucun)
     int m_prochainId = 1;
     QHash<QString, std::shared_ptr<Mlt::Producer>> m_titresPrets; // producteurs de titres déjà fabriqués

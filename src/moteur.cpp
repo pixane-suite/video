@@ -38,6 +38,7 @@ extern "C" {
 #include <QLocale>
 #include <QRegularExpression>
 #include <QSet>
+#include <QTemporaryDir>
 
 #include <algorithm>
 #include <functional>
@@ -3394,11 +3395,12 @@ void Moteur::memoriser(const QString &action, const QString &fusion)
         return; // mémorisé en une fois par finirLot()
     const qint64 maintenant = QDateTime::currentMSecsSinceEpoch();
     if (!fusion.isEmpty() && m_etat == m_historique.size() - 1 && m_etat > 0
-        && m_historique[m_etat].fusion == fusion && maintenant - m_derniereFusion < s_delaiFusion) {
-        m_historique[m_etat] = Etat{m_pistes, m_clips, m_transitions, m_marqueurs, action, fusion}; // même retouche
+        && m_historique[m_etat].fusion == fusion && m_historique[m_etat].assistant == m_assistantAgit
+        && maintenant - m_derniereFusion < s_delaiFusion) {
+        m_historique[m_etat] = Etat{m_pistes, m_clips, m_transitions, m_marqueurs, action, fusion, m_assistantAgit}; // même retouche
     } else {
         m_historique.resize(m_etat + 1); // ce qui avait été annulé est oublié
-        m_historique << Etat{m_pistes, m_clips, m_transitions, m_marqueurs, action, fusion};
+        m_historique << Etat{m_pistes, m_clips, m_transitions, m_marqueurs, action, fusion, m_assistantAgit};
         m_etat = int(m_historique.size()) - 1;
         if (m_historique.size() > 200) { // garder les 200 dernières modifications
             m_historique.removeFirst();
@@ -3784,6 +3786,22 @@ int Moteur::remplirPiste(Mlt::Playlist &liste, int piste, bool video, std::vecto
             m_vivants.push_back(enveloppe);
         }
         Mlt::Playlist *cible = enveloppe ? enveloppe.get() : &liste;
+        // vidéo plus lente que le montage (25 i/s dans du 29,97, ralenti) : l'image la plus proche de la dernière image du
+        // clip peut être celle d'après la coupe ; pixane_bornes l'interdit. Pas à la fin du fichier : rien ne suit.
+        auto borner = [&](Mlt::Playlist &ou, int premiere, int derniere) {
+            if (c.estSon || c.inverse || c.contenu || !c.source || derniere >= c.dureeSource - 1)
+                return;
+            const double n = c.source->get_double("meta.media.frame_rate_num"), d = c.source->get_double("meta.media.frame_rate_den");
+            if (n > 0 && d > 0 && n / d * c.vitesse >= m_profil->fps() - 1e-3)
+                return;
+            std::unique_ptr<Mlt::Producer> morceau(ou.get_clip(ou.count() - 1));
+            if (!morceau || !morceau->is_valid())
+                return;
+            Mlt::Filter f(*m_profil, "pixane_bornes");
+            f.set("premiere", premiere);
+            f.set("suivante", derniere + 1);
+            morceau->attach(f);
+        };
         const std::shared_ptr<Mlt::Playlist> fusionne = c.contenu ? producteurContenu(c) : nullptr;
         auto lecteurClip = [&]() -> Mlt::Producer & { return fusionne ? *fusionne : apercu(c); };
         // première ou dernière image répétée (transition sans images en plus)
@@ -3807,6 +3825,7 @@ int Moteur::remplirPiste(Mlt::Playlist &liste, int piste, bool video, std::vecto
             const int dispoApres = std::min(apres, std::max(0, c.dureeSource - 1 - c.sortie));
             if (dispoAvant == avant && dispoApres == apres) {
                 cible->append(lecteurClip(), c.entree - avant, c.sortie + apres);
+                borner(*cible, c.entree - avant, c.sortie + apres);
             } else {
                 // il manque des images pour la transition : première / dernière image répétée (son : silence)
                 auto garde = std::make_shared<Mlt::Playlist>(*m_profil);
@@ -3835,6 +3854,7 @@ int Moteur::remplirPiste(Mlt::Playlist &liste, int piste, bool video, std::vecto
                         repeter(morceaux, 0, avant - dispoAvant);
                 }
                 morceaux.append(lecteurClip(), c.entree - dispoAvant, c.sortie + dispoApres);
+                borner(morceaux, c.entree - dispoAvant, c.sortie + dispoApres);
                 if (apres > dispoApres) {
                     if (c.estSon)
                         silence(apres - dispoApres);
@@ -5005,6 +5025,30 @@ bool Moteur::reglerCadrage(int id, const QString &cadrage)
 QSize Moteur::tailleImage() const
 {
     return QSize(m_profil->width(), m_profil->height());
+}
+
+QImage Moteur::imageDuMontage(int position)
+{
+    QTemporaryDir dossier;
+    const QString xml = dossier.filePath(QStringLiteral("image.mlt"));
+    if (!dossier.isValid() || !enregistrerMontage(xml))
+        return {};
+    Mlt::Profile profil;
+    Mlt::Producer p(profil, "xml", xml.toUtf8().constData());
+    profil.set_explicit(1);
+    if (!p.is_valid())
+        return {};
+    p.seek(std::clamp(position, 0, std::max(0, p.get_playtime() - 1)));
+    std::unique_ptr<Mlt::Frame> f(p.get_frame());
+    if (!f || !f->is_valid())
+        return {};
+    f->set("consumer.rescale", "bicubic");
+    mlt_image_format format = mlt_image_rgba;
+    int l = profil.width(), h = profil.height();
+    const uint8_t *o = f->get_image(format, l, h);
+    if (!o || format != mlt_image_rgba)
+        return {};
+    return QImage(o, l, h, l * 4, QImage::Format_RGBX8888).copy();
 }
 
 bool Moteur::enregistrerMontage(const QString &chemin, bool originaux)

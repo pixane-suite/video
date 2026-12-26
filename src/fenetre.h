@@ -60,6 +60,8 @@ public:
     bool fermee() const { return m_fermee; } // fermée pendant une question du démarrage : ne pas lancer la boucle du programme
     void ouvrirDemande(const QStringList &fichiers); // Pixane Video relancé : passer devant et ouvrir ces fichiers
     void essaiPoser(const QStringList &chemins) { ajouterALaLigneDeTemps(chemins); } // essais (PIXANE_ESSAI_POSER)
+    int essaiAssistant(const QString &video, const QString &dossier); // outils de l'assistant IA : nb d'erreurs
+    void oublierSessionAssistant(); // projet changé : son point de restauration ne vaut plus
     int essaiRouvrir(const QString &video, const QString &dossier); // essai de Ctrl+Z après fermeture : nb d'erreurs
     int essaiRetouche(const QString &video, const QString &dossier); // essai de « Modifier le montage » : nb d'erreurs
     int essaiLier(const QString &video); // essai de la sélection multiple et du lien (vrais clics) : nb d'erreurs

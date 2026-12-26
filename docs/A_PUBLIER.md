@@ -9,8 +9,19 @@ Les installateurs gardent le numéro 0.33.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
+- Assistant IA : open_project (refusé si le projet ouvert n'est pas enregistré), read_timeline dit s'il reste des changements à
+  enregistrer, view_frame montre une zone à 100 % calculée avec les fichiers d'origine.
+
+## Optimisations
+
+- **VP9 « Meilleure » (2 passes) environ 2,4 fois plus rapide** en 4K, même image et même poids.
+
 ## Corrections
 
+- **Éclair à la fin d'un clip** : une vidéo plus lente que le montage (25 i/s dans du 29,97 ou du 60, ralenti) pouvait montrer un
+  instant l'image d'après la coupe, donc le plan suivant. Aperçu et exportation.
+- Assistant IA : son « undo » ne défait que ses propres changements, jamais ceux de l'utilisateur ; « Tout refuser » ne remet plus le
+  montage d'un autre projet après un changement de projet.
 - Guide FR / EN (wiki déjà à jour) : modèles de l'IA et réglages d'exportation des Préférences, Vider la liste des projets récents ; titre anglais « Search what is said ».
 ## Le jour de la publication
 
@@ -23,6 +34,6 @@ Les installateurs gardent le numéro 0.33.0 jusqu'à la prochaine publication.
       Video into your language » (étiquettes help wanted et translation), lien dans les notes de la version, sujet
       « translation » sur le dépôt ; ligne dans la feuille de route. Weblate / Crowdin : gratuits seulement pour les
       licences « open source » au sens strict (pas la Licence Pixane) : ne pas compter dessus.
-- [ ] Installateur, push, release GitHub (pré-version tant que 0.x ; notes « ## Nouveautés » / « ## Corrections »
+- [ ] Installateur, push, release GitHub (pré-version tant que 0.x ; notes « ## Nouveautés » / « ## Optimisations » / « ## Corrections »
       puis anglais, sans pied « Generated with Claude Code ») ; page de l'organisation ; ligne au JOURNAL ; puis vider
       ce carnet.

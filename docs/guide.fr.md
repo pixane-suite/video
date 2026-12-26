@@ -971,7 +971,8 @@ reste de sa configuration est gardé, avec une copie terminée par `.avant-pixan
   l'assistant que vous avez choisi.
 - L'assistant peut : lire le montage, importer et poser des médias, couper, rogner, déplacer, supprimer, ajouter
   des pistes, des titres, des transitions, des fondus, des marqueurs, régler le volume, la vitesse et les couleurs,
-  regarder une image du montage, annuler, et mettre une exportation dans la file. Il sait aussi recadrer, faire un
+  regarder une image du montage (ou une zone à 100 %, calculée avec les fichiers d'origine), annuler **ses propres** changements
+  (jamais les vôtres), ouvrir un autre projet si le vôtre est enregistré, et mettre une exportation dans la file. Il sait aussi recadrer, faire un
   Ken Burns, un fond vert, un masque, poser une LUT, **détourer la personne**, changer le mode de fusion et le cadrage,
   masquer ou couper une piste, supprimer une piste, désactiver un clip, changer le format du montage (vertical…),
   **enregistrer le projet**, garder seulement **la voix ou la musique** (IA), **agrandir** ou **ralentir** un clip
@@ -1383,7 +1384,7 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
     maximal** (le curseur, sans jamais dépasser le débit donné : les passages simples restent légers, souvent le plus
     petit fichier) ; la **compression** (VP9, AV1, et H.264 / H.265 par la carte NVIDIA) : **Rapide**, **Meilleure**
     (2 passes : la vidéo est lue une première fois pour repérer les passages difficiles, qui reçoivent le débit en
-    priorité ; plus belle à taille égale, ou plus petite à qualité égale ; calcul 2 à 4 fois plus long) ou **Maximale**
+    priorité ; plus belle à taille égale, ou plus petite à qualité égale ; calcul environ 2 à 3 fois plus long) ou **Maximale**
     (encore plus lent, gain faible) ; pour ProRes, la **variante** (Proxy, LT, 422, 422 HQ, 4444) ;
     *Pour des fichiers légers* : l'**AV1** en « Qualité constante, débit maximal » donne, à qualité égale, environ la
     moitié du poids du H.264 et se calcule vite (à condition que vos lecteurs lisent l'AV1) ; le **VP9** en

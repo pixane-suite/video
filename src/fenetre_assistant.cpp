@@ -17,12 +17,14 @@
 #include "titres.h"
 #include "transitions.h"
 
+#include <QApplication>
 #include <QBuffer>
 #include <QColor>
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
 #include <QDockWidget>
+#include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFileInfo>
 #include <QHBoxLayout>
@@ -271,6 +273,90 @@ void Fenetre::ouvrirClaudeCode()
     boite.exec();
 }
 
+void Fenetre::oublierSessionAssistant()
+{
+    if (m_assistantEtat && m_assistantEtat->session)
+        m_assistantEtat->garder->click(); // « Tout refuser » remettrait le montage d'un autre projet
+}
+
+int Fenetre::essaiAssistant(const QString &video, const QString &dossier)
+{
+    int erreurs = 0;
+    auto verifier = [&](bool ok, const QString &quoi) {
+        std::printf("%s  %s\n", ok ? "OK    " : "ERREUR", qPrintable(quoi));
+        erreurs += !ok;
+    };
+    auto outil = [this](const char *nom, const QJsonObject &a = {}) { return executerAssistant(QLatin1String(nom), a); };
+    auto lire = [&] { return QJsonDocument::fromJson(outil("read_timeline").texte.toUtf8()).object(); };
+    auto image = [this] {
+        for (const ClipPose &c : m_moteur->clips())
+            if (!c.estSon)
+                return c;
+        return ClipPose{};
+    };
+    ajouterALaLigneDeTemps({video});
+    const int id = image().id;
+    verifier(id && lire().value("edit").toObject().value("unsaved_changes").toBool(), "montage modifié : unsaved_changes vrai");
+    assistant::Reponse r = outil("undo");
+    verifier(r.erreur && image().id == id, "undo refusé : le clip a été posé par l'utilisateur");
+    r = outil("move_clip", {{"clip_id", id}, {"start", 2.0}});
+    const int apres = image().debut;
+    verifier(!r.erreur && apres > 0, "clip déplacé par l'assistant");
+    verifier(!outil("undo").erreur && image().debut == 0, "undo : son propre changement défait");
+    verifier(outil("undo").erreur && image().id == id, "undo suivant refusé");
+    verifier(!outil("redo").erreur && image().debut == apres, "redo : son changement refait");
+    m_moteur->deplacer(id, apres + 30); // l'utilisateur travaille en même temps
+    verifier(outil("undo").erreur && image().debut == apres + 30, "changement de l'utilisateur après le sien : undo refusé");
+    m_moteur->annuler();
+    m_moteur->annuler();
+    m_moteur->annuler();
+    verifier(m_moteur->clips().isEmpty(), "Ctrl+Z de l'utilisateur défait tout, comme avant");
+    verifier(outil("redo").erreur, "redo refusé : ce changement était à l'utilisateur");
+    m_moteur->retablir();
+
+    const QString a = dossier + QStringLiteral("/essai-a.pixvid"), b = dossier + QStringLiteral("/essai-b.pixvid");
+    verifier(outil("open_project", {{"file", a}}).erreur, "open_project : fichier absent refusé");
+    verifier(!outil("save_project", {{"file", a}}).erreur && !lire().value("edit").toObject().value("unsaved_changes").toBool(),
+             "enregistré : unsaved_changes faux");
+    QFile::remove(b);
+    QFile::copy(a, b);
+    outil("move_clip", {{"clip_id", id}, {"start", 1.0}});
+    verifier(outil("open_project", {{"file", b}}).erreur && m_projet == a, "open_project refusé : projet pas enregistré");
+    outil("save_project");
+    verifier(m_assistantEtat->session, "session en cours");
+    verifier(!outil("open_project", {{"file", b}}).erreur, "open_project accepté");
+    QElapsedTimer t;
+    t.start();
+    while (m_projet != b && t.elapsed() < 10000)
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+    verifier(m_projet == b && image().debut == 0 && !m_assistantEtat->session,
+             "autre projet ouvert (clip au début), « Tout refuser » ne garde rien de l'ancien");
+
+    const QSize taille = m_moteur->tailleImage();
+    r = outil("view_frame", {{"time", 1.0}});
+    const QImage petite = QImage::fromData(r.png);
+    verifier(!r.erreur && petite.width() <= 960, QStringLiteral("view_frame entière : %1 x %2").arg(petite.width()).arg(petite.height()));
+    t.restart();
+    r = outil("view_frame", {{"time", 1.0}, {"x", taille.width() / 2}, {"y", taille.height() / 2}, {"width", 400}, {"height", 300}});
+    const QImage zone = QImage::fromData(r.png);
+    verifier(!r.erreur && zone.size() == QSize(400, 300), QStringLiteral("view_frame zone à 100 % : %1 x %2 en %3 ms")
+                                                                .arg(zone.width()).arg(zone.height()).arg(t.elapsed()));
+    zone.save(dossier + QStringLiteral("/zone.png"));
+    petite.save(dossier + QStringLiteral("/entiere.png"));
+    // même endroit que dans l'image entière : couleurs moyennes proches
+    const double k = double(petite.width()) / taille.width();
+    const QColor c1 = zone.scaled(1, 1, Qt::IgnoreAspectRatio, Qt::SmoothTransformation).pixelColor(0, 0);
+    const QColor c2 = petite.copy(int(taille.width() / 2 * k), int(taille.height() / 2 * k), int(400 * k), int(300 * k))
+                          .scaled(1, 1, Qt::IgnoreAspectRatio, Qt::SmoothTransformation).pixelColor(0, 0);
+    verifier(std::abs(c1.red() - c2.red()) < 12 && std::abs(c1.green() - c2.green()) < 12 && std::abs(c1.blue() - c2.blue()) < 12,
+             QStringLiteral("même endroit et mêmes couleurs (%1 / %2)").arg(c1.name(), c2.name()));
+    verifier(outil("view_frame", {{"x", 99999}, {"width", 100}, {"height", 100}}).erreur, "zone hors de l'image refusée");
+    m_moteur->marquerEnregistre();
+    QFile::remove(a);
+    QFile::remove(b);
+    return erreurs;
+}
+
 QString Fenetre::jouerAssistant(const QString &nom, const QJsonObject &args)
 {
     const assistant::Reponse r = executerAssistant(nom, args);
@@ -290,11 +376,13 @@ assistant::Reponse Fenetre::executerAssistant(const QString &nom, const QJsonObj
     const int numero = m_moteur->numeroEtat();
     const bool nouvelle = modifie && !e.session;
     assistant::Reponse r;
+    m_moteur->assistantAgit(modifie);
     try {
         r = outilAssistant(nom, a);
     } catch (...) {
         r = assistant::Reponse::echec(QStringLiteral("Internal error in Pixane Video."));
     }
+    m_moteur->assistantAgit(false);
     if (modifie && m_moteur->numeroEtat() != numero) {
         if (nouvelle) {
             e.session = true;
@@ -357,7 +445,8 @@ void Fenetre::creerOutilsAssistant()
     effets.insert("cadrage", texte("Size in the edit: \"\" fit, \"remplir\" fill, \"origine\" original size"));
 
     m_outilsAssistant = {
-        Outil{"read_timeline", "Read the whole edit: size, frame rate, duration, playhead, tracks, clips (id, track, start, "
+        Outil{"read_timeline", "Read the whole edit: size, frame rate, duration, playhead, project file and whether it has unsaved "
+              "changes, tracks, clips (id, track, start, "
               "end, source in/out, file, kind, volume, speed, changed effects, title text), transitions and markers.", {}, false},
         Outil{"list_media", "List the media files imported in the MEDIA panel (with duration, size and kind).", {}, false},
         Outil{"import_media", "Import files into the MEDIA panel (videos, images, sounds), without placing them.",
@@ -424,11 +513,16 @@ void Fenetre::creerOutilsAssistant()
               schema(effets, {"clip_id"}), true},
         Outil{"add_marker", "Add a marker on the timeline (also used for YouTube chapters).",
               schema({{"time", nombre("Seconds")}, {"name", texte("Marker name")}}, {"time"}), true},
-        Outil{"undo", "Undo the last change (like Ctrl+Z).", {}, true},
-        Outil{"redo", "Redo the last undone change.", {}, true},
+        Outil{"undo", "Undo your own last change. Refused when the last change was made by the user (or by a computation "
+              "that ended after your call): ask them.", {}, true},
+        Outil{"redo", "Redo your own last undone change.", {}, true},
         Outil{"go_to", "Move the playhead to a time.", schema({{"time", nombre("Seconds")}}, {"time"}), false},
-        Outil{"view_frame", "See the picture of the edit at a time (with effects and titles), as a small PNG image.",
-              schema({{"time", nombre("Seconds (default: playhead)")}}), false},
+        Outil{"view_frame", "See the picture of the edit at a time (with effects and titles), as a small PNG image (960 x 540 "
+              "at most); or a region at 100 %, computed at full size from the original files, to check a small detail such "
+              "as the rest of an erased title.",
+              schema({{"time", nombre("Seconds (default: playhead)")}, {"x", entier("Region: left, in pixels of the edit")},
+                      {"y", entier("Region: top")}, {"width", entier("Region: width (at most 1920)")},
+                      {"height", entier("Region: height (at most 1080)")}}), false},
         Outil{"export", QStringLiteral("Add the edit to the export queue. The queue does not start by itself: the user presses Start in the "
                                            "EXPORTS panel, or pass start=true when the user asked to launch the export now. Presets: %1.")
                             .arg(prereglages.join(QStringLiteral(", "))),
@@ -460,6 +554,9 @@ void Fenetre::creerOutilsAssistant()
               "rate can only change while the edit is empty (set it before placing clips).",
               schema({{"width", entier("Pixels")}, {"height", entier("Pixels")},
                       {"fps", nombre("Frames per second: 23.976, 24, 25, 29.97, 30, 50, 59.94, 60")}}), true},
+        Outil{"open_project", "Open a project (.pixvid) instead of the current one. Refused when the current project has unsaved "
+              "changes: ask the user, or save it with save_project.",
+              schema({{"file", texte("Full path of the .pixvid file")}}, {"file"}), false},
         Outil{"save_project", "Save the project (.pixvid). Without file: in its current file (the project must have "
               "been saved once).", schema({{"file", texte("Full path of the .pixvid file (optional)")}}), false},
         Outil{"ai_separate_voice", "AI (HT-Demucs): keep only the voice, or only the music, of a clip's sound; "
@@ -527,7 +624,8 @@ assistant::Reponse Fenetre::outilAssistant(const QString &nom, const QJsonObject
         o.insert("edit", QJsonObject{{"width", m_moteur->tailleImage().width()}, {"height", m_moteur->tailleImage().height()},
                                      {"fps", ips}, {"duration", secondes(m_moteur->duree())},
                                      {"playhead", secondes(m_moteur->position())},
-                                     {"project", m_projet.isEmpty() ? QString() : QDir::toNativeSeparators(m_projet)}});
+                                     {"project", m_projet.isEmpty() ? QString() : QDir::toNativeSeparators(m_projet)},
+                                     {"unsaved_changes", m_moteur->modifie()}});
         QHash<int, QString> nomsPistes;
         QJsonArray pistes;
         for (const PisteInfo &p : m_moteur->pistes()) {
@@ -840,10 +938,15 @@ assistant::Reponse Fenetre::outilAssistant(const QString &nom, const QJsonObject
                    : Reponse::echec(QStringLiteral("There is already a marker at this time."));
     if (nom == QLatin1String("undo")) {
         const QString t = m_moteur->texteAnnuler();
+        if (m_moteur->peutAnnuler() && !m_moteur->annulableParAssistant())
+            return Reponse::echec(QStringLiteral("Not undone: the last change (%1) is not one of yours. Ask the user, who can press "
+                                                 "Ctrl+Z.").arg(t));
         return m_moteur->annuler() ? Reponse::ok(QStringLiteral("Undone: %1").arg(t)) : Reponse::echec(QStringLiteral("Nothing to undo."));
     }
     if (nom == QLatin1String("redo")) {
         const QString t = m_moteur->texteRetablir();
+        if (m_moteur->peutRetablir() && !m_moteur->retablissableParAssistant())
+            return Reponse::echec(QStringLiteral("Not redone: this change (%1) is not one of yours.").arg(t));
         return m_moteur->retablir() ? Reponse::ok(QStringLiteral("Redone: %1").arg(t)) : Reponse::echec(QStringLiteral("Nothing to redo."));
     }
     if (nom == QLatin1String("go_to")) {
@@ -855,6 +958,26 @@ assistant::Reponse Fenetre::outilAssistant(const QString &nom, const QJsonObject
             return Reponse::echec(QStringLiteral("The edit is empty."));
         const int pos = std::clamp(a.contains("time") ? images(a.value("time").toDouble()) : m_moteur->position(), 0,
                                    m_moteur->duree() - 1);
+        if (a.contains("width") || a.contains("height") || a.contains("x") || a.contains("y")) {
+            const QRect tout(QPoint(0, 0), m_moteur->tailleImage());
+            const int x = a.value("x").toInt(), y = a.value("y").toInt();
+            const QRect zone = QRect(x, y, std::min(1920, a.value("width").toInt(960)), std::min(1080, a.value("height").toInt(540)))
+                                   .intersected(tout);
+            if (zone.isEmpty())
+                return Reponse::echec(QStringLiteral("This region is outside the picture (%1 x %2).").arg(tout.width()).arg(tout.height()));
+            QApplication::setOverrideCursor(Qt::WaitCursor);
+            const QImage entiere = m_moteur->imageDuMontage(pos);
+            QApplication::restoreOverrideCursor();
+            if (entiere.isNull())
+                return Reponse::echec(QStringLiteral("The picture could not be computed."));
+            Reponse r = Reponse::ok(QStringLiteral("Picture at %1 s, region %2,%3 %4 x %5 at 100 % (edit: %6 x %7).")
+                                        .arg(secondes(pos)).arg(zone.x()).arg(zone.y()).arg(zone.width()).arg(zone.height())
+                                        .arg(tout.width()).arg(tout.height()));
+            QBuffer b(&r.png);
+            b.open(QIODevice::WriteOnly);
+            entiere.copy(zone).save(&b, "PNG");
+            return r;
+        }
         QImage image;
         QEventLoop boucle;
         QTimer delai;
@@ -1047,6 +1170,20 @@ assistant::Reponse Fenetre::outilAssistant(const QString &nom, const QJsonObject
         return m_moteur->reglerMontage(t, num, den, false)
                    ? Reponse::ok(QStringLiteral("Edit: %1 x %2 at %3 fps.").arg(t.width()).arg(t.height()).arg(double(num) / den))
                    : Reponse::echec(QStringLiteral("Nothing changed."));
+    }
+    if (nom == QLatin1String("open_project")) {
+        const QString chemin = QDir::fromNativeSeparators(a.value("file").toString());
+        if (!chemin.endsWith(QStringLiteral(".pixvid"), Qt::CaseInsensitive) || !QFileInfo(chemin).isFile())
+            return Reponse::echec(QStringLiteral("Project not found (a .pixvid file is needed): %1").arg(QDir::toNativeSeparators(chemin)));
+        if (m_retouche)
+            return Reponse::echec(QStringLiteral("The user is changing the edit of an export: ask them to finish it first."));
+        if (m_moteur->modifie() && !m_moteur->clips().isEmpty())
+            return Reponse::echec(QStringLiteral("Not opened: the current project (%1) has unsaved changes. Ask the user, or use save_project.")
+                                      .arg(m_projet.isEmpty() ? QStringLiteral("never saved") : QDir::toNativeSeparators(m_projet)));
+        // les messages (fichiers introuvables, projet abîmé) attendraient un clic : la réponse part d'abord
+        QTimer::singleShot(200, this, [this, chemin] { ouvrirProjet(chemin); });
+        return Reponse::ok(QStringLiteral("Opening %1. Call read_timeline to see the edit; the user may have a message to answer "
+                                          "if files are missing.").arg(QDir::toNativeSeparators(chemin)));
     }
     if (nom == QLatin1String("save_project")) {
         QString chemin = a.value("file").toString();

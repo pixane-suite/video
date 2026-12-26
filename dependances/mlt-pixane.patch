@@ -169,7 +169,7 @@ index 5d31862..b628e03 100644
          result = mlt_set_luma_transfer(context,
                                         src_colorspace,
 diff --git a/src/modules/avformat/producer_avformat.c b/src/modules/avformat/producer_avformat.c
-index 669d865..823bde2 100644
+index 669d865..43f2f20 100644
 --- a/src/modules/avformat/producer_avformat.c
 +++ b/src/modules/avformat/producer_avformat.c
 @@ -2589,7 +2589,7 @@ static void convert_image(producer_avformat self,
@@ -181,7 +181,13 @@ index 669d865..823bde2 100644
              && !(ctx.src_format == AV_PIX_FMT_YUV422P && last_slice_w % 16)) {
  #if LIBAVUTIL_VERSION_INT >= ((58 << 16) + (7 << 8) + 100)
              c *= (frame->flags & AV_FRAME_FLAG_INTERLACED) ? 2 : 1;
-@@ -2785,7 +2785,7 @@ static int producer_get_image(mlt_frame frame,
+@@ -2780,12 +2780,13 @@ static int producer_get_image(mlt_frame frame,
+     const char *dst_color_range = mlt_properties_get(frame_properties, "consumer.color_range");
+     int dst_full_range = (*format == mlt_image_none) ? self->full_range
+                                                      : mlt_image_full_range(dst_color_range);
++    int pixane_limited = 0; // Pixane
+ 
+     mlt_service_lock(MLT_PRODUCER_SERVICE(producer));
      pthread_mutex_lock(&self->video_mutex);
      mlt_log_timings_begin();
  
@@ -190,6 +196,60 @@ index 669d865..823bde2 100644
          && get_rotation(properties, self->video_format->streams[self->video_index])
                 != self->rotation) {
          // Rotation has changed. Clear any cached frames.
+@@ -2813,11 +2814,29 @@ static int producer_get_image(mlt_frame frame,
+     if (is_album_art(self))
+         position = 0;
+ 
++    // Pixane : source plus lente que le montage (25 i/s dans du 29,97) : l'image la plus proche de la derniere image d'un
++    // clip peut etre celle d'apres la coupe (plan suivant vu un instant). « pixane.fin » : position juste apres le clip.
++    int64_t pixane_position = -1;
++    if (mlt_properties_exists(frame_properties, "pixane.fin") && !is_album_art(self)) {
++        double r = mlt_properties_get_double(properties, "meta.media.frame_rate_num")
++                   / mlt_properties_get_double(properties, "meta.media.frame_rate_den")
++                   / mlt_producer_get_fps(producer);
++        int64_t wanted = (int64_t) (position * r + 0.5);
++        int64_t first = (int64_t) (mlt_properties_get_int(frame_properties, "pixane.debut") * r + 0.5);
++        int64_t last = (int64_t) (mlt_properties_get_int(frame_properties, "pixane.fin") * r + 0.5) - 1;
++        if (last < first)
++            last = first;
++        if (wanted > last) {
++            pixane_limited = 1;
++            pixane_position = last;
++        }
++    }
++
+     // Get the image cache
+     if (!self->image_cache) {
+         init_cache(properties, &self->image_cache);
+     }
+-    if (self->image_cache) {
++    if (self->image_cache && !pixane_limited) {
+         mlt_frame original = mlt_cache_get_frame(self->image_cache, position);
+         if (original
+             && (*format == mlt_image_none
+@@ -2854,6 +2873,13 @@ static int producer_get_image(mlt_frame frame,
+ 
+     // This is the physical frame position in the source
+     int64_t req_position = (int64_t) (position / mlt_producer_get_fps(producer) * source_fps + 0.5);
++    if (pixane_limited) {
++        req_position = pixane_position;
++        if (self->current_position > req_position) { // image suivante deja decodee : revenir en arriere
++            self->video_expected = POSITION_INVALID;
++            self->last_position = POSITION_INVALID;
++        }
++    }
+ 
+     // Determines if we have to decode all frames in a sequence - when there temporal compression is used.
+     const AVCodecDescriptor *descriptor = avcodec_descriptor_get(codec_params->codec_id);
+@@ -3234,7 +3260,7 @@ static int producer_get_image(mlt_frame frame,
+     if (image_size > 0) {
+         mlt_properties_set_int(frame_properties, "format", *format);
+         // Cache the image for rapid repeated access.
+-        if (self->image_cache) {
++        if (self->image_cache && !pixane_limited) {
+             if (is_album_art(self)) {
+                 mlt_position original_pos = mlt_frame_original_position(frame);
+                 mlt_properties_set_position(frame_properties, "original_position", 0);
 diff --git a/src/modules/core/loader.dict b/src/modules/core/loader.dict
 index 32a4be7..0f7b245 100644
 --- a/src/modules/core/loader.dict

@@ -665,6 +665,7 @@ bool Fenetre::fermerProjet()
     if (!sortirRetouche() || !demanderEnregistrer())
         return false;
     garderProjetFerme();
+    oublierSessionAssistant();
     m_moteur->pause();
     m_moteur->vider();
     m_medias->vider();
@@ -701,6 +702,7 @@ bool Fenetre::chargerProjet(const QString &chemin, bool recuperation)
 
     if (!recuperation)
         garderProjetFerme(); // le projet remplacé reste rouvrable par Ctrl+Z
+    oublierSessionAssistant();
     m_moteur->pause();
     m_medias->vider();
     QStringList medias;

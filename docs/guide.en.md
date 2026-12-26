@@ -940,8 +940,9 @@ rest of its configuration is kept, with a copy ending in `.avant-pixane`. In LM 
 - Pixane Video must be open. The connection only works **on this computer** and is protected by a random key. Pixane
   Video sends nothing over the Internet; what you tell the assistant follows the rules of the assistant you chose.
 - The assistant can: read the edit, import and place media, cut, trim, move, delete, add tracks, titles,
-  transitions, fades and markers, set the volume, speed and colours, look at a picture of the edit, undo, and add an
-  export to the queue. It can also crop, make a Ken Burns move, a green screen, a mask, apply a LUT, **cut out the
+  transitions, fades and markers, set the volume, speed and colours, look at a picture of the edit (or a region at 100 %, computed
+  from the original files), undo **its own** changes (never yours), open another project if yours is saved, and add an export to the
+  queue. It can also crop, make a Ken Burns move, a green screen, a mask, apply a LUT, **cut out the
   person**, change the blend mode and the framing, hide or mute a track, delete a track, turn a clip off, change the
   edit format (vertical…), **save the project**, keep only **the voice or the music** (AI), **enlarge** or **slow down**
   a clip (AI). It can also **remove a text or an element** from a clip with Pixane Video's engine: it gives the zone
@@ -1339,7 +1340,7 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
     parts take a little more, the others a little less) or **constant quality, maximum bitrate** (the slider, never
     above the given bitrate: simple parts stay light, often the smallest file); the **compression** (VP9, AV1, and
     H.264 / H.265 by the NVIDIA card): **Fast**, **Better** (2 passes: the video is read once first to find the hard
-    parts, which get the bitrate first; nicer at the same size, or smaller at the same quality; 2 to 4 times longer)
+    parts, which get the bitrate first; nicer at the same size, or smaller at the same quality; about 2 to 3 times longer)
     or **Maximum** (even slower, small gain); for ProRes, the **variant** (Proxy, LT, 422, 422 HQ, 4444);
     *For light files*: **AV1** in "Constant quality, maximum bitrate" gives, at the same quality, about half the size
     of H.264 and encodes fast (provided your players read AV1); **VP9** in "Better" saves about 28% of space compared

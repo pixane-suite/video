@@ -614,6 +614,69 @@ int main(int argc, char *argv[])
         std::fflush(stdout);
         std::_Exit(g_erreurs ? 1 : 0);
     }
+    if (qEnvironmentVariable("PIXANE_ESSAI_SEUL") == QLatin1String("bornes")) {
+        // vidéo (argument 1) plus lente que le montage : plans de 7 images, sombres puis clairs ; coupée à chaque changement
+        // de plan, la dernière image d'un clip ne montre jamais le plan suivant, ni la première le plan d'avant
+        Moteur::demarrer();
+        const double source = argc > 2 ? QString::fromLocal8Bit(argv[2]).toDouble() : 25;
+        for (const auto &[num, den, vitesse] : {std::tuple{30000, 1001, 1.0}, {60, 1, 1.0}, {25, 1, 1.0}, {24, 1, 1.0}, {30000, 1001, 0.5}}) {
+            Moteur m;
+            m.reglerMontage(QSize(320, 180), num, den, false);
+            const int id = m.ajouterALaFin(QString::fromLocal8Bit(argv[1]));
+            if (vitesse != 1)
+                m.reglerVitesse(id, vitesse, false);
+            const double ips = double(num) / den;
+            const int plans = 14;
+            QVector<int> coupes;
+            for (int k = 1; k <= plans; ++k)
+                coupes << int(std::lround(k * 7 / source * ips / vitesse));
+            for (int c : coupes)
+                m.couperA(c);
+            const auto plan = [](const QImage &i) { return i.isNull() ? -1 : i.pixelColor(i.width() / 2, i.height() / 2).red() > 120 ? 1 : 0; };
+            // exportation
+            const QString xml = QDir::temp().filePath(QStringLiteral("pixane-bornes.mlt"));
+            m.enregistrerMontage(xml);
+            Mlt::Profile profil;
+            Mlt::Producer p(profil, "xml", xml.toUtf8().constData());
+            profil.set_explicit(1);
+            const auto rendre = [&](int pos) {
+                p.seek(pos);
+                std::unique_ptr<Mlt::Frame> f(p.get_frame());
+                mlt_image_format format = mlt_image_rgba;
+                int l = profil.width(), h = profil.height();
+                const uint8_t *o = f->get_image(format, l, h);
+                return o ? QImage(o, l, h, l * 4, QImage::Format_RGBX8888).copy() : QImage();
+            };
+            int faux = 0, fauxSuite = 0, fauxApercu = 0;
+            for (int i = 0; i < coupes.size(); ++i) { // dans le désordre : la suivante, puis la précédente
+                faux += plan(rendre(coupes[i])) != (i + 1) % 2;
+                faux += plan(rendre(coupes[i] - 1)) != i % 2;
+            }
+            for (int pos = 0; pos < coupes.last(); ++pos) { // à la suite
+                const int n = int(std::upper_bound(coupes.cbegin(), coupes.cend(), pos) - coupes.cbegin());
+                fauxSuite += plan(rendre(pos)) != n % 2;
+            }
+            QImage vue;
+            QObject::connect(&m, &Moteur::imagePrete, &app, [&](const QImage &i, int) { vue = i; });
+            for (int i = 0; i < coupes.size(); ++i)
+                for (int d : {0, -1}) {
+                    QCoreApplication::processEvents();
+                    vue = {};
+                    m.allerA(coupes[i] + d);
+                    QElapsedTimer t;
+                    t.start();
+                    while (vue.isNull() && t.elapsed() < 3000)
+                        QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+                    fauxApercu += plan(vue) != (i + 1 + d) % 2;
+                }
+            verifier(faux == 0 && fauxSuite == 0 && fauxApercu == 0,
+                     qPrintable(QStringLiteral("montage à %1 i/s, vitesse %2 : %3 coupes, images du mauvais plan : %4 au hasard, %5 à la "
+                                               "suite, %6 dans l'aperçu").arg(ips, 0, 'f', 2).arg(vitesse).arg(plans).arg(faux).arg(fauxSuite).arg(fauxApercu)));
+        }
+        std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);
+        std::fflush(stdout);
+        std::_Exit(g_erreurs ? 1 : 0);
+    }
     if (qEnvironmentVariable("PIXANE_ESSAI_SEUL") == QLatin1String("nettete")) {
         Moteur::demarrer();
         essaiNettete();
