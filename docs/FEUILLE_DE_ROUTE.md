@@ -206,3 +206,8 @@ Essai du 24/12/2026 : MLT + hevc_nvenc écrivent bien un H.265 4K 10 bits marqu�
 - [x] Plantage à la fermeture (qwindows.dll, 0xc0000005) quand un clip a été posé ; arrive après la fin de main()
   Cause : RtAudio (MLT) détruit dans un autre fil que celui qui l'a créé ; corrigé dans mlt-pixane.patch.
 - [x] PROPRIÉTÉS trop étroit : cases et boutons de vitesse (25 %, 50 %…) coupés à 420 px et moins.
+
+### Après les leçons vidéo de Motion (accord de Christophe, 26/12/2026)
+
+- [ ] Dispositions des panneaux enregistrées sous un nom (comme Photo et Motion).
+- [ ] Disposition gardée aussi après un arrêt brutal ; panneau ramené si son écran est débranché en cours de travail.
