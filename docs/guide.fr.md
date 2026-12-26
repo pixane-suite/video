@@ -122,6 +122,8 @@ la dernière rubrique vue).
 
 ### Fichiers d'autres logiciels : ce qui marche, ce qui ne marche pas
 
+Quand vous ouvrez un fichier connu qui ne marche pas, Pixane Video explique pourquoi et dit quoi faire à la place.
+
 **Suite Adobe**
 
 | Fichier | Dans Pixane Video |

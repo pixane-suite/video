@@ -9,6 +9,8 @@ Les installateurs gardent le numéro 0.34.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
+- **Fichier d'un autre logiciel** (.aep, .prproj, .mogrt, .xcf…) importé ou glissé : un message explique pourquoi il ne marche pas et quoi faire ;
+  les autres fichiers sont importés normalement. Assistant IA : import_media donne la même explication.
 - Guide et questions FR / EN : liste des fichiers d'autres logiciels (Adobe, GIMP, Krita, DaVinci Resolve…) qui marchent ou non.
 
 ## Optimisations

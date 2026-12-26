@@ -2,6 +2,7 @@
 // que la souris : tout est dans l'historique (Ctrl+Z). Au premier changement d'une session, un point de restauration est
 // pris ; le panneau « Changements de l'assistant » les liste, avec « Garder » et « Tout refuser ».
 #include "fenetre.h"
+#include "autres_logiciels.h"
 
 #include "assistant.h"
 #include "pastille_couleur.h"
@@ -729,6 +730,9 @@ assistant::Reponse Fenetre::outilAssistant(const QString &nom, const QJsonObject
         QString t = QStringLiteral("%1 file(s) imported.").arg(f.size() - refuses);
         if (refuses)
             t += QStringLiteral(" %1 unreadable.").arg(refuses);
+        for (const QString &c : std::as_const(f))
+            if (const QString r = autres_logiciels::conseil(c); !r.isEmpty())
+                t += QStringLiteral(" %1: %2").arg(QFileInfo(c).fileName(), r);
         if (!absents.isEmpty())
             t += QStringLiteral(" Not found: %1").arg(absents.join(QStringLiteral(", ")));
         return f.size() - refuses > 0 ? Reponse::ok(t) : Reponse::echec(t);

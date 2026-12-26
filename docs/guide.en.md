@@ -117,6 +117,8 @@ again on the last section seen).
 
 ### Files from other programs: what works and what does not
 
+When you open a known file that does not work, Pixane Video explains why and says what to do instead.
+
 **Adobe suite**
 
 | File | In Pixane Video |

@@ -357,6 +357,8 @@ int main(int argc, char *argv[])
                                    : 8000,
                                fenetre.get(), [f = fenetre.get(), capture] {
                 f->grab().save(capture);
+                if (auto *b = f->findChild<QMessageBox *>(QStringLiteral("autres_logiciels"))) // fichier d'un autre logiciel
+                    b->grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-autres-logiciels.png")));
                 // aperçu animé de la galerie d'un modèle : PIXANE_ARRIVEES=<nom du modèle> (-arrivee-<clé>.png : images
                 // successives de l'aperçu pour quelques arrivées du texte)
                 if (!qEnvironmentVariableIsEmpty("PIXANE_ARRIVEES")) {

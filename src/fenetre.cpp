@@ -1,6 +1,7 @@
 #include "dialogue_moteur.h"
 #include "pastille_moteur.h"
 #include "fenetre.h"
+#include "autres_logiciels.h"
 #include "rapport.h"
 #include "avant_apres.h"
 #include "veille.h"
@@ -446,7 +447,7 @@ QStringList Fenetre::ouvrirPacks(const QStringList &fichiers)
             d.ajouter(p);
         d.exec();
     }
-    return reste;
+    return autres_logiciels::trier(this, reste);
 }
 
 void Fenetre::importerMontage()
@@ -3632,9 +3633,12 @@ void Fenetre::poserMedia(const QString &chemin, int debut, int piste)
         statusBar()->showMessage(tr("Impossible de lire ce fichier."), 5000);
 }
 
-void Fenetre::poserFichiers(const QStringList &fichiers, int debut, int piste)
+void Fenetre::poserFichiers(const QStringList &deposes, int debut, int piste)
 {
     activateWindow(); // le glissement venait d'une autre fenêtre
+    const QStringList fichiers = autres_logiciels::trier(this, deposes);
+    if (fichiers.isEmpty())
+        return;
     m_medias->importer(fichiers);
     const QStringList presents = m_medias->chemins();
     int videoA = debut, sonA = debut, premier = 0, refuses = 0;

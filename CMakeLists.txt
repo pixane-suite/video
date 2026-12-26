@@ -122,6 +122,7 @@ add_executable(PixaneVideo WIN32
     ${PIXANE_MOTEUR}
     src/moniteur.cpp src/moniteur.h
     src/medias.cpp src/medias.h
+    src/autres_logiciels.cpp src/autres_logiciels.h
     src/pixane_photo.cpp src/pixane_photo.h
     src/zoom_souris.cpp src/zoom_souris.h
     src/panneau_projet.cpp src/panneau_projet.h

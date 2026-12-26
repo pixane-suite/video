@@ -1,5 +1,7 @@
 #include "medias.h"
 
+#include "autres_logiciels.h"
+
 #include "cadrage.h"
 #include "pixane_photo.h"
 
@@ -189,7 +191,7 @@ void Medias::choisirFichiers()
     if (chemins.isEmpty())
         return;
     reglages.setValue("dossiers/dernier_import", QFileInfo(chemins.first()).absolutePath());
-    importer(chemins);
+    importer(autres_logiciels::trier(window(), chemins));
 }
 
 int Medias::importer(const QStringList &cheminsDonnes)
@@ -519,6 +521,6 @@ void Medias::dropEvent(QDropEvent *e)
     if (!chemins.isEmpty()) {
         e->setDropAction(Qt::CopyAction);
         e->accept();
-        importer(chemins);
+        importer(autres_logiciels::trier(window(), chemins));
     }
 }
