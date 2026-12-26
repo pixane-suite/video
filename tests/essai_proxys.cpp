@@ -107,7 +107,9 @@ int main(int argc, char *argv[])
         QTimer::singleShot(15 * 60 * 1000, &boucle, &QEventLoop::quit);
         boucle.exec();
         const InfosMedia c = m.analyser(copie);
-        verifier(!copie.isEmpty() && c.valide && c.hauteur == proxys::HAUTEUR && std::abs(c.duree - i.duree) <= 1,
+        // 2 images de marge : la durée annoncée par un MKV est parfois plus courte que ses images (« Crispie », 26/12/2026 :
+        // 4433 annoncées, 4435 copiées, chacune à son temps, vérifié du début à la fin contre l'original)
+        verifier(!copie.isEmpty() && c.valide && c.hauteur == proxys::HAUTEUR && std::abs(c.duree - i.duree) <= 2,
                  QStringLiteral("copie %1 × %2, %3 images, %4 Mo, %5, faite en %6 s")
                      .arg(c.largeur)
                      .arg(c.hauteur)
