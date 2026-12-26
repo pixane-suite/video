@@ -7,6 +7,11 @@ Pixane Video is ready to use: it opens, edits and exports your videos from start
 ## I have an AMD or Intel card. Does it work?
 Yes. Editing and exporting work with all cards; the AI uses DirectML or Vulkan (NVIDIA, AMD, Intel), otherwise the processor (slower).
 
+## Can I use files and plugins from other programs (After Effects, Premiere, DaVinci Resolve…)?
+Partly. Yes for edits exported as Final Cut Pro XML or EDL, .psd pictures (flattened), videos, Lottie animations, .cube LUTs and OpenFX effects. No for
+.prproj and .aep projects, .mogrt templates, .aex plugins and .jsx or .zxp scripts: they only work in the Adobe programs. Projects of other editing programs do not open either. The full list is in the guide,
+part [Files from other programs](#files-from-other-programs-what-works-and-what-does-not).
+
 ## Why no x264 or x265?
 They are under the GPL licence, which is not compatible with Pixane Video's licence. H.264 and H.265 are computed by the graphics card (NVIDIA, Intel Quick Sync) or by OpenH264.
 

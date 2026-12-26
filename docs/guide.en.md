@@ -115,6 +115,39 @@ again on the last section seen).
   pictures: JPG, PNG, BMP, TIFF, WebP; **Lottie** animations (.json).
 - You can also open a file with Pixane Video (right-click > Open with): it goes into MEDIA.
 
+### Files from other programs: what works and what does not
+
+**Adobe suite**
+
+| File | In Pixane Video |
+|---|---|
+| Premiere edit exported as **Final Cut Pro XML** or **EDL** | ✅ **File > Import an edit (Premiere: XML, EDL)…** |
+| Photoshop picture (**.psd**) | ✅ as a single picture, without its layers (drag it onto MEDIA, or choose "All files" when importing) |
+| Video rendered by After Effects or Premiere (MP4, MOV, ProRes), **transparency** included | ✅ like any video |
+| After Effects animation exported as **Lottie** (.json, with Bodymovin) | ✅ except some effects |
+| **LUT** (.cube) | ✅ **LUT (.cube)…** button of the colour grading |
+| **OpenFX** effects (.ofx.bundle), **VST3** and **CLAP** audio plugins | ✅ most of them |
+| Premiere (**.prproj**) and After Effects (**.aep**) projects | ❌ export the edit as XML, or the animation as a video |
+| **.mogrt** templates and **.ffx** presets | ❌ |
+| After Effects or Premiere plugins (**.aex**, **.prm**) | ❌ ask the publisher whether an OpenFX version exists |
+| Scripts and panels (**.jsx**, **.jsxbin**, **.zxp**) | ❌ they control the Adobe program itself |
+
+**Other editing, animation or drawing programs**
+
+| File | In Pixane Video |
+|---|---|
+| Edit exported as **Final Cut Pro XML** (.xml, the older "Final Cut Pro 7" format) or **EDL**, by DaVinci Resolve, Vegas… | ✅ same menu as for Premiere |
+| Videos and sounds exported by any program (Blender, Final Cut Pro, CapCut…) | ✅ |
+| **.srt subtitles** and **.cube LUTs**, wherever they come from | ✅ |
+| **Pixane Motion** titles and animations (.pixmot) | ✅ |
+| Numbered image sequence (PNG…) | ❌ not assembled: export a video instead |
+| Recent Final Cut Pro XML (**.fcpxml**) | ❌ |
+| Projects of DaVinci Resolve, Vegas, Final Cut Pro, CapCut, Kdenlive, Shotcut… | ❌ each project only opens in its own program |
+| Working files of GIMP (**.xcf**), Krita (**.kra**), Affinity (**.afphoto**)… | ❌ export them as PNG, which keeps transparency |
+
+Before buying an effect or a template on a website, look at its "Compatibility" line: it must say **OpenFX** (or OFX),
+**.cube LUT**, **Lottie** or **video**. A product made only for another program will not work.
+
 ### Lottie animations
 
 A Lottie animation is a small `.json` file describing shapes and their movements (animated icons, "subscribe" buttons,

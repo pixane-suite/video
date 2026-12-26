@@ -7,6 +7,12 @@ Pixane Video est utilisable dès maintenant : il ouvre, monte et exporte vos vid
 ## J'ai une carte AMD ou Intel. Est-ce que ça marche ?
 Oui. Le montage et l'exportation marchent avec toutes les cartes ; l'IA passe par DirectML ou Vulkan (NVIDIA, AMD, Intel), sinon par le processeur (plus lent).
 
+## Puis-je utiliser mes fichiers et plugins d'autres logiciels (After Effects, Premiere, DaVinci Resolve…) ?
+En partie. Oui pour les montages exportés en Final Cut Pro XML ou EDL, les images .psd (aplaties), les vidéos, les animations Lottie, les LUT .cube et
+les effets OpenFX. Non pour les projets .prproj et .aep, les modèles .mogrt, les plugins .aex et les scripts .jsx ou .zxp : ils ne marchent que dans les
+logiciels d'Adobe. Les projets des autres logiciels de montage ne s'ouvrent pas non plus. La liste complète est dans le guide, partie
+[Fichiers d'autres logiciels](#fichiers-dautres-logiciels--ce-qui-marche-ce-qui-ne-marche-pas).
+
 ## Pourquoi pas de x264 ni de x265 ?
 Ils sont sous licence GPL, incompatible avec la licence de Pixane Video. Le H.264 et le H.265 sont calculés par la carte graphique (NVIDIA, Intel Quick Sync) ou par OpenH264.
 

@@ -9,7 +9,7 @@ Les installateurs gardent le numéro 0.34.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
-(rien pour l'instant)
+- Guide et questions FR / EN : liste des fichiers d'autres logiciels (Adobe, GIMP, Krita, DaVinci Resolve…) qui marchent ou non.
 
 ## Optimisations
 

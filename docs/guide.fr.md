@@ -120,6 +120,39 @@ la dernière rubrique vue).
   images : JPG, PNG, BMP, TIFF, WebP ; animations **Lottie** (.json).
 - On peut aussi ouvrir un fichier avec Pixane Video (clic droit > Ouvrir avec) : il arrive dans MÉDIAS.
 
+### Fichiers d'autres logiciels : ce qui marche, ce qui ne marche pas
+
+**Suite Adobe**
+
+| Fichier | Dans Pixane Video |
+|---|---|
+| Montage de Premiere exporté en **Final Cut Pro XML** ou **EDL** | ✅ **Fichier > Importer un montage (Premiere : XML, EDL)…** |
+| Image Photoshop (**.psd**) | ✅ comme une seule image, sans ses calques (glissez-la dans MÉDIAS, ou choisissez « Tous les fichiers » dans Importer) |
+| Vidéo sortie d'After Effects ou de Premiere (MP4, MOV, ProRes), **transparence** comprise | ✅ comme toute vidéo |
+| Animation After Effects exportée en **Lottie** (.json, avec Bodymovin) | ✅ sauf certains effets |
+| **LUT** (.cube) | ✅ bouton **LUT (.cube)…** de l'étalonnage |
+| Effets **OpenFX** (.ofx.bundle), plugins audio **VST3** et **CLAP** | ✅ la plupart |
+| Projets Premiere (**.prproj**) et After Effects (**.aep**) | ❌ exportez le montage en XML, ou l'animation en vidéo |
+| Modèles **.mogrt** et préréglages **.ffx** | ❌ |
+| Plugins d'After Effects ou de Premiere (**.aex**, **.prm**) | ❌ demandez à l'éditeur s'il existe une version OpenFX |
+| Scripts et panneaux (**.jsx**, **.jsxbin**, **.zxp**) | ❌ ils commandent le logiciel d'Adobe lui-même |
+
+**Autres logiciels de montage, d'animation ou de dessin**
+
+| Fichier | Dans Pixane Video |
+|---|---|
+| Montage exporté en **Final Cut Pro XML** (.xml, l'ancien format « Final Cut Pro 7 ») ou **EDL**, par DaVinci Resolve, Vegas… | ✅ même menu que pour Premiere |
+| Vidéos et sons exportés par n'importe quel logiciel (Blender, Final Cut Pro, CapCut…) | ✅ |
+| **Sous-titres .srt** et **LUT .cube**, d'où qu'ils viennent | ✅ |
+| Titres et animations de **Pixane Motion** (.pixmot) | ✅ |
+| Suite d'images numérotées (PNG…) | ❌ pas rassemblée : exportez plutôt une vidéo |
+| XML récent de Final Cut Pro (**.fcpxml**) | ❌ |
+| Projets de DaVinci Resolve, Vegas, Final Cut Pro, CapCut, Kdenlive, Shotcut… | ❌ chaque projet ne s'ouvre que dans son logiciel |
+| Images de travail de GIMP (**.xcf**), Krita (**.kra**), Affinity (**.afphoto**)… | ❌ exportez-les en PNG, qui garde la transparence |
+
+Avant d'acheter un effet ou un modèle sur un site, regardez sa ligne « Compatibilité » : il faut y lire **OpenFX** (ou OFX),
+**LUT .cube**, **Lottie** ou **vidéo**. Un produit prévu seulement pour un autre logiciel ne marchera pas.
+
 ### Animations Lottie
 
 Une animation Lottie est un petit fichier `.json` qui décrit des formes et leurs mouvements (icônes animées, boutons
