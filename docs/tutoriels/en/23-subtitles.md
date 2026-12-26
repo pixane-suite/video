@@ -37,6 +37,8 @@
 The subtitles on the track are also **burnt into** the exported video. To export without them, save the .srt file, then
 hide their track with the eye button.
 
+To translate them or find a sentence: tutorial 51.
+
 ## If it does not work
 
 - **You are told the edit is empty**: first add a video with speech.

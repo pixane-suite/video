@@ -1,5 +1,6 @@
 #include "tutos_captures.h"
 
+#include "autres_logiciels.h"
 #include "dialogue_texte.h"
 #include "exportation.h"
 #include "fenetre.h"
@@ -149,6 +150,13 @@ private:
             if (m_medias->importer(l))
                 erreur(QStringLiteral("média refusé"));
             return 1500;
+        }
+        if (o.contains("autres")) { // fichiers d'autres logiciels : le message qui dit pourquoi et quoi faire
+            QStringList l;
+            for (const QJsonValue &v : o["autres"].toArray())
+                l << fichier(texteDe(v));
+            autres_logiciels::trier(m_f, l);
+            return 900;
         }
         if (o.contains("poser")) { // un fichier ; "piste" et "debut" (secondes), sinon à la fin de V1
             const QString f = fichier(o["poser"].toString());
@@ -359,6 +367,8 @@ private:
         if (o.contains("ligne")) { // choisir une ligne dans une liste
             QListWidget *l = nullptr;
             if (auto *it = ligneListe(o["ligne"].toString(), &l)) {
+                if (o.contains("rang")) // "ligne": "" et "rang": 1 : la 2e ligne de la liste
+                    it = l->item(std::clamp(o["rang"].toInt(), 0, l->count() - 1));
                 l->setCurrentItem(it);
                 if (o.contains("cocher")) // case de la ligne (prises de la multicaméra…)
                     it->setCheckState(o["cocher"].toBool() ? Qt::Checked : Qt::Unchecked);
@@ -469,8 +479,14 @@ private:
         }
         if (o.contains("attendre_calcul")) { // enlever un texte / un élément : jusqu'à la fin du calcul en arrière-plan
             auto *file = m_f->findChild<FileTextes *>();
+            if (file && file->plusTard())
+                file->remettre(false); // comme « Démarrer », en bas de la fenêtre
             return file && file->restantes() > 0 ? -1 : 3000;
         }
+        if (o.contains("attendre_bouton")) // la fin d'un calcul qui montre une fenêtre : ce bouton est là
+            return bouton(o["attendre_bouton"].toString()) ? 800 : -1;
+        if (o.contains("attendre_fermee")) // la fin d'un calcul : plus de fenêtre ouverte au-dessus
+            return dialogue() ? -1 : 1500;
         if (o.contains("attendre_export")) {
             auto *file = m_f->findChild<FileExport *>();
             if (file && file->attendDemarrage())

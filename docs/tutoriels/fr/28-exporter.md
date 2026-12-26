@@ -24,7 +24,7 @@ Les réglages de droite sont tous modifiables. **Enregistrer…** les garde comm
 ## Étape 2 : suivre l'exportation
 
 - Le panneau **EXPORTATIONS** (**1**) montre l'avancement et le temps restant. On peut continuer à monter.
-- On peut ajouter plusieurs exports : ils passent l'un après l'autre.
+- On peut ajouter plusieurs exports : ils passent l'un après l'autre (tutoriel 48). Pour un fichier léger : tutoriel 49.
 - Le bouton **dossier** montre le fichier fini ; le **carré** arrête l'exportation, la
   **croix** retire la ligne.
 - Un oubli dans le montage ? Bouton **réglages** de la ligne, puis **Modifier le montage sur la ligne de temps…** : corrigez,

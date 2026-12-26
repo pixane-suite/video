@@ -37,6 +37,8 @@
 Les sous-titres de la piste sont aussi **incrustés** dans la vidéo exportée. Pour exporter sans eux, cacher leur
 piste avec l'œil, après avoir enregistré le fichier .srt.
 
+Pour les traduire ou retrouver une phrase : tutoriel 51.
+
 ## Si ça ne marche pas
 
 - **« Le montage est vide »** : poser d'abord une vidéo qui parle.

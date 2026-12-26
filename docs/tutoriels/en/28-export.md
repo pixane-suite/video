@@ -24,7 +24,7 @@ part, **Final loudness** (-14 LUFS recommended) gives all your videos the same l
 ## Step 2: follow the export
 
 - The **EXPORTS** panel (**1**) shows the progress and the time left. You can carry on editing.
-- You can add several exports: they run one after the other.
+- You can add several exports: they run one after the other (tutorial 48). For a light file: tutorial 49.
 - The **folder** button shows the finished file; the **square** stops the export, the
   **cross** removes the line.
 - Something forgotten in the edit? The line's **settings** button, then **Change the edit on the timeline…**: fix it,

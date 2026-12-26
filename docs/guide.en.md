@@ -2,7 +2,7 @@
 
 *Version 0.34.0 — **ready to use, and improved with each version**: features arrive, others may still change or have flaws.*
 
-**Who is it for?** Pixane Video is designed for people who are new to video editing, or have little experience: the tools go straight to the point, the AI does the hard work, and the help explains every setting step by step, with 46 illustrated tutorials. Pixane Video does not claim to replace programs such as Premiere Pro, DaVinci Resolve or Kdenlive, which remain the reference for advanced work: it aims to make video editing accessible to everyone.
+**Who is it for?** Pixane Video is designed for people who are new to video editing, or have little experience: the tools go straight to the point, the AI does the hard work, and the help explains every setting step by step, with 54 illustrated tutorials. Pixane Video does not claim to replace programs such as Premiere Pro, DaVinci Resolve or Kdenlive, which remain the reference for advanced work: it aims to make video editing accessible to everyone.
 
 ## The window
 
@@ -1433,7 +1433,7 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
   from this version on.
 - **Redo** (round arrow on a finished, failed or cancelled line): runs the same export again, with the same edit and the
   same settings. If the file exists, Pixane Video asks before replacing it. Possible as long as the line is in the list
-  (it is emptied when Pixane Video closes).
+  (30 days after Pixane Video closes, adjustable: see below).
 - **Name already taken**: if an export in the queue (not finished yet) already writes the same file, Pixane Video says
   so before adding: **Rename automatically** (“name (2)”), **Keep this name** or **Change the name myself**.
 - **Save the queue…**: unfinished exports go into a **.pixfile** file (their edits are copied next to it, in a

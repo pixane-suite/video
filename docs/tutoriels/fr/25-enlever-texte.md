@@ -42,7 +42,7 @@ Votre fichier n'est **pas modifié** : **clic droit** > **Remettre l'image d'ori
 - **Clic droit** sur le clip > **Enlever un élément (IA)…**
 - C'est la même fenêtre : peindre l'objet (**avec son ombre**) ou tracer un rectangle autour, puis choisir le début et
   la fin.
-- Pour un objet qui bouge, voir le tutoriel 26.
+- Pour un objet qui bouge, voir le tutoriel 26. Pour trouver tous les textes d'un clip, voir le tutoriel 47.
 
 ## Si ça ne marche pas
 

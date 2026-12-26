@@ -42,7 +42,7 @@ Your file is **not changed**: **right-click** > **Put back the original picture*
 - **Right-click** the clip > **Remove an object (AI)…**
 - It is the same window: paint over the object (**shadow included**) or draw a rectangle around it, then choose the
   start and the end.
-- For a moving object, see tutorial 26.
+- For a moving object, see tutorial 26. To find all the texts of a clip, see tutorial 47.
 
 ## If it does not work
 

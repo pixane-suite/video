@@ -2,7 +2,7 @@
 
 *Version 0.34.0 — **utilisable, et encore amélioré à chaque version** : des fonctions arrivent, d'autres peuvent encore changer ou avoir des défauts.*
 
-**Pour qui ?** Pixane Video est pensé pour celles et ceux qui débutent en montage, ou qui en ont peu l'expérience : les outils vont à l'essentiel, l'IA se charge du travail difficile, et l'aide explique chaque réglage pas à pas, avec 46 tutoriels illustrés. Pixane Video n'a pas la prétention de remplacer des programmes comme Premiere Pro, DaVinci Resolve ou Kdenlive, qui restent la référence pour un travail poussé : il veut rendre le montage vidéo accessible à tous.
+**Pour qui ?** Pixane Video est pensé pour celles et ceux qui débutent en montage, ou qui en ont peu l'expérience : les outils vont à l'essentiel, l'IA se charge du travail difficile, et l'aide explique chaque réglage pas à pas, avec 54 tutoriels illustrés. Pixane Video n'a pas la prétention de remplacer des programmes comme Premiere Pro, DaVinci Resolve ou Kdenlive, qui restent la référence pour un travail poussé : il veut rendre le montage vidéo accessible à tous.
 
 ## La fenêtre
 
@@ -1488,7 +1488,7 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
   autre projet pose d'abord la même question. Pour les exportations ajoutées à partir de cette version.
 - **Refaire** (flèche ronde d'une ligne finie, en échec ou annulée) : relance la même exportation, avec le même montage
   et les mêmes réglages. Si le fichier existe, Pixane Video demande avant de le remplacer. Possible tant que la ligne est
-  dans la liste (elle est vidée en fermant Pixane Video).
+  dans la liste (30 jours après la fermeture de Pixane Video, réglable : voir plus bas).
 - **Nom déjà pris** : si une exportation de la file (pas encore finie) écrit déjà le même fichier, Pixane Video le dit
   avant l'ajout : **Renommer automatiquement** (« nom (2) »), **Garder ce nom** ou **Changer le nom moi-même**.
 - **Enregistrer la file…** : les exportations pas finies vont dans un fichier **.pixfile** (leurs montages sont recopiés

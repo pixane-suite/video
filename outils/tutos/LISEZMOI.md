@@ -31,6 +31,9 @@ Il photographie seulement ses propres fenêtres, jamais l'écran.
 | `{"ecrire": {"fr": "…", "en": "…"}, "dans": "QPlainTextEdit", "n": 0}` | remplit un champ |
 | `{"zoom": "tout"}`, `{"taille": [1400, 860]}`, `{"panneau": "dock_ligne_temps", "a": 260}` | présentation |
 | `{"pause": 500}`, `{"fermer": true}`, `{"attendre_export": true}` | attendre, fermer la fenêtre ouverte, fin d'export |
+| `{"attendre_bouton": "Montrer"}`, `{"attendre_fermee": true}` | attendre la fin réelle d'un calcul : ce bouton est là, ou plus aucune fenêtre ouverte |
+| `{"ligne": "", "rang": 2, "cocher": true}` | la 3e ligne d'une liste, sans connaître son texte |
+| `{"autres": [{"fr": "Titre.aep", "en": "Title.aep"}]}` | le message des fichiers d'autres logiciels |
 | `{"capture": "01-1", "zone": […], "marge": 20, "marques": […], "fleches": […]}` | image |
 
 Marques : `{"cible": "action:Ctrl+I", "n": "1"}` ; flèches : `["ligne:Côte", "clip:V1:0"]`.
@@ -38,6 +41,9 @@ Marques : `{"cible": "action:Ctrl+I", "n": "1"}` ; flèches : `["ligne:Côte", "
 Cibles : `dock:dock_medias`, `onglet:MÉDIAS`, `action:Ctrl+I` (bouton de la barre), `bouton:Importer…`,
 `ligne:…` (liste ou arbre), `cle:QDoubleSpinBox:10` (losange d'image clé du champ ; commande `{"cle": "QDoubleSpinBox:10"}` pour le cliquer) ; `{"glisser": [x0, y0, x1, y1], "dans": "RoueCouleur", "n": 0}` tire la souris dans un élément (parts de sa taille), `{"ligne": "…", "cocher": true}` coche la case d'une ligne, `{"angle": 2}` change de caméra (multicaméra), `"fenetre": "PanneauAngles"` dans une capture prend une fenêtre à part, `{"ecrire": "60", "dans": "QSlider", "n": 0}` règle un curseur, `champ:QDoubleSpinBox@Zoom à la fin` (et `"dans": "QDoubleSpinBox@Zoom à la fin"`) désigne un champ par le nom de sa ligne, plus sûr qu'un numéro qui change quand un réglage est ajouté, `{"verrou": "A1"}` verrouille une piste, `{"clic_droit": "V1:0"}` ouvre le menu du clic droit d'un clip (dessiné dans la capture), `{"menu_choisir": "Vitesse et durée…"}` choisit une de ses lignes, `{"son_piste": "A1"}` ouvre l'égaliseur et le compresseur de la piste, `{"renommer": "Microphone", "n": 0}` remplace le texte du choix d'une liste (ne jamais montrer le nom d'un appareil de l'ordinateur), `champ:QPlainTextEdit:0`, `classe:EcranVideo`, `objet:affichage_medias`, `clip:V1:0`, `coupe:V1:0` (fin du clip),
 `transition:0`, `tete`, `menu:&Fichier`, `element:Exporter…` (menu ouvert). Textes en français : ils sont traduits.
+
+Plusieurs captures en même temps : donner à chacune un `PIXANE_TUTO_NOM` (réglages) et un `PIXANE_TUTO_TRAVAIL` (dossier) à
+elle ; 4 au plus. Le n° 47 prend toute la mémoire (IA vidéo) : le jouer **seul**, avec `PIXANE_TUTO_DELAI=1500`.
 
 ## Faire un nouveau tutoriel (style validé sur le n° 1)
 

@@ -1,0 +1,23 @@
+[
+  {"taille": [1400, 900]},
+  {"panneau": "dock_proprietes", "a": 400},
+  {"panneau": "dock_ligne_temps", "a": 260},
+  {"importer": ["bateau.mp4", "bouton.json"]},
+  {"pause": 2500},
+  {"poser": "bateau.mp4", "piste": "V1", "debut": 0},
+  {"rogner": "V1:0", "gauche": false, "a": 8},
+  {"zoom": "tout"},
+  {"tete": 1},
+  {"pause": 5000},
+  {"menu": ["&Fichier"]},
+  {"capture": "54-1", "marques": [{"cible": "element:Packs Pixane…", "n": "1"}]},
+  {"menu": []},
+  {"action": "Packs Pixane…"},
+  {"pause": 1500},
+  {"capture": "54-2", "marques": [{"cible": "bouton:Ajouter un pack…", "n": "1"}, {"cible": "bouton:Ajouter aux médias", "n": "2"}, {"cible": "bouton:Créer un pack…", "n": "3"}]},
+  {"fermer": true},
+  {"poser": "bouton.json", "piste": "V2", "debut": 0},
+  {"tete": 1.2},
+  {"pause": 4000},
+  {"capture": "54-3", "marques": [{"cible": "clip:V2:0", "n": "1"}]}
+]

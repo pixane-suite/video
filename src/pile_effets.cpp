@@ -435,6 +435,10 @@ void PileEffets::reconstruire()
                 h->addWidget(s, 1);
                 h->addWidget(n);
             }
+            if (effets::estSon(a.id.toStdString())) { // effets du son : réglages fixes, pas d'images clés
+                f->addRow(g.nom, ligne);
+                continue;
+            }
             // image clé : la valeur à la tête de lecture ; deux ou plus : le réglage change au fil du clip
             auto *cle = new QToolButton(ligne);
             cle->setText(QStringLiteral("◇"));

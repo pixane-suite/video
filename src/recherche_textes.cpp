@@ -88,7 +88,10 @@ DialogueTextesTrouves::DialogueTextesTrouves(const QVector<texteefface::Trouve> 
     connect(b, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(b, &QDialogButtonBox::rejected, this, &QDialog::reject);
     maj();
-    resize(620, 560);
+    resize(660, 560);
+    aide->ensurePolished();
+    const QMargins m = v->contentsMargins(); // hauteur de l'aide à cette largeur (sinon la dernière ligne est coupée)
+    aide->setMinimumHeight(aide->heightForWidth(660 - m.left() - m.right()));
 }
 
 QVector<int> DialogueTextesTrouves::coches() const

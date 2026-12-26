@@ -13,7 +13,8 @@ ICI = Path(__file__).resolve().parent
 RACINE = ICI.parents[1]
 SOURCES = Path(os.environ.get("PIXANE_TUTO_SOURCES", RACINE / "video test" / "video pour tuto"))
 TRAVAIL = Path(os.environ.get("PIXANE_TUTO_TRAVAIL", r"D:\dev-pixane\essais\tutos"))
-REGLAGES = "Pixane Video Tutos"
+# plusieurs captures en même temps : un nom de réglages (PIXANE_TUTO_NOM) et un PIXANE_TUTO_TRAVAIL chacune
+REGLAGES = "Pixane Video Tutos" + os.environ.get("PIXANE_TUTO_NOM", "")
 CLE = rf"Software\Pixane\{REGLAGES}"
 
 # nom dans les scénarios -> (fichier d'origine, nom montré en français, nom montré en anglais)
@@ -32,7 +33,9 @@ VIDEOS = {
 
 # textes qui ne passent pas par la traduction (noms des modèles de titres, lus dans leurs fichiers) : nom anglais
 EN = {"Nom et fonction": "Name and role", "Lieu et date": "Place and date", "Réseaux sociaux": "Social media",
-      "Journal télévisé": "TV news", "Bandeaux : styles": "Lower thirds: styles"}
+      "Journal télévisé": "TV news", "Bandeaux : styles": "Lower thirds: styles",
+      "Agrandir ×2 (IA)…": "Upscale ×2 (AI)…", "Agrandir ×4 (IA)…": "Upscale ×4 (AI)…",
+      "Ralenti fluide ×2 (IA)…": "Smooth slow motion ×2 (AI)…"}
 
 RECENTS = {"02": {"fr": ["Mes vacances", "Anniversaire", "Tutoriel cuisine"],
                   "en": ["My holidays", "Birthday", "Cooking tutorial"]}}
@@ -89,6 +92,61 @@ def video_avec_texte(sortie: Path, langue: str) -> None:
                     "-transition", "composite", "a_track=0", "b_track=1", "-consumer", f"avformat:{sortie}",
                     "vcodec=h264_nvenc", "vb=25M", "an=1"], env=env, check=True, capture_output=True)
     png.unlink()
+
+
+def melt(*arguments) -> None:
+    mlt = Path(r"D:\dev-pixane\mlt")
+    env = dict(os.environ, MLT_REPOSITORY=str(mlt / "lib" / "mlt"), MLT_DATA=str(mlt / "share" / "mlt"),
+               PATH=f"{mlt};D:\\dev-pixane\\deps\\vcpkg_installed\\x64-windows\\bin;{os.environ['PATH']}")
+    subprocess.run([str(mlt / "melt.exe"), *map(str, arguments)], env=env, check=True, capture_output=True)
+
+
+def video_deux_titres(sortie: Path, langue: str) -> None:
+    """Le bateau, 8 s, avec deux titres l'un après l'autre (pour « Chercher dans tout le clip »)."""
+    from PIL import Image, ImageDraw, ImageFont
+    titres = ("Mes vacances en mer", "Le retour au port") if langue == "fr" else ("My holiday at sea", "Back to the harbour")
+    pngs = []
+    for i, titre in enumerate(titres):
+        calque = Image.new("RGBA", (1920, 1080), (0, 0, 0, 0))
+        ImageDraw.Draw(calque).text((960, 930 if i == 0 else 150), titre, fill="white", anchor="mm", stroke_width=3,
+                                    font=ImageFont.truetype(r"C:\Windows\Fonts\segoeuib.ttf", 84), stroke_fill="black")
+        pngs.append(sortie.with_name(f"titre-{i}.png"))
+        calque.save(pngs[-1])
+    melt("-profile", "atsc_1080p_2398", SOURCES / VIDEOS["bateau.mp4"][0], "out=191",
+         "-track", "-blank", 23, pngs[0], "out=27", "-track", "-blank", 107, pngs[1], "out=27",
+         "-transition", "composite", "a_track=0", "b_track=1", "-transition", "composite", "a_track=0", "b_track=2",
+         "-consumer", f"avformat:{sortie}", "vcodec=h264_nvenc", "vb=25M", "an=1")
+    for f in pngs:
+        f.unlink()
+
+
+def petite_video(sortie: Path) -> None:
+    """La côte en 320 × 180, 4 s : une « vieille vidéo » à agrandir."""
+    provisoire = sortie.with_name("petite.mp4")  # melt ne lit pas les accents dans un nom de fichier
+    melt("-profile", "atsc_1080p_24", SOURCES / VIDEOS["cote.mp4"][0], "out=95", "-consumer", f"avformat:{provisoire}",
+         "width=320", "height=180", "vcodec=libopenh264", "vb=3M", "an=1")
+    provisoire.replace(sortie)
+
+
+def pack_exemple(langue: str) -> Path:
+    """Pack d'exemple pour le tutoriel « Packs », posé dans le dossier des essais (jamais dans les vrais packs)."""
+    fr = langue == "fr"
+    racine = Path(os.environ["LOCALAPPDATA"]) / "Pixane" / "Pixane Video" / "packs-essais" / REGLAGES
+    shutil.rmtree(racine, ignore_errors=True)
+    pack = racine / ("Pack vacances" if fr else "Holiday pack")
+    (pack / "LUT").mkdir(parents=True)
+    for nom, (r, v, b) in {("Soleil du soir" if fr else "Evening sun"): (1.08, 1.0, 0.86),
+                           ("Matin frais" if fr else "Cool morning"): (0.92, 1.0, 1.08)}.items():
+        lignes = ["LUT_3D_SIZE 2"] + [f"{min(1, i * r):.3f} {min(1, j * v):.3f} {min(1, k * b):.3f}"
+                                      for k in (0, 1) for j in (0, 1) for i in (0, 1)]
+        (pack / "LUT" / f"{nom}.cube").write_text("\n".join(lignes) + "\n", encoding="utf-8")
+    (pack / "Animations").mkdir()
+    animation_lottie(pack / "Animations" / ("Bouton.json" if fr else "Button.json"))
+    (pack / "pack.json").write_text(json.dumps({
+        "nom": pack.name, "auteur": "Pixane", "licence": "CC-BY-4.0", "version": "1.0",
+        "description": "Couleurs et animation pour les vidéos de vacances" if fr else "Colours and animation for holiday videos",
+    }, ensure_ascii=False), encoding="utf-8")
+    return racine
 
 
 def fond_vert(sortie: Path):
@@ -174,6 +232,16 @@ def jouer(scenario: Path, langue: str) -> bool:
         if not (videos / nom).exists():
             video_avec_texte(videos / nom, langue)
         texte = texte.replace('"incruste.mp4"', json.dumps(nom))
+    if "deuxtitres.mp4" in texte:
+        nom = "Vacances en mer.mp4" if langue == "fr" else "Holiday at sea.mp4"
+        if not (videos / nom).exists():
+            video_deux_titres(videos / nom, langue)
+        texte = texte.replace('"deuxtitres.mp4"', json.dumps(nom))
+    if "petite.mp4" in texte:
+        nom = "Vieille vidéo.mp4" if langue == "fr" else "Old video.mp4"
+        if not (videos / nom).exists():
+            petite_video(videos / nom)
+        texte = texte.replace('"petite.mp4"', json.dumps(nom, ensure_ascii=False))
     for cle, (video, decalage) in PRISES.items():
         if cle in texte:
             nom = ("Caméra " if langue == "fr" else "Camera ") + cle[6] + ".mp4"
@@ -198,11 +266,14 @@ def jouer(scenario: Path, langue: str) -> bool:
     for f in (TRAVAIL / "exports").iterdir():  # dossier d'essai à nous : exports de la fois précédente
         if f.is_file():
             f.unlink()
+    shutil.rmtree(TRAVAIL / "travail" / "exports", ignore_errors=True)  # exportations finies gardées de la fois d'avant
     joue = TRAVAIL / f"{scenario.stem}-{langue}.json"
     joue.write_text(texte, encoding="utf-8")
     sortie = RACINE / "docs" / "tutoriels" / langue / "images"
     effacer_reglages()
     regler(langue)
+    packs = pack_exemple(langue) if scenario.stem == "54" else None
+    shutil.rmtree(TRAVAIL / "projets" / ("IA" if langue == "fr" else "AI"), ignore_errors=True)  # agrandis la fois d'avant
     if scenario.stem in RECENTS:  # menu Projets récents : noms d'exemple (aucun fichier ouvert)
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, CLE + "\projets") as k:
             noms = [TRAVAIL / "projets" / f"{n}.pixvid" for n in RECENTS[scenario.stem][langue]]
@@ -232,6 +303,8 @@ def jouer(scenario: Path, langue: str) -> bool:
         return False
     finally:
         effacer_reglages()
+        if packs:
+            shutil.rmtree(packs, ignore_errors=True)
 
 
 def main() -> int:

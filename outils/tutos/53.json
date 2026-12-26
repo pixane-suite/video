@@ -1,0 +1,23 @@
+[
+  {"taille": [1400, 900]},
+  {"panneau": "dock_proprietes", "a": 400},
+  {"panneau": "dock_ligne_temps", "a": 260},
+  {"importer": ["bateau.mp4", "voilier.mp4", "cote.mp4"]},
+  {"pause": 2500},
+  {"poser": "bateau.mp4", "piste": "V1", "debut": 0},
+  {"rogner": "V1:0", "gauche": false, "a": 8},
+  {"poser": "voilier.mp4", "piste": "V1", "debut": 8},
+  {"rogner": "V1:1", "gauche": false, "a": 16},
+  {"poser": "cote.mp4", "piste": "V1", "debut": 16},
+  {"rogner": "V1:2", "gauche": false, "a": 24},
+  {"zoom": "tout"},
+  {"tete": 2},
+  {"pause": 5000},
+  {"menu": ["&Fichier"]},
+  {"capture": "53-1", "marques": [{"cible": "element:Exporter vers un autre logiciel (XML)…", "n": "1"}, {"cible": "element:Importer un montage (Premiere : XML, EDL)…", "n": "2"}]},
+  {"menu": []},
+  {"autres": [{"fr": "Titre animé.aep", "en": "Animated title.aep"}]},
+  {"pause": 1000},
+  {"capture": "53-2"},
+  {"fermer": true}
+]

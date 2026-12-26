@@ -1153,8 +1153,7 @@ void ProprietesClip::majClip()
     m_blocEffets->setVisible(!c.estSon && !c.estTitre);
     m_blocEtalonnage->setVisible(!c.estSon && !c.estTitre);
     m_blocPile->setVisible(!c.estTitre); // son : effets du son (écho, salle…)
-    if (!c.estSon && !c.estTitre)
-        m_pile->montrer(c.id);
+    m_pile->montrer(c.estTitre ? 0 : c.id); // jamais le clip choisi avant (un effet ajouté irait sur lui)
     m_blocIncruste->setVisible(!c.estSon && !c.estTitre);
     if (!c.estSon && !c.estTitre) {
         m_roues[0]->montrer(c.effets.ombres);
