@@ -137,9 +137,10 @@ bool fabriquer(const QString &chemin, const QString &genre, bool luminosite, int
     c->pix_fmt = AV_PIX_FMT_YUV420P10LE;
     c->time_base = {1, 25};
     c->framerate = {25, 1};
-    c->color_primaries = AVCOL_PRI_BT2020;
-    c->color_trc = genre == QLatin1String("hlg") ? AVCOL_TRC_ARIB_STD_B67 : AVCOL_TRC_SMPTE2084;
-    c->colorspace = AVCOL_SPC_BT2020_NCL;
+    const bool sdr = genre == QLatin1String("sdr"); // vidéo normale en 10 bits
+    c->color_primaries = sdr ? AVCOL_PRI_BT709 : AVCOL_PRI_BT2020;
+    c->color_trc = sdr ? AVCOL_TRC_BT709 : genre == QLatin1String("hlg") ? AVCOL_TRC_ARIB_STD_B67 : AVCOL_TRC_SMPTE2084;
+    c->colorspace = sdr ? AVCOL_SPC_BT709 : AVCOL_SPC_BT2020_NCL;
     c->color_range = AVCOL_RANGE_MPEG;
     c->thread_count = 8;
     c->level = 3;
@@ -272,7 +273,8 @@ Lu relire(const QString &chemin, const std::vector<int> &voulues, bool controler
                                 r.iaDetail += QStringLiteral(" %1/%2/%3").arg(q[0] - x[0], 0, 'f', 1).arg(q[1] - x[1], 0, 'f', 1).arg(q[2] - x[2], 0, 'f', 1);
                         }
                 }
-                if (std::find(voulues.begin(), voulues.end(), r.images) != voulues.end() && f->format == AV_PIX_FMT_YUV420P10LE) {
+                if (std::find(voulues.begin(), voulues.end(), r.images) != voulues.end() && (f->format == AV_PIX_FMT_YUV420P10LE || f->format == AV_PIX_FMT_YUV422P10LE)) {
+                    const int pasH = f->format == AV_PIX_FMT_YUV422P10LE ? 2 : 1; // ProRes 422 : une ligne de couleur sur deux
                     Image10 im;
                     im.l = f->width;
                     im.h = f->height;
@@ -280,7 +282,7 @@ Lu relire(const QString &chemin, const std::vector<int> &voulues, bool controler
                         const int lp = k ? im.l / 2 : im.l, hp = k ? im.h / 2 : im.h;
                         im.p[k].resize(size_t(lp) * hp);
                         for (int y = 0; y < hp; ++y)
-                            std::copy_n(reinterpret_cast<uint16_t *>(f->data[k] + y * f->linesize[k]), lp, im.p[k].begin() + size_t(y) * lp);
+                            std::copy_n(reinterpret_cast<uint16_t *>(f->data[k] + (k ? y * pasH : y) * f->linesize[k]), lp, im.p[k].begin() + size_t(y) * lp);
                     }
                     r.choisies.push_back(std::move(im));
                 } else if (std::find(voulues.begin(), voulues.end(), r.images) != voulues.end() && f->format == AV_PIX_FMT_YUV420P) {
@@ -491,6 +493,23 @@ void comparerNormal(const QString &nom, const Image10 &im, bool transparent, boo
     verifier(pireGris < 1.5, nom + QStringLiteral(" : HDR intact autour (écart %1)").arg(pireGris, 0, 'f', 2));
 }
 
+// espace Oklab (Björn Ottosson) : lumière linéaire BT.709 <-> clarté et couleur vues par l'oeil
+V3 oklab(const V3 &c)
+{
+    const double l = std::cbrt(0.4122214708 * c[0] + 0.5363325363 * c[1] + 0.0514459929 * c[2]),
+                 m = std::cbrt(0.2119034982 * c[0] + 0.6806995451 * c[1] + 0.1073969566 * c[2]),
+                 s = std::cbrt(0.0883024619 * c[0] + 0.2817188376 * c[1] + 0.6299787005 * c[2]);
+    return {0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+            0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s};
+}
+V3 depuisOklab(const V3 &o)
+{
+    const double l = std::pow(o[0] + 0.3963377774 * o[1] + 0.2158037573 * o[2], 3), m = std::pow(o[0] - 0.1055613458 * o[1] - 0.0638541728 * o[2], 3),
+                 s = std::pow(o[0] - 0.0894841775 * o[1] - 1.2914855480 * o[2], 3);
+    return {4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+            -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s};
+}
+
 // --- vidéo HDR ramenée en couleurs normales : calcul de référence, en RVB 0 à 255
 V3 enNormal(const V3 &code, bool hlg)
 {
@@ -514,13 +533,25 @@ V3 enNormal(const V3 &code, bool hlg)
     for (double &x : f)
         x = std::pow(x, 2.4);
     V3 d{1.6605 * f[0] - 0.5876 * f[1] - 0.0728 * f[2], -0.1246 * f[0] + 1.1329 * f[1] - 0.0083 * f[2], -0.0182 * f[0] - 0.1006 * f[1] + 1.1187 * f[2]};
-    const double y = 0.2126 * d[0] + 0.7152 * d[1] + 0.0722 * d[2], bas = std::min({d[0], d[1], d[2]}), haut = std::max({d[0], d[1], d[2]});
-    double t = bas < 0 ? y / (y - bas) : 1;
-    if (haut > 1)
-        t = std::min(t, (1 - y) / (haut - y));
+    if (std::min({d[0], d[1], d[2]}) < 0 || std::max({d[0], d[1], d[2]}) > 1) { // trop vive : même teinte, au bord du BT.709
+        const V3 o = oklab(d);
+        const double e = std::abs(o[0] - 0.5), s = 0.5 + e + std::hypot(o[1], o[2]);
+        const double but = 0.5 + (o[0] < 0.5 ? -0.5 : 0.5) * (s - std::sqrt(s * s - 2 * e));
+        double dedans = 0, dehors = 1;
+        for (int i = 0; i < 50; ++i) {
+            const double t = (dedans + dehors) / 2;
+            d = depuisOklab({but + (o[0] - but) * t, o[1] * t, o[2] * t});
+            (std::min({d[0], d[1], d[2]}) >= 0 && std::max({d[0], d[1], d[2]}) <= 1 ? dedans : dehors) = t;
+        }
+    }
     for (double &x : d)
-        x = 255 * std::pow(std::max(0.0, y + (x - y) * t), 1 / 2.4);
+        x = 255 * std::pow(std::clamp(x, 0.0, 1.0), 1 / 2.4);
     return d;
+}
+double teinte(const V3 &c) // vue par l'oeil, en degrés ; c en lumière linéaire BT.709
+{
+    const V3 o = oklab(c);
+    return std::atan2(o[2], o[1]) * 180 / 3.14159265358979;
 }
 void comparerEnNormal(const QString &nom, const Image10 &im, bool hlg = false)
 {
@@ -602,7 +633,7 @@ void finir(const QElapsedTimer &temps)
 {
     std::printf("       montages prêts : %.1f s\n", temps.elapsed() / 1000.0);
     for (Tache &t : g_taches) {
-        t.p->waitForFinished(180000);
+        t.p->waitForFinished(900000); // un vrai film peut être long
         const QString sortie = QString::fromUtf8(t.p->readAll());
         const bool ok = t.p->exitStatus() == QProcess::NormalExit && t.p->exitCode() == 0;
         verifier(ok, t.nom + QStringLiteral(" : exportation, %1 s").arg(temps.elapsed() / 1000) + (ok ? QString() : QStringLiteral(" : ") + sortie.right(400)));
@@ -610,6 +641,88 @@ void finir(const QElapsedTimer &temps)
             t.apres(t);
     }
     g_taches.clear();
+}
+
+// --- vidéo normale en 10 bits : H.265 et AV1 gardent la finesse du dégradé, sans marque HDR
+void essaisDixBits()
+{
+    const QString source = g_dossier + "/mire-sdr10.mkv";
+    if (!fabriquer(source, "sdr", false))
+        return verifier(false, QStringLiteral("mire 10 bits normale"));
+    Moteur m;
+    const InfosMedia im = m.analyser(source);
+    verifier(im.lumiere.isEmpty() && im.bits == 10, QStringLiteral("MÉDIAS : vidéo normale, %1 bits").arg(im.bits));
+    m.ajouterALaFin(source);
+    m.couperA(10); // coupe sans rien enlever : pas de passage en 8 bits
+    auto juger = [](const Tache &t) {
+        const bool dix = !t.nom.contains(QLatin1String("8b"));
+        const Lu l = relire(t.fichier, {5, 40});
+        verifier(l.format == (!dix ? AV_PIX_FMT_YUV420P : t.fichier.endsWith(QLatin1String("mov")) ? AV_PIX_FMT_YUV422P10LE : AV_PIX_FMT_YUV420P10LE) && l.images == IMAGES,
+                 t.nom + QStringLiteral(" : %1 bits, %2 images").arg(dix ? 10 : 8).arg(l.images));
+        verifier(l.courbe != AVCOL_TRC_SMPTE2084 && l.courbe != AVCOL_TRC_ARIB_STD_B67 && l.primaires != AVCOL_PRI_BT2020
+                     && l.plage != AVCOL_RANGE_JPEG, t.nom + QStringLiteral(" : pas de marque HDR"));
+        if (!dix || l.choisies.size() != 2)
+            return verifier(!dix, t.nom + QStringLiteral(" : sans la case, 8 bits comme avant"));
+        for (const Image10 &x : l.choisies) { // colonnes du dégradé : chaque niveau à sa place
+            double pire = 0, moyen = 0, couleur = 0;
+            std::array<int, 4> restes{};
+            for (int c = 20; c < 857; ++c) {
+                const double v = x.moyenne((c + .15) / 877, .56, (c + .85) / 877, .69)[0];
+                pire = std::max(pire, std::abs(v - (64 + c)));
+                moyen += std::abs(v - (64 + c)) / 837;
+                ++restes[size_t(std::lround(v)) % 4];
+            }
+            for (int i = 0; i < 16; ++i) {
+                const V3 lu = x.moyenne((i % 8 + .25) / 8, (i / 8 + .25) / 4, (i % 8 + .75) / 8, (i / 8 + .75) / 4), v = carre(i / 8, i % 8);
+                for (int k = 0; k < 3; ++k)
+                    couleur = std::max(couleur, std::abs(lu[k] - double(std::lround(v[k]))));
+            }
+            verifier(moyen < 0.6 && pire < 3.5 && *std::min_element(restes.begin(), restes.end()) > 150,
+                     t.nom + QStringLiteral(" : dégradé fin (écart moyen %1, au plus %2 sur 1023 ; restes %3 %4 %5 %6)").arg(moyen, 0, 'f', 2).arg(pire, 0, 'f', 2).arg(restes[0]).arg(restes[1]).arg(restes[2]).arg(restes[3]));
+            verifier(couleur < 1, t.nom + QStringLiteral(" : couleurs justes (écart %1 sur 1023)").arg(couleur, 0, 'f', 2));
+        }
+    };
+    auto r = reglages("mp4", "h265", "");
+    if (exportation::hdrPossible("h265")) {
+        lancer(m, "normale-8b-h265", r, juger);
+        r.dixBits = true;
+        lancer(m, "normale-10b-h265", r, juger);
+    }
+    r = reglages("mkv", "av1", "");
+    r.dixBits = true;
+    lancer(m, "normale-10b-av1", r, juger);
+    r = reglages("mov", "prores", "");
+    lancer(m, "normale-10b-prores", r, juger);
+    r = reglages("mkv", "av1", "");
+    r.video = "h264";
+    verifier(!exportation::Reglages::depuis(r.json()).dixBits, QStringLiteral("H.264 : jamais en 10 bits"));
+    r = exportation::depuisFichier(source, reglages("mkv", "h265", ""), m.tailleImage());
+    verifier(!r.dixBits == (r.video != QLatin1String("h265") && r.video != QLatin1String("av1")), QStringLiteral("comme l'original : 10 bits repris (%1)").arg(r.video));
+}
+
+// --- conversion d'une couleur HDR très vive en couleur normale : la teinte reste (une flamme orange ne devient pas rose)
+void essaisTeinte()
+{
+    struct { const char *nom; V3 nits; } vives[] = {{"flamme orange", {900, 330, 20}}, {"flamme jaune", {1000, 700, 40}}, {"braise", {400, 60, 5}},
+                                                   {"néon bleu", {30, 90, 700}}, {"laser vert", {40, 800, 60}}, {"violet", {500, 40, 800}}};
+    for (const auto &x : vives) {
+        V3 c = yuv({pq(x.nits[0]), pq(x.nits[1]), pq(x.nits[2])});
+        const V3 q = rvb(c);
+        const float s[3] = {float(q[0]), float(q[1]), float(q[2])};
+        float d[3], f[3];
+        CourbesHdr::lui().exacte(s, d, false);
+        CourbesHdr::lui().inverse(s, f, false);
+        // teinte juste après l'adoucissement des lumières, avant de rentrer dans les couleurs d'un écran normal
+        const float m = std::max({f[0], f[1], f[2]}), k = CourbesHdr::serrer(m) / m;
+        V3 l, o;
+        for (int i = 0; i < 3; ++i) {
+            l[i] = std::pow(m > 0.55f ? 0.5 * (f[i] * k + CourbesHdr::serrer(f[i])) : f[i], 2.4);
+            o[i] = std::pow(d[i] / 255.0, 2.4);
+        }
+        const V3 a{1.660491 * l[0] - 0.587641 * l[1] - 0.07285 * l[2], -0.12455 * l[0] + 1.1329 * l[1] - 0.00835 * l[2], -0.018151 * l[0] - 0.100579 * l[1] + 1.11873 * l[2]};
+        const double e = std::remainder(teinte(o) - teinte(a), 360);
+        verifier(std::abs(e) < 1, QStringLiteral("teinte gardée, %1 : %2° d'écart (%3 %4 %5)").arg(QString::fromUtf8(x.nom)).arg(e, 0, 'f', 2).arg(std::lround(d[0])).arg(std::lround(d[1])).arg(std::lround(d[2])));
+    }
 }
 
 // --- effets, fondus, transitions et modes de fusion d'une vidéo HDR : calcul de référence, en « forces » (lumière =
@@ -1051,20 +1164,26 @@ int main(int argc, char *argv[])
             const QString vraie = QFileInfo(QString::fromLocal8Bit(argv[3])).absoluteFilePath();
             Moteur m;
             const InfosMedia im = m.analyser(vraie);
-            verifier(!im.lumiere.isEmpty() && im.bits >= 10, QStringLiteral("MÉDIAS : %1, %2 bits").arg(im.lumiere).arg(im.bits));
+            const bool enHdr = !im.lumiere.isEmpty(); // sinon : vidéo normale en 10 bits
+            verifier(im.bits >= 10, QStringLiteral("MÉDIAS : %1, %2 bits").arg(im.lumiere).arg(im.bits));
             im.vignette.save(g_dossier + "/vignette.png");
             m.ajouterALaFin(vraie);
-            verifier(m.controleHdr().possible(), QStringLiteral("montage : exportation HDR possible"));
+            verifier(m.controleHdr().possible() == enHdr, QStringLiteral("montage : HDR proposé seulement si la vidéo l'est"));
             lancer(m, "vraie-normal", reglages("mp4", "h264", ""), [](const Tache &t) {
                 const Lu l = relire(t.fichier, {});
                 verifier(l.ok && l.format == AV_PIX_FMT_YUV420P, t.nom + QStringLiteral(" : %1 images en 8 bits").arg(l.images));
             });
-            m.reglerLumiere("pq");
-            auto r = reglages("mp4", exportation::hdrPossible("h265") ? "h265" : "av1", "pq");
+            if (enHdr)
+                m.reglerLumiere("pq");
+            auto r = reglages("mp4", exportation::hdrPossible("h265") ? "h265" : "av1", enHdr ? "pq" : "");
             r.qualite = 75;
-            lancer(m, "vraie-hdr10", r, [](const Tache &t) {
+            r.dixBits = !enHdr;
+            lancer(m, enHdr ? "vraie-hdr10" : "vraie-10bits", r, [enHdr](const Tache &t) {
                 const Lu l = relire(t.fichier, {});
-                marques(t, l, false);
+                if (enHdr)
+                    marques(t, l, false);
+                else
+                    verifier(l.format == AV_PIX_FMT_YUV420P10LE, t.nom + QStringLiteral(" : 10 bits"));
                 std::printf("       %d images\n", l.images);
             });
             finir(temps);
@@ -1100,6 +1219,8 @@ int main(int argc, char *argv[])
         finir(temps);
         code = g_erreurs ? 1 : 0;
     } else {
+        essaisTeinte();
+        essaisDixBits();
         const bool h265 = exportation::hdrPossible("h265");
         std::printf("       H.265 10 bits sur ce PC : %s\n", h265 ? "oui" : "non (essais en AV1)");
         const QString v = h265 ? "h265" : "av1";

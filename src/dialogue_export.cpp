@@ -5,6 +5,7 @@
 #include "icones.h"
 #include "temps.h"
 
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -283,6 +284,13 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
         choisirLumiere(m_lumiere->currentData().toString());
         change();
     });
+    m_dixBits = new QCheckBox(tr("10 bits (dégradés plus fins)"), formeVideo);
+    m_dixBits->setObjectName("dix_bits");
+    m_dixBits->setToolTip(tr("Garde la finesse d'une vidéo 10 bits : ciels, fumées et dégradés sans bandes. Un passage avec un "
+                             "effet, un titre ou un logo est calculé en 8 bits. Se lit sur les appareils récents ; pour un vieil "
+                             "appareil, laissez cette case vide."));
+    m_formVideo->addRow(QString(), m_dixBits);
+    connect(m_dixBits, &QCheckBox::toggled, this, &DialogueExport::change);
     m_formVideo->addRow(tr("Calcul"), m_materiel);
     m_formVideo->addRow(tr("Taille de l'image"), m_taille);
     // logo : liste des logos enregistrés (aucun, ceux enregistrés, nouveau…) + bouton pour le placer et le régler
@@ -687,6 +695,7 @@ void DialogueExport::charger(const Reglages &r)
     choisir(m_compression, r.compression);
     choisir(m_son, r.son);
     choisir(m_frequence, r.frequence);
+    m_dixBits->setChecked(r.dixBits);
     choisir(m_canaux, r.canaux);
     choisir(m_sonie, r.sonie);
     majCodec(); // débits du codec choisi
@@ -756,6 +765,13 @@ void DialogueExport::majLumiere()
     m_noteLumiere->setText(note);
 }
 
+// seulement où elle sert : H.265 ou AV1, sans HDR (déjà en 10 bits), sur un PC qui sait le faire
+void DialogueExport::majDixBits()
+{
+    m_formVideo->setRowVisible(m_dixBits, exportation::hdrPossible(m_codec->currentData().toString())
+                                              && m_lumiere->currentData().toString().isEmpty());
+}
+
 void DialogueExport::majFormat()
 {
     const auto f = exportation::format(m_format->currentData().toString());
@@ -790,6 +806,7 @@ void DialogueExport::majCodec()
     const bool h26x = v == QLatin1String("h264") || v == QLatin1String("h265");
     const bool qualite = exportation::avecQualite(v);
     majLumiere();
+    majDixBits();
     m_formVideo->setRowVisible(m_materiel, h26x);
     activer(m_materiel, 3, v != QLatin1String("h265")); // pas d'encodeur H.265 libre pour le processeur
     m_formVideo->setRowVisible(m_lignePerso, m_taille->currentData().toInt() == -3);
@@ -874,6 +891,7 @@ Reglages DialogueExport::reglages() const
     r.canaux = m_canaux->currentData().toInt();
     r.sonie = m_sonie->currentData().toInt();
     r.lumiere = m_hdr.possible() ? m_lumiere->currentData().toString() : QString();
+    r.dixBits = m_dixBits->isChecked();
     r.cote = m_taille->currentData().toInt();
     r.perso = QSize(m_largeur->value(), m_hauteur->value());
     r.logo = m_logo;

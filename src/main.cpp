@@ -1174,6 +1174,11 @@ int main(int argc, char *argv[])
                     de.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-export-3.png")));
                     poser("copie");
                     de.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-export-4.png")));
+                    poser("h265"); // case « 10 bits » : -export-10bits.png
+                    if (auto *c = de.findChild<QCheckBox *>(QStringLiteral("dix_bits")))
+                        c->setChecked(true);
+                    QApplication::processEvents();
+                    de.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-export-10bits.png")));
                     for (auto *c : de.findChildren<QComboBox *>()) // logo enregistré choisi dans la liste
                         if (const int i = c->findData(QStringLiteral("Mon logo")); i >= 0) {
                             c->setCurrentIndex(i);

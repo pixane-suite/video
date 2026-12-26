@@ -21,6 +21,7 @@ void enregistrerFiltresPixane(Mlt::Repository *depot);
 // montage normal, dont le calcul ne change pas.
 // nits : lumière la plus forte qu'un effet peut créer (écran de référence ; 0 = 1000).
 void activerHdr(bool oui, bool hlg = false, double nits = 0);
+void activerDixBits(bool oui); // exportation en 10 bits sans HDR : vidéos sans effet prises telles quelles
 // Image normale RVBA posée sur une image HDR (yuv420p10, l x h) à (dx, dy), pairs : le logo.
 void poserSurHdr(unsigned char *image, int l, int h, const unsigned char *rgba, int dl, int dh, int dx, int dy);
 

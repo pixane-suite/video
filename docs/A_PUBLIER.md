@@ -14,6 +14,7 @@ Les installateurs gardent le numéro 0.33.0 jusqu'à la prochaine publication.
 - **Avant / après…** d'un texte ou d'un élément enlevé : les deux images côte à côte, zoom, « Éclaircir ».
 - **Plus tard / Démarrer** pour les effacements : tout préparer le jour, calculer la nuit ; l'ordinateur ne se met plus en veille
   pendant un effacement ou une exportation.
+- **Exportation en 10 bits sans HDR** (case, H.265 et AV1) : garde les dégradés fins d'une vidéo 10 bits.
 - **Temps de calcul annoncé avant l'exportation**, appris des exportations précédentes.
 - Assistant IA : open_project (refusé si le projet ouvert n'est pas enregistré), read_timeline dit s'il reste des changements à
   enregistrer, view_frame montre une zone à 100 % calculée avec les fichiers d'origine.
@@ -24,6 +25,8 @@ Les installateurs gardent le numéro 0.33.0 jusqu'à la prochaine publication.
 
 ## Corrections
 
+- **ProRes** : une vidéo 10 bits sans effet garde vraiment ses 10 bits (elle passait par du 8 bits).
+- **Vidéo HDR montrée ou exportée en normal** : les couleurs très vives gardent leur teinte (une flamme orange ne devient plus rose).
 - **Éclair à la fin d'un clip** : une vidéo plus lente que le montage (25 i/s dans du 29,97 ou du 60, ralenti) pouvait montrer un
   instant l'image d'après la coupe, donc le plan suivant. Aperçu et exportation.
 - Assistant IA : son « undo » ne défait que ses propres changements, jamais ceux de l'utilisateur ; « Tout refuser » ne remet plus le

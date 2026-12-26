@@ -14,6 +14,7 @@
 
 struct ReglagesLogo;
 
+class QCheckBox;
 class QComboBox;
 class QDoubleSpinBox;
 class QFormLayout;
@@ -107,9 +108,11 @@ private:
     void charger(const exportation::Reglages &r);
     hdr::Controle m_hdr;
     QComboBox *m_lumiere = nullptr;
+    QCheckBox *m_dixBits = nullptr;
     QLabel *m_noteLumiere = nullptr;
     void majLumiere();            // ligne visible, choix possible, explication
     void choisirLumiere(const QString &lumiere);
+    void majDixBits();
     void majFormat();             // codecs possibles pour le format
     void majCodec();              // lignes visibles selon le codec
     void change();                // un réglage a été modifié à la main

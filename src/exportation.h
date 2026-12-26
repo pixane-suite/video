@@ -36,6 +36,7 @@ struct Reglages {
     int frequence = 48000;
     int canaux = 2;                          // 1, 2, ou 6 (5.1)
     QString lumiere;                         // vide = normale (SDR) ; pq = HDR10 ; hlg = HLG (H.265 ou AV1, 10 bits)
+    bool dixBits = false;                    // H.265 ou AV1 en 10 bits sans HDR : dégradés plus fins (le HDR l'est toujours)
     int sonie = -14;                         // volume final du mélange (LUFS : -14, -16, -23) ; 0 = tel quel
     int cote = 0;                            // 0 = comme le montage ; > 0 = petit côté ; -1 vertical ; -2 carré ;
                                              // -3 = taille personnalisée
@@ -70,6 +71,8 @@ Format format(const QString &cle);
 // Mêmes réglages en HDR (« pq » ou « hlg ») : H.265 si ce PC sait le faire en 10 bits, sinon AV1. Inchangés (normaux) si
 // le format ne peut pas porter le HDR, ou avec un logo (posé en 8 bits pour l'instant).
 Reglages enHdr(Reglages r, const QString &lumiere);
+// Vidéo normale demandée en 10 bits, et possible sur ce PC (sinon elle sort en 8 bits).
+bool enDixBits(const Reglages &r);
 QVector<Choix> codecsVideo();
 QVector<Choix> codecsSon();
 QString nomCodec(const QString &cle);

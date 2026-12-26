@@ -27,6 +27,7 @@
 extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
+#include <libavutil/pixdesc.h>
 }
 
 #include <algorithm>
@@ -106,7 +107,7 @@ QJsonObject Reglages::json() const
 {
     return {{"format", format},       {"video", video},         {"materiel", materiel}, {"qualite", qualite},
             {"debit", debit},         {"plafond", plafond},     {"compression", compression}, {"variante", variante},   {"son", son},           {"debitSon", debitSon},
-            {"frequence", frequence}, {"canaux", canaux},       {"sonie", sonie},       {"lumiere", lumiere},   {"cote", cote},         {"largeur", perso.width()},
+            {"frequence", frequence}, {"canaux", canaux},       {"sonie", sonie},       {"lumiere", lumiere},   {"dixBits", dixBits},   {"cote", cote},         {"largeur", perso.width()},
             {"hauteur", perso.height()}, {"logo", logo}, {"logoX", logoX}, {"logoY", logoY}, {"logoL", logoL},
             {"logoOpacite", logoOpacite}, {"logoFondu", logoFondu}};
 }
@@ -134,6 +135,7 @@ Reglages Reglages::depuis(const QJsonObject &o)
         r.lumiere.clear();
     if (r.video != QLatin1String("h265") && r.video != QLatin1String("av1"))
         r.lumiere.clear();
+    r.dixBits = o.value("dixBits").toBool(false) && (r.video == QLatin1String("h265") || r.video == QLatin1String("av1"));
     r.cote = o.value("cote").toInt(0);
     r.logo = o.value("logo").toString();
     r.logoL = std::clamp(o.value("logoL").toDouble(r.logoL), 0.01, 1.0);
@@ -235,6 +237,8 @@ Reglages depuisFichier(const QString &chemin, const Reglages &base, QSize taille
             r.video = codec;
         else if (!f.videos.contains(r.video) && !f.videos.isEmpty())
             r.video = f.videos.first();
+        const AVPixFmtDescriptor *points = av_pix_fmt_desc_get(AVPixelFormat(v->codecpar->format));
+        r.dixBits = points && points->comp[0].depth >= 10 && (r.video == QLatin1String("h265") || r.video == QLatin1String("av1"));
         // débit vidéo : celui de la piste, sinon celui du fichier moins le son
         int64_t debit = v->codecpar->bit_rate;
         if (debit <= 0 && fc->bit_rate > 0)
@@ -414,6 +418,11 @@ bool hdrPossible(const QString &video)
            || (video == QLatin1String("h265") && (h265DixBits(QStringLiteral("nvidia")) || h265DixBits(QStringLiteral("intel"))));
 }
 
+bool enDixBits(const Reglages &r)
+{
+    return r.dixBits && r.lumiere.isEmpty() && hdrPossible(r.video); // mêmes encodeurs que le HDR
+}
+
 Reglages enHdr(Reglages r, const QString &lumiere)
 {
     r.lumiere.clear();
@@ -437,7 +446,7 @@ QString materielUtilise(const Reglages &r)
 {
     if (r.video != QLatin1String("h264") && r.video != QLatin1String("h265"))
         return QStringLiteral("processeur");
-    const bool dix = !r.lumiere.isEmpty();
+    const bool dix = !r.lumiere.isEmpty() || enDixBits(r);
     const bool nv = dix ? h265DixBits(QStringLiteral("nvidia")) : nvencDisponible();
     const bool intel = dix ? h265DixBits(QStringLiteral("intel")) : qsvDisponible();
     if (r.materiel == QLatin1String("nvidia") && nv)
@@ -568,7 +577,7 @@ QStringList proprietes(const Reglages &r, QSize taille, double ips)
             p << QStringLiteral("crf=%1").arg(crf(r.qualite)) << "vb=0";
     } else if (v == QLatin1String("prores")) {
         p << "vcodec=prores_ks" << QStringLiteral("vprofile=%1").arg(r.variante)
-          << (r.variante == 4 ? "pix_fmt=yuv444p10le" : "pix_fmt=yuv422p10le");
+          << (r.variante == 4 ? "pix_fmt=yuv444p10le" : "pix_fmt=yuv422p10le") << "mlt_image_format=yuv444p10"; // sans lui : 8 bits
         if (f == QLatin1String("mov"))
             p << "vtag=" + QStringList{"apco", "apcs", "apcn", "apch", "ap4h"}.value(r.variante);
     } else if (v == QLatin1String("ffv1")) {
@@ -591,6 +600,11 @@ QStringList proprietes(const Reglages &r, QSize taille, double ips)
             if (f == QLatin1String("mp4") || f == QLatin1String("mov"))
                 p << "vtag=hvc1"; // demandé par les appareils Apple
         }
+    } else if (enDixBits(r)) {
+        if (v == QLatin1String("h265"))
+            p << "vprofile=main10" << "pix_fmt=p010le" << "mlt_image_format=yuv420p10"; // sans lui : 8 bits avec p010le
+        else
+            p << "pix_fmt=yuv420p10le" << "mlt_image_format=yuv420p10";
     }
 
     // son
@@ -669,6 +683,8 @@ QString resume(const Reglages &r)
         l << nom;
         if (!r.lumiere.isEmpty())
             l << hdr::nom(r.lumiere);
+        else if (enDixBits(r))
+            l << tr("10 bits");
     }
     if (!r.son.isEmpty()) {
         QString s = nomCodec(r.son).section(QLatin1String(" ("), 0, 0);
@@ -689,7 +705,7 @@ static QString cleVitesse(const Reglages &r, QSize taille)
     const bool grand = taille.width() * qint64(taille.height()) > 1920 * 1200;
     return QStringLiteral("export/vitesse/%1-%2-%3-%4-%5%6")
         .arg(videoUtilisee(r), r.materiel).arg(avecQualite(videoUtilisee(r)) ? r.compression : 0).arg(r.variante)
-        .arg(grand ? QStringLiteral("grand") : QStringLiteral("petit"), r.lumiere.isEmpty() ? QString() : QStringLiteral("-hdr"));
+        .arg(grand ? QStringLiteral("grand") : QStringLiteral("petit"), !r.lumiere.isEmpty() ? QStringLiteral("-hdr") : enDixBits(r) ? QStringLiteral("-10b") : QString());
 }
 
 void noterVitesse(const Reglages &r, QSize taille, int images, qint64 ms)

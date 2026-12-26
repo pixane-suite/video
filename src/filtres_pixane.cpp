@@ -112,6 +112,7 @@ std::vector<uint8_t> reduireRgba(const uint8_t *src, int sw, int sh, int dw, int
 // tampon rgba64 de MLT. Elle est reconnue à sa marque « color_trc » = TRC_TRAVAIL, que MLT transmet avec l'image (pistes
 // et transitions imbriquées comprises). Un élément normal seul garde son calcul en 8 bits.
 bool g_hdr = false;
+bool g_dixBits = false; // exportation en 10 bits sans HDR
 bool g_hlg = false;
 float g_plafond = 495; // lumière la plus forte qu'un effet peut créer (255 = blanc normal) : 1000 nits
 constexpr int TRC_TRAVAIL = 1000;
@@ -1768,8 +1769,11 @@ int texteTravail(mlt_frame trame, uint8_t **image, mlt_image_format *format, int
                     CourbesHdr::lui().normaleDeForces(f, avant);
                     CourbesHdr::lui().force(rendu, f);
                     CourbesHdr::lui().normaleDeForces(f, c);
+                    // une composante presque nulle à côté des autres (vert vif : rouge à 0 ou 3) ne se voit pas : pas comptée
+                    const float haut = std::max({c[0], c[1], c[2], avant[0], avant[1], avant[2]});
                     for (int k = 0; k < 3; ++k)
-                        ecart = std::max(ecart, std::abs(c[k] - avant[k]));
+                        if (std::max(c[k], avant[k]) > 0.04f * haut)
+                            ecart = std::max(ecart, std::abs(c[k] - avant[k]));
                     part *= std::clamp((ecart - 2) / 4, 0.f, 1.f); // jusqu'à 2 niveaux sur 255 : pareil ; dès 6 : la retouche
                     for (int k = 0; k < 3; ++k)
                         v[k] = float(rendu[k]) * part;
@@ -2535,6 +2539,44 @@ int melangeImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *wi
     return 0;
 }
 
+// Exportation en 10 bits sans HDR : une vidéo sans effet, aux proportions du montage et opaque, est prise telle quelle, dans le
+// format demandé (Y Cb Cr 10 bits). Faux : pose habituelle, en RVB 8 bits (effets, titres, autres proportions, transparence).
+bool image10Bits(mlt_frame a, mlt_frame b, uint8_t **image, mlt_image_format *format, int *width, int *height)
+{
+    mlt_properties pa = MLT_FRAME_PROPERTIES(a), pb = MLT_FRAME_PROPERTIES(b);
+    const mlt_image_format voulu = *format;
+    if ((voulu != mlt_image_yuv420p10 && voulu != mlt_image_yuv444p10) || mlt_properties_get_int(pb, "pixane.fusion") != -1
+        || mlt_properties_get_int(pb, "test_image") || !mlt_properties_get(pb, "color_trc")) // écrite sur chaque image d'une vidéo
+        return false;
+    const int courbe = mlt_properties_get_int(pb, "color_trc");
+    const int ml = mlt_properties_get_int(pb, "meta.media.width"), mh = mlt_properties_get_int(pb, "meta.media.height");
+    const double sar = mlt_properties_get_double(pb, "aspect_ratio") > 0 ? mlt_properties_get_double(pb, "aspect_ratio") : 1.0;
+    const double cadre = *height > 0 ? double(*width) / *height * mlt_frame_get_aspect_ratio(a) : 0;
+    if (trcHdr(courbe) || ml <= 0 || mh <= 0 || cadre <= 0 || std::abs(ml * sar / mh - cadre) > 0.001 * cadre)
+        return false;
+    for (int i = 0; i < mlt_properties_count(pb); ++i)
+        if (const char *nom = mlt_properties_get_name(pb, i); nom && std::strncmp(nom, "transition.", 11) == 0)
+            return false;
+    mlt_image_format fb = voulu;
+    int lb = *width, hb = *height, na = 0;
+    uint8_t *dessus = nullptr;
+    if (mlt_frame_get_image(b, &dessus, &fb, &lb, &hb, 0) || !dessus || fb != voulu || lb != *width || hb != *height)
+        return false;
+    if (const uint8_t *alpha = mlt_frame_get_alpha_size(b, &na); alpha && std::any_of(alpha, alpha + na, [](uint8_t v) { return v != 255; }))
+        return false;
+    const int taille = mlt_image_format_size(voulu, lb, hb, nullptr);
+    auto *copie = static_cast<uint8_t *>(mlt_pool_alloc(taille));
+    std::memcpy(copie, dessus, size_t(taille));
+    mlt_frame_set_image(a, copie, taille, mlt_pool_release);
+    mlt_frame_set_alpha(a, nullptr, 0, nullptr);
+    for (const char *nom : {"colorspace", "full_range", "color_trc", "color_primaries"})
+        if (mlt_properties_get(pb, nom))
+            mlt_properties_set_int(pa, nom, mlt_properties_get_int(pb, nom));
+    mlt_properties_set_int(pa, "test_image", 0);
+    *image = copie;
+    return true;
+}
+
 // Image du dessus opaque, pleine image et aux bonnes proportions : elle cache tout le dessous, prise telle quelle
 // (sans « affine », qui coûte cher en 4K). Sinon : « affine » (proportions, transparence).
 int directImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *width, int *height, int writable)
@@ -2542,6 +2584,8 @@ int directImage(mlt_frame a, uint8_t **image, mlt_image_format *format, int *wid
     mlt_frame b = mlt_frame_pop_frame(a);
     auto *affine = static_cast<mlt_transition>(mlt_frame_pop_service(a));
     mlt_properties pb = MLT_FRAME_PROPERTIES(b);
+    if (g_dixBits && image10Bits(a, b, image, format, width, height))
+        return 0;
     const int ml = mlt_properties_get_int(pb, "meta.media.width"), mh = mlt_properties_get_int(pb, "meta.media.height");
     const double sar = mlt_properties_get_double(pb, "aspect_ratio") > 0 ? mlt_properties_get_double(pb, "aspect_ratio") : 1.0;
     const double attendu = *width > 0 && *height > 0 ? double(*width) / *height * mlt_frame_get_aspect_ratio(a) : 0;
@@ -3281,6 +3325,8 @@ void activerHdr(bool oui, bool hlg, double nits)
     g_hlg = hlg;
     g_plafond = float(255 * std::pow(std::clamp(nits > 0 ? nits : 1000.0, 203.0, 10000.0) / 203, 1 / 2.4));
 }
+
+void activerDixBits(bool oui) { g_dixBits = oui; }
 
 void poserSurHdr(uint8_t *image, int l, int h, const uint8_t *rgba, int dl, int dh, int dx, int dy)
 {

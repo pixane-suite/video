@@ -298,6 +298,7 @@ static int principal(int argc, wchar_t **argv)
     double sonieVoulue = 0;
     std::string logo; // « fichier|x%/y%:l%xh% » : image posée sur toute la vidéo
     double nits = 0; // HDR : lumière la plus forte de l'écran de référence, 0 = inconnue
+    bool dixBits = false; // vidéo normale gardée en 10 bits
     std::string hdr; // « pq » (HDR10) ou « hlg » : calcul et vidéo en 10 bits, BT.2020
     int passes = 1;         // 2 : première passe d'analyse (VP9, AV1), puis l'encodage
     int logoOpacite = 100;  // %
@@ -326,6 +327,8 @@ static int principal(int argc, wchar_t **argv)
             logoFondu = std::clamp(std::atof(arg.c_str() + 11), 0.0, 10.0);
         else if (arg.rfind("passes=", 0) == 0)
             passes = std::clamp(std::atoi(arg.c_str() + 7), 1, 2);
+        else if (arg == "mlt_image_format=yuv420p10" || arg == "mlt_image_format=yuv444p10")
+            dixBits = true;
         else if (arg.rfind("hdr=", 0) == 0)
             hdr = arg.substr(4);
         else if (arg.rfind("pixane.mastering=", 0) == 0) // écran de référence : sa lumière la plus forte est écrite en dernier
@@ -353,6 +356,8 @@ static int principal(int argc, wchar_t **argv)
         Mlt::Profile profil; // pris dans le fichier du montage (taille, cadence, proportions)
         if (!hdr.empty())
             activerHdr(true, hdr == "hlg", nits);
+        else
+            activerDixBits(dixBits);
         // couleurs du calcul réglées avant d'ouvrir le montage : un ralenti, par exemple, garde celles de l'ouverture
         std::string texte = avecCouleurs(argv[1], hdr.empty() ? "709" : "2020", hdr.empty());
         if (!hdr.empty()) { // transitions calculées en lumières HDR : la nôtre à la place de celles de MLT

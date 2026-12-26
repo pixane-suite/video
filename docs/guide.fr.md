@@ -1349,6 +1349,10 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
   peuvent différer un peu de l'aperçu. Un texte ou un élément enlevé par l'IA
   et les plugins OpenFX marchent aussi (une couleur refaite par l'IA reste dans les couleurs d'un écran normal). HDR10 et HLG
   mélangés : tout sort en HDR10. L'aperçu et les vignettes montrent la version en couleurs normales.
+- **10 bits (dégradés plus fins)** (visible avec le codec H.265 ou AV1, sans HDR) : garde la finesse d'une vidéo 10 bits, pour
+  des ciels, des fumées et des dégradés sans bandes. Un passage avec un effet, un titre ou un logo est calculé en 8 bits. Se lit
+  sur les appareils récents ; pour un vieil appareil, laissez la case vide. **Comme le fichier d'origine** la coche si
+  l'original est en 10 bits. Le ProRes garde toujours les 10 bits ; le H.264 et le VP9 sortent en 8 bits.
 - La fenêtre reprend les réglages de la dernière exportation. Si l'image exportée est **plus petite que le montage** (un
   montage en 4K exporté en 1080p), un message le dit, avec le bouton **Reprendre la taille du montage**. Un **débit
   fixe trop bas** pour la taille choisie est signalé aussi, avec un bouton pour mettre le débit conseillé. Rien n'est bloqué :

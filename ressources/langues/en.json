@@ -2446,5 +2446,7 @@
   "Temps de calcul : %1, d'après vos exportations précédentes": "Calculation time: %1, based on your previous exports",
   " ; en compression « Rapide » : %1": "; with “Fast” compression: %1",
   " ; la compression « Rapide » prend moins de temps": "; “Fast” compression takes less time",
-  "Temps de calcul : pas encore connu pour ces réglages (retenu après une première exportation)": "Calculation time: not known yet for these settings (remembered after a first export)"
+  "Temps de calcul : pas encore connu pour ces réglages (retenu après une première exportation)": "Calculation time: not known yet for these settings (remembered after a first export)",
+  "10 bits (dégradés plus fins)": "10-bit (finer gradients)",
+  "Garde la finesse d'une vidéo 10 bits : ciels, fumées et dégradés sans bandes. Un passage avec un effet, un titre ou un logo est calculé en 8 bits. Se lit sur les appareils récents ; pour un vieil appareil, laissez cette case vide.": "Keeps the finesse of a 10-bit video: skies, smoke and gradients without banding. A passage with an effect, a title or a logo is computed in 8 bits. Plays on recent devices; for an old device, leave this box empty."
 }

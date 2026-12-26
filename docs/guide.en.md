@@ -1306,6 +1306,10 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
   comic…), bright highlights and very vivid colours may differ a little from the preview. A text or element removed by the AI and OpenFX
   plugins work too (a colour rebuilt by the AI stays within the colours of a standard screen). HDR10 and HLG mixed together:
   everything comes out in HDR10. The preview and thumbnails show the version in standard colours.
+- **10-bit (finer gradients)** (shown with the H.265 or AV1 codec, without HDR): keeps the finesse of a 10-bit video, for skies,
+  smoke and gradients without banding. A passage with an effect, a title or a logo is computed in 8 bits. Plays on recent
+  devices; for an old device, leave the box empty. **Like the original file** ticks it if the original is 10-bit. ProRes
+  always keeps the 10 bits; H.264 and VP9 come out in 8 bits.
 - The window takes the settings of the last export. If the exported picture is **smaller than the edit** (a 4K edit
   exported in 1080p), a message says so, with the **Use the edit's size** button. A **fixed bit rate too low** for the
   chosen size is pointed out too, with a button to set the advised bit rate. Nothing is blocked: export anyway if you

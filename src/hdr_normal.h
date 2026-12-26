@@ -203,16 +203,43 @@ public:
             x = lue(m_lumiere, x);
         float c[3] = {1.660491f * f[0] - 0.587641f * f[1] - 0.07285f * f[2], -0.12455f * f[0] + 1.1329f * f[1] - 0.00835f * f[2],
                       -0.018151f * f[0] - 0.100579f * f[1] + 1.11873f * f[2]};
-        // couleur hors du BT.709 : rapprochée du gris de même lumière, juste assez
-        const float y = 0.2126f * c[0] + 0.7152f * c[1] + 0.0722f * c[2];
-        const float bas = std::min({c[0], c[1], c[2]}), haut = std::max({c[0], c[1], c[2]});
-        float t = 1;
-        if (bas < 0)
-            t = y / (y - bas);
-        if (haut > 1)
-            t = std::min(t, (1 - y) / (haut - y));
+        garderTeinte(c);
         for (int k = 0; k < 3; ++k)
-            d[k] = 255 * lue(m_puissance, std::sqrt(std::sqrt(std::max(0.f, t < 1 ? y + (c[k] - y) * t : c[k]))));
+            d[k] = 255 * lue(m_puissance, std::sqrt(std::sqrt(std::clamp(c[k], 0.f, 1.f))));
+    }
+    // Couleur (lumière linéaire) trop vive pour le BT.709 : ramenée juste au bord, sans changer la teinte vue par l'oeil
+    // (espace Oklab de Björn Ottosson, domaine public). Une flamme orange reste orange ; vers le gris de même lumière, comme
+    // avant le 26/12/2026, elle devenait rose. Les couleurs qui rentrent déjà ne changent pas.
+    static void garderTeinte(float *c)
+    {
+        if (std::min({c[0], c[1], c[2]}) >= 0 && std::max({c[0], c[1], c[2]}) <= 1)
+            return;
+        const float l = std::cbrt(0.41222147f * c[0] + 0.53633254f * c[1] + 0.05144599f * c[2]);
+        const float m = std::cbrt(0.2119035f * c[0] + 0.68069955f * c[1] + 0.10739696f * c[2]);
+        const float s = std::cbrt(0.08830246f * c[0] + 0.28171884f * c[1] + 0.6299787f * c[2]);
+        const float L = 0.21045426f * l + 0.79361779f * m - 0.00407205f * s;
+        const float a = 1.9779985f * l - 2.4285922f * m + 0.45059371f * s, b = 0.02590404f * l + 0.78277177f * m - 0.80867577f * s;
+        // vers un gris un peu plus proche du milieu : une couleur très vive perd un peu de clarté plutôt que sa couleur
+        const float ecart = L - 0.5f, e = 0.5f + std::abs(ecart) + std::sqrt(a * a + b * b);
+        const float but = std::clamp(0.5f * (1 + std::copysign(e - std::sqrt(std::max(0.f, e * e - 2 * std::abs(ecart))), ecart)), 0.f, 1.f);
+        float garde = 0, trop = 1, r[3] = {but * but * but, but * but * but, but * but * but};
+        for (int i = 0; i < 14; ++i) {
+            const float t = 0.5f * (garde + trop), Lt = but + (L - but) * t, at = a * t, bt = b * t;
+            const float l3 = Lt + 0.39633778f * at + 0.21580376f * bt, m3 = Lt - 0.10556135f * at - 0.06385417f * bt,
+                        s3 = Lt - 0.08948418f * at - 1.29148555f * bt;
+            const float x = l3 * l3 * l3, y = m3 * m3 * m3, z = s3 * s3 * s3;
+            const float q[3] = {4.07674166f * x - 3.30771159f * y + 0.23096993f * z, -1.26843801f * x + 2.60975740f * y - 0.34131940f * z,
+                                -0.00419609f * x - 0.70341861f * y + 1.70761470f * z};
+            if (std::min({q[0], q[1], q[2]}) >= -1e-4f && std::max({q[0], q[1], q[2]}) <= 1.0001f) {
+                garde = t;
+                for (int k = 0; k < 3; ++k)
+                    r[k] = q[k];
+            } else {
+                trop = t;
+            }
+        }
+        for (int k = 0; k < 3; ++k)
+            c[k] = std::clamp(r[k], 0.f, 1.f);
     }
 
 private:
