@@ -4,7 +4,7 @@ Carnet tenu à chaque modification (même méthode que Pixane Photo) : on ne pub
 plusieurs modifications. Ce jour-là, tout ce qui est listé ici sert à écrire le README, les notes de version, etc. ;
 puis le carnet est vidé (en gardant la « Dernière publication » à jour).
 
-**Dernière publication : 0.34.0** (26/12/2026, pré-version « non finie », signée : pixane-maj.json + .sig ; wiki à jour).
+**Dernière publication : 0.34.0** (26/12/2026, version normale depuis le 26/12/2026, signée : pixane-maj.json + .sig ; wiki à jour).
 Les installateurs gardent le numéro 0.34.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
@@ -30,6 +30,6 @@ Les installateurs gardent le numéro 0.34.0 jusqu'à la prochaine publication.
       Video into your language » (étiquettes help wanted et translation), lien dans les notes de la version, sujet
       « translation » sur le dépôt ; ligne dans la feuille de route. Weblate / Crowdin : gratuits seulement pour les
       licences « open source » au sens strict (pas la Licence Pixane) : ne pas compter dessus.
-- [ ] Installateur, push, release GitHub (pré-version tant que 0.x ; notes « ## Nouveautés » / « ## Optimisations » / « ## Corrections »
+- [ ] Installateur, push, release GitHub (version normale, comme Pixane Photo ; notes « ## Nouveautés » / « ## Optimisations » / « ## Corrections »
       puis anglais, sans pied « Generated with Claude Code ») ; page de l'organisation ; ligne au JOURNAL ; puis vider
       ce carnet.

@@ -6,8 +6,8 @@
 
 Fait partie de la **[Suite Pixane](https://github.com/pixane-suite)** : des logiciels gratuits qui se ressemblent et partagent le même moteur IA. Pixane Video est le deuxième, après [Pixane Photo](https://github.com/pixane-suite/photo).
 
-> [!WARNING]
-> **Version en cours de développement, pas encore finie (0.x).** Pixane Video s'ouvre, lit, monte et exporte, mais des fonctions manquent encore, d'autres peuvent changer, et il reste sûrement des défauts. La première version finie portera le numéro **1.0.0**. Gardez une copie de vos fichiers importants, et n'hésitez pas à signaler ce qui ne va pas (voir plus bas).
+> [!NOTE]
+> **Utilisable, et encore amélioré à chaque version.** Pixane Video ouvre, monte et exporte vos vidéos du début à la fin. Des fonctions arrivent, d'autres peuvent changer, et il peut rester des défauts. La version **1.0.0** sera la première version complète. Gardez une copie de vos fichiers importants, et n'hésitez pas à signaler ce qui ne va pas (voir plus bas).
 
 Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence artificielle **qui tourne entièrement sur votre PC**. Interface en français et en anglais. Pour tous les usages : clips musicaux et pochettes animées, vidéos pour les réseaux sociaux, vidéos de famille et de voyage, tutoriels et captures d'écran.
 
@@ -88,7 +88,7 @@ Pixane Video a été testé sur une **RTX 3060 Ti (8 Go) avec 32 Go de mémoire 
 
 ## Télécharger
 
-**[Pixane Video pour Windows](../../releases)** (installateur 64 bits, `Pixane-Video-Setup-<version>-64bits.exe`, environ 77 Mo). Les versions 0.x sont marquées « Pre-release » : elles ne sont pas finies.
+**[Pixane Video pour Windows](../../releases)** (installateur 64 bits, `Pixane-Video-Setup-<version>-64bits.exe`, environ 82 Mo).
 
 L'installateur propose de télécharger les modèles d'IA, chacun avec sa case (et modifiable ensuite dans les Préférences) : sous-titres automatiques (Whisper large-v3-turbo, 574 Mo, MIT), détourage (MODNet, 26 Mo, Apache-2.0), voix et musique (HT-Demucs, 166 Mo, MIT), enlever un texte (PP-OCRv4 et LaMa, 213 Mo, Apache-2.0), suivre un élément (SAM 2.1 tiny, 165 Mo, Apache-2.0).
 

@@ -1,8 +1,8 @@
 ## Are my videos sent over the Internet?
 No. The AI runs on your PC. The Internet is only used to download the AI models once, and to look for updates if you want.
 
-## Why is this a "not finished" version?
-Pixane Video is under development (0.x versions). It can already edit and export, but features will still arrive or change. The first finished version will be 1.0.0.
+## Why does the number start with 0?
+Pixane Video is ready to use: it opens, edits and exports your videos from start to finish. It keeps improving with each version: features arrive, others may change, and some flaws may remain. 1.0.0 will be the first complete version.
 
 ## I have an AMD or Intel card. Does it work?
 Yes. Editing and exporting work with all cards; the AI uses DirectML or Vulkan (NVIDIA, AMD, Intel), otherwise the processor (slower).

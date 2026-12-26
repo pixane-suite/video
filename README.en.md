@@ -6,8 +6,8 @@
 
 Part of the **[Pixane Suite](https://github.com/pixane-suite)**: free programs that look alike and share the same AI engine. Pixane Video is the second one, after [Pixane Photo](https://github.com/pixane-suite/photo).
 
-> [!WARNING]
-> **Work-in-progress version, not finished yet (0.x).** Pixane Video opens, plays, edits and exports, but some features are still missing, others may change, and there are surely still flaws. The first finished version will be numbered **1.0.0**. Keep a copy of your important files, and feel free to report what goes wrong (see below).
+> [!NOTE]
+> **Ready to use, and improved with each version.** Pixane Video opens, edits and exports your videos from start to finish. Features arrive, others may change, and some flaws may remain. Version **1.0.0** will be the first complete version. Keep a copy of your important files, and feel free to report what goes wrong (see below).
 
 Free **video editing** software for Windows, with artificial intelligence that **runs entirely on your PC**. Interface in French and English. For every use: music videos and animated covers, social media videos, family and travel videos, tutorials and screen recordings.
 
@@ -88,7 +88,7 @@ Pixane Video was tested on an **RTX 3060 Ti (8 GB) with 32 GB of memory**. Witho
 
 ## Download
 
-**[Pixane Video for Windows](../../releases)** (64-bit installer, `Pixane-Video-Setup-<version>-64bits.exe`, about 77 MB). 0.x versions are marked "Pre-release": they are not finished.
+**[Pixane Video for Windows](../../releases)** (64-bit installer, `Pixane-Video-Setup-<version>-64bits.exe`, about 82 MB).
 
 The installer offers to download the AI models, each with its own box (and changeable later in the Preferences): automatic subtitles (Whisper large-v3-turbo, 574 MB, MIT), cut-out (MODNet, 26 MB, Apache-2.0), voice and music (HT-Demucs, 166 MB, MIT), remove a text (PP-OCRv4 and LaMa, 213 MB, Apache-2.0), track an object (SAM 2.1 tiny, 165 MB, Apache-2.0).
 

@@ -1,8 +1,8 @@
 ## Mes vidéos sont-elles envoyées sur Internet ?
 Non. L'IA tourne sur votre PC. Internet ne sert qu'à télécharger les modèles d'IA une fois, et à chercher les mises à jour si vous le voulez.
 
-## Pourquoi est-ce une version « non finie » ?
-Pixane Video est en cours de développement (versions 0.x). Il sert déjà à monter et exporter, mais des fonctions vont encore arriver ou changer. La première version finie sera la 1.0.0.
+## Pourquoi le numéro commence-t-il par 0 ?
+Pixane Video est utilisable dès maintenant : il ouvre, monte et exporte vos vidéos du début à la fin. Il est encore amélioré à chaque version : des fonctions arrivent, d'autres peuvent changer, et il peut rester des défauts. La 1.0.0 sera la première version complète.
 
 ## J'ai une carte AMD ou Intel. Est-ce que ça marche ?
 Oui. Le montage et l'exportation marchent avec toutes les cartes ; l'IA passe par DirectML ou Vulkan (NVIDIA, AMD, Intel), sinon par le processeur (plus lent).
