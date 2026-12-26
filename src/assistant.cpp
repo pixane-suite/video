@@ -1,5 +1,6 @@
 #include "assistant.h"
 
+#include "dossiers.h"
 #include "journal_bord.h"
 
 #include <QApplication>
@@ -152,6 +153,22 @@ Branchement brancherClaudeCode()
         return {false, tr("Claude Code n'a pas accepté le branchement.") + QStringLiteral("\n\n") + sortie};
     return {true, tr("Pixane Video est branché à Claude Code, dans tous les dossiers. Redémarrez Claude Code (fermez-le et "
                      "relancez « claude ») pour qu'il le voie.")};
+}
+
+// toujours le même, quel que soit le projet ouvert : Claude Code range sa mémoire et ses conversations par dossier
+QString dossierClaudeCode()
+{
+    const QString d = QSettings().value("ia/assistant_dossier").toString().trimmed();
+    return d.isEmpty() ? dossiers::projets() : d;
+}
+
+void setDossierClaudeCode(const QString &d)
+{
+    const QString n = QDir::cleanPath(QDir::fromNativeSeparators(d.trimmed()));
+    if (d.trimmed().isEmpty() || n.compare(QDir::cleanPath(dossiers::projets()), Qt::CaseInsensitive) == 0)
+        QSettings().remove("ia/assistant_dossier");
+    else
+        QSettings().setValue("ia/assistant_dossier", n);
 }
 
 Branchement ouvrirClaudeCode(const QString &dossierTravail, qint64 *pid)

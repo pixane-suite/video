@@ -14,6 +14,7 @@ Les installateurs gardent le numéro 0.34.0 jusqu'à la prochaine publication.
 - Guide et questions FR / EN : liste des fichiers d'autres logiciels (Adobe, GIMP, Krita, DaVinci Resolve…) qui marchent ou non.
 - **8 tutoriels de plus** (47 à 54, FR / EN) : tous les textes d'un clip, file d'exportation, qualité et poids, agrandir ou ralentir,
   traduire et chercher, effets du son, autres logiciels, packs. En tout : 54.
+- **Dossier de Claude Code** réglable (Préférences, IA), comme dans Pixane Photo ; au départ, le dossier des projets.
 
 ## Optimisations
 

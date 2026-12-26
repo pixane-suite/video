@@ -979,7 +979,8 @@ rest of its configuration is kept, with a copy ending in `.avant-pixane`. In LM 
   assistant left open while Pixane Video restarts reconnects at its next request.
 - Even simpler: **AI > Open Claude Code (control Pixane Video)** opens Claude Code in a terminal, already connected
   (nothing to register or restart); the assistant box gets ticked. Claude Code must be installed (a Claude account is
-  needed): otherwise Pixane Video offers its installation page.
+  needed): otherwise Pixane Video offers its installation page. It always opens in the same folder, where it finds its
+  memory and conversations: **Claude Code folder**, in the Preferences, AI tab (at first, the projects folder).
 - When installing Pixane Video, the box **Connect Pixane Video to the AI assistants installed on this PC** makes the
   connection with those already there (Claude, Codex, Gemini CLI, LM Studio) (otherwise nothing happens).
 - Pixane Video must be open. The connection only works **on this computer** and is protected by a random key. Pixane

@@ -37,6 +37,8 @@ struct Branchement {
     QString message;
 };
 QString trouverClaudeCode();          // vide : pas installé
+QString dossierClaudeCode();          // où Claude Code s'ouvre (Préférences) ; au départ : le dossier des projets
+void setDossierClaudeCode(const QString &d);
 QStringList dossiersClaudeDesktop();  // vide : pas installé
 Branchement brancherClaudeCode();     // attend la fin de « claude » (quelques secondes)
 Branchement brancherClaudeDesktop();

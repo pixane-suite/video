@@ -254,7 +254,7 @@ void Fenetre::ouvrirClaudeCode()
         assistant::setActif(true); // la case des Préférences, qui reste modifiable
         majAssistant();
     }
-    const assistant::Branchement b = assistant::ouvrirClaudeCode(dossiers::projets());
+    const assistant::Branchement b = assistant::ouvrirClaudeCode(assistant::dossierClaudeCode());
     if (b.ok) {
         m_attenteAssistant = QTime::currentTime();
         majPastilleAssistant();
@@ -295,6 +295,14 @@ int Fenetre::essaiAssistant(const QString &video, const QString &dossier)
                 return c;
         return ClipPose{};
     };
+    {   // dossier de Claude Code : au départ celui des projets, puis celui choisi
+        const QString depart = assistant::dossierClaudeCode();
+        assistant::setDossierClaudeCode(dossier + "/claude");
+        const QString choisi = assistant::dossierClaudeCode();
+        assistant::setDossierClaudeCode({});
+        verifier(depart == dossiers::projets() && choisi == QDir::cleanPath(dossier + "/claude") && assistant::dossierClaudeCode() == depart,
+                 "dossier de Claude Code réglable");
+    }
     ajouterALaLigneDeTemps({video});
     const int id = image().id;
     verifier(id && lire().value("edit").toObject().value("unsaved_changes").toBool(), "montage modifié : unsaved_changes vrai");

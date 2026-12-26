@@ -54,6 +54,7 @@ private:
     QCheckBox *m_finitionVideo = nullptr;
     QCheckBox *m_finitionRapide = nullptr;
     QCheckBox *m_assistant = nullptr;
+    QLineEdit *m_dossierClaude = nullptr;
     QCheckBox *m_notification = nullptr, *m_melodie = nullptr;
     QComboBox *m_lancer = nullptr;
     QCheckBox *m_garderFinies = nullptr, *m_menage = nullptr, *m_limiteApercu = nullptr;

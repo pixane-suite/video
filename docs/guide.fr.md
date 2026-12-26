@@ -1004,7 +1004,9 @@ reste de sa configuration est gardé, avec une copie terminée par `.avant-pixan
 - Autre assistant compatible MCP, ou pour le faire vous-même : **Copier le texte d'installation** et suivez-le.
 - Encore plus simple : **IA > Ouvrir Claude Code (piloter Pixane Video)** ouvre Claude Code dans un terminal, déjà
   branché (rien à inscrire ni à redémarrer) ; la case de l'assistant se coche. Claude Code doit être installé (compte
-  Claude nécessaire) : sinon, Pixane Video propose sa page d'installation.
+  Claude nécessaire) : sinon, Pixane Video propose sa page d'installation. Il s'ouvre toujours dans le même dossier, où il
+  retrouve sa mémoire et ses conversations : **Dossier de Claude Code**, dans les Préférences, onglet de l'IA (au départ,
+  le dossier des projets).
 - À l'installation de Pixane Video, la case **Brancher Pixane Video aux assistants IA installés sur ce PC** fait le
   branchement avec ceux qui sont déjà là (Claude, Codex, Gemini CLI, LM Studio) (sinon, rien ne se passe).
 - En bas de la fenêtre, la pastille **Assistant IA** prend la couleur de son état : grise (non connecté), orange qui
