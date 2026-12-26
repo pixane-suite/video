@@ -106,6 +106,11 @@ public:
     void demander(const texteefface::Travail &t); // rien s'il est fait, en cours ou en attente (même fichier)
     void toutArreter();
     int restantes() const;
+    // « Plus tard » : le calcul en cours se finit, les suivants attendent « Démarrer » (la nuit, par exemple) ; retenu
+    // dans les réglages : un projet rouvert le lendemain attend toujours
+    void remettre(bool plusTard);
+    bool plusTard() const { return m_plusTard; }
+    bool enCalcul() const { return m_processus || m_prepare; }
     int pourcentEnCours() const { return m_pourcent; }
     bool objetEnCours() const { return m_actuel.mode == 2; } // objet (rectangle), pas un texte
     bool attendu(const QString &fichier) const;
@@ -127,6 +132,7 @@ private:
     texteefface::Travail m_actuel;
     QProcess *m_processus = nullptr;
     bool m_prepare = false; // moteur IA en préparation (Flux Fill) avant le calcul
+    bool m_plusTard = false;
     int m_generation = 0;   // change à chaque « Arrêter » : la préparation en cours est alors oubliée
     QString m_journal;
     int m_pourcent = 0;

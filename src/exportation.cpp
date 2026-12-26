@@ -683,6 +683,34 @@ QString resume(const Reglages &r)
     return l.join(QStringLiteral(" · "));
 }
 
+// Temps de calcul par million de points, selon le codec et ses réglages, appris des exportations finies sur ce PC.
+static QString cleVitesse(const Reglages &r, QSize taille)
+{
+    const bool grand = taille.width() * qint64(taille.height()) > 1920 * 1200;
+    return QStringLiteral("export/vitesse/%1-%2-%3-%4-%5%6")
+        .arg(videoUtilisee(r), r.materiel).arg(avecQualite(videoUtilisee(r)) ? r.compression : 0).arg(r.variante)
+        .arg(grand ? QStringLiteral("grand") : QStringLiteral("petit"), r.lumiere.isEmpty() ? QString() : QStringLiteral("-hdr"));
+}
+
+void noterVitesse(const Reglages &r, QSize taille, int images, qint64 ms)
+{
+    if (r.video.isEmpty() || taille.isEmpty() || images < 50 || ms < 1000)
+        return;
+    const double v = ms / (images * (taille.width() * double(taille.height()) / 1e6));
+    QSettings s;
+    const QString cle = cleVitesse(r, taille);
+    const double avant = s.value(cle, 0).toDouble();
+    s.setValue(cle, avant > 0 ? 0.5 * avant + 0.5 * v : v);
+}
+
+double secondesEstimees(const Reglages &r, QSize taille, int images)
+{
+    if (r.video.isEmpty() || taille.isEmpty() || images <= 0)
+        return 0;
+    const double v = QSettings().value(cleVitesse(r, taille), 0).toDouble();
+    return v > 0 ? v * images * (taille.width() * double(taille.height()) / 1e6) / 1000 : 0;
+}
+
 double tailleEstimee(const Reglages &r, QSize taille, double ips, double secondes)
 {
     double bps = 0; // bits par seconde
@@ -1967,6 +1995,13 @@ void FileExport::termine(int code)
             jb::ecrire(jb::Partie::Exportation, jb::Niveau::Info, "exportation finie en %.1f s (%s, %.1f Mo)", t->dureeMs / 1000.0, (QStringLiteral(".") + QFileInfo(t->fichier).suffix().toLower()).toUtf8().constData(), QFileInfo(t->fichier).size() / 1048576.0);
             t->etat = Etat::Fini;
             t->image = t->total;
+            if (!t->reglages.isEmpty()) { // vitesse retenue : durée annoncée la prochaine fois
+                QSize taille;
+                double rapport = 0, ips = 0;
+                int images = 0;
+                if (exportation::profilMontage(t->montage, &taille, &rapport, &ips, &images))
+                    exportation::noterVitesse(exportation::Reglages::depuis(t->reglages), taille, images, t->dureeMs);
+            }
             t->controle.clear();
             if (const QString voulu = t->reglages.value("lumiere").toString(); !voulu.isEmpty()) { // HDR : fichier relu
                 const hdr::Infos lu = hdr::lire(t->fichier);

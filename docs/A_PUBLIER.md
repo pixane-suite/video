@@ -9,6 +9,12 @@ Les installateurs gardent le numéro 0.33.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
+- **Enlever un texte : Chercher dans tout le clip** : liste des textes avec leur image, leur début et leur fin ; ceux qui sont
+  cochés sont enlevés en une fois.
+- **Avant / après…** d'un texte ou d'un élément enlevé : les deux images côte à côte, zoom, « Éclaircir ».
+- **Plus tard / Démarrer** pour les effacements : tout préparer le jour, calculer la nuit ; l'ordinateur ne se met plus en veille
+  pendant un effacement ou une exportation.
+- **Temps de calcul annoncé avant l'exportation**, appris des exportations précédentes.
 - Assistant IA : open_project (refusé si le projet ouvert n'est pas enregistré), read_timeline dit s'il reste des changements à
   enregistrer, view_frame montre une zone à 100 % calculée avec les fichiers d'origine.
 

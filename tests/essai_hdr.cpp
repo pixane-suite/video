@@ -1,6 +1,7 @@
 // Essai automatique du HDR10 / HLG (24/12/2026) : des mires 10 bits aux valeurs connues (gris de 0 à 1000 nits, couleurs,
 // dégradé, numéro d'image) sont montées, exportées puis relues. Comparés : luminosité, couleurs (écart ΔE ITP), nombre de
 // niveaux du dégradé (bandes, retour en 8 bits), marques du fichier, luminosité de référence.
+// Une vraie vidéo HDR : essai_hdr.exe <dossier de sortie> video <fichier>
 // Usage : essai_hdr.exe <dossier de sortie>      Renvoie 0 si tout est juste.
 
 #include "../src/exportation.h"
@@ -1043,6 +1044,34 @@ int main(int argc, char *argv[])
     temps.start();
     g_dossier = QDir(QString::fromLocal8Bit(argv[1])).absolutePath();
     QDir().mkpath(g_dossier);
+    if (argc > 3 && QByteArray(argv[2]) == "video") { // une vraie vidéo HDR : reconnue, exportée en HDR10 et en normal
+        if (!Moteur::demarrer())
+            return 1;
+        {
+            const QString vraie = QFileInfo(QString::fromLocal8Bit(argv[3])).absoluteFilePath();
+            Moteur m;
+            const InfosMedia im = m.analyser(vraie);
+            verifier(!im.lumiere.isEmpty() && im.bits >= 10, QStringLiteral("MÉDIAS : %1, %2 bits").arg(im.lumiere).arg(im.bits));
+            im.vignette.save(g_dossier + "/vignette.png");
+            m.ajouterALaFin(vraie);
+            verifier(m.controleHdr().possible(), QStringLiteral("montage : exportation HDR possible"));
+            lancer(m, "vraie-normal", reglages("mp4", "h264", ""), [](const Tache &t) {
+                const Lu l = relire(t.fichier, {});
+                verifier(l.ok && l.format == AV_PIX_FMT_YUV420P, t.nom + QStringLiteral(" : %1 images en 8 bits").arg(l.images));
+            });
+            m.reglerLumiere("pq");
+            auto r = reglages("mp4", exportation::hdrPossible("h265") ? "h265" : "av1", "pq");
+            r.qualite = 75;
+            lancer(m, "vraie-hdr10", r, [](const Tache &t) {
+                const Lu l = relire(t.fichier, {});
+                marques(t, l, false);
+                std::printf("       %d images\n", l.images);
+            });
+            finir(temps);
+        }
+        std::printf("\n%d erreur(s)\n", g_erreurs);
+        return g_erreurs ? 1 : 0;
+    }
     const QString a = g_dossier + "/mire-pq.mkv", b = g_dossier + "/mire-pq-b.mkv", c = g_dossier + "/mire-hlg.mkv";
     { // les trois en même temps
         auto fa = std::async(std::launch::async, [&] { return fabriquer(a, "pq", true); });

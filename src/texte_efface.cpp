@@ -9,6 +9,7 @@
 #include <QBuffer>
 #include <QCryptographicHash>
 #include <QDir>
+#include <QSettings>
 #include <QFile>
 #include <QFileInfo>
 #include <QEventLoop>
@@ -315,7 +316,18 @@ bool reperer(const QString &source, double seconde, QString &image, QVector<QRec
 
 FileTextes::FileTextes(QObject *parent)
     : QObject(parent)
+    , m_plusTard(QSettings().value("texte/plus_tard", false).toBool())
 {
+}
+
+void FileTextes::remettre(bool plusTard)
+{
+    if (m_plusTard == plusTard)
+        return;
+    m_plusTard = plusTard;
+    QSettings().setValue("texte/plus_tard", plusTard);
+    emit avance();
+    suivante();
 }
 
 FileTextes::~FileTextes()
@@ -353,7 +365,7 @@ void FileTextes::demander(const texteefface::Travail &t)
 
 void FileTextes::suivante()
 {
-    if (m_processus || m_prepare || m_file.isEmpty())
+    if (m_processus || m_prepare || m_plusTard || m_file.isEmpty())
         return;
     m_actuel = m_file.takeFirst();
     m_pourcent = 0;

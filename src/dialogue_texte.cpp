@@ -1,9 +1,14 @@
 #include "dialogue_texte.h"
 
+#include "dossiers.h"
+#include "modeles_ia.h"
+#include "recherche_textes.h"
+
 #include <QApplication>
 #include <QButtonGroup>
 #include <QCheckBox>
 #include <QCoreApplication>
+#include <QDir>
 #include <QProcess>
 #include <QToolButton>
 #include <QWheelEvent>
@@ -651,8 +656,13 @@ DialogueTexte::DialogueTexte(const QString &source, double t0, double t1, double
     ligne->addWidget(m_partie, 1);
     auto *chercher = new QPushButton(tr("Chercher les textes sur cette image"), this);
     chercher->setVisible(!element);
+    m_partout = new QPushButton(tr("Chercher dans tout le clip"), this);
+    m_partout->setToolTip(tr("Parcourt tout le clip et montre la liste des textes, avec leur début et leur fin"));
+    m_partout->setVisible(!element);
+    connect(m_partout, &QPushButton::clicked, this, &DialogueTexte::chercherPartout);
     auto *tout = new QPushButton(tr("Tout retirer (cadres et peinture)"), this);
     ligne->addWidget(chercher);
+    ligne->addWidget(m_partout);
     ligne->addWidget(tout);
     v->addLayout(ligne);
     connect(ici0, &QPushButton::clicked, this, [this] {
@@ -825,8 +835,89 @@ void DialogueTexte::majPartie()
         oublierSuivi();
 }
 
+void DialogueTexte::chercherPartout()
+{
+    if (m_balayage) { // « Arrêter »
+        m_balayage->kill();
+        return;
+    }
+    const QString dossier = dossiers::travail(QStringLiteral("texte")) + QStringLiteral("/recherche");
+    QDir(dossier).removeRecursively(); // vignettes de la recherche d'avant
+    QDir().mkpath(dossier);
+    // une image toutes les demi-secondes ; un peu moins sur un très long clip
+    const double pas = m_t1 - m_t0 > 1200 ? 1.0 : 0.5;
+    m_balayage = new QProcess(this);
+    m_balayage->setProcessChannelMode(QProcess::SeparateChannels);
+    auto *sortie = new QByteArray;
+    connect(m_balayage, &QProcess::readyReadStandardOutput, this, [this, sortie] {
+        const QByteArray lu = m_balayage->readAllStandardOutput();
+        *sortie += lu;
+        const qsizetype i = lu.lastIndexOf("progression ");
+        if (i >= 0)
+            m_etat->setText(tr("Recherche des textes dans tout le clip : %1 %").arg(lu.mid(i + 12, 3).trimmed().toInt()));
+    });
+    connect(m_balayage, &QProcess::finished, this, [this, sortie](int code, QProcess::ExitStatus statut) {
+        m_balayage->deleteLater();
+        m_balayage = nullptr;
+        m_partout->setText(tr("Chercher dans tout le clip"));
+        const QString texte = QString::fromUtf8(*sortie);
+        delete sortie;
+        if (statut != QProcess::NormalExit)
+            m_etat->setText(tr("Recherche arrêtée."));
+        else if (code != 0)
+            m_etat->setText(tr("La recherche n'a pas pu se faire."));
+        else
+            proposer(texte);
+    });
+    m_partout->setText(tr("Arrêter"));
+    m_etat->setText(tr("Recherche des textes dans tout le clip : %1 %").arg(0));
+    m_balayage->start(QCoreApplication::applicationDirPath() + QStringLiteral("/pixane-ia.exe"),
+                      QStringList{QStringLiteral("balayer"), m_source, QString::number(m_t0, 'f', 3), QString::number(m_t1, 'f', 3),
+                                  QString::number(pas, 'f', 2), modelesia::chemin(modelesia::reperageTexte()), dossier}
+                          + m_couches);
+}
+
+void DialogueTexte::proposer(const QString &sortie)
+{
+    const auto textes = texteefface::lireTrouves(sortie);
+    if (textes.isEmpty()) {
+        m_etat->setText(tr("Aucun texte trouvé dans le clip."));
+        return;
+    }
+    m_etat->setText(tr("%n texte(s) trouvé(s) dans le clip.", nullptr, int(textes.size())));
+    DialogueTextesTrouves d(textes, m_t0, this);
+    if (d.exec() != QDialog::Accepted)
+        return;
+    const auto image = [this](double s) { return std::clamp(int(std::lround((s - m_t0) * m_ips)), 0, m_temps->maximum()); };
+    if (d.aMontrer() >= 0) {
+        const auto &t = textes[d.aMontrer()];
+        m_vue->zones = {t.zone};
+        m_vue->choisie = 0;
+        m_debut = image(t.debut);
+        m_fin = image(t.fin);
+        majPartie();
+        m_temps->setValue(image((t.debut + t.fin) / 2));
+        return;
+    }
+    for (int i : d.coches()) {
+        texteefface::Couche c{{textes[i].zone}, m_mode->currentIndex(), {}};
+        if (image(textes[i].debut) > 0)
+            c.debut = textes[i].debut;
+        if (image(textes[i].fin) < m_temps->maximum())
+            c.fin = textes[i].fin;
+        m_plusieurs << c;
+    }
+    if (!m_plusieurs.isEmpty())
+        accept();
+}
+
 DialogueTexte::~DialogueTexte()
 {
+    if (m_balayage) {
+        m_balayage->disconnect(this);
+        m_balayage->kill();
+        m_balayage->waitForFinished(3000);
+    }
     if (m_calcul) {
         m_calcul->disconnect(this);
         m_calcul->kill();

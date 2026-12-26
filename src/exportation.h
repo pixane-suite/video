@@ -122,6 +122,11 @@ QVector<Prereglage> prereglages(); // ceux en HDR (r.lumiere) : seulement pour u
 QVector<Prereglage> mesPrereglages();
 void enregistrerPrereglage(const QString &nom, const Reglages &r);
 void supprimerPrereglage(const QString &nom);
+// Durée de calcul probable (secondes), d'après les exportations déjà finies sur ce PC avec le même codec et les mêmes
+// réglages ; 0 = pas encore connue. noterVitesse : à la fin de chaque exportation réussie.
+double secondesEstimees(const Reglages &r, QSize taille, int images);
+void noterVitesse(const Reglages &r, QSize taille, int images, qint64 ms);
+
 Prereglage prereglage(const QString &cle); // tous confondus ; sinon le premier
 
 // Change la taille d'image d'un montage enregistré (balise <profile> du fichier MLT).

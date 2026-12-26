@@ -2424,6 +2424,8 @@ void LigneTemps::menuClip(QMenu &menu, int id, int x)
         mi->addAction(c.effets.textes.isEmpty() ? tr("Enlever un texte (IA)…") : tr("Enlever un autre texte (IA)…"),
                       this, [this, id] { emit texteDemande(id, 1); });
         mi->addAction(tr("Enlever un élément (IA)…"), this, [this, id] { emit texteDemande(id, 3); });
+        if (!c.effets.textes.isEmpty())
+            mi->addAction(tr("Avant / après…"), this, [this, id] { emit texteDemande(id, 4); });
         if (c.effets.textes.size() > 1)
             mi->addAction(tr("Remettre le dernier texte ou élément enlevé"), this, [this, id] { emit texteDemande(id, 2); });
         if (!c.effets.textes.isEmpty())

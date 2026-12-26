@@ -436,7 +436,7 @@ int main(int argc, char *argv[])
     QCoreApplication app(argc, argv);
     // réglages à part (préréglages à soi), jamais ceux de la vraie installation ; effacés à la fin
     QCoreApplication::setOrganizationName(QStringLiteral("Pixane"));
-    QCoreApplication::setApplicationName(QStringLiteral("Pixane Video essai export"));
+    QCoreApplication::setApplicationName(qEnvironmentVariable("PIXANE_REGLAGES", QStringLiteral("Pixane Video essai export"))); // deux parties en même temps
     std::setlocale(LC_NUMERIC, "C");
     if (argc < 3) {
         std::printf("usage : essai_export <video> <dossier de sortie>\n");

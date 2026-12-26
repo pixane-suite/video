@@ -2,6 +2,8 @@
 #include "pastille_moteur.h"
 #include "fenetre.h"
 #include "rapport.h"
+#include "avant_apres.h"
+#include "veille.h"
 #include "dialogue_titre_motion.h"
 #include "projets_motion.h"
 #include <QStorageInfo>
@@ -289,20 +291,38 @@ Fenetre::Fenetre(QWidget *parent)
     m_textes = new FileTextes(this);
     m_etatTextes = new QLabel(this);
     m_etatTextes->setObjectName("pastille_etat");
-    m_etatTextes->setToolTip(tr("Pixane Video enlève un texte ou un objet d'un clip. « Arrêter » met fin au calcul."));
+    m_etatTextes->setToolTip(tr("Pixane Video enlève un texte ou un objet d'un clip. « Plus tard » : le calcul en cours se finit, les suivants "
+                               "attendent « Démarrer », même après une fermeture (projet enregistré). « Arrêter » met fin à tout."));
     m_etatTextes->setTextFormat(Qt::RichText);
     m_etatTextes->setTextInteractionFlags(Qt::LinksAccessibleByMouse);
     m_etatTextes->hide();
-    connect(m_etatTextes, &QLabel::linkActivated, this, [this] { arreterTextes(); });
+    connect(m_etatTextes, &QLabel::linkActivated, this, [this](const QString &lien) {
+        if (lien == QLatin1String("arreter"))
+            arreterTextes();
+        else
+            m_textes->remettre(lien == QLatin1String("plustard"));
+    });
     statusBar()->insertPermanentWidget(0, m_etatTextes);
     connect(m_textes, &FileTextes::avance, this, [this] {
-        const int n = m_textes->restantes();
+        int n = m_textes->restantes();
         m_etatTextes->setVisible(n > 0);
-        m_etatTextes->setText((m_textes->objetEnCours() ? tr("Objet à enlever : %n à faire (%1 %)", nullptr, n)
-                                                        : tr("Texte à enlever : %n à faire (%1 %)", nullptr, n))
-                                  .arg(m_textes->pourcentEnCours())
-                                  .toHtmlEscaped()
-                              + QStringLiteral(" &nbsp;<a href=\"arreter\">%1</a>").arg(tr("Arrêter")));
+        if (n > 0) { // les couches suivantes d'un même clip attendent les premières : comptées aussi
+            int aFaire = 0;
+            for (const auto &t : m_moteur->textesAEnlever())
+                aFaire += !m_echecsTextes.contains(t.fichier) && !texteefface::pret(t.fichier, t.t0, t.t1);
+            n = std::max(n, aFaire);
+        }
+        veille::empecher(QStringLiteral("texte"), m_textes->enCalcul());
+        const QString etat = !m_textes->enCalcul() ? tr("Effacements : %n en attente", nullptr, n)
+                                                   : (m_textes->objetEnCours() ? tr("Objet à enlever : %n à faire (%1 %)", nullptr, n)
+                                                                               : tr("Texte à enlever : %n à faire (%1 %)", nullptr, n))
+                                                         .arg(m_textes->pourcentEnCours());
+        const auto lien = [](const char *cle, const QString &texte) {
+            return QStringLiteral(" &nbsp;<a href=\"%1\">%2</a>").arg(QLatin1String(cle), texte.toHtmlEscaped());
+        };
+        QString liens = m_textes->plusTard() ? lien("demarrer", tr("Démarrer"))
+                                               : lien("plustard", tr("Plus tard"));
+        m_etatTextes->setText(etat.toHtmlEscaped() + liens + lien("arreter", tr("Arrêter")));
     });
     connect(m_textes, &FileTextes::pret, this, [this](const QString &fichier) {
         m_moteur->actualiser();
@@ -827,6 +847,32 @@ void Fenetre::arreterTextes()
     statusBar()->showMessage(tr("Calcul arrêté."), 6000);
 }
 
+void Fenetre::avantApres(const ClipPose &c)
+{
+    const double ips = m_moteur->ips() > 0 ? m_moteur->ips() : 25;
+    const double a = c.imageFichier(c.entree) / ips, b = c.imageFichier(c.sortie) / ips;
+    QStringList faites;
+    QVector<texteefface::Couche> montrees;
+    for (int k = 0; k < c.effets.textes.size(); ++k) {
+        double x = std::min(a, b), y = std::max(a, b);
+        if (!c.effets.textes[k].limiter(x, y))
+            continue;
+        const QString f = texteefface::chemin(c.chemin, c.effets.textes, k);
+        if (!texteefface::pret(f, x, y))
+            break; // les suivantes sont calculées sur celle-ci
+        faites << f;
+        montrees << c.effets.textes[k];
+    }
+    if (faites.isEmpty()) {
+        QMessageBox::information(this, tr("Avant / après"), tr("Rien n'est encore enlevé sur ce clip : le calcul n'est pas fini."));
+        return;
+    }
+    m_moteur->pause();
+    const int pos = m_moteur->position();
+    const double seconde = pos >= c.debut && pos < c.fin() ? c.imageFichier(c.entree + pos - c.debut) / ips : std::min(a, b);
+    DialogueAvantApres(c.chemin, a, b, seconde, ips, montrees, faites, this).exec();
+}
+
 void Fenetre::enleverTexte(int id, int action)
 {
     const ClipPose c = m_moteur->clip(id);
@@ -834,6 +880,10 @@ void Fenetre::enleverTexte(int id, int action)
         return;
     Effets e = c.effets;
     const bool element = action == 3;
+    if (action == 4) {
+        avantApres(c);
+        return;
+    }
     if (action != 1 && !element) { // 0 : tous les textes remis ; 2 : le dernier
         if (action == 2 && !e.textes.isEmpty()) { // toutes les parties de la dernière série
             while (e.textes.size() > 1 && e.textes.last().suite)
@@ -897,6 +947,31 @@ void Fenetre::enleverTexte(int id, int action)
         };
         if (d.exec() != QDialog::Accepted)
             break; // les parties déjà choisies sont gardées
+        const auto plusieurs = d.plusieurs(); // textes cochés dans la liste de tout le clip
+        if (!plusieurs.isEmpty()) {
+            double total = 0;
+            for (const auto &p : plusieurs) {
+                double x = std::min(a, b), y = std::max(a, b);
+                total += p.limiter(x, y) ? y - x : 0;
+            }
+            QMessageBox q(QMessageBox::Question, tr("Enlever un texte (IA)"),
+                          tr("Enlever %n texte(s) ?", nullptr, int(plusieurs.size())), QMessageBox::NoButton, this);
+            q.setInformativeText(tr("%1 s de vidéo à refaire en tout, souvent plus d'une minute de calcul par seconde. « Plus tard » "
+                                    "garde ces effacements en attente : cliquez « Démarrer » en bas de la fenêtre, le soir par exemple "
+                                    "(enregistrez le projet).")
+                                     .arg(QLocale().toString(total, 'f', 0)));
+            auto *maintenant = q.addButton(tr("Maintenant"), QMessageBox::AcceptRole);
+            auto *tard = q.addButton(tr("Plus tard"), QMessageBox::AcceptRole);
+            q.addButton(tr("Revenir"), QMessageBox::RejectRole);
+            q.exec();
+            if (q.clickedButton() != maintenant && q.clickedButton() != tard)
+                continue;
+            m_textes->remettre(q.clickedButton() == tard);
+            e.textes += plusieurs;
+            break;
+        }
+        if (m_textes->plusTard() && m_textes->restantes() == 0)
+            m_textes->remettre(false); // plus rien n'attendait : un nouvel effacement part tout de suite
         garde = d.choix();
         // partie longue : prévenir avant un calcul de plusieurs dizaines de minutes
         {
@@ -2541,6 +2616,9 @@ void Fenetre::creerPanneaux()
     affichage->addAction(dock->toggleViewAction());
 
     m_exports = new FileExport(this);
+    const auto veiller = [this] { veille::empecher(QStringLiteral("export"), m_exports->calcule()); };
+    connect(m_exports, &FileExport::tacheChangee, this, veiller);
+    connect(m_exports, &FileExport::tacheRetiree, this, veiller);
     m_exports->activerListe(dossiers::travail(QStringLiteral("exports")));
     m_exports->activerFileAuto(dossiers::sauvegardes() + QStringLiteral("/exportations"));
     m_panneauExports = new PanneauExports(m_exports, this);

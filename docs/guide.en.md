@@ -785,6 +785,10 @@ window shows a frame of the clip, with the texts found **framed**:
   text;
 - if the text is not there yet on the frame shown, pick another frame with the slider, then **Find the texts on this
   frame**;
+- **Search the whole clip**: Pixane Video goes through the clip and shows the **list of texts**, each with its picture, its
+  start and its end. Tick the ones to remove, then **Remove the ticked texts**; to adjust one closely, select it, then
+  **Show**. Nothing is ticked in advance: a sign that belongs to the scenery may be in the list. A text shown for less than
+  half a second may be missed;
 - **To remove**: **the letters only** (titles, names), **the whole block** around the text (logo with a drawing) or
   **the whole rectangle**, even without text (channel logo). For a logo (drawing, frame, white square…), choose
   **the whole rectangle**: it is the safest.
@@ -859,6 +863,12 @@ surroundings, small piece by small piece to stay sharp.
   text in the meantime. Rough idea: one minute per second of text in 4K, much less in HD.
 - **Stop** (link next to the progress) ends the calculation; the clip keeps its text. If the part to process lasts more
   than 10 seconds, Pixane Video warns you before starting: for a single frame, set **Start here** and **End here**.
+- **Later** (same place): the current calculation finishes, the next ones wait until you click **Start**, in the evening for
+  example. **Save the project**: if it is closed then opened again, the removals are still waiting. During a removal or an
+  export, the computer does not go to sleep by itself (the screen may turn off).
+- **Before / after…** (right-click the clip > **Remove a text or an object (AI)**): the removed area enlarged, at the same
+  frame, with and without the removal. Slider or ◀ ▶ to change frames, wheel to zoom, **Brighten** to see leftovers in dark
+  areas.
 - **Your file is not modified**: right-click > **Put back the original picture** to go back (or Undo). The result is
   stored in the work folder.
 - Best result when the camera moves or when the text appears and disappears: the real background is then visible
@@ -1356,7 +1366,9 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
   been changed (no volume, fade or speed change, nothing removed in the middle, a single sound track) and the chosen
   format accepts that sound. The sound is not re-encoded; the picture can be changed (titles, effects…).
 - The **summary** at the bottom gives the file produced, the codecs, the picture size and an **estimate of the file
-  size**.
+  size**. The **calculation time** is
+  announced too, from your previous exports with the same settings: unknown the first time, then more and more accurate.
+  Beyond one hour, the summary says what the **Fast** compression would give.
 - **Save…** keeps the settings as a preset of your own (**MY PRESETS** section); **Delete** removes it. The last
   settings used come back the next time.
 - **Add to export queue**: the export runs in the background, in the **EXPORTS** panel (preset, frame size and rate, progress, elapsed time, time left; a coloured line on the left: accent colour while

@@ -138,6 +138,9 @@ add_executable(PixaneVideo WIN32
     src/exportation.cpp src/exportation.h
     src/dialogue_export.cpp src/dialogue_export.h src/controle_pistes.h
     src/dialogue_texte.cpp src/dialogue_texte.h
+    src/recherche_textes.cpp src/recherche_textes.h
+    src/avant_apres.cpp src/avant_apres.h
+    src/veille.cpp src/veille.h
     src/panneau_exports.cpp src/panneau_exports.h
     src/editeur_titre.cpp src/editeur_titre.h
     src/dialogue_bandeau.cpp src/dialogue_bandeau.h
@@ -245,6 +248,19 @@ endif()
 target_include_directories(essai_hdr PRIVATE "${PIXANE_VCPKG}/include")
 target_link_libraries(essai_hdr PRIVATE "${PIXANE_VCPKG}/lib/swscale.lib" Qt6::Gui Qt6::Widgets Qt6::Network Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" "${PIXANE_VCPKG}/lib/ebur128.lib" "${PIXANE_VCPKG}/lib/avformat.lib" "${PIXANE_VCPKG}/lib/avcodec.lib" "${PIXANE_VCPKG}/lib/avutil.lib")
 add_dependencies(essai_hdr PixaneVideo)
+
+# Essai de la recherche des textes, de l'avant / après, de « Plus tard » et de la durée d'exportation :
+# build\essai_effacements.exe <vidéo avec des textes> <dossier de sortie>
+add_executable(essai_effacements tests/essai_effacements.cpp ${PIXANE_MOTEUR} src/dialogue_texte.cpp src/dialogue_texte.h
+    src/recherche_textes.cpp src/recherche_textes.h src/avant_apres.cpp src/avant_apres.h src/veille.cpp src/veille.h
+    src/exportation.cpp src/exportation.h)
+target_compile_definitions(essai_effacements PRIVATE NOMINMAX UNICODE _UNICODE)
+if(MSVC)
+    target_compile_options(essai_effacements PRIVATE /utf-8)
+endif()
+target_include_directories(essai_effacements PRIVATE "${PIXANE_VCPKG}/include")
+target_link_libraries(essai_effacements PRIVATE Qt6::Gui Qt6::Widgets Qt6::Network Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" "${PIXANE_VCPKG}/lib/ebur128.lib")
+add_dependencies(essai_effacements PixaneVideo pixane_ia)
 
 # Essai des copies allégées (proxys) : build\essai_proxys.exe <vidéo plus haute que 1080 lignes>
 add_executable(essai_proxys tests/essai_proxys.cpp ${PIXANE_MOTEUR} src/proxys.cpp src/proxys.h

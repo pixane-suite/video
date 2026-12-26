@@ -22,6 +22,7 @@ class FileExport;
 class TitrePanneau;
 class FileProxys;
 class FileDetourage;
+struct ClipPose;
 class FileTextes;
 class PleinEcran;
 namespace modelesia {
@@ -110,7 +111,8 @@ private:
     // agrandir (IA, ×2 ou ×4) ou ralentir en douceur (IA, ×2, ×4, ×8) la partie utilisée d'un clip vidéo : une copie
     // est calculée, posée sur la piste du dessus au même endroit, et l'original est désactivé
     void ameliorerVideo(int id, bool ralentir, int facteur);
-    void enleverTexte(int id, int action); // enlever (IA) : 1 = un texte de plus, 3 = un élément, 0 = tout remis, 2 = le dernier
+    void avantApres(const ClipPose &c); // clip dont un texte ou un élément est enlevé : les deux images côte à côte
+    void enleverTexte(int id, int action); // enlever (IA) : 4 = avant / après, 1 = un texte de plus, 3 = un élément, 0 = tout remis, 2 = le dernier
     void egaliserVolume(int id); // même volume perçu (EBU R128) : ce clip et ses liés, sinon tous les sons
     void capturer();             // écran et webcam (pixane-capture.exe)
     void poserCapture(const QString &ecran, const QString &webcam, bool zoomSouris = false);

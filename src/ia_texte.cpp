@@ -1100,6 +1100,8 @@ bool masquesDuFichier(MasquesSuivi &r, const std::filesystem::path &fichier, int
 
 // ---------------------------------------------------------------------------------------------------------------------
 
+static std::vector<cv::Rect> blocsTexte(Reperage &rep, const cv::Mat &image, cv::Size t);
+
 int reperer(int argc, wchar_t **argv)
 {
     if (argc < 6) {
@@ -1155,9 +1157,20 @@ int reperer(int argc, wchar_t **argv)
         return 3;
     }
     const cv::Size t = tailleReperage(v.L, v.H);
+    for (const cv::Rect &r : blocsTexte(*rep, image, t))
+        std::printf("zone %.5f %.5f %.5f %.5f\n", double(r.x) / t.width, double(r.y) / t.height,
+                    double(r.x + r.width) / t.width, double(r.y + r.height) / t.height);
+    std::printf("fini\n");
+    return 0;
+}
+
+// Blocs de texte d'une image, en pixels de la taille de repérage.
+static std::vector<cv::Rect> blocsTexte(Reperage &rep, const cv::Mat &image, cv::Size t)
+{
+    std::vector<cv::Rect> blocs;
     cv::Mat petite;
     cv::resize(image, petite, t, 0, 0, cv::INTER_AREA);
-    cv::Mat m = masqueTexte(rep->probabilite(petite), {cv::Rect(0, 0, t.width, t.height)}, false);
+    cv::Mat m = masqueTexte(rep.probabilite(petite), {cv::Rect(0, 0, t.width, t.height)}, false);
     // lettres voisines réunies en lignes, lignes proches réunies en blocs
     const int ex = std::max(3, t.width / 60), ey = std::max(3, t.height / 40);
     cv::dilate(m, m, cv::getStructuringElement(cv::MORPH_RECT, cv::Size(ex, ey)));
@@ -1174,9 +1187,122 @@ int reperer(int argc, wchar_t **argv)
             continue;
         // un peu de marge autour du texte
         const int mx = std::max(4, r.height / 4);
-        r = cv::Rect(r.x - mx, r.y - mx, r.width + 2 * mx, r.height + 2 * mx) & cv::Rect(0, 0, t.width, t.height);
-        std::printf("zone %.5f %.5f %.5f %.5f\n", double(r.x) / t.width, double(r.y) / t.height,
-                    double(r.x + r.width) / t.width, double(r.y + r.height) / t.height);
+        blocs.push_back(cv::Rect(r.x - mx, r.y - mx, r.width + 2 * mx, r.height + 2 * mx) & cv::Rect(0, 0, t.width, t.height));
+    }
+    return blocs;
+}
+
+// pixane-ia balayer <vidéo> <t0> <t1> <pas> <det.onnx> <dossier> [<couches déjà enlevées>…] : textes de toute une partie
+// du fichier, une image tous les « pas » secondes. Un texte vu plusieurs fois de suite au même endroit ne fait qu'une
+// ligne : « texte <début> <fin> <x0> <y0> <x1> <y1> <vignette.jpg> ». Vu une seule fois : reflet ou décor, laissé.
+int balayerTextes(int argc, wchar_t **argv)
+{
+    if (argc < 8) {
+        std::fprintf(stderr, "Usage : pixane-ia balayer <video> <t0> <t1> <pas> <det.onnx> <dossier>\n");
+        return 1;
+    }
+    Lecteur v;
+    if (!v.ouvrir(argv[2])) {
+        std::printf("erreur video\n");
+        return 2;
+    }
+    for (int i = 8; i < argc; ++i)
+        if (!v.ajouterCouche(argv[i])) {
+            std::printf("erreur couche\n");
+            return 2;
+        }
+    Ort::Env env(ORT_LOGGING_LEVEL_ERROR, "pixane");
+    bool carte = false;
+    std::unique_ptr<Reperage> rep;
+    try {
+        rep = chargerReperage(env, argv[6], carte);
+    } catch (const Ort::Exception &e) {
+        std::printf("erreur modele %s\n", e.what());
+        return 3;
+    }
+    struct Suite {
+        cv::Rect zone, derniere;
+        double debut, fin;
+        int vus = 1, meilleure = 0;
+        cv::Mat vignette;
+    };
+    const double t0 = std::max(0.0, _wtof(argv[3])), t1 = _wtof(argv[4]), pas = std::max(0.1, _wtof(argv[5]));
+    const std::filesystem::path dossier = argv[7];
+    const cv::Size t = tailleReperage(v.L, v.H);
+    std::vector<Suite> suites;
+    v.aller(t0);
+    cv::Mat image;
+    int n = -1, montre = -1;
+    double prochain = t0;
+    while (v.suivante(image, n)) {
+        const double s = n / v.ips;
+        if (s > t1 + 0.5 / v.ips)
+            break;
+        if (s + 0.5 / v.ips < prochain)
+            continue;
+        prochain = std::max(prochain + pas, s + 0.5 * pas);
+        for (const cv::Rect &r : blocsTexte(*rep, image, t)) {
+            Suite *suite = nullptr;
+            for (auto &x : suites) // même endroit, vu il y a peu (une image manquée est pardonnée)
+                if (s - x.fin <= 2.2 * pas && (x.derniere & r).area() > 0.5 * std::min(x.derniere.area(), r.area()))
+                    suite = &x;
+            if (!suite) {
+                suites.push_back({r, r, s, s});
+                suite = &suites.back();
+            } else if (suite->fin < s) {
+                ++suite->vus;
+            }
+            suite->fin = s;
+            suite->derniere = r;
+            suite->zone |= r;
+            if (r.area() > suite->meilleure) { // vignette : là où il se voit le plus, avec un peu de décor
+                suite->meilleure = r.area();
+                const double fx = double(v.L) / t.width, fy = double(v.H) / t.height;
+                const int m = r.height;
+                const cv::Rect g = cv::Rect(int((r.x - m) * fx), int((r.y - m) * fy), int((r.width + 2 * m) * fx),
+                                            int((r.height + 2 * m) * fy)) & cv::Rect(0, 0, image.cols, image.rows);
+                const double k = std::min({1.0, 480.0 / std::max(1, g.width), 180.0 / std::max(1, g.height)});
+                cv::resize(image(g), suite->vignette, cv::Size(std::max(1, int(g.width * k)), std::max(1, int(g.height * k))), 0, 0, cv::INTER_AREA);
+            }
+        }
+        const int p = int(100 * std::clamp((s - t0) / std::max(0.001, t1 - t0), 0.0, 1.0));
+        if (p != montre)
+            std::printf("progression %d\n", montre = p);
+    }
+    // une ligne puis deux au même endroit : le même titre, qui s'est complété
+    for (size_t i = 0; i < suites.size(); ++i)
+        for (size_t j = i + 1; j < suites.size();) {
+            Suite &a = suites[i], &b = suites[j];
+            const bool ensemble = b.debut <= a.fin + 1e-3 && a.debut <= b.fin + 1e-3;
+            if (!ensemble || (a.zone & b.zone).area() < 0.5 * std::min(a.zone.area(), b.zone.area())) {
+                ++j;
+                continue;
+            }
+            a.debut = std::min(a.debut, b.debut);
+            a.fin = std::max(a.fin, b.fin);
+            a.vus += b.vus;
+            a.zone |= b.zone;
+            if (b.meilleure > a.meilleure) {
+                a.meilleure = b.meilleure;
+                a.vignette = b.vignette;
+            }
+            suites.erase(suites.begin() + j);
+            j = i + 1; // agrandie : à comparer de nouveau
+        }
+    int k = 0;
+    for (const auto &x : suites) {
+        if (x.vus < 2)
+            continue;
+        std::vector<uint8_t> octets;
+        cv::imencode(".jpg", x.vignette, octets, {cv::IMWRITE_JPEG_QUALITY, 88});
+        const std::filesystem::path f = dossier / ("texte-" + std::to_string(++k) + ".jpg");
+        std::ofstream o(f, std::ios::binary | std::ios::trunc);
+        o.write(reinterpret_cast<const char *>(octets.data()), std::streamsize(octets.size()));
+        const double marge = pas + 2 / v.ips; // l'écart entre deux images regardées peut dépasser le pas d'une image
+        // un pas de plus de chaque côté : apparition et disparition comprises
+        std::printf("texte %.3f %.3f %.5f %.5f %.5f %.5f %s\n", std::max(t0, x.debut - marge), std::min(t1, x.fin + marge),
+                    double(x.zone.x) / t.width, double(x.zone.y) / t.height, double(x.zone.x + x.zone.width) / t.width,
+                    double(x.zone.y + x.zone.height) / t.height, utf8(f.wstring()).c_str());
     }
     std::printf("fini\n");
     return 0;

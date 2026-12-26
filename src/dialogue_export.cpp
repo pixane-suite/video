@@ -932,6 +932,26 @@ void DialogueExport::majResume()
         lignes << tr("Image : %1 × %2, %3 images/s").arg(t.width()).arg(t.height()).arg(QLocale().toString(m_ips, 'g', 4));
     const QString duree = QStringLiteral("%1:%2").arg(int(secondes) / 60).arg(int(secondes) % 60, 2, 10, QLatin1Char('0'));
     lignes << tr("Durée : %1 · taille du fichier : environ %2").arg(duree, QLocale().formattedDataSize(qint64(octets), 1, QLocale::DataSizeTraditionalFormat));
+    if (!r.video.isEmpty()) {
+        const auto temps = [](double s) {
+            const int m = std::max(1, int(std::lround(s / 60)));
+            return s < 60 ? tr("moins d'une minute") : m < 60 ? tr("environ %1 min").arg(m)
+                                                              : tr("environ %1 h %2").arg(m / 60).arg(m % 60, 2, 10, QLatin1Char('0'));
+        };
+        const double calcul = exportation::secondesEstimees(r, t, m_duree);
+        if (calcul > 0) {
+            QString l = tr("Temps de calcul : %1, d'après vos exportations précédentes").arg(temps(calcul));
+            if (calcul > 3600 && r.compression > 0) { // trop long : ce que donnerait « Rapide »
+                Reglages rapide = r;
+                rapide.compression = 0;
+                const double x = exportation::secondesEstimees(rapide, t, m_duree);
+                l += x > 0 ? tr(" ; en compression « Rapide » : %1").arg(temps(x)) : tr(" ; la compression « Rapide » prend moins de temps");
+            }
+            lignes << l;
+        } else {
+            lignes << tr("Temps de calcul : pas encore connu pour ces réglages (retenu après une première exportation)");
+        }
+    }
     m_resume->setText(lignes.join(QLatin1Char('\n')));
     majAlertes(r, t);
 }

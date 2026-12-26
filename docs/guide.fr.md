@@ -810,6 +810,10 @@ Pour enlever d'une vidéo un titre, un nom d'artiste ou un logo incrusté : clic
   texte d'après ;
 - si le texte n'est pas encore là sur l'image montrée, choisissez une autre image avec la glissière, puis **Chercher
   les textes sur cette image** ;
+- **Chercher dans tout le clip** : Pixane Video parcourt le clip et montre la **liste des textes**, chacun avec son image,
+  son début et sa fin. Cochez ceux à enlever, puis **Enlever les textes cochés** ; pour en régler un de près, choisissez-le
+  puis **Montrer**. Rien n'est coché d'avance : une enseigne du décor peut être dans la liste. Un texte resté moins d'une
+  demi-seconde peut être manqué ;
 - **À enlever** : **les lettres seulement** (titres, noms), **tout le bloc** autour du texte (logo avec un dessin) ou
   **tout le rectangle**, même sans texte (logo d'une chaîne). Pour un logo (dessin, cadre, carré blanc…), choisissez
   **tout le rectangle** : c'est le plus sûr.
@@ -885,6 +889,12 @@ qui l'entoure, petit morceau par petit morceau pour rester net.
   texte en attendant. Ordre d'idée : une minute par seconde de texte en 4K, beaucoup moins en HD.
 - **Arrêter** (lien à côté de l'avancement) met fin au calcul ; le clip garde son texte. Si la partie à traiter dure plus
   de 10 secondes, Pixane Video prévient avant de lancer : pour une seule image, réglez **Début ici** et **Fin ici**.
+- **Plus tard** (même endroit) : le calcul en cours se finit, les suivants attendent que vous cliquiez **Démarrer**, le soir
+  par exemple. **Enregistrez le projet** : s'il est fermé puis rouvert, les effacements attendent toujours. Pendant un
+  effacement ou une exportation, l'ordinateur ne se met pas en veille tout seul (l'écran peut s'éteindre).
+- **Avant / après…** (clic droit sur le clip > **Enlever un texte ou un élément (IA)**) : la zone enlevée en grand, à la même
+  image, avec et sans l'effacement. Glissière ou ◀ ▶ pour changer d'image, molette pour le zoom, **Éclaircir** pour voir
+  les restes dans les parties sombres.
 - **Votre fichier n'est pas modifié** : clic droit > **Remettre l'image d'origine** pour revenir en arrière (ou
   Annuler). Le résultat est rangé dans le dossier de travail.
 - Meilleur résultat quand la caméra bouge ou quand le texte apparaît et disparaît : le vrai décor est alors visible
@@ -1400,7 +1410,9 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
   modifié (ni volume, ni fondu, ni vitesse, ni morceau enlevé au milieu, une seule piste de son) et que le format
   choisi accepte ce son. Le son n'est pas réencodé ; l'image, elle, peut être modifiée (titres, effets…).
 - Le **résumé** en bas donne le fichier produit, les codecs, la taille de l'image et une **estimation de la taille du
-  fichier**.
+  fichier**. Le **temps de calcul** est annoncé aussi, d'après vos exportations précédentes avec les mêmes réglages : inconnu
+  la première fois, puis de plus en plus juste. Au-delà d'une heure, le résumé dit ce que donnerait la compression
+  **Rapide**.
 - **Enregistrer…** garde les réglages comme préréglage à vous (rubrique **MES PRÉRÉGLAGES**) ; **Supprimer** l'efface.
   Les derniers réglages utilisés sont repris à l'ouverture suivante.
 - **Ajouter à la file d'exportation** : l'export se fait en arrière-plan, dans le panneau **EXPORTATIONS**

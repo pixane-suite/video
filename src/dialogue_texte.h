@@ -34,6 +34,9 @@ public:
     ~DialogueTexte() override;
     std::function<bool(QWidget *)> demanderSuivi; // modèle du suivi : le télécharger si besoin ; faux = refusé
     texteefface::Couche choix() const;
+    // plusieurs textes cochés dans « Chercher dans tout le clip » : une couche chacun (vide : voir choix())
+    QVector<texteefface::Couche> plusieurs() const { return m_plusieurs; }
+    void chercherPartout(); // lance (ou arrête) la recherche dans tout le clip
     bool suite() const { return m_suite; } // « Enlever et passer à la partie suivante »
     QWidget *vue() const; // l'image (essais)
 
@@ -43,6 +46,7 @@ private:
     void majSuivi(); // bouton, texte, masque montré
     void voirSuivi();
     void oublierSuivi(); // le choix a changé : le suivi montré n'est plus le bon
+    void proposer(const QString &sortie); // textes trouvés dans tout le clip
     double temps(int image) const { return m_t0 + image / m_ips; }
     static QString heure(double seconde);
 
@@ -64,6 +68,9 @@ private:
     QCheckBox *m_fines = nullptr;
     QPushButton *m_voir = nullptr;
     QProcess *m_calcul = nullptr;
+    QProcess *m_balayage = nullptr; // recherche dans tout le clip
+    QPushButton *m_partout = nullptr;
+    QVector<texteefface::Couche> m_plusieurs;
     texteefface::Suivi m_suivi; // masques montrés (vide : rien)
     int m_reference = -1;       // image où l'élément est montré (depuis t0), -1 : pas encore
     bool m_autreImage = false;  // des zones tracées sur plusieurs images

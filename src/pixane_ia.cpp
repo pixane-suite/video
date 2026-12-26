@@ -413,6 +413,8 @@ static int principal(int argc, wchar_t **argv)
         return separer(argc, argv);
     if (commande == "reperer")
         return reperer(argc, argv);
+    if (commande == "balayer")
+        return balayerTextes(argc, argv);
     if (commande == "suivre")
         return suivreElement(argc, argv);
     if (commande == "texte")
