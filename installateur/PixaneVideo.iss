@@ -15,7 +15,7 @@
   #define AppVersion "0.0.0"
 #endif
 
-; ESSAIS SUR LE PC DE CHRISTOPHE : compiler avec /DEssai (identifiant, nom, raccourcis et clé de registre à part),
+; ESSAIS SUR LE PC DE CHRYPOX : compiler avec /DEssai (identifiant, nom, raccourcis et clé de registre à part),
 ; comme pour Pixane Photo : un essai fait avec le vrai AppId puis désinstallé effacerait l'inscription de la vraie
 ; installation. Un essai n'associe jamais les .pixvid.
 [Setup]

@@ -255,7 +255,7 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
     m_debit->setDecimals(1);
     m_debit->setSuffix(tr(" Mb/s"));
     m_debit->setValue(12);
-    // compression (Christophe, 21/12/2026) : plus lent, fichier plus petit ou plus beau à taille égale
+    // compression (chrypox, 21/12/2026) : plus lent, fichier plus petit ou plus beau à taille égale
     m_compression = new QComboBox(formeVideo);
     m_compression->addItem(tr("Rapide"), 0);
     m_compression->addItem(tr("Meilleure (2 passes, plus lent)"), 1);
@@ -985,7 +985,7 @@ QString DialogueExport::nomExport() const
     QString nom = cle.isEmpty() || cle == PERSONNALISE
                       ? exportation::resume(reglages()).section(QStringLiteral(" · "), 0, 1)
                       : exportation::prereglage(cle).nom;
-    if (!reglages().video.isEmpty()) { // taille et cadence montrées dans la file (Christophe, 06/12/2026)
+    if (!reglages().video.isEmpty()) { // taille et cadence montrées dans la file (chrypox, 06/12/2026)
         const QSize t = taille();
         nom += QStringLiteral(" · %1 × %2 · ").arg(t.width()).arg(t.height())
                + tr("%1 i/s").arg(QLocale().toString(m_ips, 'g', 4));
@@ -1080,7 +1080,7 @@ void DialogueExport::showEvent(QShowEvent *e)
 
 void DialogueExport::ajusterTaille()
 {
-    // agrandie juste ce qu'il faut pour voir tous les réglages sans faire défiler (Christophe, 06/12/2026) ; aussi
+    // agrandie juste ce qu'il faut pour voir tous les réglages sans faire défiler (chrypox, 06/12/2026) ; aussi
     // quand un format ou un codec fait apparaître des lignes
     QTimer::singleShot(0, this, [this] {
         if (!isVisible())

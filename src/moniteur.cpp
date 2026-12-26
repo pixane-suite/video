@@ -156,7 +156,7 @@ QRectF EcranVideo::pastille() const
 }
 
 // l'image agrandie couvre toujours la place de l'image entière : ainsi, en agrandissant, le point sous la souris ne
-// bouge jamais (Christophe, 20/12/2026), même près d'un bord ou dans un aperçu plus large que l'image
+// bouge jamais (chrypox, 20/12/2026), même près d'un bord ou dans un aperçu plus large que l'image
 void EcranVideo::borner()
 {
     const QRectF e = cadreEntier();

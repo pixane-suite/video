@@ -154,7 +154,7 @@ private:
     void garderProjetFerme();
     std::shared_ptr<ProjetFerme> instantaneProjet(); // le montage tel qu'il est, avec son historique (nul : rien à garder)
     bool rendreProjet(const ProjetFerme &p);         // le remet tel qu'il était
-    // « Modifier le montage sur la ligne de temps » d'une exportation de la file (Christophe, 20/12/2026) : le montage
+    // « Modifier le montage sur la ligne de temps » d'une exportation de la file (chrypox, 20/12/2026) : le montage
     // en cours est mis de côté, puis rendu tel quel après « Mettre à jour l'exportation » ou « Abandonner »
     struct Retouche; // dans fenetre_projet.cpp
     std::shared_ptr<Retouche> m_retouche;

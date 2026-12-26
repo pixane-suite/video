@@ -1,6 +1,6 @@
 # Feuille de route de Pixane Video
 
-Liste des étapes décidées avec Christophe (même méthode que Pixane Photo). Cocher quand c'est fait (et mettre à jour
+Liste des étapes décidées avec chrypox (même méthode que Pixane Photo). Cocher quand c'est fait (et mettre à jour
 les guides docs/guide.fr.md et docs/guide.en.md).
 
 **Dernière version publiée : 0.33.0** (25/12/2026, pré-version non finie : montage et exportation HDR10 / HLG, Convertir en HDR, fichiers glissés de Windows sur la ligne de temps, couleurs des vidéos HDR, contrôle automatique après Enlever un texte, assistant IA avec 34 outils, aide dans le wiki ; avant : 0.32.0 du 21/12/2026 : débit maximal et compression en 2 passes à l'exportation, question pour lancer la file, ménage automatique du dossier de travail, exportations finies gardées après la fermeture, modifier le montage d'une exportation sur la ligne de temps, avertissements des pistes ; avant : 0.31.1 du 20/12/2026 : correction de la mise à jour par-dessus une question du démarrage ; avant : 0.31.0 du 20/12/2026 : arrêter la file d'exportation, finir le fichier en cours puis quitter, liste d'exportation enregistrée toute seule, zoom à l'endroit de la souris ; avant : 0.30.0 du 20/12/2026 : file d'exportation lancée par Démarrer, finir le fichier en cours, Refaire, ajouter une police, export en XML, logo blanc à l'exportation corrigé, lecture Pleine vraiment pleine ; avant : 0.29.0 du 19/12/2026 : Fusionner / Défusionner des clips, Codex, Gemini CLI et LM Studio branchés en un clic, lien et exportation corrigés ; avant : 0.28.1 du 19/12/2026 : plantage d'une transition après une photo corrigé, transitions et effets montrés sur de vraies photos animées, avertissements à l'exportation ; avant : 0.28.0 du 18/12/2026 : pastilles colorées et jauges d'occupation du PC, artiste / titre / année dans les vidéos, titres enlevés à la lettre avec couleurs exactes, fenêtre qui ne se fige plus à l'arrêt de la lecture ; avant : 0.27.2 du 17/12/2026 : pastille « Assistant IA connecté », Arrêter pendant le démarrage du moteur IA ; avant : 0.27.1 du 17/12/2026 : mise à jour automatique qui ne bloque plus quand un assistant IA est branché ; avant : 0.27.0 du 17/12/2026 : assistant IA branché en un clic, Ouvrir Claude Code, case dans l'installateur ; Enlever un texte : Arrêter, avertissement avant une longue partie, fenêtre qui ne se fige plus ; avant : 0.26.0 du 16/12/2026 : pilotage par un assistant IA, journal de fonctionnement et Signaler un bug, traductions par les utilisateurs, Préférences façon TwinPanel avec police et taille du texte ; avant : 0.25.0 du 15/12/2026 : Aide > Préparer un rapport pour l'auteur ; avant : 0.24.0 du 15/12/2026 : aperçu et exportation plus rapides en 4K, Enlever un texte lettre par lettre ; avant : 0.23.0 du 13/12/2026 : bandeau artiste et titre en 3 styles, titres de Pixane Motion réglables, montage consultable pendant un calcul, puissance de l'IA ; avant : 0.22.1 du 11/12/2026, pré-version non finie : qualité de l'aperçu corrigée ; avant : 0.22.0 du 11/12/2026 : agrandir et ralenti fluide par IA, Pixane Photo depuis Video, zoom qui suit la souris, repères, tutoriels 29 à 43, moteur IA commun ; avant : 0.21.1 du 10/12/2026). Version de travail : 0.33.0 (publiée).
@@ -27,15 +27,15 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 
 ## À faire (ordre prévu : 7, 8, 10, 15, 9, puis 11 à 22, sauf décision contraire)
 
-7. [x] Visualiseur audio (pochettes animées pour la musique) : 17/11/2026, à essayer par Christophe.
-8. [x] Karaoké (paroles synchronisées) : 17/11/2026, à essayer par Christophe.
+7. [x] Visualiseur audio (pochettes animées pour la musique) : 17/11/2026, à essayer par chrypox.
+8. [x] Karaoké (paroles synchronisées) : 17/11/2026, à essayer par chrypox.
 9. [x] Projets 9:16 et 1:1 avec recadrage automatique.
-10. [x] Volume normalisé (EBU R128, libebur128) : 17/11/2026, à essayer par Christophe.
+10. [x] Volume normalisé (EBU R128, libebur128) : 17/11/2026, à essayer par chrypox.
 11. [x] Capture d'écran (tutoriels).
 12. [x] Zoom sur la souris et flèches (tutoriels) (10/12/2026 : zoom qui suit la souris aux clics, modèles Repères).
 13. [x] Voix off.
 14. [x] Réduction du bruit de la voix (RNNoise).
-15. [x] Ducking (musique baissée sous la voix) : 17/11/2026, à essayer par Christophe.
+15. [x] Ducking (musique baissée sous la voix) : 17/11/2026, à essayer par chrypox.
 16. [x] Incrustation (fond vert) et masques.
 17. [x] LUT et balance des blancs automatique.
 18. [x] Images clés.
@@ -43,17 +43,17 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 20. [x] Traduction des sous-titres (02/12/2026 : Opus-MT en ONNX dans pixane-ia, 60 paires, par l'anglais si besoin).
 21. [x] Recherche dans ce qui est dit (02/12/2026).
 22. [x] Ralenti et upscale (10/12/2026 : par ONNX dans pixane-ia, pas par ComfyUI : Real-ESRGAN et RIFE 4.25).
-- [ ] Publication (première version sur GitHub, sur accord de Christophe) : voir docs/A_PUBLIER.md.
+- [ ] Publication (première version sur GitHub, sur accord de chrypox) : voir docs/A_PUBLIER.md.
 
 ## Idées notées en passant
 
-- [x] **Fusionner / Défusionner** les clips d'une piste (demande de Christophe, fait le 19/12/2026) et « Lier les clips
+- [x] **Fusionner / Défusionner** les clips d'une piste (demande de chrypox, fait le 19/12/2026) et « Lier les clips
   choisis » corrigé. Reste : le tutoriel ; plus tard, si demandé : vitesse et image figée sur un élément fusionné.
 
-- **Piloter Pixane Video par un assistant IA** (15/12/2026, accord de Christophe, à faire après le lancement des essais Photo du soir) : serveur MCP local (127.0.0.1, jeton), case dans Préférences > IA décochée par défaut, texte d'installation à copier pour Claude Code / Claude Desktop ; commandes de montage, point de restauration par session, tout dans l'historique, panneau « Changements de l'assistant ». Ensuite : effets écrits par l'IA, puis Photo et Motion.
+- **Piloter Pixane Video par un assistant IA** (15/12/2026, accord de chrypox, à faire après le lancement des essais Photo du soir) : serveur MCP local (127.0.0.1, jeton), case dans Préférences > IA décochée par défaut, texte d'installation à copier pour Claude Code / Claude Desktop ; commandes de montage, point de restauration par session, tout dans l'historique, panneau « Changements de l'assistant ». Ensuite : effets écrits par l'IA, puis Photo et Motion.
 
 - **Aperçu amélioré par l'IA en direct** (noté le 07/12/2026, pas avant 2027) : DirectX 12 Shader Model 6.10 (« LinAlg Matrix ») donne accès aux unités d'IA des cartes NVIDIA (RTX 20 et plus), AMD (RX 9000) et Intel (Arc B) pendant l'affichage. Idée : agrandissement ou débruitage par IA de l'aperçu pendant la lecture. À regarder quand les pilotes publics et les outils seront prêts ; rien à gagner pour les gros modèles (Qwen, Flux…), déjà calculés par CUDA.
-- **Demandes de Christophe du 06/12/2026 (exportation)** :
+- **Demandes de chrypox du 06/12/2026 (exportation)** :
   1. notification Windows quand une exportation est finie (option à cocher dans les Préférences) ;
   2. pouvoir éteindre l'ordinateur quand toutes les exportations de la file sont finies : seulement par une case à cocher
      juste au-dessus ou en dessous de la liste des exportations (pas dans les Préférences) ; compte à rebours avec « Annuler ».
@@ -61,7 +61,7 @@ les guides docs/guide.fr.md et docs/guide.en.md).
   4. ✅ (fait, commit 5d17d88 : bouton Modifier de la file) **pouvoir éditer une exportation** de la file : rouvrir ses réglages, les changer, et
      elle repart de zéro. Seulement si elle n'est pas en cours (en attente, finie, annulée, en échec) : celle en cours, il
      faut la laisser finir ou l'arrêter d'abord.
-- **Liste de Christophe du 05/12/2026 (à faire plus tard, numéros de sa liste ; ses fichiers d'exemple dans « video test »)** :
+- **Liste de chrypox du 05/12/2026 (à faire plus tard, numéros de sa liste ; ses fichiers d'exemple dans « video test »)** :
   - **A. Performance — ajouts du 06/12/2026** (enregistrement « problème/sacade export.mp4 » : V1 4K + V2 même clip recadré) :
     (1) ✅ clip recadré posé d'un bloc (24 → 27 i/s) ; (2) qualité de lecture 1/2, 1/4… : essayée, inutile ici (le temps
     est dans le décodage 4K), abandonnée ; (3) « Calculer l'aperçu » : existait déjà (Montage > Calculer l'aperçu des
@@ -102,19 +102,19 @@ les guides docs/guide.fr.md et docs/guide.en.md).
   ressources/modeles, format des calques en tête de modeles_titres.h), fenêtre « Modèles de titres », « Nom et fonction »,
   mes modèles, arrivées et effets du logo et du texte (src/texte_anime.*). « Lieu et date » (temps qui défile : champ « temps » de genre choix, « {horloge} », titres::preparer(…, debutMontage)). « Réseaux sociaux », « Logo seul en 3D » (calque « centre ») ; 36 bandeaux fabriqués par outils/bandeaux.py (formes libres, dégradés, traits tracés, lumière, copies ; familles). À faire : puis Ajouter / Partager un modèle en fichier
   (extension **.pixmot**, celle de Pixane Motion, décidée le 16/11/2026) ; le bandeau artiste et titre garde son dessin à lui.
-- **Modèles de titres (lower thirds) en fichiers** (idée de Christophe, 01/12/2026, pas décidée) : un fichier sans
+- **Modèles de titres (lower thirds) en fichiers** (idée de chrypox, 01/12/2026, pas décidée) : un fichier sans
   programme dedans (formes, textes, logo, images clés, champs à remplir), à ajouter et à partager.
-- **Montages du futur logiciel d'animation de la suite** (01/12/2026, Christophe : « d'office, plus tard ») : Pixane Video
+- **Montages du futur logiciel d'animation de la suite** (01/12/2026, chrypox : « d'office, plus tard ») : Pixane Video
   devra les accepter (remplaçant d'After Effects ; nom choisi le 01/12/2026 : **Pixane Motion**). Prévoir un format
   commun avec les modèles de titres. Dans chaque modèle, l'utilisateur met son logo, ses couleurs, artiste, titre, date ;
   l'animation et l'effet 3D se font toujours, quel que soit le logo.
-- **Liste proposée le 01/12/2026** (Christophe choisira ; entre parenthèses, le numéro ci-dessus), dans l'ordre conseillé :
+- **Liste proposée le 01/12/2026** (chrypox choisira ; entre parenthèses, le numéro ci-dessus), dans l'ordre conseillé :
   images clés (18) ; couleurs : roues, courbes, LUT, balance des blancs (17), histogramme et vectorscope ; voix off (13)
   et réduction du bruit (14) ; effets : flou, netteté, vignette, glitch, grain ; fond vert et masques (16) ; recadrage
   automatique 9:16 et 1:1 (9) ; capture d'écran et webcam (11) ; égaliseur et compresseur par piste ; cache de rendu de
   l'aperçu ; multicaméra avec calage par le son. Ensuite : 20, 21, débruitage de l'image (fait le 03/12/2026 : « Réduire le bruit », fftdnoiz) et agrandissement par IA (22, plus tard),
   Lottie, choix de la carte graphique (fait le 03/12/2026 : pour l'IA, Préférences). Écartés : nœuds / 3D, Dolby Vision, rendu distant, SDI, Blackmagic RAW, photo.
-- **Tutoriels : EN COURS** (Christophe, 29/11/2026) : un tutoriel pour l'utilisation de **chaque fonction** (pas à
+- **Tutoriels : EN COURS** (chrypox, 29/11/2026) : un tutoriel pour l'utilisation de **chaque fonction** (pas à
   pas, français et anglais), dans `docs/tutoriels/` ; captures par scénario (`outils/tutos/LISEZMOI.md`). Tutoriel
   interactif dans le logiciel : plus tard, quand tout sera fini. Liste :
   - Débuter : [x] 1 premier montage ; [x] 2 projets ; [x] 3 importer et ranger ; [x] 4 interface, dossiers, langue.
@@ -127,7 +127,7 @@ les guides docs/guide.fr.md et docs/guide.en.md).
   - IA : [x] 23 sous-titres et .srt ; [x] 24 détourer ; [x] 25 enlever un texte ou un objet fixe ; [x] 26 élément qui
     bouge ; [x] 27 voix.
   - Finir : [x] 28 exporter, reprendre un montage Premiere.
-  - **À FAIRE PLUS TARD** (Christophe, 02/12/2026 : « il ne faudra pas oublier plus tard les tutos ») : les fonctions
+  - **À FAIRE PLUS TARD** (chrypox, 02/12/2026 : « il ne faudra pas oublier plus tard les tutos ») : les fonctions
     ajoutées depuis les 28 tutoriels. Nouveaux tutoriels : [x] 29 modèles de titres (galerie, bandeaux, arrivées et effets
     du texte et du logo, mes modèles) ; [x] 30 images clés ; [x] 31 étalonnage (roues, courbes, LUT, histogramme) ;
     [x] 32 effets d'image et modes de fusion ; [x] 33 fond vert et masque ; [x] 34 format vertical / carré et recadrage
@@ -152,19 +152,19 @@ les guides docs/guide.fr.md et docs/guide.en.md).
   options disponibles » après une mise à jour sans questions (dès qu'une version publiée en ajoute une).
 - Option « ffmpeg.exe externe » fourni par l'utilisateur pour x264 / x265 (hors du logiciel, licence GPL).
 - Lecture Lottie (Bodymovin) avec ThorVG ou rlottie (MIT).
-- Préréglage « Partage Emby » (Christophe, 25/11/2026, « pas maintenant ») : H.264 NVENC (p7, 2 passes, lookahead, AQ), AAC 256 kb/s, MP4 faststart, débit = 1,5 × celui de la vidéo d'origine (plafonné) ; lu partout sans réencodage. Ses VP9 actuels : 4K ~150 Mo, 1080p < 100 Mo pour ~4 min.
+- Préréglage « Partage Emby » (chrypox, 25/11/2026, « pas maintenant ») : H.264 NVENC (p7, 2 passes, lookahead, AQ), AAC 256 kb/s, MP4 faststart, débit = 1,5 × celui de la vidéo d'origine (plafonné) ; lu partout sans réencodage. Ses VP9 actuels : 4K ~150 Mo, 1080p < 100 Mo pour ~4 min.
 - Bouton « Page GitHub » dans À propos, le jour de la publication.
-- [x] Enlever la voix d'une chanson / garder seulement la voix (HT-Demucs, MIT) — demandé par Christophe, fait le 17/11/2026.
+- [x] Enlever la voix d'une chanson / garder seulement la voix (HT-Demucs, MIT) — demandé par chrypox, fait le 17/11/2026.
 - Séparation sur la carte graphique : il faudrait un modèle plus léger (le fp16 actuel manque de mémoire en DirectML sur 8 Go).
 - [x] Exportation complète comme DaVinci / Photoshop (format, codecs, calcul, taille, qualité, son, préréglages à soi)
 - [x] Taille différente du montage : question en posant le clip (ajuster, remplir, taille d'origine) — demandé par
-      Christophe, fait le 29/11/2026.
-- [x] AC3, E-AC3, DTS, 5.1 et son d'origine recopié à l'exportation — demandé par Christophe, fait le 29/11/2026.
+      chrypox, fait le 29/11/2026.
+- [x] AC3, E-AC3, DTS, 5.1 et son d'origine recopié à l'exportation — demandé par chrypox, fait le 29/11/2026.
   Brevets vérifiés le 10/12/2026 : AC3 libre depuis 2017, dernier brevet E-AC3 (US7516064) expiré le 30/01/2026, cœur DTS
   (seul encodé, en stéréo) libre ; les extensions DTS-HD ne sont pas utilisées.
       Écartés : TrueHD / MLP (son faux à la sortie de l'encodeur), DTS 5.1 (graves trop faibles), AC-4 (pas
       d'encodeur).
-- **Vrai montage en 5.1 / 7.1** (Christophe, 29/11/2026, « plus tard » : le logiciel est pour tout le monde, certains
+- **Vrai montage en 5.1 / 7.1** (chrypox, 29/11/2026, « plus tard » : le logiciel est pour tout le monde, certains
   voudront des pistes 5.1, DTS…) :
   - pistes et montage en stéréo, 5.1 ou 7.1 au choix du projet ; niveau à six / huit canaux ;
   - placer chaque son dans l'espace (avant, centre, arrière, graves) ; aperçu sur des enceintes 5.1 ;
@@ -173,16 +173,16 @@ les guides docs/guide.fr.md et docs/guide.en.md).
   - plusieurs pistes de son dans le fichier exporté (langues, stéréo + 5.1), et choix de la piste à l'importation ;
   - préréglages « Home cinéma » (AC3 / E-AC3 5.1).
 - [x] Enlever un texte / un élément : zoom, début et fin, parties successives, calcul par petits morceaux — demandé par
-      Christophe, fait le 29/11/2026. Plus tard, à décider : suivre tout seul un élément qui bouge (modèle d'IA en plus).
+      chrypox, fait le 29/11/2026. Plus tard, à décider : suivre tout seul un élément qui bouge (modèle d'IA en plus).
 - [x] Enlever un texte : lettres exactes d'un titre immobile, fondus mesurés, changements de plan (14/12/2026, 8 vrais
   titres comparés à la 0.23.0). Améliorable : titre qui grandit ou se déplace (encore refait en rectangle).
-- [x] Enlever un texte d'une vidéo (titre, nom d'artiste, logo) par IA — demandé par Christophe, fait le 25/11/2026
+- [x] Enlever un texte d'une vidéo (titre, nom d'artiste, logo) par IA — demandé par chrypox, fait le 25/11/2026
       (vrais pixels des autres images + LaMa). À améliorer : vitesse (4K : ~1 min par seconde de texte).
-  — demandé par Christophe, fait le 17/11/2026.
+  — demandé par chrypox, fait le 17/11/2026.
 - Exportation : garder la transparence (ProRes 4444, Animation, PNG avec couche alpha), n'exporter qu'une partie
   (entre deux marqueurs), changer le nombre d'images par seconde.
 
-### HDR10 (décidé le 24/12/2026 ; Dolby Vision abandonné par Christophe)
+### HDR10 (décidé le 24/12/2026 ; Dolby Vision abandonné par chrypox)
 
 Essai du 24/12/2026 : MLT + hevc_nvenc écrivent bien un H.265 4K 10 bits marqué BT.2020 / PQ.
 
@@ -194,7 +194,7 @@ Essai du 24/12/2026 : MLT + hevc_nvenc écrivent bien un H.265 4K 10 bits marqu�
 - [x] 2. Aperçu : image HDR ramenée en SDR pour être juste sur un écran normal ; vidéos HDR dans un montage SDR aussi (24/12/2026).
 - [x] 3. « Convertir en HDR… » (luminosité étendue), sans promettre une vraie image HDR (24/12/2026).
 - [x] 4. Préréglages « YouTube HDR » et « Télé HDR », tutoriel 46, installateur (24/12/2026).
-- [ ] 5. Essais sur une vraie vidéo HDR et un écran HDR (avec Christophe), avant de publier.
+- [ ] 5. Essais sur une vraie vidéo HDR et un écran HDR (avec chrypox), avant de publier.
 
 ### Défauts trouvés en faisant les tutoriels (30/11/2026), corrigés le 30/11/2026
 

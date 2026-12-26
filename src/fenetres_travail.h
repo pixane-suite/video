@@ -1,4 +1,4 @@
-// Fenêtres de travail et fenêtres d'attente (demandes de Christophe, 12/12/2026) :
+// Fenêtres de travail et fenêtres d'attente (demandes de chrypox, 12/12/2026) :
 // - boutons réduire / agrandir / fermer sur toutes les fenêtres de réglages, sans toucher à chacune ;
 // - pendant un calcul, l'aperçu et la ligne de temps restent consultables (zoom, déplacement, défilement) ; ce qui
 //   modifie le montage attend la fin.

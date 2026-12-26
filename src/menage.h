@@ -1,4 +1,4 @@
-// Ménage du dossier de travail (Christophe, 21/12/2026), réglé dans Préférences > Dossiers : les fichiers refaits
+// Ménage du dossier de travail (chrypox, 21/12/2026), réglé dans Préférences > Dossiers : les fichiers refaits
 // automatiquement (aperçu calculé, copies allégées, formes d'onde, vignettes, spectres) qui n'ont pas servi depuis un
 // nombre de jours choisi sont effacés au démarrage, en arrière-plan ; l'aperçu calculé peut aussi avoir une taille
 // maximale (les plus anciens partent d'abord). Les calculs de l'IA (textes enlevés, voix séparées, détourage, sous-titres)

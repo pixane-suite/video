@@ -19,7 +19,7 @@ struct ReglagesLogo {
     bool memeQue(const ReglagesLogo &o) const;
 };
 
-// logos enregistrés sous un nom (Christophe, 06/12/2026) : réglages « logos/liste » dans le registre
+// logos enregistrés sous un nom (chrypox, 06/12/2026) : réglages « logos/liste » dans le registre
 struct LogoEnregistre {
     QString nom;
     ReglagesLogo r;

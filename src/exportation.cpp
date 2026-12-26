@@ -240,7 +240,7 @@ Reglages depuisFichier(const QString &chemin, const Reglages &base, QSize taille
         if (debit <= 0 && fc->bit_rate > 0)
             debit = fc->bit_rate - (a && a->codecpar->bit_rate > 0 ? a->codecpar->bit_rate : 0);
         r.debit = debit > 0 && r.video != QLatin1String("prores") ? std::max(0.1, std::round(debit / 100000.0) / 10.0) : 0;
-        // taille : celle du montage (Christophe, 06/12/2026 : le montage a pu être agrandi, par exemple en 3840 × 2160)
+        // taille : celle du montage (chrypox, 06/12/2026 : le montage a pu être agrandi, par exemple en 3840 × 2160)
         r.cote = 0;
         (void)tailleMontage;
     }
@@ -500,7 +500,7 @@ QStringList proprietes(const Reglages &r, QSize taille, double ips)
     const QString materiel = materielUtilise(r);
     const QString debit = QStringLiteral("%1k").arg(qRound(r.debit * 1000));
     const QString debitMax = QStringLiteral("%1k").arg(qRound(r.debit * 1500));
-    // « qualité constante, débit maximal » (Christophe, 21/12/2026) : la qualité du curseur, jamais au-dessus du débit
+    // « qualité constante, débit maximal » (chrypox, 21/12/2026) : la qualité du curseur, jamais au-dessus du débit
     // donné ; les passages simples restent légers. Mémoire tampon de 2 secondes au débit maximal.
     const bool plafond = r.debit > 0 && r.plafond;
     const QString plafondMax = QStringLiteral("%1k").arg(qRound(r.debit * 1000));
@@ -551,7 +551,7 @@ QStringList proprietes(const Reglages &r, QSize taille, double ips)
         else
             p << QStringLiteral("crf=%1").arg(crf(r.qualite));
     } else if (v == QLatin1String("vp9")) {
-        // compression (Christophe, 21/12/2026, mesures dans le JOURNAL) : 2 passes = débit réparti selon la difficulté
+        // compression (chrypox, 21/12/2026, mesures dans le JOURNAL) : 2 passes = débit réparti selon la difficulté
         // des images ; maximale : réglage plus lent de libvpx en plus
         p << "vcodec=libvpx-vp9" << "deadline=good" << (r.compression >= 2 ? "cpu-used=1" : "cpu-used=3") << "row-mt=1";
         if (r.compression >= 1)
@@ -1535,7 +1535,7 @@ bool FileExport::modifier(int id, const QString &fichier, const QStringList &pro
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// File enregistrée (.pixfile) : tenue à jour toute seule (Christophe, 20/12/2026). Fichier choisi par l'utilisateur, ou
+// File enregistrée (.pixfile) : tenue à jour toute seule (chrypox, 20/12/2026). Fichier choisi par l'utilisateur, ou
 // fichier automatique dans les sauvegardes ; un seul Pixane Video à la fois l'écrit (verrou).
 
 static QJsonObject lireFile(const QString &fichier)

@@ -178,7 +178,7 @@ public:
     bool refaire(int id);            // la même exportation, mêmes réglages, lancée (ou à la suite si la file calcule)
     void pauser(int id, bool pause);  // pause (le calcul est suspendu, ou l'exportation attendra) ou reprise
     void toutPauser(bool pause);
-    // La file ne part pas toute seule (Christophe, 20/12/2026) : la première exportation attend « Démarrer » ; ensuite
+    // La file ne part pas toute seule (chrypox, 20/12/2026) : la première exportation attend « Démarrer » ; ensuite
     // elles s'enchaînent, y compris celles ajoutées entre-temps, jusqu'à ce qu'il n'y ait plus rien à faire.
     void demarrer(int premiere = 0);  // « premiere » : celle-là d'abord
     void finirPuisArreter();          // le fichier en cours est fini, puis la file attend « Démarrer »
@@ -212,7 +212,7 @@ public:
     void retirer(int id);   // efface une tâche finie de la liste
     void toutArreter();     // à la fermeture du logiciel
 
-    // Liste gardée sur le disque (Christophe, 06/12/2026) : après une coupure du PC, les exportations pas finies sont
+    // Liste gardée sur le disque (chrypox, 06/12/2026) : après une coupure du PC, les exportations pas finies sont
     // proposées au démarrage suivant (celle en cours repart de zéro). Un fichier par Pixane Video ouvert
     // (liste-<pid>.json), verrouillé tant qu'il tourne : un fichier sans verrou vient d'une session interrompue.
     void activerListe(const QString &dossier);
@@ -223,7 +223,7 @@ public:
     // renvoie le nombre d'exportations pas finies remises
     int reprendre(const QString &fichierListe, bool pasFinies = true);
     // Lignes finies (ou en échec) gardées dans la liste après la fermeture, avec leur montage et la copie du projet
-    // (Refaire, Modifier le montage), pendant un nombre de jours choisi dans les Préférences (Christophe, 21/12/2026).
+    // (Refaire, Modifier le montage), pendant un nombre de jours choisi dans les Préférences (chrypox, 21/12/2026).
     static bool garderFinies();
     static int joursFinies();
     static void reglerFinies(bool garder, int jours);

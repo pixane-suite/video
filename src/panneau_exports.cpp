@@ -170,7 +170,7 @@ PanneauExports::PanneauExports(FileExport *file, QWidget *parent)
         });
     }
     v->addWidget(zone);
-    // pas retenu d'une fois à l'autre : à cocher exprès (Christophe, 05/12/2026 : sous la liste, pas dans les Préférences)
+    // pas retenu d'une fois à l'autre : à cocher exprès (chrypox, 05/12/2026 : sous la liste, pas dans les Préférences)
     m_eteindre = new QCheckBox(tr("Éteindre l'ordinateur quand toutes les exportations sont finies"), this);
     m_eteindre->setToolTip(tr("Une minute avant, une fenêtre permet encore d'annuler. Le montage non enregistré est "
                               "gardé par la sauvegarde automatique."));
@@ -324,7 +324,7 @@ void PanneauExports::maj(int id)
         break;
     }
     l.etat->setText(etat);
-    // couleur selon l'état (Christophe, 06/12/2026) : en cours = accent, finie = vert, échec = rouge, sinon discret
+    // couleur selon l'état (chrypox, 06/12/2026) : en cours = accent, finie = vert, échec = rouge, sinon discret
     const theme::Couleurs &c = theme::courantes();
     QString couleur;
     switch (t->etat) {
@@ -377,7 +377,7 @@ void PanneauExports::maj(int id)
         ++(reussi ? m_lotReussis : m_lotEchecs);
         if (m_file->occupe()) {
             emit exportTermine(t->fichier, reussi);
-        } else { // la dernière : une seule notification pour toute la liste (Christophe, 06/12/2026)
+        } else { // la dernière : une seule notification pour toute la liste (chrypox, 06/12/2026)
             emit fileFinie(t->fichier, reussi, m_lotReussis, m_lotEchecs);
             m_lotReussis = m_lotEchecs = 0;
         }

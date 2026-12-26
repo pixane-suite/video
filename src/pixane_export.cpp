@@ -468,7 +468,7 @@ static int principal(int argc, wchar_t **argv)
             montageMlt.attach(*filigrane);
         }
         // 2 passes : une première lecture du montage note la difficulté de chaque image (journal de l'encodeur), puis
-        // l'encodage répartit le débit (Christophe, 21/12/2026 : fichiers plus petits à qualité égale). Sans son.
+        // l'encodage répartit le débit (chrypox, 21/12/2026 : fichiers plus petits à qualité égale). Sans son.
         if (passes > 1) {
             const std::string journal = cibleUtf8 + ".passe";
             const std::string brouillon = cibleUtf8 + ".passe1";

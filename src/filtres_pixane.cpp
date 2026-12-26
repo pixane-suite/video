@@ -43,7 +43,7 @@ namespace {
 
 // Image RGBA réduite sur tous les cœurs : moitiés par moyennes de 2 × 2 (couleurs pondérées par l'opacité : pas de
 // halo), puis bilinéaire jusqu'à la taille voulue. Remplace la réduction de MLT (swscale, un seul cœur), qui rendait
-// l'export d'une vidéo 4K en 1080 deux fois plus lent qu'en 4K (Christophe, 06/12/2026).
+// l'export d'une vidéo 4K en 1080 deux fois plus lent qu'en 4K (chrypox, 06/12/2026).
 std::vector<uint8_t> reduireRgba(const uint8_t *src, int sw, int sh, int dw, int dh)
 {
     std::vector<uint8_t> moitie;
@@ -940,7 +940,7 @@ int cadreImage(mlt_frame trame, uint8_t **image, mlt_image_format *format, int *
     }
     // image bien plus grande que l'affichage (4K exportée en 1080) : demandée à sa taille, puis réduite ici par moyennes
     // de 2 × 2 sur tous les cœurs ; la réduction de MLT (un seul cœur) rendait l'export en 1080 deux fois plus lent
-    // qu'en 4K (Christophe, 06/12/2026). PIXANE_REDUCTION_MLT=1 : l'ancienne façon.
+    // qu'en 4K (chrypox, 06/12/2026). PIXANE_REDUCTION_MLT=1 : l'ancienne façon.
     static const bool reductionMlt = std::getenv("PIXANE_REDUCTION_MLT") != nullptr;
     if (reductionMlt && sh > affH * 1.5 && affH >= 8) {
         const double k = affH * 1.25 / sh;

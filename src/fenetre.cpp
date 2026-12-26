@@ -256,14 +256,14 @@ Fenetre::Fenetre(QWidget *parent)
             });
     });
     // les copies allégées d'abord : le calcul part d'elles (bien plus rapide qu'avec les originaux 4K)
-    // et jamais pendant une exportation : elle passe avant (Christophe, 06/12/2026 : export de Coolio ralenti)
+    // et jamais pendant une exportation : elle passe avant (chrypox, 06/12/2026 : export de Coolio ralenti)
     auto attente = [this] { m_cacheApercu->setEnAttente(m_proxys->restantes() > 0 || (m_exports->occupe() && !m_exports->attendDemarrage())); };
     connect(m_proxys, &FileProxys::avance, m_cacheApercu, attente);
     connect(m_exports, &FileExport::tacheAjoutee, m_cacheApercu, attente);
     connect(m_exports, &FileExport::tacheChangee, m_cacheApercu, attente);
     connect(m_exports, &FileExport::tacheRetiree, m_cacheApercu, attente);
     attente();
-    // calcul automatique (Christophe, 06/12/2026) : coché d'origine, gardé dans les réglages
+    // calcul automatique (chrypox, 06/12/2026) : coché d'origine, gardé dans les réglages
     if (QSettings().value("apercu_calcule/auto", true).toBool())
         m_cacheApercu->demarrer();
     m_etatDetourage = new QLabel(this);
@@ -2255,7 +2255,7 @@ void Fenetre::creerBarre()
                                 m_aCouper->objectName(), m_aSupprimer->objectName(), m_aMagnetisme->objectName(), sep,
                                 m_aTitre->objectName(), m_aTransition->objectName(), sep,
                                 m_aZoomMoins->objectName(), m_aZoomPlus->objectName(), m_aAjuster->objectName()};
-    m_barreTexte.clear(); // icônes seules, le nom dans la bulle (Christophe, 10/12/2026)
+    m_barreTexte.clear(); // icônes seules, le nom dans la bulle (chrypox, 10/12/2026)
     b->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(b, &QToolBar::customContextMenuRequested, this, [this, b](const QPoint &p) {
         QMenu menu(this);
@@ -2380,7 +2380,7 @@ int Fenetre::essaiBarre(const QString &image)
             if (!a->objectName().isEmpty() && !a->menu() && !a->property("pixane_copie").toBool())
                 std::printf("ID %s\t%s\t%s\n", a->icon().isNull() ? "sans" : "avec", qUtf8Printable(a->objectName()),
                             qUtf8Printable(a->text()));
-    QStringList sansIcone; // chaque commande des menus a son icône (Christophe, 10/12/2026)
+    QStringList sansIcone; // chaque commande des menus a son icône (chrypox, 10/12/2026)
     for (QAction *a : findChildren<QAction *>())
         if (!a->objectName().isEmpty() && !a->objectName().startsWith(QLatin1String("_q_")) && !a->menu()
             && !a->property("pixane_copie").toBool() && a->icon().isNull())
@@ -3855,7 +3855,7 @@ void Fenetre::exporter()
         dock->show();
         dock->raise();
     }
-    // la file attend « Démarrer » (première exportation, ou liste finie) : la lancer tout de suite ? (Christophe, 21/12/2026)
+    // la file attend « Démarrer » (première exportation, ou liste finie) : la lancer tout de suite ? (chrypox, 21/12/2026)
     if (m_exports->attendDemarrage()) {
         const QString choix = QSettings().value(QStringLiteral("export/lancer"), QStringLiteral("demander")).toString();
         bool lancer = choix == QLatin1String("toujours");
@@ -4225,7 +4225,7 @@ void Fenetre::closeEvent(QCloseEvent *e)
         e->ignore();
         return;
     }
-    // exportations pas finies : finir le fichier en cours (Christophe, 20/12/2026), les reprendre au prochain démarrage (liste gardée) ou tout arrêter ; appliqué
+    // exportations pas finies : finir le fichier en cours (chrypox, 20/12/2026), les reprendre au prochain démarrage (liste gardée) ou tout arrêter ; appliqué
     // seulement une fois la fermeture sûre (après la question d'enregistrement du montage)
     int choixExports = 0; // 0 : rien en cours ; 1 : reprendre plus tard ; 2 : tout arrêter ; 3 : finir, puis quitter
     if (m_exports->occupe()) {

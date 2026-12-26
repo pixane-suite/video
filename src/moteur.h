@@ -748,7 +748,7 @@ private:
     QVector<bool> m_prets;
     Mlt::Producer &lecteur() const;              // ce que la sortie lit
     void majLecture(bool sans = false);
-    // À l'arrêt, pleine qualité (Christophe, 06/12/2026) : originaux, pas d'aperçu calculé ; en lecture, copies
+    // À l'arrêt, pleine qualité (chrypox, 06/12/2026) : originaux, pas d'aperçu calculé ; en lecture, copies
     // allégées et passages calculés (plus fluide).
     void qualiteArret(bool arret);
     bool proxysUtilises() const { return m_arret ? m_proxysActifs && m_glisse : copiesPourApercu(); }
