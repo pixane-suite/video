@@ -53,7 +53,7 @@ Free **video editing** software for Windows, with artificial intelligence that *
 - **Automatic subtitles** (Whisper), .srt, timing of each word; **subtitle translation** (24 languages, Opus-MT); **search in what is said**
 - **Cut out a person** (no green screen)
 - **Remove the voice** from a song or keep only the voice (HT-Demucs)
-- **Remove a text or an object** from a video (burned-in title, logo, passer-by…), even if it moves (SAM 2.1 + LaMa); a still title is removed letter by letter, keeping the real background between the letters; **video AI** finishing (Wan 2.1 VACE) for a clean rebuilt area
+- **Remove a text or an object** from a video (burned-in title, logo, passer-by…), even if it moves (SAM 2.1 + LaMa); a still title is removed letter by letter, keeping the real background between the letters; **video AI** finishing (Wan 2.1 VACE) for a clean rebuilt area; **search for texts in the whole clip** and remove them in one go, compare **before / after**, prepare by day and compute later
 - **Upscale ×2 / ×4** a video (Real-ESRGAN) and **smooth slow motion** with invented frames (RIFE)
 - Choice of the **graphics card** that does the AI work and of the **power** it uses; the edit can still be viewed during a computation
 - **Control Pixane Video with an AI assistant** (**Claude, Codex, Gemini CLI, LM Studio** connected in one click; **Cursor, VS Code with Copilot** and other MCP-compatible assistants, by hand): it reads the edit and changes it, each change can be kept or refused; **AI > Open Claude Code** opens it already connected
@@ -63,8 +63,8 @@ Free **video editing** software for Windows, with artificial intelligence that *
 - **Open a photo in Pixane Photo** or send it the displayed frame of a video
 - Background **export queue** with presets (YouTube, Instagram, TikTok, family…): MP4, MOV, MKV, WebM, GIF, PNG sequence, sound only; H.264, H.265, AV1, VP9, ProRes… by the graphics card (NVIDIA, Intel Quick Sync) or the processor; stereo or 5.1 sound; **final loudness** set (-14, -16 or -23 LUFS) so every video sounds equally loud
 - Export queue started when you want (**Start**): **pause and resume**, **stop** the whole queue or a single export, finish the current file before stopping or quitting, **change** or **redo** a finished export, **list saved automatically** to finish it later, name already taken flagged; **logo** placed with the mouse; notification and PC shutdown at the end; finished exports kept after closing, **an export's sequence changed on the timeline**
-- **Constant quality, maximum bitrate** and **2-pass compression** (VP9, AV1) for light files; muted or hidden tracks and videos without sound flagged before exporting; **automatic clean-up** of the work folder
-- **HDR10 and HLG**: an HDR video is edited and exported in true 10-bit HDR, with the file checked at the end (YouTube HDR and HDR TV presets), or in normal colours without looking dull; **Convert to HDR** gives more light to a normal video
+- **Constant quality, maximum bitrate** and **2-pass compression** (VP9, AV1) for light files; muted or hidden tracks and videos without sound flagged before exporting; **automatic clean-up** of the work folder; **calculation time announced** before exporting
+- **HDR10 and HLG**: an HDR video is edited and exported in true 10-bit HDR, with the file checked at the end (YouTube HDR and HDR TV presets), or in normal colours without looking dull; **Convert to HDR** gives more light to a normal video; normal video in **10-bit** (H.265, AV1, ProRes) for finer gradients
 
 **Comfort**
 - Interface in **French** and **English**, **translatable by anyone into their language** (an Excel workbook to fill in, tried right away); light or dark theme, **font and text size** of your choice, interface size from 75 % to 200 %; **PC usage** (processor, graphics card, memory) at the bottom of the window
