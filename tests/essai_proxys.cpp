@@ -39,7 +39,7 @@ int main(int argc, char *argv[])
         std::printf("Usage : essai_proxys <video 4K>\n");
         return 1;
     }
-    const QString source = QDir::fromNativeSeparators(QString::fromLocal8Bit(argv[1]));
+    const QString source = QFileInfo(QString::fromLocal8Bit(argv[1])).absoluteFilePath(); // relatif : MLT ne le trouverait pas
     const QString travail = QDir::tempPath() + "/pixane-essai-proxys";
     QDir(travail).removeRecursively();
     QSettings().setValue("dossiers/travail", travail);
