@@ -1103,6 +1103,10 @@ void DialogueExport::majAlertes(const Reglages &r, QSize t)
             pistes << tr("Son coupé, absent de l'exportation : %1.").arg(m_pistes.coupees.join(QStringLiteral(", ")));
         if (!m_pistes.aucunSon && !m_pistes.videosSansSon.isEmpty() && !r.video.isEmpty())
             pistes << tr("Vidéo sans son : %1.").arg(noms(m_pistes.videosSansSon));
+        if (!m_pistes.autresSons.isEmpty())
+            pistes << tr("Le fichier d'origine a plusieurs pistes de son ; seule celle du montage sera exportée : %1. Pour en "
+                         "prendre une autre : clic droit sur le clip > Son > Piste de son du fichier.")
+                          .arg(noms(m_pistes.autresSons));
     }
     if (!r.video.isEmpty() && !m_pistes.masquees.isEmpty())
         pistes << tr("Piste masquée, absente de l'exportation : %1.").arg(m_pistes.masquees.join(QStringLiteral(", ")));

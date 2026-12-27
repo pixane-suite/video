@@ -9,6 +9,10 @@ Les installateurs gardent le numéro 0.34.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
+- **Pistes de son d'un fichier** : étiquette dans MÉDIAS (« 5.1 + stéréo », « 2 sons »…), choix de la piste pour chaque clip (clic droit >
+  Son, ou PROPRIÉTÉS), avertissement à l'exportation quand le fichier d'origine a d'autres pistes. Tutoriel 57.
+- **Canaux d'un son 5.1 / 7.1** : développés sous le clip, une ligne par canal avec sa forme d'onde, son volume, couper et écouter seul ;
+  ou séparés en six pistes, un clip par canal.
 - **Ajouter un 5.1 à des vidéos finies** (menu Fichier) : une ou plusieurs vidéos, ou un dossier entier. Image, son d'origine, sous-titres,
   chapitres et pochette recopiés sans perte, puis vérifiés ; originaux jamais modifiés. Tutoriel 56.
 - **Exportation : 5.1 créé à partir de la stéréo** (Son > Canaux) : voix au centre, ambiance à l'arrière, par calcul simple ou avec la voix séparée

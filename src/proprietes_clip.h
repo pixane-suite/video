@@ -77,6 +77,8 @@ private:
     QSlider *m_curseurVolume;
     QLabel *m_noteVolume;
     QComboBox *m_debruitage;
+    QComboBox *m_pisteSon;      // piste de son du fichier (cachée s'il n'y en a qu'une)
+    QWidget *m_lignePisteSon;
     // vitesse (clips vidéo et son)
     QWidget *m_blocVitesse;
     QDoubleSpinBox *m_vitesse;

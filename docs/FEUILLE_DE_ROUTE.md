@@ -178,7 +178,8 @@ les guides docs/guide.fr.md et docs/guide.en.md).
   - placer chaque son dans l'espace (avant, centre, arrière, graves) ; aperçu sur des enceintes 5.1 ;
   - DTS 5.1 : essayer l'ordre de canaux « 5.1(side) » et corriger les graves (0,08 au lieu de 0,25 aux essais) ; DTS en
     MP4 / MOV ; TrueHD / MLP : trouver pourquoi l'encodeur de FFmpeg sort un canal droit faux ;
-  - plusieurs pistes de son dans le fichier exporté (langues, stéréo + 5.1), et choix de la piste à l'importation ;
+  - plusieurs pistes de son du montage dans le fichier exporté (langues…) ; le choix de la piste, l'étiquette dans MÉDIAS, les canaux
+    développés ou séparés en six pistes sont faits (27/12/2026) ;
   - préréglages « Home cinéma » (AC3 / E-AC3 5.1).
 - [x] Enlever un texte / un élément : zoom, début et fin, parties successives, calcul par petits morceaux — demandé par
       chrypox, fait le 29/11/2026. Plus tard, à décider : suivre tout seul un élément qui bouge (modèle d'IA en plus).

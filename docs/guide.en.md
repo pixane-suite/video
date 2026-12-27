@@ -2,12 +2,13 @@
 
 *Version 0.34.0 — **ready to use, and improved with each version**: features arrive, others may still change or have flaws.*
 
-**Who is it for?** Pixane Video is designed for people who are new to video editing, or have little experience: the tools go straight to the point, the AI does the hard work, and the help explains every setting step by step, with 56 illustrated tutorials. Pixane Video does not claim to replace programs such as Premiere Pro, DaVinci Resolve or Kdenlive, which remain the reference for advanced work: it aims to make video editing accessible to everyone.
+**Who is it for?** Pixane Video is designed for people who are new to video editing, or have little experience: the tools go straight to the point, the AI does the hard work, and the help explains every setting step by step, with 57 illustrated tutorials. Pixane Video does not claim to replace programs such as Premiere Pro, DaVinci Resolve or Kdenlive, which remain the reference for advanced work: it aims to make video editing accessible to everyone.
 
 ## The window
 
 - **MEDIA** (left): imported files, as thumbnails (small, medium, large) or as a list (name, length, size):
-  display button at the top right of the panel.
+  display button at the top right of the panel. A label marks a file with several audio tracks or a 5.1 sound
+  (“5.1 + stereo”, “2 sounds”…).
 - **Monitor** (centre): the edit's picture, the time (hours:minutes:seconds:frame) and the playback buttons.
 - **PC usage** (in the middle of the bottom bar): gauges for the processor (CPU), the graphics card (GPU), its memory
   (VRAM) and the PC memory (RAM), measured every second; green up to 60 %, orange up to 85 %, red above. Details in the
@@ -356,8 +357,26 @@ Right-click a clip on the timeline:
 - **Sound**: **Volume…** (in dB), volume at 0 dB, **Loudness normalization…**, **Channels** (stereo, left only or right
   only on both sides, mono: useful for a microphone plugged into one side only), **Reduce background noise**, **Voice
   and music (AI)**, beat markers, audio visualizer.
+  **Audio track of the file** (when there are several: 5.1, stereo, language…): the one this clip plays; the choice is also in
+  PROPERTIES. For a 5.1 or 7.1 sound: **Expand the channels**, **Split into 6 tracks** (see “The channels of a 5.1 sound”
+  below).
 - **Convert to HDR…** (standard video or photo; ticked when already done): see “Convert to HDR” below.
 - **Remove a text or an object (AI)**.
+
+### The channels of a 5.1 sound
+
+A 5.1 (or 7.1) sound clip has a small **5.1** label with an arrow, at the bottom right. Click it to show one line per channel
+below the clip: front left, front right, centre, subwoofer, rear left, rear right. Click again to collapse them. Clips on
+the same track expand together.
+
+- **Speaker**: mute this channel. **S**: listen to it alone (the others go silent, in the export too).
+- **Slider**: volume of the channel; double-click to go back to 0 dB; right-click to type an exact value or reset everything.
+  The label turns yellow when a channel has been adjusted.
+- **Split into 6 tracks, one per channel** (right-click > Sound): each channel becomes a clip on its own track, with its own
+  volume, points and effects. They stay linked to the picture (Ctrl+L to unlink them). Each keeps its place in the 5.1.
+- The preview is always in stereo: the six channels are mixed into it. To keep 5.1 in the file, choose **5.1** in
+  **Channels** when exporting.
+- If the original file has other audio tracks, the export window reminds you: only the one in the edit is exported.
 
 ### Convert to HDR
 

@@ -284,7 +284,7 @@ int LigneTemps::hauteurTotale() const
 {
     double h = 6;
     for (const PisteInfo &p : m_moteur->pistes())
-        h += hauteurPiste(p.video) + ESPACE;
+        h += hauteurPiste(p.video) + canauxDeplies(p) * hauteurCanal() + ESPACE;
     return int(std::ceil(h));
 }
 
@@ -318,7 +318,8 @@ void LigneTemps::majRangees()
         Rangee r;
         r.piste = p;
         r.haut = y;
-        r.hauteur = hauteurPiste(p.video);
+        r.base = hauteurPiste(p.video);
+        r.hauteur = r.base + canauxDeplies(p) * hauteurCanal();
         m_rangees << r;
         y += r.hauteur + ESPACE;
     }
@@ -364,7 +365,138 @@ QRectF LigneTemps::rectClip(const ClipPose &c) const
     const Rangee *r = rangee(c.piste);
     if (!r)
         return {};
-    return QRectF(xDe(c.debut) + 1, r->haut + 2, std::max(2.0, c.duree() * m_pixelsParImage - 2), r->hauteur - 4);
+    return QRectF(xDe(c.debut) + 1, r->haut + 2, std::max(2.0, c.duree() * m_pixelsParImage - 2), r->base - 4);
+}
+
+// --- canaux d'un son 5.1, 7.1… développés sous les clips de sa piste
+
+double LigneTemps::hauteurCanal() const
+{
+    return fontMetrics().lineSpacing() + 9;
+}
+
+int LigneTemps::canauxDeplies(const PisteInfo &p) const
+{
+    if (p.video || !m_depliees.contains(p.id))
+        return 0;
+    int n = 0;
+    for (const ClipPose &c : m_clips)
+        if (c.piste == p.id)
+            n = std::max(n, c.nombreCanaux());
+    return n > 2 ? n : 0;
+}
+
+void LigneTemps::deplierCanaux(int piste, bool oui)
+{
+    if (oui)
+        m_depliees.insert(piste);
+    else
+        m_depliees.remove(piste);
+    majDefilement();
+    if (const Rangee *r = oui ? rangee(piste) : nullptr) { // la montrer en entier
+        const double depasse = r->haut + r->hauteur - (height() - BARRE - 4);
+        if (depasse > 0)
+            m_defilementV->setValue(m_defilementV->value() + int(std::ceil(std::min(depasse, std::max(0.0, r->haut - REGLE - 4)))));
+    }
+    update();
+}
+
+QRectF LigneTemps::rectDeplier(const ClipPose &c) const
+{
+    const int n = c.nombreCanaux();
+    const QRectF r = rectClip(c);
+    if (n <= 2 || r.isNull())
+        return {};
+    const double l = fontMetrics().horizontalAdvance(pistesson::format(n)) + 26, h = fontMetrics().lineSpacing() + 2;
+    const double droite = std::min<double>(r.right(), width() - BARRE - 4) - 9; // reste visible quand le clip dépasse
+    if (droite - l < std::max<double>(r.left(), ENTETE) + 12)
+        return {};
+    return QRectF(droite - l, r.bottom() - h - 4, l, h);
+}
+
+LigneTemps::Canal LigneTemps::rectCanal(const ClipPose &c, int canal) const
+{
+    const Rangee *r = rangee(c.piste);
+    if (!r || r->hauteur <= r->base || canal < 0 || canal >= c.nombreCanaux())
+        return {};
+    const QRectF clip = rectClip(c);
+    const double h = hauteurCanal();
+    Canal x;
+    x.ligne = QRectF(clip.left(), r->haut + r->base + canal * h, clip.width(), h - 3);
+    const double droite = std::min<double>(clip.right(), width() - BARRE - 4), cote = std::min(18.0, x.ligne.height() - 2);
+    double g = std::max<double>(clip.left(), ENTETE) + 5; // les réglages restent visibles quand le clip commence avant
+    // ce qui ne tient pas dans le clip n'est pas montré (zoomer, ou clic droit)
+    auto place = [&](double l) {
+        QRectF p;
+        if (g + l <= droite - 4)
+            p = QRectF(g, x.ligne.top() + (x.ligne.height() - cote) / 2, l, cote);
+        g += l + 5;
+        return p;
+    };
+    x.muet = place(cote);
+    x.seul = place(cote);
+    double largeur = 0;
+    for (const QString &t : pistesson::nomsCanaux(c.nombreCanaux(), true))
+        largeur = std::max<double>(largeur, fontMetrics().horizontalAdvance(t));
+    x.nom = place(largeur + 4);
+    x.volume = place(90);
+    x.db = place(fontMetrics().horizontalAdvance(QStringLiteral("-60,0 dB")) + 4);
+    return x;
+}
+
+QRectF LigneTemps::rectCanalDuClip(int id, int canal, const QString &partie) const
+{
+    const ClipPose *c = clip(id);
+    if (!c)
+        return {};
+    if (canal < 0)
+        return rectDeplier(*c);
+    const Canal x = rectCanal(*c, canal);
+    return partie == QLatin1String("muet") ? x.muet : partie == QLatin1String("seul") ? x.seul : partie == QLatin1String("volume") ? x.volume : x.ligne;
+}
+
+double LigneTemps::dbDuCanal(const QRectF &k, double x) const
+{
+    // -60 dB à gauche, 0 dB aux trois quarts, +12 dB à droite : réglage fin autour du son d'origine
+    const double f = std::clamp((x - k.left()) / std::max(1.0, k.width()), 0.0, 1.0);
+    const double db = f >= 0.75 ? (f - 0.75) * 48 : -60 * std::pow(1 - f / 0.75, 1.6);
+    return std::abs(db) < 0.9 ? 0 : std::clamp(std::round(db * 2) / 2, Moteur::VOLUME_MIN, Moteur::VOLUME_MAX);
+}
+
+void LigneTemps::menuCanal(QMenu &menu, int id, int k)
+{
+    const ClipPose c = m_moteur->clip(id);
+    const bool libre = !m_moteur->clipVerrouille(id);
+    const QString nom = pistesson::nomsCanaux(c.nombreCanaux()).value(k);
+    menu.addSection(nom);
+    menu.addAction(tr("Volume…"), this, [this, id, k, nom] {
+        ReglageCanaux r = m_moteur->clip(id).mix;
+        bool ok = false;
+        const double db = QInputDialog::getDouble(this, nom, tr("Volume (dB, 0 = son d'origine) :"), r.volume(k), Moteur::VOLUME_MIN, Moteur::VOLUME_MAX, 1, &ok);
+        if (!ok)
+            return;
+        r.db.resize(std::max<qsizetype>(r.db.size(), k + 1));
+        r.db[k] = db;
+        m_moteur->reglerMix(id, r);
+    })->setEnabled(libre);
+    menu.addAction(tr("Volume à 0 dB"), this, [this, id, k] {
+        ReglageCanaux r = m_moteur->clip(id).mix;
+        if (k < r.db.size())
+            r.db[k] = 0;
+        m_moteur->reglerMix(id, r);
+    })->setEnabled(libre && std::abs(c.mix.volume(k)) > 0.01);
+    for (const bool seul : {false, true}) {
+        QAction *a = menu.addAction(seul ? tr("Écouter seul") : tr("Couper ce canal"), this, [this, id, k, seul] {
+            ReglageCanaux r = m_moteur->clip(id).mix;
+            (seul ? r.seuls : r.muets) ^= 1u << k;
+            m_moteur->reglerMix(id, r);
+        });
+        a->setCheckable(true);
+        a->setChecked((seul ? c.mix.seuls : c.mix.muets) >> k & 1);
+        a->setEnabled(libre);
+    }
+    menu.addAction(tr("Remettre tous les canaux comme à l'origine"), this, [this, id] { m_moteur->reglerMix(id, {}); })->setEnabled(libre && !c.mix.neutre());
+    menu.addAction(tr("Replier les canaux"), this, [this, piste = c.piste] { deplierCanaux(piste, false); });
 }
 
 QRectF LigneTemps::rectDuClip(int id) const
@@ -391,12 +523,12 @@ QRectF LigneTemps::rectTransition(const TransitionPose &t) const
     const Rangee *r = rangee(t.piste);
     if (!r)
         return {};
-    const double haut = r->haut + r->hauteur * 0.30;
+    const double haut = r->haut + r->base * 0.30;
     if (t.dureeEffective <= 0) // impossible ici : petite marque sur la coupe
-        return QRectF(xDe(t.coupe) - 6, haut, 12, r->hauteur * 0.40);
+        return QRectF(xDe(t.coupe) - 6, haut, 12, r->base * 0.40);
     const double l = std::max(12.0, t.dureeEffective * m_pixelsParImage);
     const double x = xDe(t.debut) + (t.dureeEffective * m_pixelsParImage - l) / 2;
-    return QRectF(x, haut, l, r->hauteur * 0.40);
+    return QRectF(x, haut, l, r->base * 0.40);
 }
 
 QRectF LigneTemps::croixTransition(const QRectF &bande) const
@@ -407,8 +539,8 @@ QRectF LigneTemps::croixTransition(const QRectF &bande) const
 
 QRectF LigneTemps::rectBouton(const Rangee &r) const
 {
-    const double c = std::min(22.0, r.hauteur - 8);
-    return QRectF(ENTETE - 12 - c, r.haut + (r.hauteur - c) / 2, c, c);
+    const double c = std::min(22.0, r.base - 8);
+    return QRectF(ENTETE - 12 - c, r.haut + (r.base - c) / 2, c, c);
 }
 
 QRectF LigneTemps::rectVerrou(const Rangee &r) const
@@ -500,6 +632,27 @@ LigneTemps::Touche LigneTemps::toucheA(const QPointF &p) const
         if (t.dureeEffective > 0 && r.width() > 16 && (p.x() < r.left() + 8 || p.x() > r.right() - 8))
             return {t.id, Geste::TransitionBord};
         return {t.id, Geste::Transition};
+    }
+    // canaux développés, et la flèche qui les montre
+    for (const ClipPose &c : m_clips) {
+        if (c.nombreCanaux() <= 2)
+            continue;
+        if (rectDeplier(c).adjusted(-2, -2, 2, 2).contains(p) && !rectDeplier(c).isNull())
+            return {c.id, Geste::Deplier};
+        for (int k = 0; k < c.nombreCanaux(); ++k) {
+            const Canal x = rectCanal(c, k);
+            if (x.ligne.isNull())
+                break;
+            if (!x.ligne.adjusted(0, -1, 0, 2).contains(p))
+                continue;
+            if (!x.muet.isNull() && x.muet.adjusted(-2, -3, 2, 3).contains(p))
+                return {c.id, Geste::CanalMuet, k};
+            if (!x.seul.isNull() && x.seul.adjusted(-2, -3, 2, 3).contains(p))
+                return {c.id, Geste::CanalSeul, k};
+            if (!x.volume.isNull() && x.volume.adjusted(-4, -3, 4, 3).contains(p))
+                return {c.id, Geste::CanalVolume, k};
+            return {c.id, Geste::CanalLigne, k};
+        }
     }
     // poignées de fondu (clip assez large)
     for (const ClipPose &c : m_clips) {
@@ -757,7 +910,7 @@ void LigneTemps::paintEvent(QPaintEvent *)
         QFont f = font();
         f.setBold(true);
         p.setFont(f);
-        p.drawText(QRectF(14, r.haut, rectVerrou(r).left() - 16, r.hauteur), Qt::AlignVCenter | Qt::AlignLeft, r.piste.nom);
+        p.drawText(QRectF(14, r.haut, rectVerrou(r).left() - 16, r.base), Qt::AlignVCenter | Qt::AlignLeft, r.piste.nom);
         p.setFont(font());
         {   // cadenas : ouvert et pâle, ou fermé et bien visible
             const QRectF v = rectVerrou(r);
@@ -900,8 +1053,14 @@ void LigneTemps::paintEvent(QPaintEvent *)
             const double x0 = std::max<double>(r.left(), ENTETE), x1 = std::min<double>(r.right(), width() - BARRE);
             auto formeOnde = [&](const ClipPose &clip, const ClipPose &vol, const QRectF &r, double x0, double x1) {
             // voix / musique séparées : la forme d'onde du son vraiment joué
-            const QString separe = clip.separation.isEmpty() ? QString() : Separations::fichier(clip.chemin, clip.separation);
-            const QByteArray pics = Ondes::instance().pics(separe.isEmpty() ? clip.chemin : separe);
+            const QString separe = clip.separation.isEmpty() ? QString() : Separations::fichier(clip.refSon(), clip.separation);
+            // canaux réglés : la forme d'onde de ce qui s'entend encore
+            const ReglageCanaux &mix = clip.id && clip.id == m_idGeste && m_geste == Geste::CanalVolume ? m_mix : clip.mix;
+            const QVector<QByteArray> canaux = separe.isEmpty() && !mix.neutre() ? Ondes::instance().picsCanaux(clip.refSon()) : QVector<QByteArray>();
+            const QByteArray pics = canaux.isEmpty() ? Ondes::instance().pics(separe.isEmpty() ? clip.refSon() : separe) : canaux.first();
+            QVector<double> gains;
+            for (int k = 0; k < canaux.size(); ++k)
+                gains << std::sqrt(mix.gain(k));
             if (!pics.isEmpty()) {
                 // forme d'onde (crêtes), réduite ou grossie selon le volume du clip
                 QColor onde(teinte);
@@ -918,7 +1077,11 @@ void LigneTemps::paintEvent(QPaintEvent *)
                     const int i1 = std::clamp(int(std::ceil(std::max(f0, f1) * parImage)), i0 + 1, int(pics.size()));
                     int crete = 0;
                     for (int i = i0; i < i1; ++i)
-                        crete = std::max(crete, int(quint8(pics[i])));
+                        if (canaux.isEmpty())
+                            crete = std::max(crete, int(quint8(pics[i])));
+                        else
+                            for (int k = 0; k < canaux.size(); ++k)
+                                crete = std::max(crete, std::min(255, int(quint8(canaux[k][i]) * gains[k])));
                     const double db = vol.volumeA(int(s0));
                     const double gain = db <= Moteur::VOLUME_MIN + 0.01 ? 0 : std::pow(10.0, db / 20.0);
                     const double h = std::min(1.0, crete / 255.0 * std::sqrt(gain)) * demi;
@@ -978,6 +1141,103 @@ void LigneTemps::paintEvent(QPaintEvent *)
                 p.drawText(texte, Qt::AlignLeft | Qt::AlignBottom,
                            p.fontMetrics().elidedText(temps::code(clip.duree(), ips), Qt::ElideRight,
                                                       int(texte.width())));
+            }
+        }
+        // 5.1, 7.1… : flèche qui montre ou cache les canaux, puis une ligne par canal
+        if (const QRectF b = rectDeplier(clip); !b.isNull()) {
+            const bool ouvert = m_depliees.contains(clip.piste);
+            p.setPen(Qt::NoPen);
+            p.setBrush(QColor(0, 0, 0, clip.mix.neutre() ? 130 : 175));
+            p.drawRoundedRect(b, b.height() / 2, b.height() / 2);
+            p.setBrush(Qt::NoBrush);
+            p.setPen(clip.mix.neutre() ? QColor(Qt::white) : QColor(0xF5, 0xC5, 0x42)); // jaune : canaux réglés
+            p.drawText(b.adjusted(8, 0, -16, 0), Qt::AlignLeft | Qt::AlignVCenter, pistesson::format(clip.nombreCanaux()));
+            const QPointF q(b.right() - 11, b.center().y() + (ouvert ? 2 : -1.5));
+            const double s = ouvert ? -3.5 : 3.5;
+            p.drawPolyline(QPolygonF{q + QPointF(-4, 0), q + QPointF(0, s), q + QPointF(4, 0)});
+        }
+        const int nc = clip.nombreCanaux();
+        if (nc > 2 && !rectCanal(clip, 0).ligne.isNull()) {
+            const ReglageCanaux mix = clip.id == m_idGeste && m_geste == Geste::CanalVolume ? m_mix : clip.mix;
+            const QStringList noms = pistesson::nomsCanaux(nc, true);
+            const QVector<QByteArray> cretes = Ondes::instance().picsCanaux(clip.refSon());
+            const double parImage = Ondes::PAR_SECONDE / ips;
+            for (int k = 0; k < nc; ++k) {
+                const Canal x = rectCanal(clip, k);
+                const bool entendu = mix.entendu(k);
+                QPainterPath fondCanal;
+                fondCanal.addRoundedRect(x.ligne, 4, 4);
+                QColor f(teinte);
+                f.setAlphaF(entendu ? (c.sombre ? 0.20f : 0.12f) : 0.05f);
+                p.fillPath(fondCanal, f);
+                p.save();
+                p.setClipPath(fondCanal, Qt::IntersectClip);
+                // forme d'onde du canal, à droite de ses réglages
+                const QRectF dernier = !x.db.isNull() ? x.db : !x.volume.isNull() ? x.volume : !x.nom.isNull() ? x.nom : !x.seul.isNull() ? x.seul : x.muet;
+                const double g0 = std::max({x.ligne.left(), double(ENTETE), dernier.isNull() ? 0.0 : dernier.right() + 4});
+                const double g1 = std::min<double>(x.ligne.right(), width() - BARRE);
+                if (k < cretes.size() && !cretes[k].isEmpty()) {
+                    const QByteArray &pics = cretes[k];
+                    QColor onde(entendu ? teinte : QColor(c.discret));
+                    onde.setAlphaF(entendu ? (c.sombre ? 0.8f : 0.7f) : 0.3f);
+                    p.setPen(QPen(onde, 1));
+                    const double gain = std::sqrt(std::pow(10.0, mix.volume(k) / 20.0)), demi = x.ligne.height() / 2 - 1;
+                    for (double px = std::ceil(g0); px < g1; px += 1) {
+                        const double s0 = clip.entree + (px - x.ligne.left()) / m_pixelsParImage;
+                        const double f0 = clip.imageFichier(s0), f1 = clip.imageFichier(s0 + 1 / m_pixelsParImage);
+                        const int i0 = std::clamp(int(std::min(f0, f1) * parImage), 0, int(pics.size()) - 1);
+                        const int i1 = std::clamp(int(std::ceil(std::max(f0, f1) * parImage)), i0 + 1, int(pics.size()));
+                        int crete = 0;
+                        for (int i = i0; i < i1; ++i)
+                            crete = std::max(crete, int(quint8(pics[i])));
+                        const double h = std::min(1.0, crete / 255.0 * gain) * demi;
+                        if (h >= 0.5)
+                            p.drawLine(QPointF(px, x.ligne.center().y() - h), QPointF(px, x.ligne.center().y() + h));
+                    }
+                }
+                p.restore();
+                // couper, écouter seul
+                if (!x.muet.isNull()) {
+                    const bool coupe = mix.muets >> k & 1;
+                    p.setOpacity(coupe ? 0.45 : 0.9);
+                    icones::icone("son", int(x.muet.width())).paint(&p, x.muet.toAlignedRect());
+                    p.setOpacity(1);
+                    if (coupe) {
+                        p.setPen(QPen(QColor(c.rouge), 1.8));
+                        p.drawLine(x.muet.bottomLeft() + QPointF(2, -2), x.muet.topRight() + QPointF(-2, 2));
+                    }
+                }
+                if (!x.seul.isNull()) {
+                    const bool seul = mix.seuls >> k & 1;
+                    p.setPen(QPen(seul ? QColor(0xF5, 0xC5, 0x42) : QColor(c.discret), 1));
+                    p.setBrush(seul ? QBrush(QColor(0xF5, 0xC5, 0x42)) : QBrush(Qt::NoBrush));
+                    p.drawRoundedRect(x.seul.adjusted(1, 1, -1, -1), 4, 4);
+                    p.setBrush(Qt::NoBrush);
+                    p.setPen(seul ? QColor(Qt::black) : QColor(c.texte));
+                    p.drawText(x.seul, Qt::AlignCenter, QStringLiteral("S"));
+                }
+                if (!x.nom.isNull()) {
+                    p.setPen(entendu ? QColor(c.texte) : QColor(c.discret));
+                    p.drawText(x.nom, Qt::AlignLeft | Qt::AlignVCenter, noms.value(k));
+                }
+                if (!x.volume.isNull()) {
+                    const double db = mix.volume(k), y = x.volume.center().y();
+                    const double part = db >= 0 ? 0.75 + db / 48 : 0.75 * (1 - std::pow(-db / 60, 1 / 1.6));
+                    const double px = x.volume.left() + part * x.volume.width();
+                    p.setPen(QPen(QColor(c.bordure), 3, Qt::SolidLine, Qt::RoundCap));
+                    p.drawLine(QPointF(x.volume.left(), y), QPointF(x.volume.right(), y));
+                    p.setPen(QPen(entendu ? teinte : QColor(c.discret), 3, Qt::SolidLine, Qt::RoundCap));
+                    p.drawLine(QPointF(x.volume.left(), y), QPointF(px, y));
+                    p.setPen(QPen(QColor(c.fond), 1));
+                    p.setBrush(entendu ? teinte : QColor(c.discret));
+                    p.drawEllipse(QPointF(px, y), 5, 5);
+                    p.setBrush(Qt::NoBrush);
+                }
+                if (!x.db.isNull()) {
+                    p.setPen(QColor(c.discret));
+                    p.drawText(x.db, Qt::AlignLeft | Qt::AlignVCenter,
+                               mix.volume(k) <= Moteur::VOLUME_MIN + 0.01 ? tr("muet") : tr("%1 dB").arg(QLocale().toString(mix.volume(k), 'f', 1)));
+                }
             }
         }
         // images clés des effets : petits losanges en bas du clip
@@ -1341,6 +1601,33 @@ void LigneTemps::mousePressEvent(QMouseEvent *e)
         m_geste = Geste::Aucun;
         return;
     }
+    if (t.geste == Geste::Deplier) {
+        m_geste = Geste::Aucun;
+        if (const ClipPose *c = clip(t.id))
+            deplierCanaux(c->piste, !m_depliees.contains(c->piste));
+        return;
+    }
+    if (t.geste == Geste::CanalMuet || t.geste == Geste::CanalSeul || t.geste == Geste::CanalVolume || t.geste == Geste::CanalLigne) {
+        m_geste = Geste::Aucun;
+        choisir(t.id);
+        if (t.geste == Geste::CanalLigne)
+            return;
+        if (m_moteur->clipVerrouille(t.id)) {
+            emit message(tr("Piste verrouillée : cliquez sur son cadenas pour pouvoir modifier ce clip."));
+            return;
+        }
+        m_mix = m_moteur->clip(t.id).mix;
+        if (t.geste == Geste::CanalVolume) { // suivi par la souris
+            m_geste = t.geste;
+            m_idGeste = t.id;
+            m_pointGeste = t.point;
+            m_mix.db.resize(std::max<qsizetype>(m_mix.db.size(), t.point + 1));
+            return;
+        }
+        (t.geste == Geste::CanalMuet ? m_mix.muets : m_mix.seuls) ^= 1u << t.point;
+        m_moteur->reglerMix(t.id, m_mix);
+        return;
+    }
     const ClipPose *sous = estSurClip(t.geste) ? clip(t.id) : nullptr;
     const bool surPistes = e->position().y() >= REGLE && e->position().x() >= ENTETE;
     // Ctrl + clic ou Maj + clic sur un clip (outil Sélection) : l'ajouter à la sélection, ou l'en retirer
@@ -1519,7 +1806,9 @@ void LigneTemps::mouseMoveEvent(QMouseEvent *e)
                       ? Qt::SizeHorCursor
                   : t.geste == Geste::Deplacer                                    ? Qt::OpenHandCursor
                   : t.geste == Geste::Transition || t.geste == Geste::BoutonPiste
+                          || t.geste == Geste::Deplier || t.geste == Geste::CanalMuet || t.geste == Geste::CanalSeul
                           || t.geste == Geste::TransitionCroix                    ? Qt::PointingHandCursor
+                  : t.geste == Geste::CanalVolume                                 ? Qt::SizeHorCursor
                   : t.geste == Geste::VolumeLigne                                 ? Qt::SizeVerCursor
                   : t.geste == Geste::VolumePoint                                 ? Qt::SizeAllCursor
                                                                                   : Qt::ArrowCursor);
@@ -1536,6 +1825,15 @@ void LigneTemps::mouseMoveEvent(QMouseEvent *e)
             aide = tr("Transition : cliquer pour la choisir (× ou Suppr pour la retirer) ; tirer un bord pour sa durée");
         else if (t.geste == Geste::VolumeLigne)
             aide = tr("Volume : glisser pour monter ou baisser ; Ctrl + clic pour ajouter un point");
+        else if (t.geste == Geste::Deplier) {
+            const ClipPose *c = clip(t.id);
+            aide = c && m_depliees.contains(c->piste) ? tr("Replier les canaux") : tr("Développer : une ligne par canal, avec son volume");
+        } else if (t.geste == Geste::CanalMuet)
+            aide = tr("Couper ou remettre ce canal");
+        else if (t.geste == Geste::CanalSeul)
+            aide = tr("Écouter seul : les autres canaux se taisent, à l'exportation aussi");
+        else if (t.geste == Geste::CanalVolume)
+            aide = tr("Volume de ce canal : glisser ; double-clic pour revenir à 0 dB");
         else if (t.geste == Geste::VolumePoint)
             aide = tr("Point de volume : glisser pour le déplacer ; clic droit pour le retirer");
         else if (t.geste == Geste::BoutonPiste)
@@ -1708,6 +2006,14 @@ void LigneTemps::mouseMoveEvent(QMouseEvent *e)
             update();
         }
         break;
+    case Geste::CanalVolume:
+        if (c && (m_bouge || std::abs(e->position().x() - m_appui.x()) >= 2)) {
+            m_bouge = true;
+            m_mix.db[m_pointGeste] = dbDuCanal(rectCanal(*c, m_pointGeste).volume, e->position().x());
+            QToolTip::showText(e->globalPosition().toPoint(), tr("%1 dB").arg(QLocale().toString(m_mix.db[m_pointGeste], 'f', 1)), this);
+            update();
+        }
+        break;
     case Geste::VolumeLigne:
     case Geste::VolumePoint:
         if (c) {
@@ -1788,6 +2094,17 @@ void LigneTemps::mouseReleaseEvent(QMouseEvent *e)
         update();
         return;
     }
+    if (geste == Geste::CanalVolume) {
+        m_geste = Geste::Aucun;
+        m_idGeste = 0;
+        m_bouge = false;
+        if (!bouge) // simple clic : le volume de cet endroit
+            if (const ClipPose *c = clip(id))
+                m_mix.db[m_pointGeste] = dbDuCanal(rectCanal(*c, m_pointGeste).volume, e->position().x());
+        m_moteur->reglerMix(id, m_mix);
+        update();
+        return;
+    }
     if ((geste == Geste::VolumeLigne || geste == Geste::VolumePoint) && bouge) {
         m_geste = Geste::Aucun;
         m_idGeste = 0;
@@ -1843,6 +2160,18 @@ void LigneTemps::mouseReleaseEvent(QMouseEvent *e)
 void LigneTemps::mouseDoubleClickEvent(QMouseEvent *e)
 {
     const Touche t = toucheA(e->position());
+    if (e->button() == Qt::LeftButton && t.geste == Geste::CanalVolume && !m_moteur->clipVerrouille(t.id)) { // retour à 0 dB
+        m_geste = Geste::Aucun;
+        ReglageCanaux r = m_moteur->clip(t.id).mix;
+        if (t.point < r.db.size())
+            r.db[t.point] = 0;
+        m_moteur->reglerMix(t.id, r);
+        return;
+    }
+    if (e->button() == Qt::LeftButton && (t.geste == Geste::Deplier || t.geste == Geste::CanalMuet || t.geste == Geste::CanalSeul)) {
+        mousePressEvent(e); // deux clics rapides : deux fois
+        return;
+    }
     if (e->button() == Qt::LeftButton && t.geste == Geste::Marqueur) {
         m_geste = Geste::Aucun;
         editerMarqueur(t.id);
@@ -1881,6 +2210,12 @@ void LigneTemps::contextMenuEvent(QContextMenuEvent *e)
         menu.exec(e->globalPos());
         return;
     }
+    if (t.geste == Geste::CanalMuet || t.geste == Geste::CanalSeul || t.geste == Geste::CanalVolume || t.geste == Geste::CanalLigne) {
+        choisir(t.id);
+        menuCanal(menu, t.id, t.point);
+        menu.exec(e->globalPos());
+        return;
+    }
     if (t.geste == Geste::VolumePoint) {
         menu.addAction(icones::icone("supprimer"), tr("Retirer ce point de volume"), this, [this, t] {
             const ClipPose c = m_moteur->clip(t.id);
@@ -1891,7 +2226,7 @@ void LigneTemps::contextMenuEvent(QContextMenuEvent *e)
         menu.addSeparator();
     }
     if (t.id && (t.geste == Geste::Deplacer || t.geste == Geste::RognerGauche || t.geste == Geste::RognerDroite
-                 || t.geste == Geste::VolumeLigne || t.geste == Geste::VolumePoint)) {
+                 || t.geste == Geste::Deplier || t.geste == Geste::VolumeLigne || t.geste == Geste::VolumePoint)) {
         choisir(t.id);
         menuClip(menu, t.id, e->pos().x());
         menu.addSeparator();
@@ -2201,6 +2536,8 @@ void LigneTemps::menuClip(QMenu &menu, int id, int x)
     for (int l : m_moteur->lies(id))
         if (const ClipPose *s = clip(l); s && s->estSon)
             son = s;
+    if (c.estSon)
+        son = v; // ce clip-là, pas un autre son lié
     const int position = imageA(x);
 
     // --- modifier
@@ -2380,6 +2717,33 @@ void LigneTemps::menuClip(QMenu &menu, int id, int x)
                 m_moteur->reglerVolume(sid, cs.volumeA(cs.entree), {});
             });
         ms->addAction(tr("Égaliser le volume…"), this, [this, id] { emit volumeEgaliseDemande(id); })->setEnabled(!s.fusionne());
+        if (const auto sons = s.fusionne() ? QVector<pistesson::Piste>() : pistesson::de(s.chemin); sons.size() > 1) {
+            auto *mp = ms->addMenu(tr("Piste de son du fichier"));
+            for (int k = 0; k < sons.size(); ++k) {
+                QAction *a = mp->addAction(QStringLiteral("%1. %2").arg(k + 1).arg(pistesson::nom(sons[k])), this, [this, sid = s.id, k] {
+                    if (!m_moteur->reglerPisteSon(sid, k) && m_moteur->clip(sid).pisteSon != k)
+                        emit message(tr("Ce son est séparé en plusieurs clips : annulez la séparation pour choisir une autre piste."));
+                });
+                a->setCheckable(true);
+                a->setChecked(s.pisteSon == k);
+            }
+        }
+        if (const int n = s.nombreCanaux(); n > 2) {
+            const bool ouvert = m_depliees.contains(s.piste);
+            ms->addAction(ouvert ? tr("Replier les canaux") : tr("Développer les canaux (%1)").arg(pistesson::format(n)), this,
+                          [this, piste = s.piste, ouvert] { deplierCanaux(piste, !ouvert); });
+            ms->addAction(tr("Séparer en %1 pistes, une par canal").arg(n), this, [this, sid = s.id] {
+                const QVector<int> l = m_moteur->separerCanaux(sid);
+                if (l.isEmpty())
+                    return;
+                m_depliees.remove(m_moteur->clip(l.first()).piste);
+                majDefilement();
+                choisir(l.first());
+                emit message(tr("Un clip par canal, chacun sur sa piste. Ils restent liés à l'image ; Ctrl+L pour les délier."));
+            })->setEnabled(!s.mix.seuls && !m_moteur->clipVerrouille(s.id));
+            if (!s.mix.neutre())
+                ms->addAction(tr("Remettre tous les canaux comme à l'origine"), this, [this, sid = s.id] { m_moteur->reglerMix(sid, {}); });
+        }
         auto *mcan = ms->addMenu(tr("Canaux"));
         const QString canaux[] = {tr("Stéréo (d'origine)"), tr("Gauche seul, sur les deux côtés"), tr("Droite seul, sur les deux côtés"), tr("Mono (gauche et droite mélangés)")};
         for (int k = 0; k < 4; ++k) {

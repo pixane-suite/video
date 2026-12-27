@@ -1,4 +1,5 @@
 #include "rythme.h"
+#include "pistes_son.h"
 
 #include "audio_mlt.h"
 
@@ -207,7 +208,8 @@ Resultat analyser(const QString &chemin, double debut, double fin, const std::fu
     profil.set_frame_rate(PAR_SECONDE, 1);
     profil.set_width(16);
     profil.set_height(16);
-    Mlt::Producer p(profil, "avformat", chemin.toUtf8().constData());
+    Mlt::Producer p(profil, "avformat", pistesson::fichier(chemin).toUtf8().constData());
+    pistesson::choisir(p, pistesson::piste(chemin));
     if (!p.is_valid() || p.get_int("audio_index") < 0)
         return {};
     p.set("video_index", -1);

@@ -8,6 +8,7 @@
 #include <QObject>
 #include <QSet>
 #include <QStringList>
+#include <QVector>
 
 #include <atomic>
 #include <thread>
@@ -21,6 +22,8 @@ public:
 
     // Crêtes d'un fichier ; vide si elles ne sont pas encore prêtes (le calcul est alors lancé).
     QByteArray pics(const QString &chemin);
+    // Crêtes de chaque canal (5.1, 7.1…) ; vide si elles ne sont pas encore prêtes.
+    QVector<QByteArray> picsCanaux(const QString &chemin);
     bool impossible(const QString &chemin); // pas de son lisible dans ce fichier
     void oublier();          // dossier de travail vidé : tout est à refaire
     void arreter();          // à la fermeture du logiciel
@@ -36,6 +39,7 @@ private:
 
     QMutex m_verrou;
     QHash<QString, QByteArray> m_pics;
+    QHash<QString, QVector<QByteArray>> m_canaux;
     QSet<QString> m_impossibles;   // fichiers sans son lisible
     QStringList m_file;
     std::thread m_fil;

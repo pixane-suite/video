@@ -225,6 +225,23 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     lv->addWidget(zero);
     vv->addLayout(lv);
     {
+        m_lignePisteSon = new QWidget(m_blocVolume);
+        auto *hb = new QHBoxLayout(m_lignePisteSon);
+        hb->setContentsMargins(0, 0, 0, 0);
+        hb->addWidget(new QLabel(tr("Piste de son"), m_lignePisteSon));
+        m_pisteSon = new QComboBox(m_lignePisteSon);
+        m_pisteSon->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+        m_pisteSon->setMinimumContentsLength(10);
+        m_pisteSon->setToolTip(tr("Le fichier contient plusieurs pistes de son (5.1, stéréo, langues…) : celle que joue ce clip."));
+        hb->addWidget(m_pisteSon, 1);
+        vv->addWidget(m_lignePisteSon);
+        connect(m_pisteSon, &QComboBox::activated, this, [this](int n) {
+            const int id = m_clip;
+            if (id && !m_moteur->reglerPisteSon(id, n))
+                montrerClip(id); // refusé : la liste remontre la vraie piste
+        });
+    }
+    {
         auto *hb = new QHBoxLayout;
         hb->addWidget(new QLabel(tr("Réduire le bruit de fond"), m_blocVolume));
         m_debruitage = new QComboBox(m_blocVolume);
@@ -1149,6 +1166,14 @@ void ProprietesClip::majClip()
     m_blocParticules->setVisible(c.estTitre && c.titre.estParticules());
     m_blocVolume->setVisible(c.estSon);
     m_debruitage->setCurrentIndex(std::clamp(c.debruitage, 0, 3));
+    {
+        const auto sons = c.estSon && !c.fusionne() ? pistesson::de(c.chemin) : QVector<pistesson::Piste>();
+        m_lignePisteSon->setVisible(sons.size() > 1);
+        m_pisteSon->clear();
+        for (int k = 0; k < sons.size(); ++k)
+            m_pisteSon->addItem(QStringLiteral("%1. %2").arg(k + 1).arg(pistesson::nom(sons[k])));
+        m_pisteSon->setCurrentIndex(c.pisteSon);
+    }
     m_blocVitesse->setVisible(!c.estTitre && !c.estImage && !c.fusionne() && c.figee < 0);
     m_blocEffets->setVisible(!c.estSon && !c.estTitre);
     m_blocEtalonnage->setVisible(!c.estSon && !c.estTitre);

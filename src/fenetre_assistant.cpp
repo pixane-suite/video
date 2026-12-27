@@ -1090,6 +1090,8 @@ assistant::Reponse Fenetre::outilAssistant(const QString &nom, const QJsonObject
                 alertes += QStringLiteral("\nWarning: muted audio tracks, not exported: %1.").arg(pistes.coupees.join(separateur));
             if (!pistes.aucunSon && !pistes.videosSansSon.isEmpty() && !r.video.isEmpty())
                 alertes += QStringLiteral("\nWarning: videos without any sound: %1.").arg(pistes.videosSansSon.join(separateur));
+            if (!pistes.autresSons.isEmpty())
+                alertes += QStringLiteral("\nWarning: these files have several audio tracks and only the one in brackets is exported: %1.").arg(pistes.autresSons.join(separateur));
         }
         if (!r.video.isEmpty() && !pistes.masquees.isEmpty())
             alertes += QStringLiteral("\nWarning: hidden video tracks, not exported: %1.").arg(pistes.masquees.join(separateur));

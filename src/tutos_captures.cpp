@@ -49,6 +49,7 @@
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
 
+#include <functional>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -258,6 +259,25 @@ private:
             }
             return 800;
         }
+        if (o.contains("canal")) { // vraie souris sur un canal d'un clip 5.1 : "A1:0:2:volume" (de "de" à "a" : parts), "A1:0:-1" : la flèche
+            const QStringList x = o["canal"].toString().split(QLatin1Char(':'));
+            const int id = x.size() >= 3 ? clip(x[0] + QLatin1Char(':') + x[1]) : 0;
+            const QRectF k = id ? m_ligne->rectCanalDuClip(id, x[2].toInt(), x.value(3)) : QRectF();
+            if (k.isNull()) {
+                erreur(QStringLiteral("canal introuvable : ") + o["canal"].toString());
+                return 0;
+            }
+            const double de = o["de"].toDouble(0.5), a = o["a"].toDouble(de);
+            for (const auto &[genre, f] : {std::pair{QEvent::MouseButtonPress, de}, std::pair{QEvent::MouseMove, a}, std::pair{QEvent::MouseButtonRelease, a}}) {
+                if (genre == QEvent::MouseMove && a == de)
+                    continue;
+                const QPointF p(k.left() + f * k.width(), k.center().y());
+                QMouseEvent e(genre, p, m_ligne->mapToGlobal(p), genre == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton,
+                              genre == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
+                QApplication::sendEvent(m_ligne, &e);
+            }
+            return 800;
+        }
         if (o.contains("angle")) { // multicaméra : la touche 1 à 9 (caméra montrée à partir de la tête de lecture)
             m_moteur->basculerAngle(o["angle"].toInt(), m_moteur->position());
             return 900;
@@ -433,7 +453,7 @@ private:
             for (QWidget *w : QApplication::topLevelWidgets())
                 if (auto *menu = qobject_cast<QMenu *>(w); menu && menu->isVisible() && m_menus.isEmpty())
                     for (QAction *a : menu->actions())
-                        if (sansEt(a->text()) == sansEt(trad(o["menu_choisir"].toString()))) {
+                        if (sansEt(a->text()) == sansEt(trad(texteDe(o["menu_choisir"])))) {
                             menu->setActiveAction(a);
                             QTimer::singleShot(0, menu, [menu] {
                                 QKeyEvent e(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
@@ -442,6 +462,19 @@ private:
                             return 1500;
                         }
             erreur(QStringLiteral("ligne de menu introuvable : ") + o["menu_choisir"].toString());
+            return 0;
+        }
+        if (o.contains("sous_menu")) { // ouvrir ce sous-menu du menu du clic droit (texte français)
+            for (QWidget *w : QApplication::topLevelWidgets())
+                if (auto *menu = qobject_cast<QMenu *>(w); menu && menu->isVisible() && m_menus.isEmpty())
+                    for (QAction *a : menu->actions())
+                        if (a->menu() && sansEt(a->text()) == sansEt(trad(o["sous_menu"].toString()))) {
+                            menu->setActiveAction(a);
+                            QKeyEvent e(QEvent::KeyPress, Qt::Key_Right, Qt::NoModifier);
+                            QApplication::sendEvent(menu, &e);
+                            return 800;
+                        }
+            erreur(QStringLiteral("sous-menu introuvable : ") + o["sous_menu"].toString());
             return 0;
         }
         if (o.contains("clic_droit")) { // menu du clic droit sur un clip de la ligne de temps : "V1:0"
@@ -717,6 +750,11 @@ private:
         } else if (genre == QLatin1String("clip")) {
             if (const int id = clip(reste))
                 return de(m_ligne, m_ligne->rectDuClip(id));
+        } else if (genre == QLatin1String("canal")) { // canal d'un clip 5.1 : « canal:A1:0:2:volume » ; -1 : la flèche
+            const QStringList x = reste.split(QLatin1Char(':'));
+            if (const int id = x.size() >= 3 ? clip(x[0] + QLatin1Char(':') + x[1]) : 0)
+                if (const QRectF k = m_ligne->rectCanalDuClip(id, x[2].toInt(), x.value(3)); !k.isNull())
+                    return de(m_ligne, k);
         } else if (genre == QLatin1String("coupe")) {
             if (const int id = clip(reste)) {
                 const QRectF k = m_ligne->rectDuClip(id);
@@ -786,12 +824,22 @@ private:
         if (r == m_f) {
             for (const Menu &m : m_menus)
                 p.drawPixmap(m.place.topLeft(), m.menu->grab());
-            for (QWidget *w : QApplication::topLevelWidgets()) // menu du clic droit ouvert
-                if (auto *menu = qobject_cast<QMenu *>(w); menu && menu->isVisible() && !m_menus.size()) {
-                    const QPoint coin(std::min(m_clicDroit.x(), m_f->width() - menu->width()),
-                                      std::max(0, std::min(m_clicDroit.y(), m_f->height() - menu->height())));
-                    p.drawPixmap(coin, menu->grab());
-                }
+            QList<QMenu *> ouverts; // menu du clic droit et ses sous-menus
+            for (QWidget *w : QApplication::topLevelWidgets())
+                if (auto *menu = qobject_cast<QMenu *>(w); menu && menu->isVisible() && !m_menus.size())
+                    ouverts << menu;
+            std::function<void(QMenu *, QPoint)> dessiner = [&](QMenu *menu, QPoint coin) {
+                coin = QPoint(std::max(0, std::min(coin.x(), m_f->width() - menu->width())), std::max(0, std::min(coin.y(), m_f->height() - menu->height())));
+                p.drawPixmap(coin, menu->grab());
+                for (QAction *a : menu->actions())
+                    if (a->menu() && ouverts.contains(a->menu())) {
+                        const bool place = coin.x() + menu->width() + a->menu()->width() <= m_f->width(); // sinon à gauche
+                        dessiner(a->menu(), coin + QPoint(place ? menu->width() - 4 : 4 - a->menu()->width(), menu->actionGeometry(a).top() - 4));
+                    }
+            };
+            for (QMenu *menu : std::as_const(ouverts))
+                if (std::none_of(ouverts.cbegin(), ouverts.cend(), [menu](QMenu *x) { return x->actions().contains(menu->menuAction()); }))
+                    dessiner(menu, m_clicDroit);
         }
         const QRectF bord = QRectF(r->rect()).adjusted(3, 3, -3, -3);
         for (const QJsonValue &v : o["marques"].toArray()) {

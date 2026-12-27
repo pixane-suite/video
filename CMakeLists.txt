@@ -104,7 +104,7 @@ set(PIXANE_MOTEUR
     src/texte_efface.cpp src/texte_efface.h
     src/visu_dessin.cpp src/visu_dessin.h
     src/spectres.cpp src/spectres.h src/separation.cpp src/separation.h
-    src/volume_r128.cpp src/volume_r128.h src/ducking.cpp src/ducking.h)
+    src/pistes_son.cpp src/pistes_son.h src/volume_r128.cpp src/volume_r128.h src/ducking.cpp src/ducking.h)
 
 add_executable(PixaneVideo WIN32
     src/journal_bord_qt.cpp src/journal_bord_qt.h
@@ -233,7 +233,7 @@ target_include_directories(essai_effets PRIVATE "${PIXANE_VCPKG}/include")
 target_link_libraries(essai_effets PRIVATE Qt6::Gui Mlt7::mlt++)
 
 # Essai automatique de l'exportation : build\essai_export.exe <vidéo de test> <dossier de sortie>
-add_executable(essai_export tests/essai_export.cpp src/etiquettes.cpp src/etiquettes.h ${PIXANE_MOTEUR} src/exportation.cpp src/exportation.h src/volume_r128.cpp src/volume_r128.h)
+add_executable(essai_export tests/essai_export.cpp src/ondes.cpp src/ondes.h src/etiquettes.cpp src/etiquettes.h ${PIXANE_MOTEUR} src/exportation.cpp src/exportation.h src/volume_r128.cpp src/volume_r128.h)
 target_compile_definitions(essai_export PRIVATE NOMINMAX UNICODE _UNICODE)
 if(MSVC)
     target_compile_options(essai_export PRIVATE /utf-8)

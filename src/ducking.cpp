@@ -17,12 +17,14 @@ QVector<QPoint> zonesVoix(const QVector<ClipPose> &clipsVoix, double ips, const 
     const int num = int(std::lround(ips * 1000)), den = 1000;
     for (int k = 0; k < clipsVoix.size() && !arret; ++k) {
         const ClipPose &c = clipsVoix[k];
-        const QString separe = c.separation.isEmpty() ? QString() : Separations::fichier(c.chemin, c.separation);
+        const QString separe = c.separation.isEmpty() ? QString() : Separations::fichier(c.refSon(), c.separation);
         Mlt::Profile profil;
         profil.set_frame_rate(num, den);
         profil.set_width(16);
         profil.set_height(16);
         Mlt::Producer p(profil, "avformat", (separe.isEmpty() ? c.chemin : separe).toUtf8().constData());
+        if (separe.isEmpty())
+            pistesson::choisir(p, c.pisteSon);
         if (!p.is_valid() || p.get_int("audio_index") < 0)
             continue;
         p.set("video_index", -1);

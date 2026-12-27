@@ -9,6 +9,7 @@
 #include "../src/exportation.h"
 #include "../src/moteur.h"
 #include "../src/volume_r128.h"
+#include "../src/ondes.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -20,6 +21,7 @@
 #include <QJsonObject>
 #include <QProcess>
 #include <QSettings>
+#include <QThread>
 #include <QTimer>
 
 #include <Mlt.h>
@@ -27,6 +29,7 @@
 #include <clocale>
 #include <cmath>
 #include <memory>
+#include <random>
 #include <functional>
 #include <cstdio>
 
@@ -432,6 +435,219 @@ void essaiSons(const QString &video, const QDir &dossier)
     }
     verifier(etiquettesJustes > 10, QStringLiteral("artiste, titre et année relus dans %1 fichiers").arg(etiquettesJustes));
 }
+// Pistes de son d'un fichier et canaux d'un son 5.1 : volume, coupés, écoutés seuls, séparés, en stéréo et en 5.1.
+void essaiPistes(const QString &video, const QDir &dossier)
+{
+    const QString s51 = dossier.filePath("p-notes51.wav");
+    ecrireWav(s51, 6, 6);
+    auto rendre = [&](Moteur &m, int canaux, const QString &nom) {
+        const QString montage = dossier.filePath("p-" + nom + ".mlt"), sortie = dossier.filePath("p-" + nom + QString::number(canaux) + ".wav");
+        QFile::remove(sortie);
+        QString journal;
+        m.enregistrerMontage(montage);
+        exporter(montage, sortie, {"f=wav", "acodec=pcm_s16le", "ar=48000", QStringLiteral("ac=%1").arg(canaux), "vn=1"}, journal);
+        return notes(sortie, canaux, 1.0);
+    };
+    auto pareil = [](const QVector<QVector<double>> &a, const QVector<QVector<double>> &b, const QVector<double> &g, double marge = 0.01) {
+        if (a.isEmpty() || a.size() != b.size())
+            return false;
+        for (int j = 0; j < a.size(); ++j)
+            for (int k = 0; k < 6; ++k)
+                if (std::abs(a[j][k] - b[j][k] * g[k]) > marge)
+                    return false;
+        return true;
+    };
+    const QVector<double> UN(6, 1.0);
+    Moteur m;
+    const int id = m.poser(s51, 0, m.pisteAudio(0));
+    verifier(id && m.clip(id).nombreCanaux() == 6, "clip 5.1 : 6 canaux reconnus");
+    const auto b2 = rendre(m, 2, "base"), b6 = rendre(m, 6, "base");
+    verifier(bons(b6, {0.244, 0.244, 0.244, 0.244, 0.244, 0.244}), "sans réglage, en 5.1 : " + montrer(b6));
+    std::printf("        sans réglage, en stéréo : %s\n", qPrintable(montrer(b2)));
+
+    ReglageCanaux r;
+    r.db = {0, 0, -6.0206};
+    r.muets = 1u << 4;
+    verifier(m.reglerMix(id, r), "régler les canaux");
+    const QVector<double> g{1, 1, 0.5, 1, 0, 1};
+    auto v6 = rendre(m, 6, "mix"), v2 = rendre(m, 2, "mix");
+    verifier(pareil(v6, b6, g), "centre à -6 dB, arrière gauche coupé, en 5.1 : " + montrer(v6));
+    verifier(pareil(v2, b2, g), "pareil en stéréo, le reste ne change pas : " + montrer(v2));
+    m.couperA(60);
+    verifier(m.clips().size() == 2 && m.clips().last().mix == r, "couper : les deux morceaux gardent leurs canaux");
+    QVector<int> deuxMorceaux;
+    for (const ClipPose &c : m.clips())
+        deuxMorceaux << c.id;
+    verifier(m.fusionner(deuxMorceaux).size() == 1, "fusionner les deux morceaux");
+    v6 = rendre(m, 6, "fusion");
+    verifier(pareil(v6, b6, g), "élément fusionné : canaux réglés pareil : " + montrer(v6));
+    m.annuler();
+    m.annuler();
+    {
+        Moteur n;
+        n.depuisJson(m.versJson(QString()), QString());
+        verifier(n.clips().size() == 1 && n.clips().first().mix == r, "projet enregistré et rouvert : canaux gardés");
+    }
+    m.reglerVitesse(id, 0.5, false);
+    v6 = rendre(m, 6, "lent");
+    // à demi-vitesse, chaque note est plus grave ou décalée : on compare au même clip sans réglage
+    m.reglerMix(id, {});
+    const auto l6 = rendre(m, 6, "lent-base");
+    bool lent = v6.size() == 6 && l6.size() == 6 && l6[2][1] > 0.1;
+    for (int j = 0; lent && j < 6; ++j)
+        for (int k = 0; k < 6; ++k)
+            lent &= std::abs(v6[j][k] - l6[j][k] * g[j]) < 0.02;
+    verifier(lent, "clip ralenti : canaux réglés pareil : " + montrer(v6));
+    m.annuler();
+    m.annuler();
+    r = {};
+    r.seuls = 1u << 2;
+    m.reglerMix(id, r);
+    v2 = rendre(m, 2, "seul");
+    verifier(pareil(v2, b2, {0, 0, 1, 0, 0, 0}), "centre écouté seul : " + montrer(v2));
+    m.reglerMix(id, {});
+    verifier(m.clip(id).mix.neutre(), "canaux remis comme à l'origine");
+
+    r = {};
+    r.db = {0, -6.0206};
+    r.muets = 1u << 3;
+    m.reglerMix(id, r);
+    const QVector<int> ids = m.separerCanaux(id);
+    verifier(ids.size() == 6 && m.clips().size() == 6, "séparer en six clips");
+    QSet<int> pistes;
+    for (const ClipPose &c : m.clips())
+        pistes.insert(c.piste);
+    verifier(pistes.size() == 6, "chacun sur sa piste");
+    const QVector<double> h{1, 0.5, 1, 0, 1, 1};
+    v6 = rendre(m, 6, "six");
+    v2 = rendre(m, 2, "six");
+    verifier(pareil(v6, b6, h, 0.015), "six clips ensemble, en 5.1 : même son qu'avant : " + montrer(v6));
+    verifier(pareil(v2, b2, h, 0.015), "six clips ensemble, en stéréo : " + montrer(v2));
+    if (ids.size() == 6) {
+        const PisteInfo p = m.piste(m.clip(ids[2]).piste);
+        m.reglerPiste(p.id, p.masquee, true);
+        v6 = rendre(m, 6, "sans-centre");
+        verifier(pareil(v6, b6, {1, 0.5, 0, 0, 1, 1}, 0.015), "piste du centre coupée : " + montrer(v6));
+        m.annuler();
+    }
+    m.annuler();
+    verifier(m.clips().size() == 1 && m.clip(id).mix == r, "annuler la séparation");
+
+    // formes d'onde : une par canal, à peu près aussi vite que celle du son entier
+    {
+        const QString f = qEnvironmentVariable("PIXANE_ESSAI_ONDES", s51); // un autre fichier, pour la vitesse
+        auto attendre = [&](auto lire) {
+            QElapsedTimer t;
+            t.start();
+            while (lire().isEmpty() && t.elapsed() < 60000)
+                QThread::msleep(5);
+            return t.elapsed();
+        };
+        const qint64 t1 = attendre([&] { return Ondes::instance().pics(f); });
+        const qint64 t2 = attendre([&] { return Ondes::instance().picsCanaux(f); });
+        const auto l = Ondes::instance().picsCanaux(f);
+        verifier(l.size() == 6 && !l[5].isEmpty() && quint8(l[5][100]) > 100,
+                 QStringLiteral("formes d'onde des six canaux : %1 points, %2 ms (son entier : %3 ms)").arg(l.isEmpty() ? 0 : l[0].size()).arg(t2).arg(t1));
+        Ondes::instance().arreter();
+    }
+
+    // fichier à deux pistes : 5.1 puis stéréo
+    Moteur q;
+    const int im = q.ajouterALaFin(video);
+    sansSon(q);
+    q.poser(s51, 0, q.pisteAudio(0)); // le centre (1000 Hz) est des deux côtés de la stéréo : le 5.1 le remet au centre
+    Q_UNUSED(im);
+    const QString montage = dossier.filePath("p-deux.mlt"), fini = dossier.filePath("p-stereo.mkv"), deux = dossier.filePath("p-deux.mkv");
+    QFile::remove(fini);
+    QFile::remove(deux);
+    QString journal;
+    q.enregistrerMontage(montage);
+    exporter(montage, fini, {"f=matroska", "vcodec=libopenh264", "acodec=flac", "ar=48000", "ac=2"}, journal);
+    exporter(fini, deux, {"ajouter_51=simple", "surround_arriere=60", "f=matroska", "acodec=ac3", "ab=640"}, journal);
+    Moteur d;
+    const InfosMedia infos = d.analyser(deux, QSize(160, 90));
+    verifier(infos.sons.size() == 2 && infos.sons[0].canaux == 6 && infos.sons[1].canaux == 2 && pistesson::resume(infos.sons).startsWith("5.1 + "),
+             "fichier à deux pistes : " + pistesson::resume(infos.sons) + " ; " + (infos.sons.isEmpty() ? QString() : pistesson::nom(infos.sons[0])));
+    d.ajouterALaFin(deux);
+    int son = 0;
+    for (const ClipPose &c : d.clips())
+        if (c.estSon)
+            son = c.id;
+    verifier(d.clip(son).nombreCanaux() == 6 && d.controlePistes().autresSons.size() == 1,
+             "avertissement : " + d.controlePistes().autresSons.join(", "));
+    const auto p0 = rendre(d, 6, "piste0");
+    verifier(d.reglerPisteSon(son, 1) && d.clip(son).pisteSon == 1 && d.clip(son).nombreCanaux() == 2, "choisir la piste stéréo");
+    const auto p1 = rendre(d, 6, "piste1"), p12 = rendre(d, 2, "piste1");
+    std::printf("        piste 5.1 : %s\n", qPrintable(montrer(p0)));
+    verifier(p0.size() == 6 && p0[2][2] > 0.1 && p1.size() == 6 && p1[2][2] < 0.01 && p1[0][2] > 0.1, "la piste stéréo est vraiment celle jouée : " + montrer(p1));
+    verifier(pareil(p12, b2, UN), "stéréo juste : " + montrer(p12));
+    d.reglerVitesse(son, 2, false);
+    const auto p2 = rendre(d, 6, "piste1-vite");
+    verifier(p2.size() == 6 && p2[1][2] > 0.1 && p2[2][1] + p2[2][2] < 0.01, "accéléré : toujours la piste stéréo : " + montrer(p2));
+    {
+        Moteur n;
+        n.depuisJson(d.versJson(QString()), QString());
+        bool ok = false;
+        for (const ClipPose &c : n.clips())
+            ok |= c.estSon && c.pisteSon == 1;
+        verifier(ok, "projet rouvert : piste de son gardée");
+    }
+    verifier(!d.reglerPisteSon(son, 7), "piste qui n'existe pas : refusée");
+
+    // au hasard : canaux, pistes, séparation, coupes, annuler et refaire ; le projet relu doit rester le même
+    {
+        std::mt19937 al(27);
+        auto n = [&](int k) { return int(al() % unsigned(std::max(1, k))); };
+        Moteur h;
+        h.ajouterALaFin(deux);
+        h.poser(s51, 200, h.pisteAudio(0));
+        int faits = 0, faux = 0;
+        for (int k = 0; k < 250; ++k) {
+            const auto l = h.clips();
+            if (l.isEmpty()) {
+                h.annuler();
+                continue;
+            }
+            const ClipPose c = l[n(int(l.size()))];
+            switch (n(10)) {
+            case 0: case 1: {
+                ReglageCanaux x;
+                for (int j = n(7); j > 0; --j)
+                    x.db << n(80) - 65;
+                x.muets = unsigned(n(64));
+                x.seuls = n(3) ? 0 : unsigned(n(64));
+                faits += h.reglerMix(c.id, x);
+                break;
+            }
+            case 2: faits += h.reglerPisteSon(c.id, n(3)); break;
+            case 3: if (l.size() < 40) faits += !h.separerCanaux(c.id).isEmpty(); break;
+            case 4: faits += h.couperA(c.debut + n(c.duree()), n(2) ? c.id : 0); break;
+            case 5: if (n(3) == 0) faits += h.supprimer(c.id, n(2)); break;
+            case 6: faits += h.reglerVitesse(c.id, n(2) ? 1 : 0.5 + n(4) * 0.5, n(4) == 0); break;
+            case 7: faits += h.delier(c.id); break;
+            case 8: {
+                const auto avant = h.versJson(QString());
+                int a = 0;
+                for (int j = 1 + n(4); j > 0 && h.annuler(); --j)
+                    ++a;
+                while (a-- > 0)
+                    h.retablir();
+                faux += h.versJson(QString()) != avant;
+                break;
+            }
+            default: h.annuler();
+            }
+            for (const ClipPose &x : h.clips())
+                faux += x.estSon && !x.chemin.isEmpty() && pistesson::canaux(x.chemin, x.pisteSon) <= 0;
+        }
+        Moteur relu;
+        relu.depuisJson(h.versJson(QString()), QString());
+        const QJsonObject x = h.versJson(QString()), y = relu.versJson(QString());
+        verifier(faits > 60 && !faux && x["clips"] == y["clips"] && x["pistes"] == y["pistes"],
+                 QStringLiteral("250 gestes au hasard : %1 faits, %2 faux, projet relu identique").arg(faits).arg(faux));
+    }
+}
+
 } // namespace
 
 // Dossier de travail vidé entre la mise en file et le calcul (chrypox, 27/12/2026 : bandeaux absents des vidéos) :
@@ -576,6 +792,13 @@ int main(int argc, char *argv[])
     std::printf("        carte NVIDIA (NVENC) : %s\n", nvidia ? "oui" : "non");
     if (const QString pm = qEnvironmentVariable("PIXANE_ESSAI_MANQUANTS"); !pm.isEmpty()) {
         essaiManquants(video, dossier, pm);
+        QSettings().clear();
+        Moteur::arreter();
+        std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);
+        return g_erreurs ? 1 : 0;
+    }
+    if (qEnvironmentVariableIsSet("PIXANE_ESSAI_PISTES")) { // pistes de son d'un fichier, canaux d'un 5.1
+        essaiPistes(video, dossier);
         QSettings().clear();
         Moteur::arreter();
         std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);

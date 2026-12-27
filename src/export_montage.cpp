@@ -162,7 +162,7 @@ private:
         if (!aUnFichier(c))
             return false;
         if (c.estSon)
-            return c.separation.isEmpty() && c.debruitage == 0 && c.canaux == 0 && m_m.piste(c.piste).son.neutre();
+            return c.separation.isEmpty() && c.debruitage == 0 && c.canaux == 0 && c.pisteSon == 0 && c.mix.neutre() && m_m.piste(c.piste).son.neutre();
         Effets e = c.effets;
         if (e.anime)
             return false;

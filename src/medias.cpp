@@ -408,18 +408,23 @@ QIcon Medias::iconeDe(const InfosMedia &infos) const
         icones::icone(nom, c.discret, c.accent, cote)
             .paint(&p, QRect((TAILLE_VIGNETTE.width() - cote) / 2, (TAILLE_VIGNETTE.height() - cote) / 2, cote, cote));
     }
-    if (const QString marque = marqueLumiere(infos); !marque.isEmpty()) { // pastille en haut à droite
+    // pastilles : lumière (HDR, 10 bits) en haut à droite, pistes de son en bas à droite (« 5.1 + stéréo », « 2 sons »)
+    const QString sons = pistesson::resume(infos.sons);
+    for (const auto &[marque, enHaut] : {std::pair{marqueLumiere(infos), true}, std::pair{sons, false}}) {
+        if (marque.isEmpty())
+            continue;
+        const bool accent = enHaut && !infos.lumiere.isEmpty();
         QFont f = p.font();
         f.setPixelSize(TAILLE_VIGNETTE.height() / 7);
         f.setWeight(QFont::DemiBold);
         p.setFont(f);
         const QFontMetricsF fm(f);
         const QSizeF t(fm.horizontalAdvance(marque) + 10, fm.height() + 4);
-        const QRectF r(cadre.right() - t.width() - 5, 5, t.width(), t.height());
+        const QRectF r(cadre.right() - t.width() - 5, enHaut ? 5 : cadre.bottom() - t.height() - 5, t.width(), t.height());
         QPainterPath fond;
         fond.addRoundedRect(r, t.height() / 2, t.height() / 2);
-        p.fillPath(fond, infos.lumiere.isEmpty() ? QColor(0, 0, 0, 170) : QColor(c.accent));
-        p.setPen(infos.lumiere.isEmpty() || QColor(c.accent).lightnessF() < 0.6 ? Qt::white : Qt::black);
+        p.fillPath(fond, accent ? QColor(c.accent) : QColor(0, 0, 0, 170));
+        p.setPen(!accent || QColor(c.accent).lightnessF() < 0.6 ? Qt::white : Qt::black);
         p.drawText(r, Qt::AlignCenter, marque);
     }
     p.end();
@@ -462,6 +467,8 @@ QString Medias::texteDe(const InfosMedia &infos) const
         details << QStringLiteral("%1 × %2").arg(infos.largeur).arg(infos.hauteur);
     if (const QString marque = marqueLumiere(infos); !marque.isEmpty())
         details << marque;
+    if (const QString sons = pistesson::resume(infos.sons); !sons.isEmpty())
+        details << sons;
     return infos.nom + QLatin1Char('\n') + details.join(QStringLiteral(" · "));
 }
 

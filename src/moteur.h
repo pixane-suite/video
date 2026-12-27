@@ -13,6 +13,7 @@
 #include "sous_titres.h"
 #include "texte_efface.h"
 #include "hdr.h"
+#include "pistes_son.h"
 #include "titres.h"
 
 #include <QColor>
@@ -56,6 +57,7 @@ struct InfosMedia {
     double ips = 0;       // images par seconde du fichier
     int largeur = 0, hauteur = 0;
     QString codecVideo, codecAudio;
+    QVector<pistesson::Piste> sons; // pistes de son du fichier
     QString lumiere;           // « pq » (HDR10), « hlg », vide = normale
     int bits = 0;              // profondeur de l'image (0 = inconnue)
     bool transparence = false; // vidéo avec une couche de transparence (ProRes 4444, WebM VP9 alpha…)
@@ -254,11 +256,15 @@ struct ClipPose {
     bool actif = true;    // désactivé : ni image ni son (il reste sur la ligne de temps, grisé)
     int couleur = 0;      // couleur sur la ligne de temps (0 = celle de son genre, voir LigneTemps::couleursClips)
     int canaux = 0;       // clips de son : 0 stéréo, 1 gauche seul (sur les deux côtés), 2 droite seul, 3 mono
+    int pisteSon = 0;     // clips de son : rang de la piste du fichier (5.1, stéréo, langue…)
+    ReglageCanaux mix;    // clips de son : volume de chaque canal (5.1, 7.1…)
     Effets effets;        // clips d'image
     // élément fusionné (plusieurs clips d'une piste réunis) : les clips qu'il contient, à leur place sur la ligne de
     // temps (vide pour un clip ordinaire). Il n'a pas de fichier : « chemin » est vide.
     QVector<ClipPose> morceaux;
     bool fusionne() const { return !morceaux.isEmpty(); }
+    QString refSon() const { return pistesson::reference(chemin, pisteSon); }
+    int nombreCanaux() const { return estSon && !chemin.isEmpty() && separation.isEmpty() ? pistesson::canaux(chemin, pisteSon) : 0; }
     int duree() const { return sortie - entree + 1; }
     int fin() const { return debut + duree(); } // première image après le clip
     double volumeA(int imageSource) const;      // volume (dB) à une image du fichier
@@ -454,6 +460,10 @@ public:
     bool reglerCouleur(int id, int couleur);    // le clip et ses clips liés
     bool renommer(int id, const QString &nom);
     bool reglerCanaux(int id, int canaux);      // le son du clip (ou son son lié)
+    bool reglerPisteSon(int id, int piste);     // piste de son du fichier (5.1, stéréo, langue…)
+    bool reglerMix(int id, const ReglageCanaux &r); // volume de chaque canal d'un clip 5.1, 7.1…
+    // Un clip par canal, chacun sur sa piste (le premier reste sur la sienne) ; renvoie les clips, vide si impossible.
+    QVector<int> separerCanaux(int id);
     // Les clips de « ancien » lisent désormais « nouveau » (projet Pixane Motion recalculé) ; renvoie leur nombre.
     // « id » : seulement ce clip et ceux qui lui sont liés. Un clip qui montrait tout le fichier montre tout le nouveau,
     // sans passer sur le clip suivant.
@@ -619,6 +629,8 @@ private:
         bool actif = true;
         int couleur = 0;
         int canaux = 0;
+        int pisteSon = 0;
+        ReglageCanaux mix;
         Effets effets;
         std::shared_ptr<const Contenu> contenu; // élément fusionné (voir fusionner)
         int duree() const { return sortie - entree + 1; }

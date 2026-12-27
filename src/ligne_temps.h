@@ -41,6 +41,10 @@ public:
     QVector<int> groupeChoisi() const; // les clips choisis et tous leurs clips liés
     void fusionner(const QVector<int> &ids); // en un seul élément par piste (avec un message)
     void defusionner(int id);
+    // Canaux des clips 5.1, 7.1… montrés sous les clips de cette piste (une ligne par canal).
+    void deplierCanaux(int piste, bool oui);
+    bool canauxDeplies(int piste) const { return m_depliees.contains(piste); }
+    QRectF rectCanalDuClip(int id, int canal, const QString &partie = QString()) const; // « muet », « seul », « volume »
     int choisirPiste(int piste);       // tous les clips d'une piste ; renvoie leur nombre
     int transitionChoisie() const { return m_transitionChoisie; }
     void choisir(int id);
@@ -101,17 +105,18 @@ private:
     enum class Geste {
         Aucun, Tete, Deplacer, RognerGauche, RognerDroite, FonduOuverture, FonduFermeture, Transition,
         TransitionBord, TransitionCroix, BoutonPiste, VolumeLigne, VolumePoint, Marqueur, VerrouPiste, RognerDecalerG, RognerDecalerD,
-        Coupe, Contenu, Suite
+        Coupe, Contenu, Suite, Deplier, CanalMuet, CanalSeul, CanalVolume, CanalLigne
     };
     struct Touche {
         int id = 0;
         Geste geste = Geste::Aucun;
-        int point = -1;       // point de volume (image du fichier)
+        int point = -1;       // point de volume (image du fichier), ou canal (5.1…)
     };
     struct Rangee {           // une piste affichée
         PisteInfo piste;
         double haut = 0;      // y du haut (défilement compris)
         double hauteur = 0;
+        double base = 0;      // hauteur des clips, sans les canaux développés dessous
     };
     struct Depot {            // média en train d'être glissé depuis MÉDIAS, ou fichiers depuis l'Explorateur
         QString chemin;
@@ -128,6 +133,17 @@ private:
     int largeurUtile() const;
     int hauteurTotale() const;       // hauteur totale des pistes
     double hauteurPiste(bool video) const;
+    QSet<int> m_depliees;            // pistes dont les canaux sont développés
+    double hauteurCanal() const;
+    int canauxDeplies(const PisteInfo &p) const; // lignes ajoutées sous les clips de la piste
+    struct Canal {                   // une ligne de canal : ses parties à l'écran
+        QRectF ligne, muet, seul, nom, volume, db;
+    };
+    Canal rectCanal(const ClipPose &c, int canal) const;
+    QRectF rectDeplier(const ClipPose &c) const; // « 5.1 ▾ », en bas à droite du clip ; vide sinon
+    void menuCanal(QMenu &menu, int id, int canal);
+    double dbDuCanal(const QRectF &curseur, double x) const;
+    ReglageCanaux m_mix;             // en train d'être réglé
     void majDefilement();
     void majRangees();
     void suivreTete();

@@ -223,6 +223,7 @@ private:
             return;
         const int k = 1 + n(n(4) ? 4 : 60);
         noter(QStringLiteral("annuler puis refaire %1").arg(k));
+        respirer(); // un fichier déposé ou un réglage retardé finit d'arriver
         const QByteArray avant = m_p.etat();
         int faits = 0;
         while (faits < k && m_p.annuler())

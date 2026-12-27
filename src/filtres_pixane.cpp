@@ -442,6 +442,53 @@ mlt_filter volumeInit(mlt_profile, mlt_service_type, const char *, const void *)
     return f;
 }
 
+// ---------- pixane_canaux ----------------------------------------------------------------------------------------
+// volume de chaque canal d'un son 5.1, 7.1… : « canaux » (nombre) et « gains » (« 1|1|0.5|… »). Rend toujours tous les
+// canaux du fichier ; le filtre swresample posé après donne ceux qui sont demandés.
+
+int canauxSon(mlt_frame trame, void **tampon, mlt_audio_format *format, int *frequence, int *canaux, int *echantillons)
+{
+    auto filtre = static_cast<mlt_filter>(mlt_frame_pop_audio(trame));
+    mlt_properties p = MLT_FILTER_PROPERTIES(filtre);
+    const int n = std::clamp(mlt_properties_get_int(p, "canaux"), 1, 8);
+    float g[8];
+    std::fill(g, g + 8, 1.0f);
+    if (const char *t = mlt_properties_get(p, "gains")) {
+        for (int k = 0; k < n && *t; ++k) {
+            g[k] = float(std::clamp(std::strtod(t, nullptr), 0.0, 4.0));
+            t = std::strchr(t, '|');
+            if (!t)
+                break;
+            ++t;
+        }
+    }
+    *format = mlt_audio_f32le;
+    *canaux = n;
+    const int erreur = mlt_frame_get_audio(trame, tampon, format, frequence, canaux, echantillons);
+    if (erreur || !*tampon || *format != mlt_audio_f32le || *echantillons <= 0 || *canaux != n)
+        return erreur;
+    auto *s = static_cast<float *>(*tampon);
+    for (int i = 0; i < *echantillons; ++i)
+        for (int k = 0; k < n; ++k)
+            s[i * n + k] *= g[k];
+    return 0;
+}
+
+mlt_frame canauxProcess(mlt_filter filtre, mlt_frame trame)
+{
+    mlt_frame_push_audio(trame, filtre);
+    mlt_frame_push_audio(trame, reinterpret_cast<void *>(canauxSon));
+    return trame;
+}
+
+mlt_filter canauxInit(mlt_profile, mlt_service_type, const char *, const void *)
+{
+    mlt_filter f = mlt_filter_new();
+    if (f)
+        f->process = canauxProcess;
+    return f;
+}
+
 // ---------- pixane_debruit ------------------------------------------------------------------------------------
 // réduction du bruit de fond (son_calcul.h) ; « force » 1 à 3. L'état suit la lecture : un saut le remet à zéro.
 
@@ -3351,6 +3398,7 @@ void enregistrerFiltresPixane(Mlt::Repository *depot)
     depot->register_service(mlt_service_transition_type, "pixane_melange", reinterpret_cast<mlt_register_callback>(melangeInit));
     depot->register_service(mlt_service_filter_type, "pixane_volume",
                             reinterpret_cast<mlt_register_callback>(volumeInit));
+    depot->register_service(mlt_service_filter_type, "pixane_canaux", reinterpret_cast<mlt_register_callback>(canauxInit));
     depot->register_service(mlt_service_filter_type, "pixane_egaliseur",
                             reinterpret_cast<mlt_register_callback>(egaliseurInit));
     depot->register_service(mlt_service_filter_type, "pixane_plugins", reinterpret_cast<mlt_register_callback>(pluginsInit));

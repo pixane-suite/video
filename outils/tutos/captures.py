@@ -120,6 +120,20 @@ def video_deux_titres(sortie: Path, langue: str) -> None:
         f.unlink()
 
 
+def video_51(sortie: Path, langue: str) -> None:
+    """Le bateau, 12 s, avec deux pistes de son : 5.1 et stéréo (la musique, la voix par-dessus)."""
+    stereo, deux = sortie.with_name("deux-sons-stereo.mkv"), sortie.with_name("deux-sons-5-1.mkv")
+    voix = VIDEOS["voix.mp3"][0][0 if langue == "fr" else 1]
+    melt("-profile", "atsc_1080p_24", SOURCES / VIDEOS["bateau.mp4"][0], "out=287", "-track", SOURCES / VIDEOS["musique.mp3"][0], "in=480", "out=767",
+         "-track", SOURCES / voix, "out=287", "-transition", "mix", "a_track=0", "b_track=1", "always_active=1", "sum=1",
+         "-transition", "mix", "a_track=0", "b_track=2", "always_active=1", "sum=1",
+         "-consumer", f"avformat:{stereo}", "vcodec=h264_nvenc", "vb=8M", "acodec=flac", "ar=48000", "ac=2")
+    subprocess.run([str(RACINE / "build" / "pixane-export.exe"), str(stereo), str(deux), "ajouter_51=simple", "surround_arriere=60",
+                    "f=matroska", "acodec=ac3", "ab=640"], check=True, capture_output=True)
+    stereo.unlink()
+    deux.replace(sortie)
+
+
 def petite_video(sortie: Path) -> None:
     """La côte en 320 × 180, 4 s : une « vieille vidéo » à agrandir."""
     provisoire = sortie.with_name("petite.mp4")  # melt ne lit pas les accents dans un nom de fichier
@@ -237,6 +251,11 @@ def jouer(scenario: Path, langue: str) -> bool:
         if not (videos / nom).exists():
             video_deux_titres(videos / nom, langue)
         texte = texte.replace('"deuxtitres.mp4"', json.dumps(nom))
+    if "deuxsons.mkv" in texte:
+        nom = "Sortie en mer.mkv" if langue == "fr" else "Boat trip.mkv"
+        if not (videos / nom).exists():
+            video_51(videos / nom, langue)
+        texte = texte.replace('"deuxsons.mkv"', json.dumps(nom))
     if "petite.mp4" in texte:
         nom = "Vieille vidéo.mp4" if langue == "fr" else "Old video.mp4"
         if not (videos / nom).exists():

@@ -1,6 +1,7 @@
 #include "separation.h"
 
 #include "dossiers.h"
+#include "pistes_son.h"
 #include "modeles_ia.h"
 
 #include <QCoreApplication>
@@ -13,7 +14,7 @@
 namespace {
 QString base(const QString &source)
 {
-    return dossiers::travail(QStringLiteral("voix")) + QLatin1Char('/') + dossiers::empreinte(source);
+    return dossiers::travail(QStringLiteral("voix")) + QLatin1Char('/') + pistesson::empreinte(source);
 }
 } // namespace
 
@@ -81,9 +82,11 @@ void Separations::suivant()
                            "  <producer id=\"son\">\n"
                            "    <property name=\"resource\">%1</property>\n"
                            "    <property name=\"mlt_service\">avformat</property>\n"
-                           "    <property name=\"video_index\">-1</property>\n"
+                           "    <property name=\"video_index\">-1</property>\n%2"
                            "  </producer>\n</mlt>\n")
-                .arg(QDir::toNativeSeparators(source).toHtmlEscaped())
+                .arg(QDir::toNativeSeparators(pistesson::fichier(source)).toHtmlEscaped(),
+                     pistesson::piste(source) > 0 ? QStringLiteral("    <property name=\"astream\">%1</property>\n").arg(pistesson::piste(source))
+                                                  : QString())
                 .toUtf8());
     f.close();
     m_etape = 1;

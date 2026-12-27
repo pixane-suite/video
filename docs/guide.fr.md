@@ -2,12 +2,13 @@
 
 *Version 0.34.0 — **utilisable, et encore amélioré à chaque version** : des fonctions arrivent, d'autres peuvent encore changer ou avoir des défauts.*
 
-**Pour qui ?** Pixane Video est pensé pour celles et ceux qui débutent en montage, ou qui en ont peu l'expérience : les outils vont à l'essentiel, l'IA se charge du travail difficile, et l'aide explique chaque réglage pas à pas, avec 56 tutoriels illustrés. Pixane Video n'a pas la prétention de remplacer des programmes comme Premiere Pro, DaVinci Resolve ou Kdenlive, qui restent la référence pour un travail poussé : il veut rendre le montage vidéo accessible à tous.
+**Pour qui ?** Pixane Video est pensé pour celles et ceux qui débutent en montage, ou qui en ont peu l'expérience : les outils vont à l'essentiel, l'IA se charge du travail difficile, et l'aide explique chaque réglage pas à pas, avec 57 tutoriels illustrés. Pixane Video n'a pas la prétention de remplacer des programmes comme Premiere Pro, DaVinci Resolve ou Kdenlive, qui restent la référence pour un travail poussé : il veut rendre le montage vidéo accessible à tous.
 
 ## La fenêtre
 
 - **MÉDIAS** (à gauche) : les fichiers importés, en vignettes (petites, moyennes, grandes) ou en liste (nom,
-  durée, taille) : bouton d'affichage en haut à droite du panneau.
+  durée, taille) : bouton d'affichage en haut à droite du panneau. Une étiquette signale un fichier qui a plusieurs pistes
+  de son ou un son 5.1 (« 5.1 + stéréo », « 2 sons »…).
 - **Moniteur** (au centre) : l'image du montage, le temps (heures:minutes:secondes:image) et les boutons de lecture.
 - **Occupation du PC** (au milieu de la barre du bas) : jauges du processeur (CPU), de la carte graphique (GPU), de sa
   mémoire (VRAM) et de la mémoire du PC (RAM), une mesure par seconde ; verte jusqu'à 60 %, orange jusqu'à 85 %, rouge
@@ -365,8 +366,27 @@ Clic droit sur un clip de la ligne de temps :
 - **Son** : **Volume…** (en dB), volume à 0 dB, **Égaliser le volume…**, **Canaux** (stéréo, gauche seul ou droite seul
   sur les deux côtés, mono : utile pour un micro branché d'un seul côté), **Réduire le bruit de fond**, **Voix et
   musique (IA)**, marqueurs sur le rythme, visualiseur audio.
+  **Piste de son du fichier** (quand il y en a plusieurs : 5.1, stéréo, langue…) : celle que joue ce clip ; le choix est
+  aussi dans PROPRIÉTÉS. Pour un son 5.1 ou 7.1 : **Développer les canaux**, **Séparer en 6 pistes** (voir « Les canaux
+  d'un son 5.1 » ci-dessous).
 - **Convertir en HDR…** (vidéo ou photo normale ; coché si c'est déjà fait) : voir « Convertir en HDR » ci-dessous.
 - **Enlever un texte ou un élément (IA)**.
+
+### Les canaux d'un son 5.1
+
+Un clip de son 5.1 (ou 7.1) porte une petite étiquette **5.1** avec une flèche, en bas à droite. Un clic dessus montre une
+ligne par canal sous le clip : avant gauche, avant droite, centre, caisson, arrière gauche, arrière droite. Un autre clic
+les replie. Les clips de la même piste se développent ensemble.
+
+- **Haut-parleur** : couper ce canal. **S** : l'écouter seul (les autres se taisent, à l'exportation aussi).
+- **Curseur** : volume du canal ; double-clic pour revenir à 0 dB ; clic droit pour taper une valeur exacte ou tout
+  remettre comme à l'origine. L'étiquette devient jaune quand un canal est réglé.
+- **Séparer en 6 pistes, une par canal** (clic droit > Son) : chaque canal devient un clip sur sa piste, avec son volume,
+  ses points et ses effets. Ils restent liés à l'image (Ctrl+L pour les délier). Chacun garde sa place dans le 5.1.
+- L'aperçu est toujours en stéréo : les six canaux y sont mélangés. Pour garder le 5.1 dans le fichier, choisissez **5.1**
+  dans **Canaux** à l'exportation.
+- Si le fichier d'origine a d'autres pistes de son, la fenêtre d'exportation le rappelle : seule celle du montage est
+  exportée.
 
 ### Convertir en HDR
 

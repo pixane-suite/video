@@ -1,4 +1,5 @@
 #include "volume_r128.h"
+#include "pistes_son.h"
 
 #include "audio_mlt.h"
 
@@ -21,7 +22,8 @@ Mesure mesurer(const QString &chemin, int debut, int fin, int ipsNum, int ipsDen
     profil.set_frame_rate(std::max(1, ipsNum), std::max(1, ipsDen));
     profil.set_width(16);
     profil.set_height(16);
-    Mlt::Producer p(profil, "avformat", chemin.toUtf8().constData());
+    Mlt::Producer p(profil, "avformat", pistesson::fichier(chemin).toUtf8().constData());
+    pistesson::choisir(p, pistesson::piste(chemin));
     if (!p.is_valid() || p.get_int("audio_index") < 0)
         return m;
     p.set("video_index", -1); // le son seul

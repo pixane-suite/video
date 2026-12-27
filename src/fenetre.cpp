@@ -1356,11 +1356,11 @@ void Fenetre::egaliserVolume(int id)
     };
     QVector<Travail> travaux;
     for (const ClipPose &c : std::as_const(clips)) {
-        const QString separe = c.separation.isEmpty() ? QString() : Separations::fichier(c.chemin, c.separation);
+        const QString separe = c.separation.isEmpty() ? QString() : Separations::fichier(c.refSon(), c.separation);
         int a = int(std::lround(c.imageFichier(c.entree))), b = int(std::lround(c.imageFichier(c.sortie)));
         if (a > b)
             std::swap(a, b);
-        travaux << Travail{separe.isEmpty() ? c.chemin : separe, a, b};
+        travaux << Travail{separe.isEmpty() ? c.refSon() : separe, a, b};
     }
     QVector<sonie::Mesure> mesures(travaux.size());
     std::atomic_bool arret = false, fini = false;
@@ -1470,7 +1470,7 @@ void Fenetre::marqueursRythme(int id)
     progression.setWindowTitle(tr("Rythme de la musique"));
     progression.setWindowModality(Qt::WindowModal);
     progression.setMinimumDuration(0);
-    const rythme::Resultat r = rythme::analyser(c.chemin, std::min(a, b), std::max(a, b), [&](int pc) {
+    const rythme::Resultat r = rythme::analyser(c.refSon(), std::min(a, b), std::max(a, b), [&](int pc) {
         progression.setValue(pc);
         QCoreApplication::processEvents();
         return !progression.wasCanceled();

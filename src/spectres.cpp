@@ -2,6 +2,7 @@
 
 #include "audio_mlt.h"
 #include "dossiers.h"
+#include "pistes_son.h"
 #include "visu_dessin.h"
 
 #include <QFile>
@@ -56,7 +57,7 @@ Spectres::~Spectres()
 
 QString Spectres::fichierCache(const QString &chemin)
 {
-    return dossiers::travail(QStringLiteral("spectres")) + QLatin1Char('/') + dossiers::empreinte(chemin)
+    return dossiers::travail(QStringLiteral("spectres")) + QLatin1Char('/') + pistesson::empreinte(chemin)
            + QStringLiteral(".spectre");
 }
 
@@ -144,7 +145,8 @@ bool Spectres::calculer(const QString &chemin, const QString &sortie, const std:
     profil.set_frame_rate(TRANCHES, 1);
     profil.set_width(16);
     profil.set_height(16);
-    Mlt::Producer p(profil, "avformat", chemin.toUtf8().constData());
+    Mlt::Producer p(profil, "avformat", pistesson::fichier(chemin).toUtf8().constData());
+    pistesson::choisir(p, pistesson::piste(chemin));
     if (!p.is_valid() || p.get_int("audio_index") < 0)
         return false;
     p.set("video_index", -1);
