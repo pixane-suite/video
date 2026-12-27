@@ -1,7 +1,8 @@
 // pixane-ia separer : sépare la voix et la musique d'un son avec HT-Demucs (Meta, licence MIT ; version ONNX où le
 // calcul du spectre est dans le modèle), par ONNX Runtime (MIT) sur le processeur.
 //
-// Usage : pixane-ia separer <son.wav> <modèle.onnx> <voix.wav> <musique.wav>
+// Usage : pixane-ia separer <son.wav> <modèle.onnx> <voix.wav> <musique.wav> [autres.wav]
+//   autres.wav : les instruments sans la batterie ni la basse (pour créer un 5.1, voir surround.h).
 //   son.wav : PCM 16 bits stéréo à 44 100 Hz (le logiciel le prépare) ; voix.wav : la voix seule ;
 //   musique.wav : tout sauf la voix (le son de départ moins la voix : rien d'autre n'est perdu).
 // Sortie standard : « materiel … », « progression <0-100> », puis « fini » ou « erreur … ».
@@ -32,6 +33,7 @@ constexpr int FREQUENCE = 44100;
 constexpr int N = 343980;            // longueur d'un morceau
 constexpr int CHEVAUCHEMENT = N / 4;
 constexpr int PAS = N - CHEVAUCHEMENT;
+constexpr int AUTRES = 2;
 constexpr int VOIX = 3;              // ordre des sons : batterie, basse, autres, voix
 
 // WAV PCM 16 bits stéréo 44 100 Hz -> deux canaux en flottants.
@@ -155,6 +157,8 @@ int separer(int argc, wchar_t **argv)
         fenetre[N - 1 - i] = a;
     }
     std::vector<float> vg(total, 0.0f), vd(total, 0.0f), poids(total, 0.0f);
+    const bool avecAutres = argc > 6;
+    std::vector<float> ag(avecAutres ? total : 0), ad(avecAutres ? total : 0);
     std::vector<float> morceau(size_t(2) * N);
     const int64_t forme[3] = {1, 2, N};
     const size_t nMorceaux = std::max<size_t>(1, (total + PAS - 1) / PAS);
@@ -182,6 +186,13 @@ int separer(int argc, wchar_t **argv)
             vd[debut + i] += voixD[i] * w;
             poids[debut + i] += w;
         }
+        if (avecAutres) {
+            const float *x2 = s + size_t(AUTRES) * 2 * N;
+            for (size_t i = 0; i < lon; ++i) {
+                ag[debut + i] += x2[i] * fenetre[i];
+                ad[debut + i] += x2[N + i] * fenetre[i];
+            }
+        }
         std::printf("progression %d\n", int((m + 1) * 99 / nMorceaux));
     }
     std::vector<float> mg(total), md(total);
@@ -191,8 +202,13 @@ int separer(int argc, wchar_t **argv)
         vd[i] /= p;
         mg[i] = g[i] - vg[i];
         md[i] = d[i] - vd[i];
+        if (avecAutres) {
+            ag[i] /= p;
+            ad[i] /= p;
+        }
     }
-    if (!ecrireWav(argv[4], vg, vd) || !ecrireWav(argv[5], mg, md)) {
+    if (!ecrireWav(argv[4], vg, vd) || !ecrireWav(argv[5], mg, md)
+        || (avecAutres && !ecrireWav(argv[6], ag, ad))) {
         std::printf("erreur ecriture\n");
         return 4;
     }

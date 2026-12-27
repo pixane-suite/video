@@ -263,6 +263,7 @@ private:
     // même chose en texte (temps de la ligne de temps), pour la fenêtre et pour l'assistant ; vide si rien à revoir
     QStringList resumeControle(const QString &fichier, double *premier = nullptr, bool anglais = false) const;
     bool telechargerModele(const modelesia::Modele &modele, const QString &question);
+    bool modeleVoix51();   // 5.1 créé avec l'IA à l'exportation
     QAction *m_aProxys = nullptr;
     void reglerProxys(); // copies allégées : réglage changé ou dossier de travail vidé
     PanneauExports *m_panneauExports;

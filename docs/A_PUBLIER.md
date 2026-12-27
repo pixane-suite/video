@@ -9,6 +9,9 @@ Les installateurs gardent le numéro 0.34.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
+- **Exportation : 5.1 créé à partir de la stéréo** (Son > Canaux) : voix au centre, ambiance à l'arrière, par calcul simple ou avec la voix séparée
+  par l'IA ; force de l'arrière réglable. Le fichier garde aussi la **stéréo d'origine** dans une 2e piste ; piste par défaut au choix. Mélangé
+  par un appareil stéréo, ce 5.1 redonne le son d'origine. Explications dans la fenêtre et dans le guide.
 - **Dispositions des panneaux** (Affichage) : enregistrées sous un nom, remises d'un clic, disposition de départ. La place des panneaux est
   aussi gardée après un arrêt brutal ; un panneau resté sur un écran débranché revient. Tutoriel 55.
 - **Fichier d'un autre logiciel** (.aep, .prproj, .mogrt, .xcf…) importé ou glissé : un message explique pourquoi il ne marche pas et quoi faire ;

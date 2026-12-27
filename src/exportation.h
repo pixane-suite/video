@@ -36,6 +36,10 @@ struct Reglages {
     int debitSon = 320;                      // kb/s (sons compressés)
     int frequence = 48000;
     int canaux = 2;                          // 1, 2, ou 6 (5.1)
+    // avec 6 canaux : 5.1 créé à partir de la stéréo (« simple » : par calcul ; « ia » : voix séparée) ; vide = 5.1 du montage
+    QString surround;
+    int arriere = 60;                        // force de l'arrière, 0 à 100
+    QString pistes = QStringLiteral("51");   // 51 : 5.1 par défaut puis stéréo ; 20 : stéréo par défaut puis 5.1 ; seul : 5.1
     QString lumiere;                         // vide = normale (SDR) ; pq = HDR10 ; hlg = HLG (H.265 ou AV1, 10 bits)
     bool dixBits = false;                    // H.265 ou AV1 en 10 bits sans HDR : dégradés plus fins (le HDR l'est toujours)
     int sonie = -14;                         // volume final du mélange (LUFS : -14, -16, -23) ; 0 = tel quel
@@ -146,6 +150,8 @@ QStringList fichiersCites(const QString &cheminMontage);
 bool preparerMontage(const QString &cheminMontage, QString *erreur);
 
 QString programme(); // chemin de pixane-export.exe
+// Fichiers de passage laissés à côté du fichier produit par un calcul arrêté (image encodée seule, sons du 5.1).
+void effacerPassages(const QString &fichier);
 // Attache un processus lancé à Pixane Video : s'il plante ou est coupé, Windows l'arrête aussi.
 void attacherAuLogiciel(qint64 pid);
 

@@ -1453,6 +1453,26 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
 - **5.1** (AAC, Opus, AC3, E-AC3, FLAC, PCM) : les sons 5.1 du montage gardent leurs six canaux (avec le volume, les
   fondus et le mélange des pistes) ; un son stéréo reste à l'avant. L'aperçu et le niveau restent en stéréo. Exporté
   en stéréo, un son 5.1 est mélangé (la voix du centre est gardée).
+- **5.1 créé à partir de la stéréo** (liste *Canaux*, pour une vidéo) : pour un montage en stéréo, à écouter sur un ensemble 5.1.
+  C'est un 5.1 **recréé** : le mixage d'origine sur six canaux n'existe pas, le son stéréo est réparti autrement.
+  - **Méthode** : *Calcul simple* (rapide) : ce qui est pareil à gauche et à droite, la voix le plus souvent, va surtout au
+    centre, l'ambiance et la réverbération vont à l'arrière. *Voix séparée par l'IA* (plus long : environ une minute et demie
+    pour une chanson) : la voix va au centre et une partie des instruments à l'arrière ; plus net sur une chanson. Le modèle
+    (HT-Demucs) est téléchargé une seule fois, le calcul se fait sur votre ordinateur. Les graves restent à l'avant, et
+    s'ajoutent un peu au caisson.
+  - **Son à l'arrière** : la force de l'effet. 0 % : rien à l'arrière.
+  - **Pistes de son** : *5.1 par défaut, stéréo en 2e piste* (conseillé), *Stéréo par défaut, 5.1 en 2e piste*, ou *5.1
+    seulement*.
+  - **Pourquoi le 5.1 par défaut ?** La plupart des lecteurs (Emby, par exemple) prennent la piste marquée « par défaut », sans
+    regarder vos enceintes. Si c'est la stéréo, un ensemble 5.1 joue la stéréo et le 5.1 ne sert à rien tant qu'on ne le choisit
+    pas à la main. Si c'est le 5.1, l'ensemble 5.1 joue le 5.1, et un téléphone, un ordinateur ou une télé en stéréo
+    **le mélange lui-même en stéréo**.
+  - **Rien ne manque en stéréo** : ce qui part au centre et à l'arrière est retiré d'autant des enceintes avant. Le mélange
+    habituel d'un appareil stéréo redonne donc le son d'origine, à la compression près. Il peut être un peu moins fort, selon le
+    lecteur. La stéréo d'origine reste dans le fichier : dans le lecteur, choisissez la piste *Stereo*.
+  - Le codec passe à l'**AC3** quand le format l'accepte : c'est celui que les ampli et les télés lisent le mieux. Avant de refaire
+    toute une collection, essayez **un seul clip** sur vos appareils.
+  - Votre montage contient déjà un son 5.1 ? Prenez plutôt *5.1 (home cinéma)*, qui garde les vrais canaux.
 - **Son d'origine, recopié sans perte** : proposé quand le son du montage vient d'un seul fichier et n'a pas été
   modifié (ni volume, ni fondu, ni vitesse, ni morceau enlevé au milieu, une seule piste de son) et que le format
   choisi accepte ce son. Le son n'est pas réencodé ; l'image, elle, peut être modifiée (titres, effets…).

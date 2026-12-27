@@ -1409,6 +1409,23 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
 - **5.1** (AAC, Opus, AC3, E-AC3, FLAC, PCM): the 5.1 sounds of the edit keep their six channels (with volume, fades
   and track mixing); stereo sound stays at the front. The preview and the level meter remain stereo. Exported in
   stereo, a 5.1 sound is mixed down (the centre voice is kept).
+- **5.1 created from stereo** (*Channels* list, for a video): for a stereo edit, to be heard on a 5.1 system. This is a
+  **recreated** 5.1: the original six-channel mix does not exist, the stereo sound is spread differently.
+  - **Method**: *Simple calculation* (fast): what is the same on the left and on the right, most often the voice, mostly goes to
+    the center, ambience and reverberation go to the rear. *Voice separated by AI* (longer: about a minute and a half for a
+    song): the voice goes to the center and part of the instruments to the rear; clearer on a song. The model (HT-Demucs) is
+    downloaded only once, the computation runs on your computer. Bass stays at the front, with a little added to the subwoofer.
+  - **Rear sound**: the strength of the effect. 0%: nothing at the rear.
+  - **Sound tracks**: *5.1 by default, stereo as 2nd track* (recommended), *Stereo by default, 5.1 as 2nd track*, or *5.1 only*.
+  - **Why 5.1 by default?** Most players (Emby, for example) take the track marked “default”, without looking at your speakers.
+    If it is the stereo one, a 5.1 system plays stereo and the 5.1 is useless until it is chosen by hand. If it is the 5.1 one,
+    the 5.1 system plays 5.1, and a phone, a computer or a stereo TV **mixes it down to stereo by itself**.
+  - **Nothing is missing in stereo**: what goes to the center and to the rear is taken away from the front speakers by the same
+    amount. The usual mix of a stereo device therefore gives the original sound back, apart from compression. It may be a little
+    quieter, depending on the player. The original stereo stays in the file: in the player, choose the *Stereo* track.
+  - The codec switches to **AC3** when the format accepts it: the one amplifiers and TVs read best. Before redoing a whole
+    collection, try **a single clip** on your devices.
+  - Your edit already contains a 5.1 sound? Take *5.1 (home cinema)* instead, which keeps the real channels.
 - **Original sound, copied without loss**: offered when the sound of the edit comes from a single file and has not
   been changed (no volume, fade or speed change, nothing removed in the middle, a single sound track) and the chosen
   format accepts that sound. The sound is not re-encoded; the picture can be changed (titles, effects…).

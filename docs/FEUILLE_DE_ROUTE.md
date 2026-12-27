@@ -47,7 +47,7 @@ les guides docs/guide.fr.md et docs/guide.en.md).
 
 ## Idées notées en passant
 
-- [ ] **Créer un 5.1 à partir de la stéréo** (accord de chrypox, 27/12/2026 ; après l'installateur de Photo) : aujourd'hui, exporter en
+- [x] **Créer un 5.1 à partir de la stéréo** (fait le 27/12/2026, avis d’écoute attendu) (accord de chrypox, 27/12/2026 ; après l'installateur de Photo) : aujourd'hui, exporter en
   5.1 laisse un son stéréo à l'avant. Option à l'exportation, deux méthodes : calcul simple (son commun au centre, ambiance à l'arrière,
   graves dans le caisson) ou IA (séparation voix / batterie / basse / reste déjà dans le logiciel, puis placement) ; réglage de la force
   de l'arrière. Possibilité de garder la **stéréo d'origine en première piste** et le 5.1 en deuxième, dans le même fichier. À contrôler :

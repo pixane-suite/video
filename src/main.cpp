@@ -1184,6 +1184,17 @@ int main(int argc, char *argv[])
                     poser("ac3");
                     poser(6);
                     de.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-export-3.png")));
+                    for (const char *piste51 : {"51", "20"}) { // 5.1 créé à partir de la stéréo : -export-51.png, -export-20.png
+                        poser(61);
+                        poser(QString::fromLatin1(piste51));
+                        for (auto *c : de.findChildren<QComboBox *>()) // comme un choix à la souris : l'explication se montre
+                            if (c->findData(61) >= 0)
+                                emit c->activated(c->currentIndex());
+                        for (int n = 0; n < 5; ++n)
+                            QApplication::processEvents();
+                        de.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-export-%1.png").arg(QLatin1String(piste51))));
+                    }
+                    poser(2);
                     poser("copie");
                     de.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-export-4.png")));
                     poser("h265"); // case « 10 bits » : -export-10bits.png

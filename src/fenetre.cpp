@@ -574,6 +574,14 @@ void Fenetre::exporterMontageXml()
     QMessageBox::information(this, titre, texte);
 }
 
+bool Fenetre::modeleVoix51()
+{
+    return telechargerModele(modelesia::demucs(),
+                             tr("Séparer la voix demande un modèle d'intelligence artificielle (HT-Demucs de Meta, licence MIT, %1). Il est "
+                                "téléchargé une seule fois ; ensuite, le calcul se fait sur cet ordinateur. Télécharger maintenant ?")
+                                 .arg(QLocale().formattedDataSize(modelesia::demucs().taille, 0)));
+}
+
 bool Fenetre::telechargerModele(const modelesia::Modele &modele, const QString &question)
 {
     if (modelesia::installe(modele))
@@ -3884,6 +3892,7 @@ void Fenetre::exporter()
     const hdr::Controle controleHdr = m_moteur->controleHdr();
     DialogueExport d(m_moteur->tailleImage(), m_moteur->rapportAffichage(), m_moteur->duree(), m_moteur->ips(),
                      copiable.possible ? copiable.codec : QString(), this);
+    d.setModeleVoix([this] { return modeleVoix51(); });
     d.setImageFond(m_moniteur->ecran()->image());
     d.setFichiersEnFile(m_exports->fichiersEnFile());
     d.setPistes(m_moteur->controlePistes());
@@ -4014,6 +4023,7 @@ void Fenetre::modifierExport(int id)
     if (avant.son == QLatin1String("copie") && !copie.isEmpty())
         codecCopie = t->reglages.value("codec_copie").toString(m_moteur->sonCopiable().codec);
     DialogueExport d(tailleMontage, rapport, std::max(1, duree), ips, codecCopie, this);
+    d.setModeleVoix([this] { return modeleVoix51(); });
     d.setRetouche(QFileInfo::exists(FileExport::projetDe(montage)) && !m_retouche);
     d.setImageFond(m_moniteur->ecran()->image());
     QStringList autres = m_exports->fichiersEnFile();

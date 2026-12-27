@@ -9,6 +9,7 @@
 #include <QDialog>
 #include <QElapsedTimer>
 #include <QImage>
+#include <functional>
 #include <memory>
 #include <QSize>
 
@@ -70,11 +71,14 @@ public:
     // c'est ce bouton qui a fermé la fenêtre (les réglages sont alors appliqués à la fin de la modification)
     void setRetouche(bool possible);
     bool retoucheDemandee() const { return m_retoucheDemandee; }
+    // 5.1 créé avec l'IA : demande son modèle s'il n'est pas là ; faux : refusé
+    void setModeleVoix(const std::function<bool()> &f) { m_modeleVoix = f; }
 
 private:
     QStringList m_enFile;
     class QPushButton *m_boutonRetouche = nullptr;
     bool m_retoucheDemandee = false;
+    std::function<bool()> m_modeleVoix;
     QString nomLibre(const QString &nom) const; // « nom (2) »… ni dans la file ni sur le disque
     class QScrollArea *m_defile = nullptr;
     void ajusterTaille(); // grandit (jamais ne rétrécit) pour que tous les réglages se voient
@@ -159,6 +163,14 @@ private:
     QComboBox *m_debitSon;
     QComboBox *m_frequence;
     QComboBox *m_canaux;
+    QComboBox *m_methode51;       // 5.1 créé à partir de la stéréo : méthode, force de l'arrière, pistes du fichier
+    QWidget *m_ligneArriere;
+    QSlider *m_arriere;
+    QLabel *m_valeurArriere;
+    QComboBox *m_pistes51;
+    QLabel *m_note51;
+    bool cree51() const;
+    int canaux() const;           // 1, 2 ou 6
     QComboBox *m_sonie;
     QLabel *m_noteSon;
 

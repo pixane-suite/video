@@ -1,4 +1,5 @@
 #include "exportation.h"
+#include "modeles_ia.h"
 #include "hdr.h"
 #include "dossiers.h"
 #include "fichiers_tenus.h"
@@ -110,7 +111,7 @@ QJsonObject Reglages::json() const
 {
     return {{"format", format},       {"video", video},         {"materiel", materiel}, {"qualite", qualite},
             {"debit", debit},         {"plafond", plafond},     {"compression", compression}, {"variante", variante},   {"son", son},           {"debitSon", debitSon},
-            {"frequence", frequence}, {"canaux", canaux},       {"sonie", sonie},       {"lumiere", lumiere},   {"dixBits", dixBits},   {"cote", cote},         {"largeur", perso.width()},
+            {"frequence", frequence}, {"canaux", canaux}, {"surround", surround}, {"arriere", arriere}, {"pistes", pistes},       {"sonie", sonie},       {"lumiere", lumiere},   {"dixBits", dixBits},   {"cote", cote},         {"largeur", perso.width()},
             {"hauteur", perso.height()}, {"logo", logo}, {"logoX", logoX}, {"logoY", logoY}, {"logoL", logoL},
             {"logoOpacite", logoOpacite}, {"logoFondu", logoFondu}};
 }
@@ -163,6 +164,17 @@ Reglages Reglages::depuis(const QJsonObject &o)
         r.son = f.sons.value(0);
     if (r.canaux != 1 && !(r.canaux == 6 && accepte51(r.son)))
         r.canaux = 2;
+    r.arriere = std::clamp(o.value("arriere").toInt(r.arriere), 0, 100);
+    r.pistes = o.value("pistes").toString(r.pistes);
+    if (r.pistes != QLatin1String("20") && r.pistes != QLatin1String("seul"))
+        r.pistes = QStringLiteral("51");
+    r.surround = o.value("surround").toString();
+    if (r.canaux != 6 || f.videos.isEmpty() || (r.surround != QLatin1String("simple") && r.surround != QLatin1String("ia")))
+        r.surround.clear();
+    if (r.surround.isEmpty()) { // sans effet : les valeurs d'origine (comparaison avec les préréglages)
+        r.arriere = 60;
+        r.pistes = QStringLiteral("51");
+    }
     // débit : le plus proche de ceux que ce codec accepte
     if (sonCompresse(r.son)) {
         const auto l = debitsSon(r.son, r.canaux);
@@ -265,6 +277,7 @@ Reglages depuisFichier(const QString &chemin, const Reglages &base, QSize taille
         if (a->codecpar->sample_rate > 0)
             r.frequence = a->codecpar->sample_rate;
         const int canaux = a->codecpar->ch_layout.nb_channels;
+        r.surround.clear();
         r.canaux = canaux >= 6 && accepte51(r.son) ? 6 : canaux == 1 ? 1 : 2;
         if (sonCompresse(r.son) && a->codecpar->bit_rate > 0) { // le débit proposé le plus proche
             const int kb = int(a->codecpar->bit_rate / 1000);
@@ -637,6 +650,12 @@ QStringList proprietes(const Reglages &r, QSize taille, double ips)
         // Opus ne connaît pas 44,1 kHz
         p << QStringLiteral("frequency=%1").arg(s == QLatin1String("opus") ? 48000 : r.frequence)
           << QStringLiteral("channels=%1").arg(r.canaux);
+        if (!r.surround.isEmpty()) {
+            p << QStringLiteral("surround=") + r.surround << QStringLiteral("surround_arriere=%1").arg(r.arriere)
+              << QStringLiteral("surround_piste=") + r.pistes;
+            if (r.surround == QLatin1String("ia"))
+                p << QStringLiteral("surround_modele=") + modelesia::chemin(modelesia::demucs());
+        }
         if (r.sonie != 0) // volume final : mesuré puis réglé par pixane-export (voir pixane_export.cpp)
             p << QStringLiteral("sonie=%1").arg(r.sonie);
     }
@@ -694,7 +713,9 @@ QString resume(const Reglages &r)
         if (sonCompresse(r.son))
             s += QStringLiteral(" %1 kb/s").arg(r.debitSon);
         if (r.canaux == 6)
-            s += QStringLiteral(" 5.1");
+            s += r.surround.isEmpty() ? QStringLiteral(" 5.1") : tr(" 5.1 créé depuis la stéréo");
+        if (!r.surround.isEmpty() && r.pistes != QLatin1String("seul"))
+            s += r.pistes == QLatin1String("51") ? tr(" (par défaut) + stéréo") : tr(" + stéréo (par défaut)");
         l << s;
     } else if (!r.video.isEmpty() && !format(r.format).sons.isEmpty()) {
         l << tr("sans son");
@@ -757,6 +778,8 @@ double tailleEstimee(const Reglages &r, QSize taille, double ips, double seconde
             bps += brut * 16 * 0.6;
         else
             bps += r.debitSon * 1000.0;
+        if (!r.surround.isEmpty() && r.pistes != QLatin1String("seul"))
+            bps += 320000; // piste stéréo
     }
     return bps * secondes / 8;
 }
@@ -925,6 +948,14 @@ Prereglage prereglage(const QString &cle)
         if (p.cle == cle)
             return p;
     return l.first();
+}
+
+void effacerPassages(const QString &fichier)
+{
+    for (const char *suffixe : {".image.part", ".5.1-son.part", ".5.1-mix.part", ".5.1-ia.part", ".5.1-voix.part", ".5.1-musique.part",
+                                ".5.1-autres.part"})
+        for (const char *encore : {"", ".part"}) // « .part.part » : pixane-ia écrit d'abord à côté
+            QFile::remove(fichier + QLatin1String(suffixe) + QLatin1String(encore));
 }
 
 QString programme()
@@ -1344,7 +1375,7 @@ int FileExport::reprendre(const QString &fichierListe, bool pasFinies)
             effacerMontage(montage);
             if (o.value("commencee").toBool()) {
                 QFile::remove(o.value("fichier").toString());
-                QFile::remove(o.value("fichier").toString() + QStringLiteral(".image.part"));
+                exportation::effacerPassages(o.value("fichier").toString());
             }
             continue;
         }
@@ -1401,7 +1432,7 @@ void FileExport::oublierListe(const QString &fichierListe)
         effacerMontage(o.value("montage").toString());
         if (o.value("commencee").toBool()) { // fichier à moitié écrit : inutilisable
             QFile::remove(o.value("fichier").toString());
-            QFile::remove(o.value("fichier").toString() + QStringLiteral(".image.part"));
+            exportation::effacerPassages(o.value("fichier").toString());
         }
     }
     QFile::remove(fichierListe);
@@ -1457,7 +1488,7 @@ void FileExport::garderPourPlusTard()
         m_processus->waitForFinished(3000);
         if (Tache *t = trouver(m_enCours)) {
             QFile::remove(t->fichier);
-            QFile::remove(t->fichier + QStringLiteral(".image.part"));
+            exportation::effacerPassages(t->fichier);
         }
         delete m_processus;
         m_processus = nullptr;
@@ -2142,7 +2173,7 @@ void FileExport::termine(int code)
         t->etat = Etat::Attente;
         t->image = t->total = 0;
         QFile::remove(t->fichier);
-        QFile::remove(t->fichier + QStringLiteral(".image.part"));
+        exportation::effacerPassages(t->fichier);
         emit tacheChangee(t->id);
         const bool suite = m_demarree; // « Modifier… » pendant « finir puis arrêter » : celle-ci repart, pas les suivantes
         m_demarree = true;
@@ -2159,7 +2190,7 @@ void FileExport::termine(int code)
             t->image = t->total = 0;
             t->pauseMs = 0;
             QFile::remove(t->fichier);
-            QFile::remove(t->fichier + QStringLiteral(".image.part"));
+            exportation::effacerPassages(t->fichier);
             emit tacheChangee(t->id);
             suivante(); // seulement si « Démarrer » a été cliqué entre-temps
             signalerAttente();
@@ -2174,7 +2205,7 @@ void FileExport::termine(int code)
         if (t->etat == Etat::Annule) {
             jb::ecrire(jb::Partie::Exportation, jb::Niveau::Info, "exportation arrêtée (%s)", (QStringLiteral(".") + QFileInfo(t->fichier).suffix().toLower()).toUtf8().constData());
             QFile::remove(t->fichier); // fichier commencé : inutilisable
-            QFile::remove(t->fichier + QStringLiteral(".image.part")); // son recopié : image encodée d'abord
+            exportation::effacerPassages(t->fichier); // son recopié : image encodée d'abord
         } else if (code == 0) {
             jb::ecrire(jb::Partie::Exportation, jb::Niveau::Info, "exportation finie en %.1f s (%s, %.1f Mo)", t->dureeMs / 1000.0, (QStringLiteral(".") + QFileInfo(t->fichier).suffix().toLower()).toUtf8().constData(), QFileInfo(t->fichier).size() / 1048576.0);
             t->etat = Etat::Fini;
@@ -2207,9 +2238,12 @@ void FileExport::termine(int code)
                 t->erreur = tr("Ce format ne sait pas faire une image de cette taille (montage : %1 × %2). Choisissez une taille plus petite, ou un autre format (H.265 va jusqu'à 8192 pixels, H.264 souvent 4096).").arg(taille.width()).arg(taille.height())
                             + QLatin1Char('\n') + t->erreur;
             }
+            if (code == 5) // pixane-export : 5.1 impossible à créer
+                t->erreur = tr("Le 5.1 n'a pas pu être créé. Vérifiez la place sur le disque, ou choisissez « Calcul simple » à la place de l'IA.")
+                            + QLatin1Char('\n') + t->erreur;
             jb::ecrire(jb::Partie::Exportation, jb::Niveau::Erreur, "exportation en échec (code %d, %s)\n%s", code, (QStringLiteral(".") + QFileInfo(t->fichier).suffix().toLower()).toUtf8().constData(), qUtf8Printable(m_journal.right(3000)));
             QFile::remove(t->fichier);
-            QFile::remove(t->fichier + QStringLiteral(".image.part"));
+            exportation::effacerPassages(t->fichier);
         }
         emit tacheChangee(t->id);
     }

@@ -77,6 +77,7 @@ void activer(QComboBox *c, int i, bool oui)
 }
 
 const QString PERSONNALISE = QStringLiteral("perso");
+constexpr int CREE51 = 61; // liste « Canaux » : 5.1 créé à partir de la stéréo
 
 } // namespace
 
@@ -346,6 +347,60 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
     m_canaux->addItem(tr("Stéréo"), 2);
     m_canaux->addItem(tr("Mono"), 1);
     m_canaux->addItem(tr("5.1 (home cinéma)"), 6);
+    m_canaux->addItem(tr("5.1 créé à partir de la stéréo"), CREE51);
+    m_canaux->setItemData(2, tr("Les sons 5.1 du montage gardent leurs six canaux."), Qt::ToolTipRole);
+    m_canaux->setItemData(3, tr("Pour un montage en stéréo : la voix au centre, l'ambiance à l'arrière, des graves au caisson."), Qt::ToolTipRole);
+    m_methode51 = new QComboBox(formeSon);
+    m_methode51->addItem(tr("Calcul simple (rapide)"), QStringLiteral("simple"));
+    m_methode51->addItem(tr("Voix séparée par l'IA (plus long)"), QStringLiteral("ia"));
+    m_methode51->setItemData(0, tr("Ce qui est pareil à gauche et à droite (la voix, souvent) va surtout au centre,\n"
+                                   "la réverbération et l'ambiance vont à l'arrière."), Qt::ToolTipRole);
+    m_methode51->setItemData(1, tr("L'IA sépare la voix, qui va au centre, et une partie des instruments passe à l'arrière.\n"
+                                   "Plus net sur une chanson. Calcul sur cet ordinateur, rien n'est envoyé."), Qt::ToolTipRole);
+    m_ligneArriere = new QWidget(formeSon);
+    auto *la = new QHBoxLayout(m_ligneArriere);
+    la->setContentsMargins(0, 0, 0, 0);
+    m_arriere = new QSlider(Qt::Horizontal, m_ligneArriere);
+    m_arriere->setRange(0, 100);
+    m_arriere->setValue(60);
+    m_arriere->setToolTip(tr("Part du son envoyée aux enceintes arrière. 0 % : rien à l'arrière."));
+    m_valeurArriere = new QLabel(tr("%1 %").arg(60), m_ligneArriere);
+    m_valeurArriere->setMinimumWidth(m_valeurArriere->fontMetrics().horizontalAdvance(QStringLiteral("100 %")));
+    la->addWidget(m_arriere, 1);
+    la->addWidget(m_valeurArriere);
+    m_pistes51 = new QComboBox(formeSon);
+    m_pistes51->addItem(tr("5.1 par défaut, stéréo en 2e piste (conseillé)"), QStringLiteral("51"));
+    m_pistes51->addItem(tr("Stéréo par défaut, 5.1 en 2e piste"), QStringLiteral("20"));
+    m_pistes51->addItem(tr("5.1 seulement"), QStringLiteral("seul"));
+    m_note51 = new QLabel(formeSon);
+    m_note51->setObjectName("discret");
+    m_note51->setWordWrap(true);
+    connect(m_arriere, &QSlider::valueChanged, this, [this](int v) {
+        m_valeurArriere->setText(tr("%1 %").arg(v));
+        change();
+    });
+    // choisi par l'utilisateur : le codec suit (AC3 : lu par presque tous les ampli et télés), et son meilleur débit
+    connect(m_canaux, &QComboBox::activated, this, [this] {
+        const QString s = m_son->currentData().toString();
+        if (!cree51())
+            return;
+        QTimer::singleShot(0, this, [this] { m_defile->ensureWidgetVisible(m_note51); }); // l'explication, plus bas
+        if (s == QLatin1String("ac3") || s == QLatin1String("eac3"))
+            return;
+        int i = m_son->findData(QStringLiteral("ac3"));
+        for (int k = 0; i < 0 && !exportation::accepte51(s) && k < m_son->count(); ++k)
+            if (exportation::accepte51(m_son->itemData(k).toString()))
+                i = k;
+        if (i < 0)
+            return;
+        const bool avant = m_chargement;
+        m_chargement = true;
+        m_son->setCurrentIndex(i);
+        majCodec();
+        m_debitSon->setCurrentIndex(m_debitSon->count() - 1);
+        m_chargement = avant;
+        change();
+    });
     m_sonie = new QComboBox(formeSon);
     for (const auto &ch : exportation::sonies())
         m_sonie->addItem(ch.nom, ch.cle.toInt());
@@ -359,6 +414,10 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
     m_formSon->addRow(tr("Débit"), m_debitSon);
     m_formSon->addRow(tr("Fréquence"), m_frequence);
     m_formSon->addRow(tr("Canaux"), m_canaux);
+    m_formSon->addRow(tr("Méthode"), m_methode51);
+    m_formSon->addRow(tr("Son à l'arrière"), m_ligneArriere);
+    m_formSon->addRow(tr("Pistes de son"), m_pistes51);
+    m_formSon->addRow(QString(), m_note51);
     m_formSon->addRow(tr("Volume final"), m_sonie);
     m_formSon->addRow(QString(), m_noteSon);
     vs->addWidget(formeSon);
@@ -557,7 +616,7 @@ DialogueExport::DialogueExport(QSize tailleMontage, double rapport, int dureeIma
         majCodec();
         change();
     });
-    for (QComboBox *c : {m_materiel, m_taille, m_mode, m_compression, m_variante, m_son, m_debitSon, m_frequence, m_canaux, m_sonie})
+    for (QComboBox *c : {m_materiel, m_taille, m_mode, m_compression, m_variante, m_son, m_debitSon, m_frequence, m_canaux, m_methode51, m_pistes51, m_sonie})
         connect(c, &QComboBox::currentIndexChanged, this, [this] {
             majCodec();
             change();
@@ -696,7 +755,10 @@ void DialogueExport::charger(const Reglages &r)
     choisir(m_son, r.son);
     choisir(m_frequence, r.frequence);
     m_dixBits->setChecked(r.dixBits);
-    choisir(m_canaux, r.canaux);
+    choisir(m_canaux, r.surround.isEmpty() ? r.canaux : CREE51);
+    choisir(m_methode51, r.surround.isEmpty() ? QStringLiteral("simple") : r.surround);
+    choisir(m_pistes51, r.pistes);
+    m_arriere->setValue(r.arriere);
     choisir(m_sonie, r.sonie);
     majCodec(); // débits du codec choisi
     choisir(m_debitSon, r.debitSon);
@@ -843,11 +905,20 @@ void DialogueExport::majCodec()
     {
         const QSignalBlocker b1(m_canaux), b2(m_debitSon);
         activer(m_canaux, 2, exportation::accepte51(s)); // MP3, DTS : pas de 5.1
-        if (m_canaux->currentData().toInt() == 6 && !exportation::accepte51(s))
+        {
+            bool possible = !m_codec->currentData().toString().isEmpty(); // fichier vidéo dont un des sons accepte le 5.1
+            bool un = false;
+            for (int k = 0; k < m_son->count(); ++k)
+                un = un || exportation::accepte51(m_son->itemData(k).toString());
+            activer(m_canaux, 3, possible && un);
+            if (cree51() && !possible)
+                m_canaux->setCurrentIndex(0);
+        }
+        if (canaux() == 6 && !exportation::accepte51(s))
             m_canaux->setCurrentIndex(0);
         // débits acceptés par ce codec : le plus proche du débit choisi
         const int voulu = m_debitSon->count() ? m_debitSon->currentData().toInt() : 320;
-        const auto l = exportation::debitsSon(s, m_canaux->currentData().toInt());
+        const auto l = exportation::debitsSon(s, canaux());
         m_debitSon->clear();
         int proche = 0;
         for (int i = 0; i < l.size(); ++i) {
@@ -858,7 +929,23 @@ void DialogueExport::majCodec()
         m_debitSon->setCurrentIndex(proche);
     }
     m_formSon->setRowVisible(m_debitSon, exportation::sonCompresse(s));
-    m_formSon->setRowVisible(m_frequence, !s.isEmpty() && s != QLatin1String("opus") && !copie);
+    const bool cree = cree51() && !s.isEmpty() && !copie;
+    m_formSon->setRowVisible(m_methode51, cree);
+    m_formSon->setRowVisible(m_ligneArriere, cree);
+    m_formSon->setRowVisible(m_pistes51, cree);
+    m_formSon->setRowVisible(m_note51, cree);
+    if (cree) {
+        const QString p = m_pistes51->currentData().toString();
+        m_note51->setText(
+            p == QLatin1String("20")
+                ? tr("La stéréo est lue d'office partout, même sur un ensemble 5.1 : là, il faudra choisir la piste 5.1 dans le lecteur.")
+            : p == QLatin1String("seul")
+                ? tr("Un appareil stéréo mélange lui-même le 5.1 : tout s'entend, comme dans le son d'origine.")
+                : tr("La plupart des lecteurs (Emby…) prennent la piste par défaut, sans regarder vos enceintes. Avec le 5.1 par défaut : "
+                     "un ensemble 5.1 joue les six canaux, et un appareil stéréo le mélange lui-même. Rien ne manque : ce mélange redonne le "
+                     "son d'origine. La stéréo d'origine reste à choisir dans le lecteur."));
+    }
+    m_formSon->setRowVisible(m_frequence, !cree && !s.isEmpty() && s != QLatin1String("opus") && !copie);
     m_formSon->setRowVisible(m_canaux, !s.isEmpty() && !copie);
     m_formSon->setRowVisible(m_sonie, !s.isEmpty() && !copie);
     QString noteSon;
@@ -866,11 +953,21 @@ void DialogueExport::majCodec()
         noteSon = tr("Le son du fichier d'origine (%1) est gardé tel quel, sans être réencodé.").arg(m_codecSon.toUpper());
     else if (s == QLatin1String("ac3") || s == QLatin1String("eac3") || s == QLatin1String("dts"))
         noteSon = tr("Pour un ampli ou une télé : la plupart des navigateurs ne lisent pas ce son.");
-    else if (m_canaux->currentData().toInt() == 6)
+    else if (canaux() == 6 && !cree)
         noteSon = tr("Utile si le montage contient des sons 5.1 : un son stéréo reste à l'avant, à gauche et à droite.");
     m_noteSon->setText(noteSon);
     m_formSon->setRowVisible(m_noteSon, !noteSon.isEmpty());
     ajusterTaille();
+}
+
+bool DialogueExport::cree51() const
+{
+    return m_canaux->currentData().toInt() == CREE51;
+}
+
+int DialogueExport::canaux() const
+{
+    return cree51() ? 6 : m_canaux->currentData().toInt();
 }
 
 Reglages DialogueExport::reglages() const
@@ -888,7 +985,10 @@ Reglages DialogueExport::reglages() const
     r.son = m_son->currentData().toString();
     r.debitSon = m_debitSon->currentData().toInt();
     r.frequence = m_frequence->currentData().toInt();
-    r.canaux = m_canaux->currentData().toInt();
+    r.canaux = canaux();
+    r.surround = cree51() ? m_methode51->currentData().toString() : QString();
+    r.arriere = m_arriere->value();
+    r.pistes = m_pistes51->currentData().toString();
     r.sonie = m_sonie->currentData().toInt();
     r.lumiere = m_hdr.possible() ? m_lumiere->currentData().toString() : QString();
     r.dixBits = m_dixBits->isChecked();
@@ -1334,6 +1434,8 @@ void DialogueExport::accept()
         }
     }
     const Reglages r = reglages();
+    if (r.surround == QLatin1String("ia") && m_modeleVoix && !m_modeleVoix())
+        return;
     const QString dossier = QFileInfo(fichier()).absolutePath();
     // pistes image masquées qui portent des clips : le petit message de la fenêtre se rate, on redemande ici
     if (!r.video.isEmpty() && !m_pistes.masquees.isEmpty()) {

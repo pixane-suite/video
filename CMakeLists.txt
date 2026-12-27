@@ -211,7 +211,7 @@ if(MSVC)
 endif()
 target_link_libraries(pixane_plugins PRIVATE Qt6::Widgets user32 gdi32)
 add_executable(pixane_export src/pixane_export.cpp src/journal_bord.cpp src/journal_bord.h src/filtres_pixane.cpp src/filtres_pixane.h src/lottie_mlt.cpp src/lottie_mlt.h src/couleurs_calcul.cpp src/couleurs_calcul.h src/son_calcul.cpp src/son_calcul.h src/image_calcul.cpp src/image_calcul.h src/effets_image.cpp src/effets_image.h src/particules.cpp src/particules.h
-    src/visu_dessin.cpp src/visu_dessin.h src/copie_son.cpp src/copie_son.h src/copie_transparente.cpp src/copie_transparente.h)
+    src/visu_dessin.cpp src/visu_dessin.h src/copie_son.cpp src/copie_son.h src/surround.cpp src/surround.h src/copie_transparente.cpp src/copie_transparente.h)
 set_target_properties(pixane_export PROPERTIES OUTPUT_NAME "pixane-export")
 target_compile_definitions(pixane_export PRIVATE PIXANE_VERSION="${PROJECT_VERSION}" NOMINMAX UNICODE _UNICODE)
 if(MSVC)
@@ -219,7 +219,8 @@ if(MSVC)
 endif()
 target_include_directories(pixane_export PRIVATE "${PIXANE_VCPKG}/include")
 target_link_libraries(pixane_export PRIVATE Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" "${PIXANE_VCPKG}/lib/ebur128.lib"
-    "${PIXANE_VCPKG}/lib/avformat.lib" "${PIXANE_VCPKG}/lib/avcodec.lib" "${PIXANE_VCPKG}/lib/avutil.lib" "${PIXANE_VCPKG}/lib/swscale.lib")
+    "${PIXANE_VCPKG}/lib/avformat.lib" "${PIXANE_VCPKG}/lib/avcodec.lib" "${PIXANE_VCPKG}/lib/avutil.lib" "${PIXANE_VCPKG}/lib/swscale.lib"
+    "${PIXANE_VCPKG}/lib/swresample.lib")
 add_dependencies(PixaneVideo pixane_export)
 
 # Planches d'exemples des effets Pixane : build\essai_effets.exe <vidéo ou image> <seconde> <dossier>
@@ -240,6 +241,17 @@ endif()
 target_include_directories(essai_export PRIVATE "${PIXANE_VCPKG}/include")
 target_link_libraries(essai_export PRIVATE Qt6::Gui Qt6::Widgets Qt6::Network Mlt7::mlt++ "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/thorvg-1.lib" "${PIXANE_VCPKG}/lib/ebur128.lib")
 add_dependencies(essai_export PixaneVideo)
+
+# Essai du 5.1 créé à partir de la stéréo : build\essai_surround.exe <dossier> [htdemucs.onnx] [vidéo]
+add_executable(essai_surround tests/essai_surround.cpp)
+target_compile_definitions(essai_surround PRIVATE NOMINMAX UNICODE _UNICODE)
+if(MSVC)
+    target_compile_options(essai_surround PRIVATE /utf-8)
+endif()
+target_include_directories(essai_surround PRIVATE "${PIXANE_VCPKG}/include")
+target_link_libraries(essai_surround PRIVATE "${PIXANE_VCPKG}/lib/avformat.lib" "${PIXANE_VCPKG}/lib/avcodec.lib"
+    "${PIXANE_VCPKG}/lib/avutil.lib" "${PIXANE_VCPKG}/lib/swresample.lib")
+add_dependencies(essai_surround pixane_export)
 
 # Essai automatique du HDR10 / HLG : build\essai_hdr.exe <dossier de sortie>
 add_executable(essai_hdr tests/essai_hdr.cpp ${PIXANE_MOTEUR} src/exportation.cpp src/exportation.h)

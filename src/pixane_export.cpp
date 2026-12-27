@@ -9,6 +9,8 @@
 //   morceau_debut= morceau_fin= (images, fin comprise) : seulement ce morceau du montage (aperçu calculé).
 //   sonie=<LUFS> (-14, -16, -23) : le son final est d'abord mesuré (EBU R128, libebur128, MIT), puis monté ou baissé
 //   pour avoir ce volume perçu, sans que la crête dépasse -1 dB.
+//   surround=simple|ia surround_arriere=<0-100> surround_piste=51|20|seul surround_modele=<onnx> : 5.1 créé à partir de la
+//   stéréo, et stéréo d'origine dans une autre piste (voir surround.h).
 // Sortie standard : « progression <image> <total> » plusieurs fois par seconde, puis « fini » ou « erreur ».
 // Code de retour : 0 = fichier écrit, 1 = mauvais appel, 2 = montage illisible, 3 = encodage impossible.
 
@@ -16,6 +18,7 @@
 #include <windows.h>
 #include "copie_transparente.h"
 #include "copie_son.h"
+#include "surround.h"
 #include "filtres_pixane.h"
 
 #include <Mlt.h>
@@ -34,6 +37,7 @@ extern "C" {
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <iterator>
 #include <memory>
 #include <mutex>
@@ -276,6 +280,58 @@ static std::string avecCouleurs(const wchar_t *fichier, const std::string &coule
     return t.replace(c, g - c, couleurs);
 }
 
+// pixane-ia sépare la voix ; arrêté avec nous si l'exportation est annulée. « avance » : 0 à 100.
+static bool separerParIa(const std::vector<std::wstring> &arguments, const std::function<void(int)> &avance)
+{
+    wchar_t ici[MAX_PATH * 4];
+    GetModuleFileNameW(nullptr, ici, MAX_PATH * 4);
+    std::wstring ligne = L"\"" + (std::filesystem::path(ici).parent_path() / L"pixane-ia.exe").wstring() + L"\"";
+    for (const std::wstring &a : arguments)
+        ligne += L" \"" + a + L"\"";
+    SECURITY_ATTRIBUTES sa{sizeof sa, nullptr, TRUE};
+    HANDLE lit = nullptr, ecrit = nullptr;
+    if (!CreatePipe(&lit, &ecrit, &sa, 0))
+        return false;
+    SetHandleInformation(lit, HANDLE_FLAG_INHERIT, 0);
+    HANDLE travail = CreateJobObjectW(nullptr, nullptr);
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION limite{};
+    limite.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    SetInformationJobObject(travail, JobObjectExtendedLimitInformation, &limite, sizeof limite);
+    STARTUPINFOW s{};
+    s.cb = sizeof s;
+    s.dwFlags = STARTF_USESTDHANDLES;
+    s.hStdOutput = ecrit;
+    s.hStdError = GetStdHandle(STD_ERROR_HANDLE);
+    PROCESS_INFORMATION p{};
+    const bool lance = CreateProcessW(nullptr, ligne.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW | CREATE_SUSPENDED,
+                                      nullptr, nullptr, &s, &p);
+    CloseHandle(ecrit);
+    DWORD code = 1;
+    if (lance) {
+        AssignProcessToJobObject(travail, p.hProcess);
+        ResumeThread(p.hThread);
+        std::string texte;
+        char bloc[256];
+        DWORD n = 0;
+        while (ReadFile(lit, bloc, sizeof bloc, &n, nullptr) && n > 0) {
+            texte.append(bloc, n);
+            for (size_t f; (f = texte.find('\n')) != std::string::npos; texte.erase(0, f + 1)) {
+                if (texte.rfind("progression ", 0) == 0)
+                    avance(std::atoi(texte.c_str() + 12));
+                else if (texte.rfind("erreur", 0) == 0)
+                    std::fprintf(stderr, "Separation : %s\n", texte.substr(0, f).c_str());
+            }
+        }
+        WaitForSingleObject(p.hProcess, INFINITE);
+        GetExitCodeProcess(p.hProcess, &code);
+        CloseHandle(p.hThread);
+        CloseHandle(p.hProcess);
+    }
+    CloseHandle(lit);
+    CloseHandle(travail);
+    return code == 0;
+}
+
 static int principal(int argc, wchar_t **argv)
 {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
@@ -300,6 +356,8 @@ static int principal(int argc, wchar_t **argv)
     double nits = 0; // HDR : lumière la plus forte de l'écran de référence, 0 = inconnue
     bool dixBits = false; // vidéo normale gardée en 10 bits
     std::string hdr; // « pq » (HDR10) ou « hlg » : calcul et vidéo en 10 bits, BT.2020
+    std::string surround, surroundModele, surroundPiste = "51"; // 5.1 créé à partir de la stéréo
+    ReglagesSurround reglages51;
     int passes = 1;         // 2 : première passe d'analyse (VP9, AV1), puis l'encodage
     int logoOpacite = 100;  // %
     double logoFondu = 0;   // secondes, au début et à la fin
@@ -325,6 +383,18 @@ static int principal(int argc, wchar_t **argv)
             logoOpacite = std::clamp(std::atoi(arg.c_str() + 13), 0, 100);
         else if (arg.rfind("logo_fondu=", 0) == 0)
             logoFondu = std::clamp(std::atof(arg.c_str() + 11), 0.0, 10.0);
+        else if (arg.rfind("surround=", 0) == 0)
+            surround = arg.substr(9);
+        else if (arg.rfind("surround_modele=", 0) == 0)
+            surroundModele = arg.substr(16);
+        else if (arg.rfind("surround_piste=", 0) == 0)
+            surroundPiste = arg.substr(15);
+        else if (arg.rfind("surround_arriere=", 0) == 0)
+            reglages51.arriere = std::atof(arg.c_str() + 17) / 100;
+        else if (arg.rfind("acodec=", 0) == 0)
+            reglages51.codec = arg.substr(7);
+        else if (arg.rfind("ab=", 0) == 0)
+            reglages51.debit = std::atoi(arg.c_str() + 3);
         else if (arg.rfind("passes=", 0) == 0)
             passes = std::clamp(std::atoi(arg.c_str() + 7), 1, 2);
         else if (arg == "mlt_image_format=yuv420p10" || arg == "mlt_image_format=yuv444p10")
@@ -334,8 +404,13 @@ static int principal(int argc, wchar_t **argv)
         else if (arg.rfind("pixane.mastering=", 0) == 0) // écran de référence : sa lumière la plus forte est écrite en dernier
             nits = std::atof(arg.c_str() + arg.rfind(',') + 1) / 10000;
     }
-    const std::wstring cible = std::wstring(argv[2]) + (copier.empty() ? L"" : L".image.part");
+    const std::wstring cible = std::wstring(argv[2]) + (copier.empty() && surround.empty() ? L"" : L".image.part");
     const std::string cibleUtf8 = utf8(cible.c_str());
+    // fichiers de passage du 5.1, à côté du fichier produit et effacés à la fin (aussi par la file si on annule)
+    const std::wstring base51 = std::wstring(argv[2]) + L".5.1-";
+    const std::wstring son51 = base51 + L"son.part", mix51 = base51 + L"mix.part", ia51 = base51 + L"ia.part",
+                       voix51 = base51 + L"voix.part", musique51 = base51 + L"musique.part", autres51 = base51 + L"autres.part";
+    double crete51 = 0;
 
     // MLT cherche ses modules dans « lib\mlt » et ses données dans « share\mlt » à côté du programme
     _putenv_s("MLT_AVFORMAT_PRODUCER_CACHE", "200"); // comme dans le logiciel (voir moteur.cpp)
@@ -408,8 +483,12 @@ static int principal(int argc, wchar_t **argv)
                 const std::string arg = utf8(argv[i]);
                 const auto egal = arg.find('=');
                 if (egal != std::string::npos && egal > 0 && arg.rfind("copier_", 0) != 0 && arg.rfind("morceau_", 0) != 0
-                    && arg.rfind("sonie=", 0) != 0 && arg.rfind("passes=", 0) != 0 && arg.rfind("hdr=", 0) != 0)
+                    && arg.rfind("sonie=", 0) != 0 && arg.rfind("passes=", 0) != 0 && arg.rfind("hdr=", 0) != 0 && arg.rfind("surround", 0) != 0)
                     e.set(arg.substr(0, egal).c_str(), arg.substr(egal + 1).c_str());
+            }
+            if (!surround.empty()) { // calculé en stéréo, le 5.1 vient ensuite
+                e.set("channels", 2);
+                e.set("frequency", 48000);
             }
         };
         configurer(encodeur);
@@ -422,7 +501,7 @@ static int principal(int argc, wchar_t **argv)
 
         // volume final : mesure du mélange complet, puis un gain sur tout le montage
         const bool mesure = sonieVoulue < 0 && !encodeur.get_int("an") && copier.empty();
-        g_phases = 1 + (mesure ? 1 : 0) + (passes > 1 ? 1 : 0);
+        g_phases = 1 + (mesure ? 1 : 0) + (passes > 1 ? 1 : 0) + (surround.empty() ? 0 : 1) + (surround == "ia" ? 1 : 0);
         std::vector<std::unique_ptr<Mlt::Filter>> gains;
         if (mesure) {
             const int canaux = std::clamp(encodeur.get_int("channels"), 1, 8);
@@ -448,6 +527,59 @@ static int principal(int argc, wchar_t **argv)
         }
         if (mesure)
             ++g_phase;
+        // 5.1 : le mélange stéréo d'abord (sans image, rapide), puis le 5.1 ; l'image sera encodée seule
+        if (!surround.empty()) {
+            bool ok = false;
+            {
+                Mlt::Consumer s(profil, "avformat", utf8(son51.c_str()).c_str());
+                if (s.is_valid()) {
+                    s.set("real_time", -1);
+                    s.set("terminate_on_pause", 1);
+                    s.set("f", "wav");
+                    s.set("acodec", "pcm_f32le");
+                    s.set("channels", 2);
+                    s.set("frequency", 48000);
+                    s.set("vn", 1);
+                    s.set("video_off", 1);
+                    s.connect(montageMlt);
+                    montageMlt.set_speed(1);
+                    montageMlt.seek(0);
+                    if (s.start() == 0) {
+                        while (!s.is_stopped()) {
+                            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                            avancer(montageMlt.position(), total);
+                        }
+                        s.stop();
+                        ok = montageMlt.position() >= total - 2;
+                    }
+                    s.disconnect_all_producers();
+                }
+            }
+            ++g_phase;
+            std::string erreur = "mélange illisible";
+            const std::string son = utf8(son51.c_str()), voix = utf8(voix51.c_str()), autres = utf8(autres51.c_str());
+            if (ok && surround == "ia") {
+                std::wstring modele(surroundModele.size() + 1, L'\0');
+                modele.resize(size_t(MultiByteToWideChar(CP_UTF8, 0, surroundModele.c_str(), int(surroundModele.size()),
+                                                         modele.data(), int(modele.size()))));
+                erreur = "séparation de la voix";
+                ok = sonPourIa(son, utf8(ia51.c_str()), erreur)
+                     && separerParIa({L"separer", ia51, modele, voix51, musique51, autres51},
+                                     [&](int p) { avancer(int(static_cast<long long>(total) * p / 100), total); });
+                ++g_phase;
+            }
+            ok = ok && creerSurround(son, surround == "ia" ? voix : std::string(), surround == "ia" ? autres : std::string(),
+                                     reglages51.arriere, utf8(mix51.c_str()), crete51, erreur);
+            if (!ok) {
+                std::fprintf(stderr, "5.1 : %s\n", erreur.c_str());
+                std::printf("erreur 5.1\n");
+                std::error_code ec;
+                for (const std::wstring &x : {son51, mix51, ia51, voix51, musique51, autres51})
+                    std::filesystem::remove(std::filesystem::path(x), ec);
+                return 5;
+            }
+            encodeur.set("an", 1);
+        }
         std::unique_ptr<Mlt::Filter> filigrane;
         if (const size_t barre = logo.rfind('|'); barre != std::string::npos) {
             double x = 0, y = 0, l = 0, h = 0; // « x%/y%:l%xh% »
@@ -573,6 +705,30 @@ static int principal(int argc, wchar_t **argv)
             }
         }
         std::filesystem::remove(std::filesystem::path(cible), ec);
+    }
+    if (!surround.empty()) {
+        std::error_code ec;
+        if (code == 0) {
+            std::string format, movflags, erreur;
+            for (int i = 3; i < argc; ++i) {
+                const std::string arg = utf8(argv[i]);
+                if (arg.rfind("f=", 0) == 0)
+                    format = arg.substr(2);
+                else if (arg.rfind("movflags=", 0) == 0)
+                    movflags = arg.substr(9);
+            }
+            reglages51.stereo = surroundPiste != "seul";
+            reglages51.stereoDefaut = surroundPiste == "20";
+            if (format == "webm")
+                reglages51.codecStereo = "libopus";
+            if (!assemblerSurround(cibleUtf8, utf8(mix51.c_str()), crete51, utf8(son51.c_str()), reglages51, sortie, format,
+                                   movflags, erreur)) {
+                std::fprintf(stderr, "5.1 : %s\n", erreur.c_str());
+                code = 3;
+            }
+        }
+        for (const std::wstring &x : {cible, son51, mix51, ia51, voix51, musique51, autres51})
+            std::filesystem::remove(std::filesystem::path(x), ec);
     }
     std::printf(code == 0 ? "fini\n" : "erreur encodage\n");
     Mlt::Factory::close();
