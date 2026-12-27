@@ -544,6 +544,8 @@ static int principal(int argc, wchar_t **argv)
                 code = 3;
             else
                 std::printf("progression %d %d\n", total, total);
+            if (encodeur.get_int("pixane.image_refusee")) // taille trop grande pour le codec ou la carte graphique
+                code = 4;
             // l'encodeur de MLT continue sans le son s'il n'a pas pu l'ouvrir : ce n'est pas un export réussi
             if (code == 0 && copier.empty() && !encodeur.get_int("an") && modele == std::wstring::npos) {
                 encodeur.disconnect_all_producers();

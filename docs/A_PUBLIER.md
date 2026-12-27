@@ -24,6 +24,9 @@ Les installateurs gardent le numéro 0.34.0 jusqu'à la prochaine publication.
 
 ## Corrections
 
+- **Exportation** : un montage trop grand pour le format (H.264 : 4096 pixels sur la carte graphique) faisait planter le programme d'exportation ;
+  un message dit maintenant quoi choisir.
+- Assistant IA : ne modifie plus le montage pendant qu'une fenêtre de réglages est ouverte ; il est prévenu.
 - Le panneau EFFETS, replié ou déplié, est retrouvé comme on l'avait laissé.
 - **Effets du son** : le bouton **Ajouter un effet…** ne faisait rien sur un clip de son (ou visait le clip choisi avant), et les réglages
   d'un effet du son n'apparaissaient pas dans PROPRIÉTÉS.

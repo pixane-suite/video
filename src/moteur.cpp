@@ -1086,7 +1086,7 @@ int Moteur::remplacerFichier(const QString &ancien, const QString &nouveau, int 
 void Moteur::couperSonLecture(bool coupe)
 {
     if (m_sortie)
-        m_sortie->set("volume", coupe ? 0.0 : 1.0);
+        m_sortie->set("volume", coupe || qEnvironmentVariableIsSet("PIXANE_ESSAI_SINGE") ? 0.0 : 1.0);
 }
 
 QStringList Moteur::sonsASeparer() const
@@ -5864,6 +5864,8 @@ void Moteur::demarrerSortie()
     m_sortie = std::make_unique<Mlt::Consumer>(*m_profilSortie, "rtaudio");
     if (!m_sortie->is_valid())
         m_sortie = std::make_unique<Mlt::Consumer>(*m_profilSortie, "sdl2_audio");
+    if (qEnvironmentVariableIsSet("PIXANE_ESSAI_SINGE"))   // crash test : sans bruit
+        m_sortie->set("volume", 0.0);
     m_sortie->set("mlt_image_format", "rgba");
     m_sortie->set("real_time", 1); // sauter des images plutôt que ralentir ; plusieurs fils en lecture (fils())
     m_sortie->set("terminate_on_pause", 0);

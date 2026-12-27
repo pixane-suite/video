@@ -1,4 +1,5 @@
 {
+  "Ce format ne sait pas faire une image de cette taille (montage : %1 × %2). Choisissez une taille plus petite, ou un autre format (H.265 va jusqu'à 8192 pixels, H.264 souvent 4096).": "This format cannot make a picture of this size (edit: %1 × %2). Choose a smaller size, or another format (H.265 goes up to 8192 pixels, H.264 often 4096).",
   "Dossier de Claude Code": "Claude Code folder",
   "Claude Code s'ouvre toujours dans ce dossier, quel que soit le projet ouvert : il y retrouve sa mémoire, ses consignes et ses conversations": "Claude Code always opens in this folder, whichever project is open: it finds its memory, instructions and conversations there",
   "Choisir un dossier": "Choose a folder",

@@ -92,6 +92,9 @@
 #include "moteur_ia.h"
 
 #include <clocale>
+#include "ecran_essais.h"
+#include "singe.h"
+
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
@@ -142,6 +145,7 @@ int main(int argc, char *argv[])
     jb::demarrer(L"Pixane Video", PIXANE_VERSION);
     jb::detail(false);   // le mode dépannage repart éteint à chaque démarrage (et après une relance)
     echelleInterface();
+    Singe::isoler();
     QApplication app(argc, argv);
     jb::installerQt();
     // réglages dans le registre : HKCU\Software\Pixane\Pixane Video
@@ -223,6 +227,7 @@ int main(int argc, char *argv[])
     int code = 0;
     {
         auto fenetre = std::make_unique<Fenetre>();
+        surEcranEssais(fenetre.get());
         if (tutoscaptures::demande())
             tutoscaptures::preparer(fenetre.get());
         fenetre->show();
@@ -248,6 +253,8 @@ int main(int argc, char *argv[])
                 f->close();
             });
         fenetre->demarrerAvec(demandes);
+        if (Singe::demande())   // crash test (singe.h)
+            fenetre->essaiSinge();
         // essais : PIXANE_ESSAI_FENETRES=<fichier> : attente consultable, boutons des fenêtres (voir fenetres_travail.cpp)
         if (const QString e = qEnvironmentVariable("PIXANE_ESSAI_FENETRES"); !e.isEmpty())
             QTimer::singleShot(2500, fenetre.get(), [f = fenetre.get(), e] { FenetresTravail::essayer(f, e); });

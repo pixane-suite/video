@@ -2031,6 +2031,14 @@ void FileExport::termine(int code)
             while (lignes.size() > 6)
                 lignes.removeFirst();
             t->erreur = lignes.join(QLatin1Char('\n')).trimmed();
+            if (code == 4) { // pixane-export : l'encodeur d'images n'a pas voulu s'ouvrir
+                QSize taille;
+                double rapport = 0, ips = 0;
+                int images = 0;
+                exportation::profilMontage(t->montage, &taille, &rapport, &ips, &images);
+                t->erreur = tr("Ce format ne sait pas faire une image de cette taille (montage : %1 × %2). Choisissez une taille plus petite, ou un autre format (H.265 va jusqu'à 8192 pixels, H.264 souvent 4096).").arg(taille.width()).arg(taille.height())
+                            + QLatin1Char('\n') + t->erreur;
+            }
             jb::ecrire(jb::Partie::Exportation, jb::Niveau::Erreur, "exportation en échec (code %d, %s)\n%s", code, (QStringLiteral(".") + QFileInfo(t->fichier).suffix().toLower()).toUtf8().constData(), qUtf8Printable(m_journal.right(3000)));
             QFile::remove(t->fichier);
             QFile::remove(t->fichier + QStringLiteral(".image.part"));

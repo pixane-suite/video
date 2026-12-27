@@ -383,6 +383,10 @@ assistant::Reponse Fenetre::executerAssistant(const QString &nom, const QJsonObj
     auto &e = *m_assistantEtat;
     const Moteur::Instantane avant = m_moteur->instantane();
     const int numero = m_moteur->numeroEtat();
+    // une fenêtre de Pixane est ouverte (réglages, question) : elle se sert du projet tel qu'il est
+    if (const QWidget *fen = QApplication::activeModalWidget(); fen && modifie)
+        return assistant::Reponse::echec(QStringLiteral("A window is open in Pixane Video: \"%1\". Nothing was done: ask the user to close it, then call this tool again.")
+                                  .arg(fen->windowTitle()));
     const bool nouvelle = modifie && !e.session;
     assistant::Reponse r;
     m_moteur->assistantAgit(modifie);
