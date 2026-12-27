@@ -97,7 +97,7 @@ la dernière rubrique vue).
   **Parcourir…** pour en choisir un autre, la flèche pour revenir au dossier de base. Le dossier de travail contient
   des fichiers refaits automatiquement (images des titres, motifs des transitions, copies allégées, vignettes, formes
   d'onde, calculs du détourage…). Sa taille est affichée ; **Vider le dossier de travail** libère la place sans
-  toucher aux projets, aux médias ni aux exportations. **Ménage automatique** : au démarrage, en arrière-plan, les
+  toucher aux projets, aux médias ni aux exportations ; ce dont la file d'exportation a besoin est gardé. **Ménage automatique** : au démarrage, en arrière-plan, les
   fichiers qui n'ont pas servi depuis le nombre de jours choisi (30 de base) sont effacés, et l'aperçu calculé peut être
   limité à une taille (en Go ; les plus anciens partent d'abord). Seulement ce qui se refait tout seul (aperçu calculé,
   copies allégées, vignettes, formes d'onde) ; ceux du montage ouvert ne sont jamais effacés, ni les calculs de l'IA
@@ -1494,6 +1494,9 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
   rendu tel quel, avec ses annulations. Une barre au-dessus de l'aperçu propose **Mettre à jour l'exportation** (la ligne
   reprend le montage modifié et les réglages choisis) ou **Abandonner les changements**. Fermer Pixane Video ou ouvrir un
   autre projet pose d'abord la même question. Pour les exportations ajoutées à partir de cette version.
+- **Fichiers manquants** : avant chaque calcul, Pixane Video vérifie que tous les fichiers du montage sont là. Les
+  images des titres et les titres de Pixane Motion effacés du dossier de travail sont refaits. S'il manque une vidéo ou
+  un son, l'exportation s'arrête et dit lequel : jamais de vidéo incomplète.
 - **Refaire** (flèche ronde d'une ligne finie, en échec ou annulée) : relance la même exportation, avec le même montage
   et les mêmes réglages. Si le fichier existe, Pixane Video demande avant de le remplacer. Possible tant que la ligne est
   dans la liste (30 jours après la fermeture de Pixane Video, réglable : voir plus bas).

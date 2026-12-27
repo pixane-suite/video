@@ -2,10 +2,13 @@
 #include "hdr.h"
 #include "dossiers.h"
 #include "fichiers_tenus.h"
+#include "moteur.h"
+#include "projets_motion.h"
 #include <QDateTime>
 #include "journal_bord.h"
 
-#include <QCoreApplication>
+#include <QApplication>
+#include <QPointer>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
@@ -955,6 +958,119 @@ bool profilMontage(const QString &cheminMontage, QSize *taille, double *rapport,
     return true;
 }
 
+QStringList fichiersCites(const QString &cheminMontage)
+{
+    QFile f(cheminMontage);
+    if (!f.open(QIODevice::ReadOnly))
+        return {};
+    const QString travail = QDir::cleanPath(dossiers::travail()) + QLatin1Char('/');
+    static const QRegularExpression complet(QStringLiteral("^([A-Za-z]:[/\\\\]|//|\\\\\\\\)"));
+    static const QRegularExpression vitesse(QStringLiteral("^-?[\\d.]+:(?=[A-Za-z]:|//|\\\\\\\\)")); // « 0.5:C:/film.mp4 »
+    static const QRegularExpression duree(QStringLiteral("^\\d+\\|"));                            // « 12|C:/titre.qoi »
+    static const QRegularExpression serie(QStringLiteral("%\\d*d|\\.all\\.|[*?]"));                // suites d'images
+    QStringList l;
+    QSet<QString> vus;
+    QXmlStreamReader x(&f);
+    while (!x.atEnd()) {
+        if (x.readNext() != QXmlStreamReader::StartElement || x.name() != QLatin1String("property"))
+            continue;
+        const QString nom = x.attributes().value(QLatin1String("name")).toString();
+        const QString valeur = x.readElementText(QXmlStreamReader::SkipChildElements);
+        const bool toujours = nom == QLatin1String("resource") || nom == QLatin1String("warp_resource")
+                              || nom == QLatin1String("liste") || nom == QLatin1String("fichier") || nom == QLatin1String("texte");
+        for (QString v : valeur.split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
+            v.remove(nom == QLatin1String("liste") ? duree : vitesse);
+            if (!complet.match(v).hasMatch() || serie.match(v).hasMatch())
+                continue;
+            v = QDir::cleanPath(QDir::fromNativeSeparators(v));
+            if ((toujours || v.startsWith(travail, Qt::CaseInsensitive)) && !vus.contains(v)) {
+                vus.insert(v);
+                l << v;
+            }
+        }
+    }
+    return l;
+}
+
+static QStringList manquants(const QString &montage)
+{
+    QStringList l = fichiersCites(montage);
+    l.removeIf([](const QString &f) { return QFileInfo::exists(f); });
+    return l;
+}
+
+static bool refaireMontage(const QString &montage)
+{
+    QFile f(FileExport::projetDe(montage));
+    if (!f.open(QIODevice::ReadOnly))
+        return false;
+    QJsonObject projet = QJsonDocument::fromJson(f.readAll()).object();
+    f.close();
+    QSize taille;
+    double rapport = 0, ips = 0;
+    int images = 0;
+    if (projet.isEmpty() || !profilMontage(montage, &taille, &rapport, &ips, &images))
+        return false;
+    QJsonObject m = projet.value("montage").toObject();
+    projets_motion::retrouver(m, qobject_cast<QApplication *>(QCoreApplication::instance()) ? QApplication::activeWindow() : nullptr, true);
+    const QString nouveau = montage + QStringLiteral(".nouveau");
+    QFile::remove(nouveau);
+    {
+        Moteur moteur;
+        QStringList absents;
+        if (!moteur.depuisJson(m, QString(), &absents) || !absents.isEmpty() || !moteur.enregistrerMontage(nouveau))
+            return false;
+        if ((taille != moteur.tailleImage() || std::abs(rapport - moteur.rapportAffichage()) > 0.01) && !adapterTaille(nouveau, taille)) {
+            QFile::remove(nouveau);
+            return false;
+        }
+        moteur.vider();
+    }
+    QFile::remove(montage);
+    if (!QFile::rename(nouveau, montage))
+        return false;
+    projet.insert("montage", m); // un titre recalculé peut avoir changé de dossier
+    QSaveFile s(FileExport::projetDe(montage));
+    if (s.open(QIODevice::WriteOnly) && s.write(QJsonDocument(projet).toJson()) > 0)
+        s.commit();
+    return true;
+}
+
+bool preparerMontage(const QString &cheminMontage, QString *erreur)
+{
+    QStringList l = manquants(cheminMontage);
+    if (l.isEmpty())
+        return true;
+    // seulement ce que le logiciel sait refaire seul, tout de suite : images des titres, motifs, titres de Pixane Motion
+    static const QRegularExpression refaisable(
+        QStringLiteral("/(titres|motifs)/[^/]+$|/motion/[0-9a-f]{20}(_[0-9a-f]{12})?/[^/]+$"), QRegularExpression::CaseInsensitiveOption);
+    if (std::all_of(l.begin(), l.end(), [](const QString &f) { return refaisable.match(f).hasMatch(); })) {
+        const int n = int(l.size());
+        const bool fait = refaireMontage(cheminMontage);
+        l = manquants(cheminMontage);
+        if (fait && l.isEmpty()) {
+            jb::ecrire(jb::Partie::Exportation, jb::Niveau::Info, "exportation : %d fichier(s) de travail effacé(s), refaits", n);
+            return true;
+        }
+    }
+    const QString travail = QDir::cleanPath(dossiers::travail()) + QLatin1Char('/');
+    const bool effaces = std::any_of(l.begin(), l.end(), [&](const QString &f) { return f.startsWith(travail, Qt::CaseInsensitive); });
+    QStringList noms;
+    for (const QString &f : std::as_const(l))
+        noms << QDir::toNativeSeparators(f);
+    if (erreur) {
+        *erreur = FileExport::tr("Exportation pas faite : la vidéo aurait été incomplète, des fichiers du montage sont introuvables.")
+                  + QLatin1Char('\n') + noms.mid(0, 4).join(QLatin1Char('\n'));
+        if (noms.size() > 4)
+            *erreur += QLatin1Char('\n') + FileExport::tr("… et %1 autre(s)").arg(noms.size() - 4);
+        *erreur += QLatin1Char('\n')
+                   + (effaces ? FileExport::tr("Clic droit > « Modifier le montage sur la ligne de temps… » : ce qui a été effacé du dossier de travail est refait, puis « Mettre à jour l'exportation ».")
+                              : FileExport::tr("Remettez ces fichiers à leur place (ou rebranchez leur disque), puis « Refaire »."));
+    }
+    jb::ecrire(jb::Partie::Exportation, jb::Niveau::Erreur, "exportation pas faite : %d fichier(s) du montage introuvable(s)", int(l.size()));
+    return false;
+}
+
 bool adapterTaille(const QString &cheminMontage, QSize taille)
 {
     QFile f(cheminMontage);
@@ -1253,6 +1369,29 @@ static void effacerMontage(const QString &montage)
 {
     QFile::remove(montage);
     QFile::remove(FileExport::projetDe(montage));
+}
+
+QSet<QString> FileExport::fichiersUtiles(const QString &dossier)
+{
+    QSet<QString> s;
+    auto garder = [&s](const QString &f) { s.insert(QDir::cleanPath(f).toLower()); };
+    for (const QFileInfo &i : QDir(dossier).entryInfoList({QStringLiteral("liste-*.json")}, QDir::Files)) {
+        const QString liste = i.absoluteFilePath();
+        garder(liste);
+        garder(liste + QStringLiteral(".verrou"));
+        for (const QJsonValue &v : lireListe(liste)) {
+            const QString montage = v.toObject().value("montage").toString();
+            garder(montage);
+            garder(projetDe(montage));
+            for (const QString &f : exportation::fichiersCites(montage)) {
+                garder(f);
+                if (f.contains(QLatin1String("/motion/"))) // le titre calculé et de quoi il vient
+                    for (const char *n : {"source.txt", "choix.json"})
+                        garder(QFileInfo(f).absolutePath() + QLatin1Char('/') + QLatin1String(n));
+            }
+        }
+    }
+    return s;
 }
 
 void FileExport::oublierListe(const QString &fichierListe)
@@ -1892,7 +2031,7 @@ void FileExport::adopterFile(const QString &fichier, bool libre)
 
 void FileExport::suivante(int premiere)
 {
-    if (!m_demarree) // attend « Démarrer »
+    if (!m_demarree || m_preparation) // attend « Démarrer », ou une exportation est en train de partir
         return;
     Tache *t = trouver(premiere);
     if (t && t->etat != Etat::Attente)
@@ -1911,6 +2050,35 @@ void FileExport::suivante(int premiere)
     m_journal.clear();
     t->etat = Etat::EnCours;
     t->debutMs = m_horloge.elapsed();
+    // tous les fichiers du montage sont-ils là ? (le calcul d'un titre de Pixane Motion laisse vivre la fenêtre : la liste
+    // peut changer entre-temps)
+    {
+        const int id = t->id;
+        const QString montage = t->montage;
+        QString erreur;
+        const QPointer<FileExport> moi(this);
+        m_preparation = true;
+        emit tacheChangee(id);
+        const bool pret = !QFileInfo::exists(montage) || exportation::preparerMontage(montage, &erreur);
+        if (!moi)
+            return;
+        m_preparation = false;
+        t = trouver(id);
+        if (!t || t->etat != Etat::EnCours || !pret) {
+            m_enCours = 0;
+            if (t && t->etat == Etat::EnCours) {
+                t->etat = Etat::Erreur;
+                t->erreur = erreur;
+                t->finLe = QDateTime::currentMSecsSinceEpoch();
+                emit tacheChangee(id);
+            }
+            suivante();
+            enregistrerListe();
+            return;
+        }
+        m_proteges.remove(id); // des fichiers ont pu être refaits : tenus eux aussi
+        proteger();
+    }
     QDir().mkpath(QFileInfo(t->fichier).absolutePath());
 
     m_processus = new QProcess(this);
@@ -2058,6 +2226,9 @@ void FileExport::annuler(int id)
         t->etat = Etat::Annule; // montage gardé pour « Refaire », effacé en retirant la ligne
         emit tacheChangee(id);
         enregistrerListe();
+    } else if (m_preparation && t->id == m_enCours) { // pas encore lancée : suivante() la laissera
+        t->etat = Etat::Annule;
+        emit tacheChangee(id);
     } else if ((t->etat == Etat::EnCours || t->etat == Etat::EnPause) && m_processus && t->id == m_enCours) {
         t->etat = Etat::Annule;
         m_processus->kill(); // termine() suivra (un processus suspendu s'arrête aussi)

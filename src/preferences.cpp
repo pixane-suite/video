@@ -268,13 +268,14 @@ DialoguePreferences::DialoguePreferences(QWidget *parent)
             const QString d = dossiers::travail();
             if (QMessageBox::question(this, tr("Préférences"),
                                       tr("Vider le dossier de travail ?\n%1\n\nCes fichiers seront refaits si besoin. Les "
-                                         "projets, les médias et les exportations ne sont pas touchés.")
+                                         "projets, les médias et les exportations ne sont pas touchés, et ce dont la "
+                                         "file d'exportation a besoin est gardé.")
                                           .arg(QDir::toNativeSeparators(d)))
                 != QMessageBox::Yes)
                 return;
             emit avantVider();
             QApplication::setOverrideCursor(Qt::WaitCursor);
-            dossiers::vider(d);
+            dossiers::vider(d, FileExport::fichiersUtiles(dossiers::travail(QStringLiteral("exports"))));
             QApplication::restoreOverrideCursor();
             m_vide = true;
             emit travailVide();

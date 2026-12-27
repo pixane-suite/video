@@ -133,14 +133,22 @@ qint64 taille(const QString &chemin)
     return total;
 }
 
-bool vider(const QString &chemin)
+bool vider(const QString &chemin, const QSet<QString> &garder)
 {
     QDir d(chemin);
     if (!d.exists())
         return true;
     bool ok = true;
     for (const QFileInfo &f : d.entryInfoList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot))
-        ok &= f.isDir() ? QDir(f.absoluteFilePath()).removeRecursively() : QFile::remove(f.absoluteFilePath());
+        if (!f.isDir()) {
+            if (!garder.contains(QDir::cleanPath(f.absoluteFilePath()).toLower()))
+                ok &= QFile::remove(f.absoluteFilePath());
+        } else if (garder.isEmpty()) {
+            ok &= QDir(f.absoluteFilePath()).removeRecursively();
+        } else {
+            ok &= vider(f.absoluteFilePath(), garder);
+            QDir().rmdir(f.absoluteFilePath()); // seulement s'il est vide
+        }
     return ok;
 }
 

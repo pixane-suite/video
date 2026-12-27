@@ -92,7 +92,8 @@ again on the last section seen).
   automatic backups and **work folder** (`%LOCALAPPDATA%\Pixane\Pixane Video\travail`). **Browse…** to choose
   another one, the arrow to go back to the default folder. The work folder holds files that are remade
   automatically (title pictures, transition patterns, light copies, thumbnails, waveforms, cutout computations…).
-  Its size is shown; **Empty the work folder** frees the space without touching projects, media or exports.
+  Its size is shown; **Empty the work folder** frees the space without touching projects, media or exports; what the
+  export queue needs is kept.
   **Automatic clean-up**: at start-up, in the background, files not used for the chosen number of days (30 by
   default) are deleted, and the rendered preview can be limited to a size (in GB; the oldest go first). Only what is
   remade automatically (rendered preview, light copies, thumbnails, waveforms); those of the open sequence are never
@@ -1438,6 +1439,9 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
   history. A bar above the preview offers **Update the export** (the line takes the changed edit and the chosen settings) or
   **Discard the changes**. Closing Pixane Video or opening another project asks the same question first. For exports added
   from this version on.
+- **Missing files**: before each export, Pixane Video checks that every file of the edit is there. Title pictures and
+  Pixane Motion titles deleted from the work folder are made again. If a video or a sound is missing, the export stops
+  and says which one: never an incomplete video.
 - **Redo** (round arrow on a finished, failed or cancelled line): runs the same export again, with the same edit and the
   same settings. If the file exists, Pixane Video asks before replacing it. Possible as long as the line is in the list
   (30 days after Pixane Video closes, adjustable: see below).

@@ -24,6 +24,9 @@ Les installateurs gardent le numéro 0.34.0 jusqu'à la prochaine publication.
 
 ## Corrections
 
+- **Bandeaux et titres absents de la vidéo exportée** : si le dossier de travail avait été vidé après la mise en file, l'exportation se faisait
+  sans eux, sans rien dire. Ils sont maintenant refaits avant le calcul ; s'il manque un fichier du montage, l'exportation s'arrête et dit lequel.
+  « Vider le dossier de travail » garde ce dont la file a besoin.
 - **Exportation** : un montage trop grand pour le format (H.264 : 4096 pixels sur la carte graphique) faisait planter le programme d'exportation ;
   un message dit maintenant quoi choisir.
 - Assistant IA : ne modifie plus le montage pendant qu'une fenêtre de réglages est ouverte ; il est prévenu.

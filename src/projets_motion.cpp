@@ -160,7 +160,7 @@ QString source(const QString &fichier)
     return QString::fromUtf8(f.readAll()).trimmed();
 }
 
-QString calculer(const QString &pixmot, QWidget *parent, const Choix &choix)
+QString calculer(const QString &pixmot, QWidget *parent, const Choix &choix, bool muet)
 {
     const QString sortie = rendu(pixmot, choix);
     if (QFileInfo::exists(sortie))
@@ -168,7 +168,7 @@ QString calculer(const QString &pixmot, QWidget *parent, const Choix &choix)
     const QString motion = dossierMotion();
     if (motion.isEmpty()) {
         jb::ecrire(jb::Partie::Projet, jb::Niveau::Attention, "projet Pixane Motion %s : Pixane Motion introuvable", qUtf8Printable(pixmot));
-        if (fenetres())
+        if (fenetres() && !muet)
             QMessageBox::information(parent, QStringLiteral("Pixane Video"),
                                  tr("« %1 » est un projet Pixane Motion. Pour le poser dans le montage, installez Pixane "
                                     "Motion (Suite Pixane) : Pixane Video lui demande de calculer l'animation.")
@@ -257,7 +257,7 @@ QString calculer(const QString &pixmot, QWidget *parent, const Choix &choix)
     QFile::remove(sortie);
     if (!annule) {
         jb::ecrire(jb::Partie::Projet, jb::Niveau::Erreur, "calcul du projet Pixane Motion impossible : %s", qUtf8Printable(erreur));
-        if (fenetres())
+        if (fenetres() && !muet)
             QMessageBox::warning(parent, QStringLiteral("Pixane Video"),
                              tr("Pixane Motion n'a pas pu calculer « %1 » :\n%2")
                                  .arg(QFileInfo(pixmot).fileName(), erreur.isEmpty() ? tr("erreur inconnue") : erreur));
@@ -409,7 +409,7 @@ QJsonObject versJson(const QString &fichier)
     return {{"source", s}, {"reglages", c.reglages}, {"duree", c.duree}, {"echelle", c.echelle}};
 }
 
-void retrouver(QJsonObject &montage, QWidget *parent)
+void retrouver(QJsonObject &montage, QWidget *parent, bool muet)
 {
     QHash<QString, QString> refaits; // ancien chemin -> nouveau (vide : impossible)
     QJsonArray clips = montage["clips"].toArray();
@@ -417,7 +417,7 @@ void retrouver(QJsonObject &montage, QWidget *parent)
     for (qsizetype i = 0; i < clips.size(); ++i) // éléments fusionnés : leurs clips aussi
         if (QJsonObject c = clips[i].toObject(); c.contains("contenu")) {
             QJsonObject k = c["contenu"].toObject();
-            retrouver(k, parent);
+            retrouver(k, parent, muet);
             c["contenu"] = k;
             clips[i] = c;
             dedans = true;
@@ -434,7 +434,7 @@ void retrouver(QJsonObject &montage, QWidget *parent)
         choix.duree = m["duree"].toDouble();
         choix.echelle = std::max(1.0, m["echelle"].toDouble(1));
         const QString s = m["source"].toString();
-        refaits[chemin] = QFileInfo::exists(s) && !dossierMotion().isEmpty() ? calculer(s, parent, choix) : QString();
+        refaits[chemin] = QFileInfo::exists(s) && !dossierMotion().isEmpty() ? calculer(s, parent, choix, muet) : QString();
     }
     QJsonArray l;
     for (const QJsonValue &v : clips) {

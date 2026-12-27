@@ -11,6 +11,7 @@
 #include <QObject>
 #include <QSize>
 #include <QString>
+#include <QSet>
 #include <QStringList>
 #include <QVector>
 
@@ -137,6 +138,13 @@ bool adapterTaille(const QString &cheminMontage, QSize taille);
 // taille, proportions, cadence et durée (images) d'un montage enregistré pour la file ; faux s'il est illisible
 bool profilMontage(const QString &cheminMontage, QSize *taille, double *rapport, double *ips, int *duree);
 
+// Fichiers cités par un montage enregistré (vidéos, sons, images des titres, titres de Pixane Motion calculés, motifs…).
+QStringList fichiersCites(const QString &cheminMontage);
+// Avant de calculer : tous ces fichiers doivent être là, sinon la vidéo sortirait sans eux (27/12/2026 : dossier de travail
+// vidé entre la mise en file et le calcul, bandeaux de titre absents). Titres et motifs effacés : refaits d'après la copie
+// du projet. Faux, avec l'explication, s'il en manque encore.
+bool preparerMontage(const QString &cheminMontage, QString *erreur);
+
 QString programme(); // chemin de pixane-export.exe
 // Attache un processus lancé à Pixane Video : s'il plante ou est coupé, Windows l'arrête aussi.
 void attacherAuLogiciel(qint64 pid);
@@ -235,6 +243,9 @@ public:
     static bool garderFinies();
     static int joursFinies();
     static void reglerFinies(bool garder, int jours);
+    // fichiers que les exportations gardées dans ce dossier utilisent encore (chemins en minuscules) : « Vider le dossier de
+    // travail » les laisse
+    static QSet<QString> fichiersUtiles(const QString &dossier);
     static void oublierListe(const QString &fichierListe); // efface la liste et ses montages
     void garderPourPlusTard(); // fermeture : arrête le calcul mais garde la liste pour le prochain démarrage
 
@@ -278,6 +289,7 @@ private:
     QHash<int, std::vector<std::shared_ptr<class FichierTenu>>> m_proteges; // par exportation
     QProcess *m_processus = nullptr;
     int m_enCours = 0;
+    bool m_preparation = false; // celle qui part : ses fichiers sont vérifiés, son calcul n'est pas encore lancé
     bool m_demarree = false; // les exportations en attente partent l'une après l'autre
     int m_prochainId = 1;
     QString m_journal;      // ce que l'encodeur a écrit (pour expliquer une erreur)

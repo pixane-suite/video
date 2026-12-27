@@ -3,7 +3,9 @@
 // Usage : essai_export.exe <vidéo de 150 images à 25 i/s> <dossier de sortie>
 // Renvoie 0 si tout est juste.
 
+#include "../src/dossiers.h"
 #include "../src/etiquettes.h"
+#include "../src/projets_motion.h"
 #include "../src/exportation.h"
 #include "../src/moteur.h"
 #include "../src/volume_r128.h"
@@ -12,11 +14,13 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
 #include <QSettings>
+#include <QTimer>
 
 #include <Mlt.h>
 
@@ -430,10 +434,132 @@ void essaiSons(const QString &video, const QDir &dossier)
 }
 } // namespace
 
+// Dossier de travail vidé entre la mise en file et le calcul (chrypox, 27/12/2026 : bandeaux absents des vidéos) :
+// PIXANE_ESSAI_MANQUANTS=<titre .pixmot> ; à lancer avec LOCALAPPDATA à part.
+void essaiManquants(const QString &videoOriginale, const QDir &dossier, const QString &pixmot)
+{
+    const QString video = dossier.filePath(QStringLiteral("source.mp4"));
+    QFile::remove(video);
+    QFile::copy(videoOriginale, video);
+    const QString travail = dossiers::travail(), exports = dossiers::travail(QStringLiteral("exports"));
+    auto attendre = [](const std::function<bool()> &fait, int ms) {
+        QElapsedTimer c;
+        c.start();
+        while (!fait() && c.elapsed() < ms)
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+        return fait();
+    };
+    exportation::Reglages r;
+    r.format = QStringLiteral("mp4");
+    r.video = QStringLiteral("h264");
+    r.cote = 360;
+    QStringList pr;
+    QString modele = exports + QStringLiteral("/modele.mlt");
+    {
+        Moteur m;
+        verifier(m.ajouterALaFin(video) > 0, "montage : la vidéo");
+        const QString mov = projets_motion::calculer(pixmot, nullptr);
+        verifier(!mov.isEmpty() && m.poser(mov, 0, m.pisteVideo(1)) > 0, "montage : titre de Pixane Motion");
+        Titre t = titres::parDefaut(QStringLiteral("legende"));
+        t.texte = QStringLiteral("Essai du titre");
+        verifier(m.ajouterTitre(t, 10) > 0, "montage : titre");
+        const QSize taille = exportation::tailleExport(m.tailleImage(), m.rapportAffichage(), r);
+        pr = exportation::proprietes(r, taille, m.ips());
+        verifier(m.enregistrerMontage(modele) && exportation::adapterTaille(modele, taille), "montage enregistré");
+        QFile p(FileExport::projetDe(modele));
+        verifier(p.open(QIODevice::WriteOnly) && p.write(QJsonDocument(QJsonObject{{"montage", m.versJson(QString())}}).toJson()) > 0, "copie du projet");
+        m.vider();
+    }
+    int numero = 0;
+    auto poser = [&](FileExport &q, const QString &nom) {
+        const QString mk = exports + QStringLiteral("/essai-%1.mlt").arg(++numero);
+        QFile::copy(modele, mk);
+        QFile::copy(FileExport::projetDe(modele), FileExport::projetDe(mk));
+        QFile::remove(dossier.filePath(nom));
+        return q.ajouter(dossier.filePath(nom), mk, pr, QStringLiteral("Essai"), r.json());
+    };
+    using E = FileExport::Etat;
+    const QString liste = dossier.filePath(QStringLiteral("manquants.pixfile"));
+    QString err;
+    int cites = 0;
+    {
+        FileExport f;
+        const int a = poser(f, QStringLiteral("reference.mp4"));
+        cites = int(exportation::fichiersCites(f.tache(a)->montage).size());
+        f.demarrer();
+        verifier(attendre([&] { return f.tache(a)->etat == E::Fini; }, 120000), QStringLiteral("référence exportée (%1 fichiers cités)").arg(cites));
+        poser(f, QStringLiteral("apres-vidage.mp4"));
+        verifier(f.enregistrerFile(liste, &err), "file enregistrée " + err);
+        f.toutArreter();
+    }
+    // sa copie du modèle est mise de côté, puis tout le dossier de travail est effacé, logiciel fermé
+    const QString cote = dossier.filePath(QStringLiteral("modele.mlt"));
+    for (const QString &x : {cote, FileExport::projetDe(cote)})
+        QFile::remove(x);
+    QFile::copy(modele, cote);
+    QFile::copy(FileExport::projetDe(modele), FileExport::projetDe(cote));
+    modele = cote;
+    verifier(dossiers::vider(travail) && QDir(travail).isEmpty(), "dossier de travail vidé");
+    {
+        FileExport f;
+        dossiers::travail(QStringLiteral("exports"));
+        verifier(f.ouvrirFile(liste, &err) == 1, "file rouverte " + err);
+        f.demarrer();
+        const auto &t = f.taches().first();
+        verifier(attendre([&] { return t.etat == E::Fini || t.etat == E::Erreur; }, 180000) && t.etat == E::Fini,
+                 "titres effacés : refaits, puis exportés " + t.erreur);
+        verifier(exportation::fichiersCites(t.montage).size() == cites, "autant de fichiers cités qu'avant");
+    }
+    {   // file en attente, logiciel ouvert : « Vider » laisse ce dont elle a besoin
+        FileExport f;
+        f.activerListe(exports);
+        const int a = poser(f, QStringLiteral("garde.mp4"));
+        const int nb = poser(f, QStringLiteral("annule-pendant.mp4"));
+        QString perdu;
+        exportation::preparerMontage(f.tache(a)->montage, &perdu); // les titres sont là
+        f.pauser(a, true);
+        f.pauser(a, false);
+        QFile inutile(dossiers::travail(QStringLiteral("titres")) + QStringLiteral("/inutile.qoi"));
+        inutile.open(QIODevice::WriteOnly);
+        inutile.close();
+        dossiers::vider(travail, FileExport::fichiersUtiles(exports));
+        const QStringList l = exportation::fichiersCites(f.tache(a)->montage);
+        verifier(l.size() == cites && std::all_of(l.begin(), l.end(), [](const QString &x) { return QFileInfo::exists(x); })
+                     && !inutile.exists() && QFileInfo::exists(f.tache(nb)->montage),
+                 "Vider : les fichiers de la file sont gardés, les autres effacés");
+        // annulée pendant que ses titres sont refaits : pas d'exportation, la suivante part
+        f.toutArreter();
+    }
+    {   // annuler, retirer et modifier pendant la préparation : rien ne se mélange
+        dossiers::vider(travail);
+        dossiers::travail(QStringLiteral("exports"));
+        FileExport f;
+        const int a = poser(f, QStringLiteral("prep-a.mp4")), b = poser(f, QStringLiteral("prep-b.mp4"));
+        QTimer::singleShot(50, &f, [&] { f.demarrer(); f.annuler(a); f.retirer(a); f.modifier(b, dossier.filePath(QStringLiteral("prep-b.mp4")), pr, QStringLiteral("B"), r.json()); });
+        f.demarrer();
+        verifier(attendre([&] { return f.tache(b) && f.tache(b)->etat == E::Fini; }, 180000) && (!f.tache(a) || f.tache(a)->etat == E::Annule)
+                     && !QFileInfo::exists(dossier.filePath(QStringLiteral("prep-a.mp4"))),
+                 "annulée pendant la préparation : pas exportée, la suivante l'est");
+    }
+    {   // source disparue : message clair, aucun fichier incomplet, la suivante continue
+        QFile::rename(video, video + QStringLiteral(".parti"));
+        FileExport f;
+        const int a = poser(f, QStringLiteral("incomplet.mp4"));
+        f.demarrer();
+        verifier(attendre([&] { return f.tache(a)->etat == E::Erreur; }, 60000) && !QFileInfo::exists(dossier.filePath(QStringLiteral("incomplet.mp4")))
+                     && f.tache(a)->erreur.contains(QStringLiteral("source.mp4")) && !f.occupe(),
+                 "vidéo disparue : exportation refusée, expliquée");
+        std::printf("%s\n", qPrintable(f.tache(a)->erreur));
+        QFile::rename(video + QStringLiteral(".parti"), video);
+        f.refaire(a);
+        verifier(attendre([&] { return f.tache(a)->etat == E::Fini; }, 120000), "vidéo revenue : Refaire suffit");
+    }
+}
+
 int main(int argc, char *argv[])
 {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
-    QCoreApplication app(argc, argv);
+    QGuiApplication app(argc, argv); // les titres sont dessinés avec des polices
     // réglages à part (préréglages à soi), jamais ceux de la vraie installation ; effacés à la fin
     QCoreApplication::setOrganizationName(QStringLiteral("Pixane"));
     QCoreApplication::setApplicationName(qEnvironmentVariable("PIXANE_REGLAGES", QStringLiteral("Pixane Video essai export"))); // deux parties en même temps
@@ -448,6 +574,13 @@ int main(int argc, char *argv[])
     QDir().mkpath(dossier.absolutePath());
     const bool nvidia = exportation::nvencDisponible();
     std::printf("        carte NVIDIA (NVENC) : %s\n", nvidia ? "oui" : "non");
+    if (const QString pm = qEnvironmentVariable("PIXANE_ESSAI_MANQUANTS"); !pm.isEmpty()) {
+        essaiManquants(video, dossier, pm);
+        QSettings().clear();
+        Moteur::arreter();
+        std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);
+        return g_erreurs ? 1 : 0;
+    }
     if (qEnvironmentVariableIsSet("PIXANE_ESSAI_SONS")) { // seulement le son (AC3, 5.1, copie)
         essaiSons(video, dossier);
         QSettings().clear();

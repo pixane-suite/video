@@ -48,7 +48,8 @@ QString source(const QString &fichier);             // .pixmot d'origine d'un fi
 Choix choixDe(const QString &fichier);              // choix avec lesquels un fichier a été calculé
 // Calcule le projet (fenêtre d'avancement, « Annuler ») ; renvoie le fichier calculé, ou vide (échec déjà expliqué
 // à l'utilisateur, ou annulé). Déjà à jour : renvoyé tout de suite.
-QString calculer(const QString &pixmot, QWidget *parent, const Choix &choix = {});
+// « muet » : aucun message à fermer (file d'exportation, la nuit) ; la fenêtre d'avancement reste.
+QString calculer(const QString &pixmot, QWidget *parent, const Choix &choix = {}, bool muet = false);
 int calculs(); // projets calculés depuis le lancement (une sauvegarde automatique suit chacun)
 bool ouvrirDansMotion(const QString &pixmot);
 // Modèles de titres enregistrés par Pixane Motion (Fichier > Enregistrer comme modèle de titre pour Pixane Video) :
@@ -62,6 +63,6 @@ bool enleverModele(const QString &pixmot);           // avec sa vignette et ses 
 // Projet Pixane Video : ce qu'il faut pour refaire un fichier calculé (modèle et choix) ; vide si ce n'en est pas un
 QJsonObject versJson(const QString &fichier);
 // Montage relu : les fichiers calculés qui manquent (dossier de travail vidé) sont refaits, leurs chemins remis
-void retrouver(QJsonObject &montage, QWidget *parent);
+void retrouver(QJsonObject &montage, QWidget *parent, bool muet = false);
 
 } // namespace projets_motion

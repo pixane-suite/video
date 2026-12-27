@@ -1,6 +1,7 @@
 // Dossiers de Pixane Video, réglables dans Édition > Préférences (enregistrés dans le registre, clés « dossiers/… »).
 #pragma once
 
+#include <QSet>
 #include <QString>
 
 namespace dossiers {
@@ -27,6 +28,6 @@ void reglerPluginsOfx();
 QString empreinte(const QString &fichier);
 
 qint64 taille(const QString &chemin); // place prise par un dossier (octets)
-bool vider(const QString &chemin);    // efface le contenu d'un dossier (pas le dossier)
+bool vider(const QString &chemin, const QSet<QString> &garder = {});    // efface le contenu d'un dossier (pas le dossier)
 
 } // namespace dossiers
