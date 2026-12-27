@@ -29,6 +29,7 @@ const QHash<QString, QString> &commandes()
         {"Fichier/Rassembler le projet…", R"(<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5"/><path stroke="A" d="M12 12v9"/>)"},
         {"Fichier/Packs Pixane…", R"(<path d="M4.5 8.5h15V19a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 19z"/><rect x="3" y="4.5" width="18" height="4" rx="1"/><path stroke="A" d="M10 12.5h4"/>)"},
         {"Fichier/Exporter…", "=exporter"},
+        {"Fichier/Ajouter un 5.1 à des vidéos finies…", R"(<rect x="8.5" y="8.5" width="7" height="7" rx="1.5"/><path stroke="A" d="M4 4.5v4M12 3v2.5M20 4.5v4M4 15.5v4M20 15.5v4M12 18.5V21"/>)"},
         {"Fichier/Quitter", R"(<path d="M13.5 4.5H6A1.5 1.5 0 0 0 4.5 6v12A1.5 1.5 0 0 0 6 19.5h7.5"/><path stroke="A" d="M10 12h10.5M17 8.5l3.5 3.5-3.5 3.5"/>)"},
         // Édition
         {"Édition/Annuler", "=annuler"},

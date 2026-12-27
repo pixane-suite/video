@@ -9,6 +9,8 @@ Les installateurs gardent le numéro 0.34.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
+- **Ajouter un 5.1 à des vidéos finies** (menu Fichier) : une ou plusieurs vidéos, ou un dossier entier. Image, son d'origine, sous-titres,
+  chapitres et pochette recopiés sans perte, puis vérifiés ; originaux jamais modifiés. Tutoriel 56.
 - **Exportation : 5.1 créé à partir de la stéréo** (Son > Canaux) : voix au centre, ambiance à l'arrière, par calcul simple ou avec la voix séparée
   par l'IA ; force de l'arrière réglable. Le fichier garde aussi la **stéréo d'origine** dans une 2e piste ; piste par défaut au choix. Mélangé
   par un appareil stéréo, ce 5.1 redonne le son d'origine. Explications dans la fenêtre et dans le guide.

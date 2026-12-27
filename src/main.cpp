@@ -20,6 +20,7 @@
 #include "proprietes_clip.h"
 #include "etalonnage.h"
 #include "voix_off.h"
+#include "dialogue_ajout51.h"
 #include "dialogue_export.h"
 #include "dialogue_hdr.h"
 #include "dialogue_logo.h"
@@ -942,6 +943,22 @@ int main(int argc, char *argv[])
                                     b->click();   // Signaler un bug… (fiche écrite par PIXANE_ESSAI_FICHE)
                             d->close();
                         }
+                }
+                // 5.1 ajouté à des vidéos finies : PIXANE_AJOUT51=<fichier ou dossier>[|<dossier d'arrivée>[|ia]] : -ajout51.png (avant),
+                // puis calcul jusqu'au bout et -ajout51-fin.png
+                if (const QStringList a51 = qEnvironmentVariable("PIXANE_AJOUT51").split(QLatin1Char('|')); !a51.first().isEmpty()) {
+                    DialogueAjout51 d(f);
+                    d.reglerPour(a51.value(2, QStringLiteral("simple")), a51.value(1));
+                    d.show();
+                    d.ajouter({a51.first()});
+                    QApplication::processEvents();
+                    d.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-ajout51.png")));
+                    if (a51.size() > 1) {
+                        d.demarrer();
+                        while (d.calcule())
+                            QApplication::processEvents(QEventLoop::WaitForMoreEvents, 200);
+                        d.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-ajout51-fin.png")));
+                    }
                 }
                 // enlever un texte / un élément : PIXANE_ENLEVER=<vidéo> : -enlever-<n>.png (0 texte, 1 élément zoomé)
                 if (const QString fv = qEnvironmentVariable("PIXANE_ENLEVER"); !fv.isEmpty())

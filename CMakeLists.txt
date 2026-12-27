@@ -138,7 +138,7 @@ add_executable(PixaneVideo WIN32
     src/ondes.cpp src/ondes.h src/vignettes.cpp src/vignettes.h
     src/vumetre.cpp src/vumetre.h
     src/exportation.cpp src/exportation.h
-    src/dialogue_export.cpp src/dialogue_export.h src/controle_pistes.h
+    src/dialogue_ajout51.cpp src/dialogue_ajout51.h src/dialogue_export.cpp src/dialogue_export.h src/controle_pistes.h
     src/dialogue_texte.cpp src/dialogue_texte.h
     src/recherche_textes.cpp src/recherche_textes.h
     src/avant_apres.cpp src/avant_apres.h

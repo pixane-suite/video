@@ -151,6 +151,7 @@ QPushButton:pressed { background: @accent_doux; }
 QPushButton:disabled { color: @discret; }
 QPushButton:default, QPushButton#principal { background: @accent; color: @accent_texte; border-color: @accent;
                                              font-weight: 600; }
+QPushButton:default:disabled, QPushButton#principal:disabled { background: @survol; color: @discret; border-color: @survol; }
 QPushButton:default:hover, QPushButton#principal:hover { background: @accent; border-color: @texte; }
 
 /* champs */

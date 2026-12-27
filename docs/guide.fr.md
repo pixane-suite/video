@@ -2,7 +2,7 @@
 
 *Version 0.34.0 — **utilisable, et encore amélioré à chaque version** : des fonctions arrivent, d'autres peuvent encore changer ou avoir des défauts.*
 
-**Pour qui ?** Pixane Video est pensé pour celles et ceux qui débutent en montage, ou qui en ont peu l'expérience : les outils vont à l'essentiel, l'IA se charge du travail difficile, et l'aide explique chaque réglage pas à pas, avec 55 tutoriels illustrés. Pixane Video n'a pas la prétention de remplacer des programmes comme Premiere Pro, DaVinci Resolve ou Kdenlive, qui restent la référence pour un travail poussé : il veut rendre le montage vidéo accessible à tous.
+**Pour qui ?** Pixane Video est pensé pour celles et ceux qui débutent en montage, ou qui en ont peu l'expérience : les outils vont à l'essentiel, l'IA se charge du travail difficile, et l'aide explique chaque réglage pas à pas, avec 56 tutoriels illustrés. Pixane Video n'a pas la prétention de remplacer des programmes comme Premiere Pro, DaVinci Resolve ou Kdenlive, qui restent la référence pour un travail poussé : il veut rendre le montage vidéo accessible à tous.
 
 ## La fenêtre
 
@@ -1456,7 +1456,7 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
 - **5.1 créé à partir de la stéréo** (liste *Canaux*, pour une vidéo) : pour un montage en stéréo, à écouter sur un ensemble 5.1.
   C'est un 5.1 **recréé** : le mixage d'origine sur six canaux n'existe pas, le son stéréo est réparti autrement.
   - **Méthode** : *Calcul simple* (rapide) : ce qui est pareil à gauche et à droite, la voix le plus souvent, va surtout au
-    centre, l'ambiance et la réverbération vont à l'arrière. *Voix séparée par l'IA* (plus long : environ une minute et demie
+    centre, l'ambiance et la réverbération vont à l'arrière. *Voix séparée par l'IA* (plus long : deux à trois minutes
     pour une chanson) : la voix va au centre et une partie des instruments à l'arrière ; plus net sur une chanson. Le modèle
     (HT-Demucs) est téléchargé une seule fois, le calcul se fait sur votre ordinateur. Les graves restent à l'avant, et
     s'ajoutent un peu au caisson.
@@ -1473,6 +1473,16 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
   - Le codec passe à l'**AC3** quand le format l'accepte : c'est celui que les ampli et les télés lisent le mieux. Avant de refaire
     toute une collection, essayez **un seul clip** sur vos appareils.
   - Votre montage contient déjà un son 5.1 ? Prenez plutôt *5.1 (home cinéma)*, qui garde les vrais canaux.
+- **Ajouter un 5.1 à des vidéos déjà finies** (*Fichier > Ajouter un 5.1 à des vidéos finies…*) : sans refaire le montage ni l'exportation.
+  Ajoutez des vidéos ou un dossier entier (bouton, ou glisser-déposer), choisissez la méthode et cliquez sur *Démarrer*.
+  - **Aucune perte** : l'image, le son d'origine, les sous-titres, les chapitres et les informations sont **recopiés**, pas réencodés.
+    Seule la piste 5.1 est nouvelle. Chaque copie est ensuite relue et comparée à l'original.
+  - **Les originaux ne sont jamais modifiés** : la copie, du même nom, va dans un dossier *5.1* à côté de la vidéo, ou dans le
+    dossier d'arrivée choisi. Une copie déjà là n'est jamais remplacée. Prévoyez la place : autant que les vidéos de départ.
+  - Une vidéo qui a déjà un son 5.1, ou pas de son, est **sautée**.
+  - Durée, pour une chanson : quelques secondes avec *Calcul simple*, deux à trois minutes avec l'IA selon l'ordinateur (45 minutes
+    de vidéo au plus avec l'IA). On peut continuer à monter pendant ce temps.
+  - Formats : MKV, MP4, M4V, MOV (5.1 en AC3) et WebM (5.1 en Opus).
 - **Son d'origine, recopié sans perte** : proposé quand le son du montage vient d'un seul fichier et n'a pas été
   modifié (ni volume, ni fondu, ni vitesse, ni morceau enlevé au milieu, une seule piste de son) et que le format
   choisi accepte ce son. Le son n'est pas réencodé ; l'image, elle, peut être modifiée (titres, effets…).

@@ -9,6 +9,8 @@
 //   morceau_debut= morceau_fin= (images, fin comprise) : seulement ce morceau du montage (aperçu calculé).
 //   sonie=<LUFS> (-14, -16, -23) : le son final est d'abord mesuré (EBU R128, libebur128, MIT), puis monté ou baissé
 //   pour avoir ce volume perçu, sans que la crête dépasse -1 dB.
+//   ajouter_51=simple|ia : le premier fichier est une vidéo finie ; elle est recopiée sans être réencodée, avec une piste 5.1 en
+//   plus (codes 6 : déjà un 5.1, 7 : pas de son). Avec surround_arriere, surround_piste, surround_modele, acodec, ab, f, movflags.
 //   surround=simple|ia surround_arriere=<0-100> surround_piste=51|20|seul surround_modele=<onnx> : 5.1 créé à partir de la
 //   stéréo, et stéréo d'origine dans une autre piste (voir surround.h).
 // Sortie standard : « progression <image> <total> » plusieurs fois par seconde, puis « fini » ou « erreur ».
@@ -332,6 +334,78 @@ static bool separerParIa(const std::vector<std::wstring> &arguments, const std::
     return code == 0;
 }
 
+// Vidéo finie : piste 5.1 ajoutée, le reste recopié.
+static int ajouter51(const std::string &video, const std::wstring &cible, const std::string &methode, int argc, wchar_t **argv)
+{
+    ReglagesSurround r;
+    r.debit = 640;
+    std::string format, movflags;
+    std::wstring modele;
+    for (int i = 3; i < argc; ++i) {
+        const std::string a = utf8(argv[i]);
+        const size_t e = a.find('=');
+        const std::string cle = a.substr(0, e), v = e == std::string::npos ? "" : a.substr(e + 1);
+        if (cle == "surround_arriere")
+            r.arriere = std::atof(v.c_str()) / 100;
+        else if (cle == "surround_piste") {
+            r.stereo = v != "seul";
+            r.stereoDefaut = v == "20";
+        } else if (cle == "surround_modele")
+            modele = std::wstring(argv[i]).substr(16);
+        else if (cle == "acodec")
+            r.codec = v;
+        else if (cle == "ab")
+            r.debit = std::atoi(v.c_str());
+        else if (cle == "f")
+            format = v;
+        else if (cle == "movflags")
+            movflags = v;
+    }
+    const VideoFinie infos = lireVideoFinie(video);
+    if (!infos.lisible || !infos.image) {
+        std::printf("erreur video\n");
+        return 2;
+    }
+    if (infos.canaux > 2 || infos.canaux == 0) {
+        std::printf("erreur son\n");
+        return infos.canaux > 2 ? 6 : 7;
+    }
+    const std::wstring base = cible + L".5.1-";
+    const std::wstring mix = base + L"mix.part", ia = base + L"ia.part", voix = base + L"voix.part", musique = base + L"musique.part",
+                       autres = base + L"autres.part", partiel = cible + L".image.part";
+    const double duree = std::max(1.0, infos.duree);
+    const bool avecIa = methode == "ia";
+    const double finIa = avecIa ? 0.7 : 0, finMix = finIa + (1 - finIa) * 0.4; // parts de la barre de progression
+    auto dire = [](double x) { std::printf("progression %d 1000\n", int(std::clamp(x, 0.0, 1.0) * 1000)); };
+    std::string erreur;
+    double crete = 0;
+    bool ok = true;
+    int code = 5;
+    if (avecIa) {
+        erreur = "separation de la voix";
+        ok = sonPourIa(video, utf8(ia.c_str()), erreur)
+             && separerParIa({L"separer", ia, modele, voix, musique, autres}, [&](int p) { dire(finIa * p / 100); });
+    }
+    ok = ok && creerSurround(video, avecIa ? utf8(voix.c_str()) : std::string(), avecIa ? utf8(autres.c_str()) : std::string(), r.arriere,
+                             utf8(mix.c_str()), crete, erreur, [&](double s) { dire(finIa + (finMix - finIa) * std::min(1.0, s / duree)); });
+    if (ok) {
+        code = 3;
+        ok = ajouterSurround(video, utf8(mix.c_str()), crete, infos.debut, r, utf8(partiel.c_str()), format, movflags, erreur,
+                             [&](double x) { dire(finMix + (1 - finMix) * x); });
+    }
+    std::error_code ec;
+    if (ok && !MoveFileExW(partiel.c_str(), cible.c_str(), 0)) { // jamais par-dessus un fichier existant
+        ok = false;
+        erreur = "un fichier porte deja ce nom";
+    }
+    for (const std::wstring &x : {mix, ia, voix, musique, autres, partiel})
+        std::filesystem::remove(std::filesystem::path(x), ec);
+    if (!ok)
+        std::fprintf(stderr, "5.1 : %s\n", erreur.c_str());
+    std::printf(ok ? "progression 1000 1000\nfini\n" : "erreur 5.1\n");
+    return ok ? 0 : code;
+}
+
 static int principal(int argc, wchar_t **argv)
 {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
@@ -347,6 +421,8 @@ static int principal(int argc, wchar_t **argv)
         std::printf("%s\n", ok ? "fini" : ("erreur " + erreur).c_str());
         return ok ? 0 : 3;
     }
+    if (const std::string a = argc > 3 ? utf8(argv[3]) : std::string(); a.rfind("ajouter_51=", 0) == 0)
+        return ajouter51(montage, argv[2], a.substr(11), argc, argv);
     // son recopié : l'image est d'abord encodée seule, dans un fichier à côté
     std::string copier;
     MorceauSon morceau;

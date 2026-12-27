@@ -2,7 +2,7 @@
 
 *Version 0.34.0 — **ready to use, and improved with each version**: features arrive, others may still change or have flaws.*
 
-**Who is it for?** Pixane Video is designed for people who are new to video editing, or have little experience: the tools go straight to the point, the AI does the hard work, and the help explains every setting step by step, with 55 illustrated tutorials. Pixane Video does not claim to replace programs such as Premiere Pro, DaVinci Resolve or Kdenlive, which remain the reference for advanced work: it aims to make video editing accessible to everyone.
+**Who is it for?** Pixane Video is designed for people who are new to video editing, or have little experience: the tools go straight to the point, the AI does the hard work, and the help explains every setting step by step, with 56 illustrated tutorials. Pixane Video does not claim to replace programs such as Premiere Pro, DaVinci Resolve or Kdenlive, which remain the reference for advanced work: it aims to make video editing accessible to everyone.
 
 ## The window
 
@@ -1412,7 +1412,7 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
 - **5.1 created from stereo** (*Channels* list, for a video): for a stereo edit, to be heard on a 5.1 system. This is a
   **recreated** 5.1: the original six-channel mix does not exist, the stereo sound is spread differently.
   - **Method**: *Simple calculation* (fast): what is the same on the left and on the right, most often the voice, mostly goes to
-    the center, ambience and reverberation go to the rear. *Voice separated by AI* (longer: about a minute and a half for a
+    the center, ambience and reverberation go to the rear. *Voice separated by AI* (longer: two to three minutes for a
     song): the voice goes to the center and part of the instruments to the rear; clearer on a song. The model (HT-Demucs) is
     downloaded only once, the computation runs on your computer. Bass stays at the front, with a little added to the subwoofer.
   - **Rear sound**: the strength of the effect. 0%: nothing at the rear.
@@ -1426,6 +1426,16 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
   - The codec switches to **AC3** when the format accepts it: the one amplifiers and TVs read best. Before redoing a whole
     collection, try **a single clip** on your devices.
   - Your edit already contains a 5.1 sound? Take *5.1 (home cinema)* instead, which keeps the real channels.
+- **Add 5.1 sound to videos already finished** (*File > Add 5.1 sound to finished videos…*): without redoing the edit or the export.
+  Add videos or a whole folder (button, or drag and drop), choose the method and click *Start*.
+  - **No loss**: the picture, the original sound, the subtitles, the chapters and the information are **copied**, not re-encoded.
+    Only the 5.1 track is new. Each copy is then read back and compared with the original.
+  - **The originals are never modified**: the copy, with the same name, goes into a *5.1* folder next to the video, or into the
+    chosen destination folder. A copy already there is never replaced. Plan the space: as much as the original videos.
+  - A video that already has 5.1 sound, or no sound, is **skipped**.
+  - Time, for a song: a few seconds with *Simple calculation*, two to three minutes with AI depending on the computer (45 minutes
+    of video at most with AI). You can keep editing meanwhile.
+  - Formats: MKV, MP4, M4V, MOV (5.1 in AC3) and WebM (5.1 in Opus).
 - **Original sound, copied without loss**: offered when the sound of the edit comes from a single file and has not
   been changed (no volume, fade or speed change, nothing removed in the middle, a single sound track) and the chosen
   format accepts that sound. The sound is not re-encoded; the picture can be changed (titles, effects…).

@@ -264,6 +264,8 @@ private:
     QStringList resumeControle(const QString &fichier, double *premier = nullptr, bool anglais = false) const;
     bool telechargerModele(const modelesia::Modele &modele, const QString &question);
     bool modeleVoix51();   // 5.1 créé avec l'IA à l'exportation
+    void ouvrirAjout51(); // piste 5.1 ajoutée à des vidéos finies
+    class DialogueAjout51 *m_ajout51 = nullptr;
     QAction *m_aProxys = nullptr;
     void reglerProxys(); // copies allégées : réglage changé ou dossier de travail vidé
     PanneauExports *m_panneauExports;

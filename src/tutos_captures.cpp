@@ -1,5 +1,7 @@
 #include "tutos_captures.h"
 
+#include "dialogue_ajout51.h"
+
 #include "autres_logiciels.h"
 #include "dialogue_texte.h"
 #include "exportation.h"
@@ -156,6 +158,14 @@ private:
             for (const QJsonValue &v : o["autres"].toArray())
                 l << fichier(texteDe(v));
             autres_logiciels::trier(m_f, l);
+            return 900;
+        }
+        if (o.contains("ajout51")) { // vidéos dans la fenêtre « Ajouter un 5.1 à des vidéos finies » ouverte
+            QStringList l;
+            for (const QJsonValue &v : o["ajout51"].toArray())
+                l << fichier(texteDe(v));
+            if (auto *d = m_f->findChild<DialogueAjout51 *>(); !d || d->ajouter(l) != l.size())
+                erreur(QStringLiteral("vidéo refusée (5.1)"));
             return 900;
         }
         if (o.contains("poser")) { // un fichier ; "piste" et "debut" (secondes), sinon à la fin de V1

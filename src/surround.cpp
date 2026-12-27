@@ -50,7 +50,7 @@ public:
         m_f = av_frame_alloc();
         m_p = av_packet_alloc();
         if (!m_c || !m_f || !m_p || avcodec_parameters_to_context(m_c, m_e->streams[m_flux]->codecpar) < 0
-            || avcodec_open2(m_c, codec, nullptr) < 0)
+            || (m_c->pkt_timebase = m_e->streams[m_flux]->time_base, avcodec_open2(m_c, codec, nullptr)) < 0) // sinon début du son faux
             return false;
         if (m_c->ch_layout.order == AV_CHANNEL_ORDER_UNSPEC) {
             const int n = m_c->ch_layout.nb_channels;
@@ -62,6 +62,7 @@ public:
                                    m_c->sample_rate, 0, nullptr) >= 0
                && swr_init(m_swr) >= 0;
     }
+    double debut = 0; // seconde du premier son, connue après la première lecture
     // « n » échantillons par canal ; renvoie ceux qui viennent vraiment du fichier
     int lire(float *sortie, int n)
     {
@@ -81,6 +82,17 @@ public:
 private:
     void convertir(const AVFrame *f)
     {
+        // un trou dans le son du fichier (changement de source, coupe) : du silence, sinon la suite serait en avance
+        if (f && f->pts != AV_NOPTS_VALUE) {
+            const double t = f->pts * av_q2d(m_e->streams[m_flux]->time_base);
+            if (m_attendu > -1e8 && t > m_attendu + 0.04 && t < m_attendu + 3600)
+                swr_inject_silence(m_swr, int((t - m_attendu) * f->sample_rate));
+            if (m_attendu <= -1e8)
+                debut = t;
+            if (m_attendu <= -1e8 || t > m_attendu + 0.04)
+                m_attendu = t;
+            m_attendu += double(f->nb_samples) / f->sample_rate;
+        }
         const int place = swr_get_out_samples(m_swr, f ? f->nb_samples : 0) + 32;
         const size_t avant = m_reste.size();
         m_reste.resize(avant + size_t(place) * 2);
@@ -117,6 +129,7 @@ private:
     AVFrame *m_f = nullptr;
     AVPacket *m_p = nullptr;
     int m_flux = -1;
+    double m_attendu = -1e9;
     bool m_fini = false;
     std::vector<float> m_reste;
     size_t m_debut = 0;
@@ -185,7 +198,7 @@ float monte(float x, float a, float b) // 0 sous a, 1 après b
 } // namespace
 
 bool creerSurround(const std::string &son, const std::string &voix, const std::string &autres, double arriere,
-                   const std::string &sortie, double &crete, std::string &erreur)
+                   const std::string &sortie, double &crete, std::string &erreur, const std::function<void(double)> &avance)
 {
     const bool ia = !voix.empty();
     Lecteur lo, lv, la;
@@ -296,6 +309,8 @@ bool creerSurround(const std::string &son, const std::string &voix, const std::s
             f.write(reinterpret_cast<const char *>(&ecrit[size_t(de) * 6]), std::streamsize((a - de) * 6 * sizeof(float)));
         }
         sortis += PAS;
+        if (avance && (sortis / PAS) % 200 == 0)
+            avance(double(sortis) / FREQ);
         for (auto &s : somme) {
             std::copy(s.begin() + PAS, s.end(), s.begin());
             std::fill(s.end() - PAS, s.end(), 0.0f);
@@ -332,12 +347,12 @@ bool sonPourIa(const std::string &son, const std::string &sortie, std::string &e
     std::vector<float> x(8192);
     std::vector<int16_t> s(8192);
     uint64_t total = 0;
-    for (int n; (n = l.lire(x.data(), 4096)) > 0; total += uint64_t(n) * 4) {
+    for (int n; total <= 45ull * 60 * 44100 * 4 && (n = l.lire(x.data(), 4096)) > 0; total += uint64_t(n) * 4) {
         for (int i = 0; i < n * 2; ++i)
             s[size_t(i)] = int16_t(std::lround(std::clamp(x[size_t(i)], -1.0f, 1.0f) * 32767));
         f.write(reinterpret_cast<const char *>(s.data()), n * 4);
     }
-    if (total == 0 || total > 0xF0000000u) {
+    if (total == 0 || total > 45ull * 60 * 44100 * 4) { // pixane-ia garde tout en mémoire
         erreur = total ? "son trop long pour la separation par IA" : "pas de son";
         return false;
     }
@@ -358,11 +373,12 @@ public:
         avcodec_free_context(&m_c);
         av_packet_free(&paquet);
     }
-    bool ouvrir(AVFormatContext *o, const std::string &codec, int debit, int canaux, const std::string &source, float gain)
+    bool ouvrir(AVFormatContext *o, const std::string &codec, int debit, int canaux, const std::string &source, float gain, double depart = 0)
     {
         const AVCodec *c = avcodec_find_encoder_by_name(codec.c_str());
         m_canaux = canaux;
         m_gain = gain;
+        m_pts = int64_t(std::llround(depart * FREQ));
         if (canaux == 6)
             m_brut.open(std::filesystem::u8path(source), std::ios::binary);
         if (!c || (canaux == 6 ? !m_brut : !m_lecteur.ouvrir(source, FREQ)))
@@ -618,6 +634,265 @@ bool assemblerSurround(const std::string &video, const std::string &mix, double 
             ok = false;
         avformat_free_context(o);
     }
+    if (!ok && erreur.empty())
+        erreur = "fichier de sortie";
+    return ok;
+}
+
+VideoFinie lireVideoFinie(const std::string &fichier)
+{
+    VideoFinie v;
+    AVFormatContext *e = nullptr;
+    if (avformat_open_input(&e, fichier.c_str(), nullptr, nullptr) < 0)
+        return v;
+    v.lisible = avformat_find_stream_info(e, nullptr) >= 0;
+    v.duree = e->duration > 0 ? e->duration / double(AV_TIME_BASE) : 0;
+    for (unsigned i = 0; i < e->nb_streams; ++i) {
+        const AVCodecParameters *c = e->streams[i]->codecpar;
+        v.image = v.image || (c->codec_type == AVMEDIA_TYPE_VIDEO && !(e->streams[i]->disposition & AV_DISPOSITION_ATTACHED_PIC));
+        if (c->codec_type == AVMEDIA_TYPE_AUDIO)
+            v.canaux = std::max(v.canaux, c->ch_layout.nb_channels);
+    }
+    avformat_close_input(&e);
+    Lecteur l;
+    std::vector<float> x(2048);
+    if (v.canaux > 0 && l.ouvrir(fichier, FREQ) && l.lire(x.data(), 1024) > 0)
+        v.debut = l.debut;
+    else
+        v.canaux = 0;
+    return v;
+}
+
+namespace {
+
+// Empreinte de ce qui est recopié (FNV-1a, 64 bits) et nombre d'octets : comparée après relecture.
+struct Empreinte {
+    uint64_t h = 1469598103934665603ull, octets = 0;
+    void ajouter(const AVPacket *p)
+    {
+        for (int i = 0; i < p->size; ++i)
+            h = (h ^ p->data[i]) * 1099511628211ull;
+        octets += uint64_t(p->size);
+    }
+    bool operator==(const Empreinte &) const = default;
+};
+
+bool imageOuSon(const AVStream *s)
+{
+    return (s->codecpar->codec_type == AVMEDIA_TYPE_VIDEO && !(s->disposition & AV_DISPOSITION_ATTACHED_PIC))
+           || s->codecpar->codec_type == AVMEDIA_TYPE_AUDIO;
+}
+
+void copierChapitres(const AVFormatContext *de, AVFormatContext *vers)
+{
+    if (!de->nb_chapters)
+        return;
+    vers->chapters = static_cast<AVChapter **>(av_calloc(de->nb_chapters, sizeof(AVChapter *)));
+    if (!vers->chapters)
+        return;
+    for (unsigned i = 0; i < de->nb_chapters; ++i) {
+        auto *c = static_cast<AVChapter *>(av_mallocz(sizeof(AVChapter)));
+        if (!c)
+            return;
+        c->id = de->chapters[i]->id;
+        c->time_base = de->chapters[i]->time_base;
+        c->start = de->chapters[i]->start;
+        c->end = de->chapters[i]->end;
+        av_dict_copy(&c->metadata, de->chapters[i]->metadata, 0);
+        vers->chapters[vers->nb_chapters++] = c;
+    }
+}
+
+} // namespace
+
+bool ajouterSurround(const std::string &video, const std::string &mix, double crete, double debut, const ReglagesSurround &r,
+                     const std::string &sortie, const std::string &format, const std::string &movflags, std::string &erreur,
+                     const std::function<void(double)> &avance)
+{
+    AVFormatContext *v = nullptr, *o = nullptr;
+    AVPacket *p = av_packet_alloc();
+    AVDictionary *options = nullptr;
+    std::vector<int> place;              // flux de l'original -> flux du fichier écrit
+    std::vector<Empreinte> avant;        // par flux du fichier écrit
+    bool ok = false;
+    {
+        Piste p51;
+        do {
+            if (avformat_open_input(&v, video.c_str(), nullptr, nullptr) < 0 || avformat_find_stream_info(v, nullptr) < 0) {
+                erreur = "video illisible";
+                break;
+            }
+            if (avformat_alloc_output_context2(&o, nullptr, format.c_str(), sortie.c_str()) < 0) {
+                erreur = "format de sortie";
+                break;
+            }
+            av_dict_copy(&o->metadata, v->metadata, 0);
+            copierChapitres(v, o);
+            place.assign(v->nb_streams, -1);
+            auto copier = [&](unsigned i) {
+                const AVStream *e = v->streams[i];
+                const bool pochette = e->disposition & AV_DISPOSITION_ATTACHED_PIC, mkv = format == "matroska";
+                if (format == "webm" && (pochette || e->codecpar->codec_type == AVMEDIA_TYPE_ATTACHMENT))
+                    return true; // pas de fichier joint en WebM
+                AVStream *s = avformat_new_stream(o, nullptr);
+                if (s && pochette && mkv) { // MKV : la pochette est un fichier joint, pas une image de la vidéo
+                    const AVPacket &a = e->attached_pic;
+                    av_dict_copy(&s->metadata, e->metadata, 0);
+                    const bool png = e->codecpar->codec_id == AV_CODEC_ID_PNG;
+                    av_dict_set(&s->metadata, "mimetype", png ? "image/png" : "image/jpeg", AV_DICT_DONT_OVERWRITE);
+                    av_dict_set(&s->metadata, "filename", png ? "cover.png" : "cover.jpg", AV_DICT_DONT_OVERWRITE);
+                    s->codecpar->codec_type = AVMEDIA_TYPE_ATTACHMENT;
+                    s->codecpar->codec_id = e->codecpar->codec_id;
+                    s->codecpar->extradata = static_cast<uint8_t *>(av_mallocz(size_t(a.size) + AV_INPUT_BUFFER_PADDING_SIZE));
+                    if (!s->codecpar->extradata)
+                        return false;
+                    std::copy(a.data, a.data + a.size, s->codecpar->extradata);
+                    s->codecpar->extradata_size = a.size;
+                    return true;
+                }
+                if (!s || avcodec_parameters_copy(s->codecpar, e->codecpar) < 0)
+                    return false;
+                const unsigned marque = s->codecpar->codec_tag;
+                if (marque && o->oformat->codec_tag && av_codec_get_id(o->oformat->codec_tag, marque) != s->codecpar->codec_id)
+                    s->codecpar->codec_tag = 0;
+                s->time_base = e->time_base;
+                s->avg_frame_rate = e->avg_frame_rate;
+                s->r_frame_rate = e->r_frame_rate;
+                s->sample_aspect_ratio = e->sample_aspect_ratio;
+                s->disposition = e->disposition;
+                av_dict_copy(&s->metadata, e->metadata, 0);
+                for (const char *n : {"DURATION", "BPS", "NUMBER_OF_FRAMES", "NUMBER_OF_BYTES"})
+                    av_dict_set(&s->metadata, n, nullptr, 0);
+                place[i] = s->index;
+                return true;
+            };
+            auto type = [&](unsigned i) { return v->streams[i]->codecpar->codec_type; };
+            const int choisi = av_find_best_stream(v, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0);
+            auto piste51 = [&] {
+                if (!p51.ouvrir(o, r.codec, r.debit, 6, mix, crete > 0.891 ? float(0.891 / crete) : 1.0f, debut))
+                    return false;
+                av_dict_set(&p51.flux->metadata, "title", "5.1", 0);
+                av_dict_set(&p51.flux->metadata, "handler_name", "5.1", 0);
+                if (choisi >= 0)
+                    if (const AVDictionaryEntry *l = av_dict_get(v->streams[choisi]->metadata, "language", nullptr, 0))
+                        av_dict_set(&p51.flux->metadata, "language", l->value, 0);
+                return true;
+            };
+            // image, puis les sons (le 5.1 en premier s'il est lu d'office), puis le reste ; pochettes en dernier, comme à la relecture
+            auto pochette = [&](unsigned i) { return type(i) == AVMEDIA_TYPE_VIDEO && (v->streams[i]->disposition & AV_DISPOSITION_ATTACHED_PIC); };
+            bool bon = true;
+            for (unsigned i = 0; i < v->nb_streams; ++i)
+                if (type(i) == AVMEDIA_TYPE_VIDEO && !pochette(i))
+                    bon = bon && copier(i);
+            if (!r.stereoDefaut)
+                bon = bon && piste51();
+            if (r.stereo)
+                for (unsigned i = 0; i < v->nb_streams; ++i)
+                    if (type(i) == AVMEDIA_TYPE_AUDIO)
+                        bon = bon && copier(i);
+            if (r.stereoDefaut)
+                bon = bon && piste51();
+            for (unsigned i = 0; i < v->nb_streams; ++i)
+                if (type(i) == AVMEDIA_TYPE_SUBTITLE)
+                    bon = bon && copier(i);
+            for (unsigned i = 0; i < v->nb_streams; ++i)
+                if (type(i) == AVMEDIA_TYPE_ATTACHMENT || pochette(i))
+                    bon = bon && copier(i);
+            if (!bon) {
+                erreur = "codec de son";
+                break;
+            }
+            // une seule piste de son lue d'office
+            for (unsigned i = 0; i < v->nb_streams; ++i)
+                if (type(i) == AVMEDIA_TYPE_AUDIO && place[i] >= 0) {
+                    AVStream *s = o->streams[place[i]];
+                    s->disposition &= ~AV_DISPOSITION_DEFAULT;
+                    if (r.stereoDefaut && int(i) == choisi)
+                        s->disposition |= AV_DISPOSITION_DEFAULT;
+                }
+            p51.flux->disposition = r.stereoDefaut ? 0 : AV_DISPOSITION_DEFAULT;
+            avant.resize(o->nb_streams);
+            if (avio_open(&o->pb, sortie.c_str(), AVIO_FLAG_WRITE) < 0) {
+                erreur = "ecriture impossible";
+                break;
+            }
+            if (!movflags.empty())
+                av_dict_set(&options, "movflags", movflags.c_str(), 0);
+            if (avformat_write_header(o, &options) < 0) {
+                erreur = "ce format n'accepte pas ces pistes";
+                break;
+            }
+            std::vector<int64_t> dernier(v->nb_streams, AV_NOPTS_VALUE);
+            bool e51 = p51.suivant();
+            const double duree = std::max(0.1, v->duration / double(AV_TIME_BASE));
+            int lus = 0;
+            while (bon && av_read_frame(v, p) >= 0) {
+                const int i = p->stream_index;
+                if (i >= int(place.size()) || place[size_t(i)] < 0
+                    || o->streams[place[size_t(i)]]->codecpar->codec_type == AVMEDIA_TYPE_ATTACHMENT) { // déjà dans l'en-tête
+                    av_packet_unref(p);
+                    continue;
+                }
+                const AVStream *e = v->streams[i];
+                AVStream *s = o->streams[place[size_t(i)]];
+                if (p->dts == AV_NOPTS_VALUE && p->pts != AV_NOPTS_VALUE) { // premières images réordonnées d'un MKV
+                    const int64_t image = e->avg_frame_rate.num > 0 && e->codecpar->codec_type == AVMEDIA_TYPE_VIDEO
+                                              ? av_rescale_q(1, av_inv_q(e->avg_frame_rate), e->time_base) : 0;
+                    p->dts = dernier[size_t(i)] == AV_NOPTS_VALUE ? p->pts - 4 * image : std::min(dernier[size_t(i)] + 1, p->pts);
+                }
+                dernier[size_t(i)] = p->dts;
+                const double t = p->dts != AV_NOPTS_VALUE ? p->dts * av_q2d(e->time_base) : -1e18;
+                while (bon && e51 && p51.seconde <= t) {
+                    bon = av_interleaved_write_frame(o, p51.paquet) >= 0;
+                    e51 = p51.suivant();
+                }
+                if (imageOuSon(e))
+                    avant[size_t(s->index)].ajouter(p);
+                av_packet_rescale_ts(p, e->time_base, s->time_base);
+                p->stream_index = s->index;
+                p->pos = -1;
+                bon = bon && av_interleaved_write_frame(o, p) >= 0;
+                av_packet_unref(p);
+                if (avance && t > 0 && ++lus % 500 == 0)
+                    avance(std::min(1.0, t / duree) * 0.7);
+            }
+            while (bon && e51) {
+                bon = av_interleaved_write_frame(o, p51.paquet) >= 0;
+                e51 = p51.suivant();
+            }
+            if (av_write_trailer(o) < 0 || !bon || p51.erreur) {
+                erreur = "ecriture impossible (disque plein ?)";
+                break;
+            }
+            ok = true;
+        } while (false);
+    }
+    av_dict_free(&options);
+    avformat_close_input(&v);
+    if (o) {
+        if (o->pb && avio_closep(&o->pb) < 0)
+            ok = false;
+        avformat_free_context(o);
+    }
+    if (ok) { // relu : image et sons d'origine identiques, octet pour octet
+        std::vector<Empreinte> apres(avant.size());
+        ok = avformat_open_input(&v, sortie.c_str(), nullptr, nullptr) >= 0 && avformat_find_stream_info(v, nullptr) >= 0;
+        const double duree = ok ? std::max(0.1, v->duration / double(AV_TIME_BASE)) : 1;
+        int lus = 0;
+        while (ok && av_read_frame(v, p) >= 0) {
+            if (size_t(p->stream_index) < avant.size() && avant[size_t(p->stream_index)].octets > 0)
+                apres[size_t(p->stream_index)].ajouter(p);
+            if (avance && p->pts != AV_NOPTS_VALUE && ++lus % 500 == 0)
+                avance(0.7 + 0.3 * std::clamp(p->pts * av_q2d(v->streams[p->stream_index]->time_base) / duree, 0.0, 1.0));
+            av_packet_unref(p);
+        }
+        avformat_close_input(&v);
+        if (!ok || apres != avant) {
+            ok = false;
+            erreur = "verification : image ou son differents de l'original";
+        }
+    }
+    av_packet_free(&p);
     if (!ok && erreur.empty())
         erreur = "fichier de sortie";
     return ok;

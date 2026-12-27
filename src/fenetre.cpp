@@ -74,6 +74,7 @@ extern "C" {
 #include "sous_titres.h"
 
 #include "cadrage.h"
+#include "dialogue_ajout51.h"
 #include "dialogue_export.h"
 #include "exportation.h"
 #include "icones.h"
@@ -572,6 +573,17 @@ void Fenetre::exporterMontageXml()
                  + QStringLiteral("\n• ") + plan.peuLus.mid(0, 12).join(QStringLiteral("\n• "));
     texte += QStringLiteral("\n\n") + tr("Gardez vos vidéos et vos sons à la même place : le fichier XML les cite, il ne les contient pas.");
     QMessageBox::information(this, titre, texte);
+}
+
+void Fenetre::ouvrirAjout51()
+{
+    if (!m_ajout51) {
+        m_ajout51 = new DialogueAjout51(this);
+        m_ajout51->modeleVoix = [this] { return modeleVoix51(); };
+    }
+    m_ajout51->show();
+    m_ajout51->raise();
+    m_ajout51->activateWindow();
 }
 
 bool Fenetre::modeleVoix51()
@@ -1873,6 +1885,10 @@ void Fenetre::creerMenus()
         });
     }
     m->addAction(m_aExporter);
+    {
+        QAction *a = m->addAction(tr("Ajouter un 5.1 à des vidéos finies…"), this, &Fenetre::ouvrirAjout51);
+        a->setToolTip(tr("Une piste 5.1 en plus, créée à partir de la stéréo, sans réencoder l'image ni le son d'origine"));
+    }
     {
         QAction *a = m->addAction(tr("Exporter vers un autre logiciel (XML)…"), this, &Fenetre::exporterMontageXml);
         a->setToolTip(tr("Le montage, encore modifiable, en Final Cut Pro XML : Adobe Premiere Pro, DaVinci Resolve…"));
@@ -4352,6 +4368,10 @@ void Fenetre::closeEvent(QCloseEvent *e)
             e->ignore();
             return;
         }
+    }
+    if (m_ajout51 && !m_extinction && !m_ajout51->quitterPossible()) {
+        e->ignore();
+        return;
     }
     bool garderAuto = false;
     if (m_extinction && m_moteur->modifie()) { // extinction demandée : pas de question, la sauvegarde auto garde tout
