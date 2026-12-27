@@ -2,7 +2,7 @@
 
 *Version 0.34.0 — **utilisable, et encore amélioré à chaque version** : des fonctions arrivent, d'autres peuvent encore changer ou avoir des défauts.*
 
-**Pour qui ?** Pixane Video est pensé pour celles et ceux qui débutent en montage, ou qui en ont peu l'expérience : les outils vont à l'essentiel, l'IA se charge du travail difficile, et l'aide explique chaque réglage pas à pas, avec 54 tutoriels illustrés. Pixane Video n'a pas la prétention de remplacer des programmes comme Premiere Pro, DaVinci Resolve ou Kdenlive, qui restent la référence pour un travail poussé : il veut rendre le montage vidéo accessible à tous.
+**Pour qui ?** Pixane Video est pensé pour celles et ceux qui débutent en montage, ou qui en ont peu l'expérience : les outils vont à l'essentiel, l'IA se charge du travail difficile, et l'aide explique chaque réglage pas à pas, avec 55 tutoriels illustrés. Pixane Video n'a pas la prétention de remplacer des programmes comme Premiere Pro, DaVinci Resolve ou Kdenlive, qui restent la référence pour un travail poussé : il veut rendre le montage vidéo accessible à tous.
 
 ## La fenêtre
 
@@ -30,7 +30,13 @@
 - **LIGNE DE TEMPS** (en bas) : les pistes vidéo (**V1**, **V2**… ; les titres vont sur la piste choisie, V2 sinon) et les pistes audio
   (**A1**, **A2**…).
 
-Chaque panneau peut être caché ou remis par le menu **Affichage**.
+Chaque panneau peut être caché ou remis par le menu **Affichage**. Les panneaux se déplacent par leur titre, se détachent (petit
+bouton du titre) et se rangent en onglets.
+
+**Dispositions des panneaux** (menu Affichage) : rangez les panneaux à votre goût, puis **Enregistrer la disposition…** et donnez-lui un
+nom (« Montage », « Son », « Deux écrans »…). Un clic sur son nom la remet ; **Disposition de départ** remet tout comme au premier
+lancement ; **Supprimer une disposition** l'enlève. La place des panneaux est aussi retenue toute seule pendant le travail : elle
+revient au lancement suivant, même après un arrêt brutal. Un panneau resté sur un écran débranché revient sur celui de la fenêtre.
 
 ## Projets
 

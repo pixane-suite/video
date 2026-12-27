@@ -209,5 +209,5 @@ Essai du 24/12/2026 : MLT + hevc_nvenc écrivent bien un H.265 4K 10 bits marqu�
 
 ### Après les leçons vidéo de Motion (accord de Christophe, 26/12/2026)
 
-- [ ] Dispositions des panneaux enregistrées sous un nom (comme Photo et Motion).
-- [ ] Disposition gardée aussi après un arrêt brutal ; panneau ramené si son écran est débranché en cours de travail.
+- [x] Dispositions des panneaux enregistrées sous un nom (comme Photo et Motion).
+- [x] Disposition gardée aussi après un arrêt brutal ; panneau ramené si son écran est débranché en cours de travail. (fait le 27/12/2026, tutoriel 55)

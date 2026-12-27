@@ -9,11 +9,13 @@ Les installateurs gardent le numéro 0.34.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
+- **Dispositions des panneaux** (Affichage) : enregistrées sous un nom, remises d'un clic, disposition de départ. La place des panneaux est
+  aussi gardée après un arrêt brutal ; un panneau resté sur un écran débranché revient. Tutoriel 55.
 - **Fichier d'un autre logiciel** (.aep, .prproj, .mogrt, .xcf…) importé ou glissé : un message explique pourquoi il ne marche pas et quoi faire ;
   les autres fichiers sont importés normalement. Assistant IA : import_media donne la même explication.
 - Guide et questions FR / EN : liste des fichiers d'autres logiciels (Adobe, GIMP, Krita, DaVinci Resolve…) qui marchent ou non.
 - **8 tutoriels de plus** (47 à 54, FR / EN) : tous les textes d'un clip, file d'exportation, qualité et poids, agrandir ou ralentir,
-  traduire et chercher, effets du son, autres logiciels, packs. En tout : 54.
+  traduire et chercher, effets du son, autres logiciels, packs. En tout : 55 avec celui des dispositions.
 - **Dossier de Claude Code** réglable (Préférences, IA), comme dans Pixane Photo ; au départ, le dossier des projets.
 
 ## Optimisations
@@ -22,6 +24,7 @@ Les installateurs gardent le numéro 0.34.0 jusqu'à la prochaine publication.
 
 ## Corrections
 
+- Le panneau EFFETS, replié ou déplié, est retrouvé comme on l'avait laissé.
 - **Effets du son** : le bouton **Ajouter un effet…** ne faisait rien sur un clip de son (ou visait le clip choisi avant), et les réglages
   d'un effet du son n'apparaissaient pas dans PROPRIÉTÉS.
 - Fenêtre « Textes trouvés dans le clip » : la dernière ligne de l'aide était coupée.

@@ -2,7 +2,7 @@
 
 *Version 0.34.0 — **ready to use, and improved with each version**: features arrive, others may still change or have flaws.*
 
-**Who is it for?** Pixane Video is designed for people who are new to video editing, or have little experience: the tools go straight to the point, the AI does the hard work, and the help explains every setting step by step, with 54 illustrated tutorials. Pixane Video does not claim to replace programs such as Premiere Pro, DaVinci Resolve or Kdenlive, which remain the reference for advanced work: it aims to make video editing accessible to everyone.
+**Who is it for?** Pixane Video is designed for people who are new to video editing, or have little experience: the tools go straight to the point, the AI does the hard work, and the help explains every setting step by step, with 55 illustrated tutorials. Pixane Video does not claim to replace programs such as Premiere Pro, DaVinci Resolve or Kdenlive, which remain the reference for advanced work: it aims to make video editing accessible to everyone.
 
 ## The window
 
@@ -30,7 +30,13 @@
 - **TIMELINE** (bottom): the video tracks (**V1**, **V2**…; titles go on the chosen track, otherwise V2) and the audio tracks (**A1**,
   **A2**…).
 
-Each panel can be hidden or shown again from the **View** menu.
+Each panel can be hidden or shown again from the **View** menu. Panels are moved by their title, detached (small button in the
+title) and grouped as tabs.
+
+**Panel layouts** (View menu): arrange the panels as you like, then choose **Save layout…** and give it a name ("Editing", "Sound",
+"Two screens"…). Click its name to bring it back; **Default layout** puts everything back as on first launch; **Delete a layout**
+removes it. The place of the panels is also saved by itself while you work: it comes back at the next launch, even after a crash.
+A panel left on a disconnected screen comes back to the window's screen.
 
 ## Projects
 

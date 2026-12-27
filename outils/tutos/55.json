@@ -1,0 +1,16 @@
+[
+  {"taille": [1400, 900]},
+  {"panneau": "dock_proprietes", "a": 400},
+  {"panneau": "dock_ligne_temps", "a": 260},
+  {"importer": ["bateau.mp4"]},
+  {"pause": 2500},
+  {"poser": "bateau.mp4", "piste": "V1", "debut": 0},
+  {"rogner": "V1:0", "gauche": false, "a": 8},
+  {"zoom": "tout"},
+  {"tete": 1},
+  {"pause": 5000},
+  {"capture": "55-1", "marques": [{"cible": "dock:dock_medias", "n": "1"}, {"cible": "dock:dock_proprietes", "n": "2"}, {"cible": "dock:dock_ligne_temps", "n": "3"}]},
+  {"menu": ["&Affichage", "Dispositions des panneaux"]},
+  {"capture": "55-2", "marques": [{"cible": "element:Enregistrer la disposition…", "n": "1"}, {"cible": "element:Disposition de départ", "n": "2"}]},
+  {"menu": []}
+]

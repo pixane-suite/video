@@ -47,6 +47,7 @@ class Fenetre : public QMainWindow
 public:
     // captures des tutoriels : une action de l'assistant IA, sans serveur ni branchement ; vide, ou l'erreur
     QString jouerAssistant(const QString &nom, const QJsonObject &args);
+    int essaiPanneaux(const QString &etape);  // essais (PIXANE_ESSAI_PANNEAUX)
     explicit Fenetre(QWidget *parent = nullptr);
     ~Fenetre() override;
 
@@ -80,6 +81,16 @@ private:
     void creerPanneaux();
     void empilerPanneaux();
     TitrePanneau *titrePanneau(const char *nom) const;
+    // fenetre_panneaux.cpp
+    QStringList panneauxReplies() const;
+    void retenirInterface();        // place de la fenêtre et des panneaux
+    void ramenerPanneaux();         // panneau détaché hors de tout écran
+    void surveillerPanneaux();
+    void creerMenuDispositions(QMenu *affichage);
+    void poserDisposition(const QByteArray &etat, const QStringList &replies);
+    void dispositionDeDepart();
+    void enregistrerDisposition(QString nom);
+    QByteArray m_dispositionDefaut;
     void choisirTheme(theme::Mode mode);
     void majIcones();
     void ajouterTitre(const QString &modele);

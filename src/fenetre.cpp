@@ -366,6 +366,7 @@ Fenetre::Fenetre(QWidget *parent)
         if (auto *t = titrePanneau(nom))
             t->replier(reglages.value(QStringLiteral("fenetre/replie_") + QLatin1String(nom),
                                       qstrcmp(nom, "dock_medias") != 0).toBool());
+    surveillerPanneaux();
 
     // en mode automatique, suivre le thème et la couleur d'accent de Windows
     m_signatureWindows = theme::signatureWindows();
@@ -2749,6 +2750,7 @@ void Fenetre::creerPanneaux()
     resizeDocks({findChild<QDockWidget *>("dock_medias"), findChild<QDockWidget *>("dock_proprietes")}, {360, 340},
                 Qt::Horizontal);
     resizeDocks({findChild<QDockWidget *>("dock_ligne_temps")}, {240}, Qt::Vertical);
+    creerMenuDispositions(affichage);
 }
 
 void Fenetre::choisirTheme(theme::Mode mode)
@@ -4363,12 +4365,7 @@ void Fenetre::closeEvent(QCloseEvent *e)
     Vignettes::instance().arreter();
     if (!garderAuto && !m_questionMontage)
         QFile::remove(fichierAuto()); // fermeture normale : rien à récupérer au prochain lancement
-    QSettings reglages;
-    reglages.setValue("fenetre/geometrie", saveGeometry());
-    reglages.setValue("fenetre/etat", saveState());
-    for (const char *nom : {"dock_medias", "dock_projet", "dock_transitions"})
-        if (auto *t = titrePanneau(nom))
-            reglages.setValue(QStringLiteral("fenetre/replie_") + QLatin1String(nom), t->replie());
+    retenirInterface();
     m_moteur->pause();
     m_fermee = true;
     // une question du démarrage encore affichée disparaît avec la fenêtre mais retenait le programme, invisible (20/12/2026)

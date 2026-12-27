@@ -2466,5 +2466,12 @@
   "Pixane Video lit les sous-titres au format .srt : convertissez ce fichier en .srt.": "Pixane Video reads subtitles in .srt format: convert this file to .srt.",
   "Table de couleurs (LUT) : choisissez un clip, puis le bouton « LUT (.cube)… » de l'étalonnage, dans PROPRIÉTÉS.": "Colour table (LUT): choose a clip, then the \"LUT (.cube)…\" button of the colour grading, in PROPERTIES.",
   "Fichier d'un autre logiciel": "File from another program",
-  "Liste complète : Aide > Guide de Pixane Video, « Fichiers d'autres logiciels ».": "Full list: Help > Pixane Video guide, \"Files from other programs\"."
+  "Liste complète : Aide > Guide de Pixane Video, « Fichiers d'autres logiciels ».": "Full list: Help > Pixane Video guide, \"Files from other programs\".",
+    "Dispositions des panneaux": "Panel layouts",
+    "Disposition de départ": "Default layout",
+    "Enregistrer la disposition…": "Save layout…",
+    "Enregistrer la disposition": "Save layout",
+    "Supprimer une disposition": "Delete a layout",
+    "Disposition « %1 » enregistrée : Affichage > Dispositions des panneaux.": "Layout “%1” saved: View > Panel layouts.",
+    "Un panneau détaché était sur un écran absent : il est revenu sur celui-ci.": "A detached panel was on a missing screen: it has been moved back to this one."
 }

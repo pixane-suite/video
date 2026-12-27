@@ -127,7 +127,7 @@ add_executable(PixaneVideo WIN32
     src/zoom_souris.cpp src/zoom_souris.h
     src/panneau_projet.cpp src/panneau_projet.h
     src/ligne_temps.cpp src/ligne_temps.h
-    src/fenetre.cpp src/fenetre_projet.cpp src/fenetre_assistant.cpp src/fenetre.h src/assistant.cpp src/assistant.h
+    src/fenetre.cpp src/fenetre_projet.cpp src/fenetre_assistant.cpp src/fenetre_panneaux.cpp src/fenetre.h src/assistant.cpp src/assistant.h
     src/preferences.cpp src/preferences.h
     src/dialogue_moteur.cpp src/dialogue_moteur.h src/pastille_moteur.h src/pastille_couleur.h src/occupation.cpp src/occupation.h
     src/cadrage.cpp src/cadrage.h

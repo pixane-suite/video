@@ -251,6 +251,9 @@ int main(int argc, char *argv[])
         // essais : PIXANE_ESSAI_FENETRES=<fichier> : attente consultable, boutons des fenêtres (voir fenetres_travail.cpp)
         if (const QString e = qEnvironmentVariable("PIXANE_ESSAI_FENETRES"); !e.isEmpty())
             QTimer::singleShot(2500, fenetre.get(), [f = fenetre.get(), e] { FenetresTravail::essayer(f, e); });
+        // essais : PIXANE_ESSAI_PANNEAUX=ranger, puis =relire : dispositions, place gardée après un arrêt brutal
+        if (const QString e = qEnvironmentVariable("PIXANE_ESSAI_PANNEAUX"); !e.isEmpty())
+            QTimer::singleShot(800, fenetre.get(), [f = fenetre.get(), e] { QCoreApplication::exit(f->essaiPanneaux(e)); });
         // essais : PIXANE_ESSAI_POSER=<vidéo>[|<vidéo>…] : posées sur la ligne de temps au lancement
         if (const QString v = qEnvironmentVariable("PIXANE_ESSAI_POSER"); !v.isEmpty())
             fenetre->essaiPoser(v.split(QLatin1Char('|')));
