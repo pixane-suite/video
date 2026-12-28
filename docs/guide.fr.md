@@ -1267,8 +1267,8 @@ exact**. Les accents, les majuscules et la ponctuation ne comptent pas (« ete �
 - Deux genres en plus : **Flou** (l'image devient floue en s'assombrissant) et **Brûlure de film** (l'image se
   surexpose, comme une pellicule qui brûle, et finit en blanc chaud).
 - Pour un **clip de son**, la **forme** du fondu : **linéaire** (gain constant, le volume change régulièrement),
-  **puissance constante** (plus naturel à l'oreille, sans creux au milieu) ou **exponentiel** (le son disparaît
-  surtout à la fin).
+  **puissance constante** (plus naturel à l'oreille, sans creux au milieu), **exponentiel** (le son disparaît
+  surtout à la fin) ou **fin douce** (pour terminer une musique, voir plus bas).
 - Sur la ligne de temps, le clip choisi montre deux **petites poignées rondes** en haut de ses coins : les glisser
   vers l'intérieur règle la durée du fondu (une rampe en diagonale le montre sur le clip).
 
@@ -1300,17 +1300,27 @@ exact**. Les accents, les majuscules et la ponctuation ne comptent pas (« ete �
 
 ### Transitions du son (terminer une vidéo en douceur)
 
-Dans **TRANSITIONS** (et dans EFFETS > Transitions du son), trois vignettes vertes : **Son : gain constant**
-(le volume change régulièrement), **Son : puissance constante** (le plus naturel à l'oreille) et **Son :
-exponentiel** (le son disparaît surtout à la fin).
+Dans **TRANSITIONS** (et dans EFFETS > Transitions du son), quatre vignettes vertes : **Son : gain constant**
+(le volume change régulièrement), **Son : puissance constante** (le plus naturel à l'oreille), **Son :
+exponentiel** (le son disparaît surtout à la fin) et **Son : fin douce** (la descente part et arrive sans marche).
 - Glissée sur la **fin** d'un clip (moitié droite) : le son **baisse jusqu'au silence**, idéal pour terminer une
   vidéo ou une musique. Sur son **début** (moitié gauche) : le son **monte** depuis le silence. Durée d'une
   seconde au départ, réglable dans PROPRIÉTÉS (Durée, Forme) ou avec la poignée ronde du clip.
 - Glissée sur une vidéo : elle va à son **son lié**.
 - Si un autre clip de son touche ce bord, c'est un **fondu croisé** entre les deux sons (gain constant ou puissance
-  constante ; l'exponentiel n'existe que pour les fins et les débuts). Cliquer dessus pour changer sa forme dans
-  PROPRIÉTÉS.
+  constante ; l'exponentiel et la fin douce n'existent que pour les fins et les débuts). Cliquer dessus pour changer
+  sa forme dans PROPRIÉTÉS.
 - Double-clic sur la vignette : fin du clip choisi.
+
+**Son : fin douce** sert à terminer une musique qui reste forte jusqu'au bout, ou coupée avant sa vraie fin. Elle dure
+5 secondes au départ ; 8 à 12 secondes conviennent mieux à une chanson. Quand elle est posée sur la fin d'un clip de son,
+**PROPRIÉTÉS > FONDU DE FERMETURE** montre ses options (toutes sur « non » au départ) :
+- **Sans la voix à la fin** : la voix est enlevée par l'IA sur les dernières secondes, seule la musique finit. Inutile de
+  couper le clip. La séparation se calcule en arrière-plan ; le son d'origine est joué en attendant.
+- **Compenser une chute** : remonte le son (en dB) quand la voix et la rythmique s'arrêtent ensemble. **Chute avant la
+  fin** dit à quel moment : placer la tête de lecture dessus, puis cliquer sur **Ici**.
+- **Résonance** : un léger écho qui monte sur la fin et s'éteint avec elle ; 50 % reste naturel.
+- **Silence final** : jusqu'à 10 secondes de noir sans son après le clip, s'il termine le montage. Aucun clip à ajouter.
 
 ## Panneau EFFETS
 

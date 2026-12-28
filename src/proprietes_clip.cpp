@@ -860,13 +860,59 @@ ProprietesClip::ReglageFondu ProprietesClip::creerFondu(QWidget *parent, bool ou
     r.courbe->addItem(tr("Linéaire (gain constant)"));
     r.courbe->addItem(tr("Puissance constante (doux)"));
     r.courbe->addItem(tr("Exponentiel"));
+    r.courbe->addItem(tr("Fin douce"));
     r.courbe->setToolTip(tr("Linéaire : le volume baisse régulièrement. Puissance constante : plus naturel à l'oreille, "
-                            "sans creux au milieu. Exponentiel : régulier en décibels, le son disparaît surtout à la fin."));
+                            "sans creux au milieu. Exponentiel : régulier en décibels, le son disparaît surtout à la fin.") + QLatin1Char(' ')
+                         + tr("Fin douce : la descente part et arrive sans marche (5 secondes ou plus)."));
     f->addRow(tr("Durée"), r.duree);
     f->addRow(ouverture ? tr("Depuis") : tr("Vers"), r.genre);
     f->addRow(QString(), r.son);
     f->addRow(tr("Forme"), r.courbe);
     connect(r.courbe, &QComboBox::activated, this, [this, ouverture] { envoyerFondu(ouverture); });
+    if (!ouverture) { // options de la fin douce
+        auto nombre = [&](double maxi, double pas, const QString &suffixe, const QString &aide) {
+            auto *s = new QDoubleSpinBox(bloc);
+            s->setRange(0, maxi);
+            s->setDecimals(1);
+            s->setSingleStep(pas);
+            s->setSuffix(suffixe);
+            s->setSpecialValueText(tr("non"));
+            s->setToolTip(aide);
+            connect(s, &QDoubleSpinBox::valueChanged, this, [this] { envoyerFondu(false); });
+            return s;
+        };
+        r.sansVoix = nombre(600, 0.5, tr(" s"), tr("La voix est enlevée par l'IA sur les dernières secondes du clip : seule la musique finit. "
+                                                    "Le reste du clip garde sa voix."));
+        r.relance = nombre(12, 0.5, tr(" dB"), tr("Quand la voix et la rythmique s'arrêtent ensemble, le son tombe d'un coup : ce réglage le remonte."));
+        r.relanceA = nombre(600, 0.1, tr(" s"), tr("Moment de la chute, en secondes avant la fin du clip."));
+        auto *ici = new QPushButton(tr("Ici"), bloc);
+        ici->setToolTip(tr("Prendre la place de la tête de lecture."));
+        connect(ici, &QPushButton::clicked, this, [this] {
+            const int avant = m_moteur->clip(m_clip).fin() - m_moteur->position();
+            if (avant > 0 && avant <= m_moteur->clip(m_clip).duree())
+                m_fermeture.relanceA->setValue(avant / m_moteur->ips());
+            else
+                emit message(tr("Placez d'abord la tête de lecture dans ce clip, à l'endroit où le son tombe."));
+        });
+        r.ligneRelanceA = new QWidget(bloc);
+        auto *l = new QHBoxLayout(r.ligneRelanceA);
+        l->setContentsMargins(0, 0, 0, 0);
+        l->addWidget(r.relanceA, 1);
+        l->addWidget(ici);
+        r.resonance = new QSpinBox(bloc);
+        r.resonance->setRange(0, 100);
+        r.resonance->setSingleStep(10);
+        r.resonance->setSuffix(tr(" %"));
+        r.resonance->setSpecialValueText(tr("non"));
+        r.resonance->setToolTip(tr("Un léger écho monte sur la fin et s'éteint après elle. 50 % reste naturel. Avec un silence final, il a la place de finir."));
+        connect(r.resonance, &QSpinBox::valueChanged, this, [this] { envoyerFondu(false); });
+        r.silence = nombre(10, 0.5, tr(" s"), tr("Du noir sans son après ce clip, s'il termine le montage. Aucun clip à ajouter."));
+        f->addRow(tr("Sans la voix à la fin"), r.sansVoix);
+        f->addRow(tr("Compenser une chute"), r.relance);
+        f->addRow(tr("Chute avant la fin"), r.ligneRelanceA);
+        f->addRow(tr("Résonance"), r.resonance);
+        f->addRow(tr("Silence final"), r.silence);
+    }
     parent->layout()->addWidget(bloc);
     connect(r.duree, &QDoubleSpinBox::valueChanged, this, [this, ouverture] { envoyerFondu(ouverture); });
     connect(r.genre, &QComboBox::activated, this, [this, ouverture] { envoyerFondu(ouverture); });
@@ -1085,7 +1131,19 @@ void ProprietesClip::envoyerFondu(bool ouverture)
     f.genre = r.genre->currentData().toString();
     f.son = r.son->isChecked();
     f.courbe = r.courbe->currentIndex();
-    m_moteur->reglerFondu(m_clip, ouverture, f);
+    const Fondu avant = ouverture ? m_moteur->clip(m_clip).ouverture : m_moteur->clip(m_clip).fermeture;
+    if (!ouverture) { // gardés avec une autre forme : retrouvés si on revient à la fin douce
+        const double ips = m_moteur->ips();
+        f.sansVoix = int(std::lround(r.sansVoix->value() * ips));
+        f.relance = r.relance->value();
+        f.relanceA = int(std::lround(r.relanceA->value() * ips));
+        f.resonance = r.resonance->value();
+        f.silence = int(std::lround(r.silence->value() * ips));
+    }
+    const int id = m_clip;
+    m_moteur->reglerFondu(id, ouverture, f);
+    if (f.courbe == Fondu::DOUCE && f.sansVoix > 0 && (avant.sansVoix == 0 || avant.courbe != Fondu::DOUCE))
+        emit finSansVoixDemandee(id);
 }
 
 void ProprietesClip::vider()
@@ -1247,11 +1305,26 @@ void ProprietesClip::majClip()
         r.duree->setValue(f.duree / ips);
         r.genre->setCurrentIndex(std::max(0, r.genre->findData(f.genre)));
         r.son->setChecked(f.son);
-        r.courbe->setCurrentIndex(std::clamp(f.courbe, 0, 2));
+        r.courbe->setCurrentIndex(std::clamp(f.courbe, 0, 3));
         // son : ni couleur ni « le son suit » (c'est déjà le son), mais la forme du fondu
         r.forme->setRowVisible(r.genre, !c.estSon);
         r.forme->setRowVisible(r.son, !c.estSon);
         r.forme->setRowVisible(r.courbe, c.estSon);
+        if (!ouverture) {
+            const bool douce = c.estSon && f.courbe == Fondu::DOUCE && f.duree > 0;
+            r.sansVoix->setMaximum(c.duree() / ips);
+            r.relanceA->setMaximum(c.duree() / ips);
+            r.sansVoix->setValue(f.sansVoix / ips);
+            r.relance->setValue(f.relance);
+            r.relanceA->setValue(f.relanceA / ips);
+            r.resonance->setValue(f.resonance);
+            r.silence->setValue(f.silence / ips);
+            r.forme->setRowVisible(r.sansVoix, douce && !c.fusionne());
+            r.forme->setRowVisible(r.relance, douce);
+            r.forme->setRowVisible(r.ligneRelanceA, douce && f.relance > 0);
+            r.forme->setRowVisible(r.resonance, douce);
+            r.forme->setRowVisible(r.silence, douce);
+        }
     }
     appliquerReplis();
     m_maj = false;

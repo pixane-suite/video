@@ -132,6 +132,7 @@ private:
     void formatMontage();        // format vertical / carré…, recadrage automatique sur le sujet
     void enregistrerVoixOff();   // micro -> WAV posé sur une piste de son libre
     void baisserSousLaVoix();    // ducking : la musique baisse quand on entend la voix
+    void finSansVoix(int id); // fin douce sans la voix : modèle demandé, puis séparation
     void verifierSeparations();                   // lance les séparations attendues par des clips
     void guide(const QString &chapitre = QString()); // Aide > Guide ; F1 : sur les raccourcis
     QPointer<aide::FenetreGuide> m_guide;
@@ -295,6 +296,8 @@ private:
     QByteArray m_sonParDefaut;
     SauvegardeAuto m_fichierAuto;
     QString m_projet;            // chemin du projet ouvert (vide : pas encore enregistré)
+    QString m_ouvertureProjet;   // projet en train de s'ouvrir (vide : aucun) : rien ne s'enregistre pendant ce temps
+    bool m_ouvertureDemandee = false; // ouverture demandée par l'assistant, pas encore finie
     QAction *m_aCopier, *m_aColler, *m_aCollerEffets;
     void coller();
     QAction *m_aAnnuler, *m_aRetablir, *m_aCouper, *m_aSupprimer, *m_aSupprimerRefermer, *m_aMagnetisme;

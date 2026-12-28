@@ -29,7 +29,7 @@ QVector<Genre> genresFondu();
 // fondu croisé du son (transition sur une piste audio) : « fondu » gain constant, « puissance » puissance constante
 QVector<Genre> genresSon();
 // transitions du son des panneaux (glissées sur un clip de son ou une coupe) : « sonfondu:0 » gain constant,
-// « sonfondu:1 » puissance constante, « sonfondu:2 » exponentiel
+// « sonfondu:1 » puissance constante, « sonfondu:2 » exponentiel, « sonfondu:3 » fin douce
 constexpr const char *PREFIXE_SON = "sonfondu:";
 QVector<Genre> transitionsSon();
 QString aideTransitionSon();

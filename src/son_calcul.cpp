@@ -259,4 +259,79 @@ void Egaliseur::traiter(float *s, int n, int canaux)
     }
 }
 
+void Resonance::regler(int frequence, int canaux)
+{
+    if (frequence == m_frequence && canaux == int(m_canaux.size()))
+        return;
+    m_frequence = std::max(8000, frequence);
+    m_canaux.assign(size_t(std::max(1, canaux)), {});
+    static const double peignes[PEIGNES] = {0.0253, 0.0269, 0.0290, 0.0307, 0.0322, 0.0338, 0.0353, 0.0367};
+    static const double passe[PASSE_TOUT] = {0.0126, 0.0100, 0.0077, 0.0051};
+    double puissance = 0;
+    for (size_t c = 0; c < m_canaux.size(); ++c)
+        for (int k = 0; k < PEIGNES; ++k) {
+            Ligne &l = m_canaux[c].peignes[k];
+            const double d = peignes[k] + 0.00052 * double(c); // chaque côté un peu différent : écho large
+            l.tampon.assign(size_t(std::max(1.0, d * m_frequence)), 0.0f);
+            l.gain = float(std::pow(10.0, -3 * d / 1.6)); // -60 dB en 1,6 s
+            if (c == 0)
+                puissance += 1 / (1 - double(l.gain) * l.gain);
+        }
+    for (size_t c = 0; c < m_canaux.size(); ++c)
+        for (int k = 0; k < PASSE_TOUT; ++k) {
+            Ligne &l = m_canaux[c].passeTout[k];
+            l.tampon.assign(size_t(std::max(1.0, (passe[k] + 0.00052 * double(c)) * m_frequence)), 0.0f);
+            l.gain = 0.5f;
+        }
+    m_niveau = 1 / std::sqrt(puissance); // l'écho d'un son continu a le niveau de ce son
+}
+
+void Resonance::reprendre()
+{
+    for (Canal &c : m_canaux) {
+        for (Ligne &l : c.peignes)
+            std::fill(l.tampon.begin(), l.tampon.end(), 0.0f);
+        for (Ligne &l : c.passeTout)
+            std::fill(l.tampon.begin(), l.tampon.end(), 0.0f);
+        c.bas = c.haut = c.haut2 = 0;
+    }
+}
+
+void Resonance::traiter(float *s, int n, int canaux, double t0, double montee, double fin, double force)
+{
+    if (canaux != int(m_canaux.size()))
+        return;
+    const double pi2 = 6.283185307179586;
+    const double aBas = 1 - std::exp(-pi2 * 180 / m_frequence), aHaut = 1 - std::exp(-pi2 * 4500 / m_frequence);
+    auto lisse = [](double u) {
+        u = std::clamp(u, 0.0, 1.0);
+        return u * u * (3 - 2 * u);
+    };
+    for (int i = 0; i < n; ++i) {
+        const double t = t0 + double(i) / m_frequence;
+        const double g = force * 1.2 * m_niveau * std::clamp((t - montee) / 2.5, 0.0, 1.0) * lisse((fin - t) / 0.9);
+        for (int k = 0; k < canaux; ++k) {
+            Canal &c = m_canaux[size_t(k)];
+            const double x = s[i * canaux + k];
+            c.bas += aBas * (x - c.bas);
+            c.haut += aHaut * (x - c.bas - c.haut);
+            c.haut2 += aHaut * (c.haut - c.haut2);
+            float somme = 0;
+            for (Ligne &l : c.peignes) {
+                const float y = l.tampon[l.i];
+                l.tampon[l.i] = float(c.haut2) + y * l.gain + 1e-20f;
+                l.i = l.i + 1 == l.tampon.size() ? 0 : l.i + 1;
+                somme += y;
+            }
+            for (Ligne &l : c.passeTout) {
+                const float y = l.tampon[l.i], v = somme + l.gain * y;
+                l.tampon[l.i] = v;
+                l.i = l.i + 1 == l.tampon.size() ? 0 : l.i + 1;
+                somme = y - l.gain * v;
+            }
+            s[i * canaux + k] = float(x + g * somme);
+        }
+    }
+}
+
 } // namespace son

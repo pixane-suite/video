@@ -435,7 +435,7 @@ private:
             if (f.duree <= 0 || depuisLeBord >= f.duree)
                 return;
             const double t = std::max(0.0, double(depuisLeBord) / f.duree);
-            g *= !c.estSon || f.courbe == 0 ? t : f.courbe == 1 ? std::sin(t * 1.5707963267948966) : t <= 0 ? 0.0 : std::pow(10.0, -50 * (1 - t) / 20);
+            g *= !c.estSon || f.courbe == 0 ? t : f.courbe == 1 ? std::sin(t * 1.5707963267948966) : f.courbe == Fondu::DOUCE ? std::pow(std::sin(t * 1.5707963267948966), 2) : t <= 0 ? 0.0 : std::pow(10.0, -50 * (1 - t) / 20);
         };
         un(c.ouverture, image);
         un(c.fermeture, c.duree() - image);

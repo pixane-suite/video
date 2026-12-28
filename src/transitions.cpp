@@ -119,7 +119,8 @@ QVector<Genre> transitionsSon()
 {
     return {{QStringLiteral("sonfondu:0"), tr("Son : gain constant")},
             {QStringLiteral("sonfondu:1"), tr("Son : puissance constante")},
-            {QStringLiteral("sonfondu:2"), tr("Son : exponentiel")}};
+            {QStringLiteral("sonfondu:2"), tr("Son : exponentiel")},
+            {QStringLiteral("sonfondu:3"), tr("Son : fin douce")}};
 }
 
 QString aideTransitionSon()

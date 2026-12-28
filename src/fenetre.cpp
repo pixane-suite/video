@@ -1437,6 +1437,28 @@ void Fenetre::separerVoix(int id, const QString &mode)
     verifierSeparations();
 }
 
+void Fenetre::finSansVoix(int id)
+{
+    if (!modelesia::installe(modelesia::demucs())
+        && !telechargerModele(modelesia::demucs(),
+                              tr("Séparer la voix et la musique demande le modèle HT-Demucs (%1, licence MIT), "
+                                 "téléchargé une seule fois depuis Hugging Face. Ensuite, le calcul se fait sur cet "
+                                 "ordinateur. Télécharger maintenant ?")
+                                  .arg(QLocale().formattedDataSize(modelesia::demucs().taille, 0)))) {
+        Fondu f = m_moteur->clip(id).fermeture;
+        f.sansVoix = 0;
+        m_moteur->reglerFondu(id, false, f);
+        return;
+    }
+    const ClipPose c = m_moteur->clip(id);
+    m_echecsSeparation.remove(c.chemin); // on réessaie
+    if (!c.chemin.isEmpty() && !Separations::prete(c.refSon()))
+        statusBar()->showMessage(tr("Séparation de la voix et de la musique en arrière-plan (environ une minute et demie "
+                                    "pour une chanson de 3 min 30) ; le son d'origine est joué en attendant."),
+                                 8000);
+    verifierSeparations();
+}
+
 void Fenetre::verifierSeparations()
 {
     if (!modelesia::installe(modelesia::demucs()))
@@ -2634,6 +2656,7 @@ void Fenetre::creerPanneaux()
     connect(m_panneauProjet, &PanneauProjet::selection, m_proprietes, &ProprietesClip::montrerMedia);
     connect(m_medias, &Medias::selection, m_proprietes, &ProprietesClip::montrerMedia);
     connect(m_proprietes, &ProprietesClip::supprimerTransitionDemande, m_moteur, &Moteur::supprimerTransition);
+    connect(m_proprietes, &ProprietesClip::finSansVoixDemandee, this, &Fenetre::finSansVoix, Qt::QueuedConnection);
     connect(m_proprietes, &ProprietesClip::message, this, [this](const QString &t) { statusBar()->showMessage(t, 5000); });
     dock = new QDockWidget(tr("PROPRIÉTÉS"), this);
     dock->setObjectName("dock_proprietes");

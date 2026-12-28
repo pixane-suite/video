@@ -58,4 +58,29 @@ private:
 // Transformée de Fourier (taille puissance de 2), sur place ; inverse : divisée par n.
 void fft(std::vector<std::complex<float>> &x, const std::vector<std::complex<float>> &tournants, bool inverse);
 
+// Écho léger (salle, environ 1,6 s, entre 180 et 4500 Hz) qui prolonge une fin douce.
+class Resonance
+{
+public:
+    void regler(int frequence, int canaux);
+    void reprendre(); // après un saut : silence
+    // t0 : seconde du premier échantillon ; l'écho monte en 2,5 s à partir de « montee » et finit éteint à « fin »
+    void traiter(float *s, int n, int canaux, double t0, double montee, double fin, double force);
+
+private:
+    static constexpr int PEIGNES = 8, PASSE_TOUT = 4;
+    struct Ligne {
+        std::vector<float> tampon;
+        size_t i = 0;
+        float gain = 0;
+    };
+    struct Canal {
+        Ligne peignes[PEIGNES], passeTout[PASSE_TOUT];
+        double bas = 0, haut = 0, haut2 = 0;
+    };
+    std::vector<Canal> m_canaux;
+    int m_frequence = 0;
+    double m_niveau = 1;
+};
+
 } // namespace son

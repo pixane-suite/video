@@ -42,6 +42,7 @@ signals:
     void supprimerTransitionDemande(int id);
     void titreMotionDemande(int id); // régler le titre Pixane Motion de ce clip
     void message(const QString &texte);
+    void finSansVoixDemandee(int id); // fin douce : la voix à enlever demande le modèle de séparation
 
 private:
     struct ReglageFondu {
@@ -49,6 +50,10 @@ private:
         QComboBox *genre;
         QCheckBox *son;
         QComboBox *courbe; // son : forme du fondu
+        // fin douce (fermeture) : ses options, montrées avec cette forme
+        QDoubleSpinBox *sansVoix = nullptr, *relance = nullptr, *relanceA = nullptr, *silence = nullptr;
+        class QSpinBox *resonance = nullptr;
+        QWidget *ligneRelanceA = nullptr;
         class QFormLayout *forme;
     };
     ReglageFondu creerFondu(QWidget *parent, bool ouverture);

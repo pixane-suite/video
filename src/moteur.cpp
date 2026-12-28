@@ -167,7 +167,7 @@ Moteur::Moteur(QObject *parent)
     // spectre d'un son prêt : les visualiseurs audio sont refaits
     connect(&Separations::instance(), &Separations::pret, this, [this](const QString &source) {
         for (const Clip &c : std::as_const(m_clips))
-            if (c.estSon && !c.separation.isEmpty() && pistesson::reference(c.chemin, c.pisteSon) == source) {
+            if (c.estSon && (!c.separation.isEmpty() || finSansVoix(c)) && pistesson::reference(c.chemin, c.pisteSon) == source) {
                 reconstruire();
                 rafraichir();
                 return;
@@ -1189,7 +1189,7 @@ QStringList Moteur::sonsASeparer() const
 {
     QStringList f;
     for (const Clip &c : tousLesClips())
-        if (c.estSon && !c.separation.isEmpty() && !Separations::prete(pistesson::reference(c.chemin, c.pisteSon))
+        if (c.estSon && (!c.separation.isEmpty() || finSansVoix(c)) && !Separations::prete(pistesson::reference(c.chemin, c.pisteSon))
             && !f.contains(pistesson::reference(c.chemin, c.pisteSon)))
             f << c.chemin;
     return f;
@@ -2580,6 +2580,10 @@ QByteArray Moteur::empreinteMorceau(int k) const
     h.addData(QByteArray::number(t.width()) + 'x' + QByteArray::number(t.height()));
     if (!m_qualiteAuto && !copiesPourApercu())
         h.addData("originaux"); // pas fait à partir des copies allégées
+    for (const Clip &c : m_clips)
+        if (c.estSon && c.fermeture.duree > 0 && c.fermeture.courbe == Fondu::DOUCE && c.fermeture.resonance > 0
+            && c.fin() - c.fermeture.duree < b && c.fin() + int(2 * m_profil->fps()) > a)
+            return {}; // l'écho d'une fin douce vient du son d'avant : jamais calculé par morceaux
     const QJsonObject tout = versJson(QString());
     h.addData(QJsonDocument(tout.value("pistes").toArray()).toJson(QJsonDocument::Compact));
     QSet<int> ici;
@@ -2613,6 +2617,13 @@ QByteArray Moteur::empreinteMorceau(int k) const
         }
         if (!c.estTitre && !c.contenu)
             fichier(c.chemin);
+        if (c.estSon && (!c.separation.isEmpty() || finSansVoix(c))) { // voix pas encore séparée : le morceau garderait l'ancien son
+            const QString f = Separations::fichier(pistesson::reference(c.chemin, c.pisteSon),
+                                                   c.separation.isEmpty() ? QStringLiteral("sans_voix") : c.separation);
+            if (f.isEmpty())
+                return {};
+            fichier(f);
+        }
         if (c.effets.detourer)
             fichier(detourage::cheminMasque(c.chemin));
         for (int r = 0; r < c.effets.textes.size(); ++r)
@@ -3185,6 +3196,8 @@ bool Moteur::reglerFondu(int id, bool ouverture, const Fondu &fondu)
     bool change = false;
     auto appliquer = [&](Clip &c, Fondu f) {
         f.duree = std::clamp(f.duree, 0, c.duree());
+        f.sansVoix = std::clamp(f.sansVoix, 0, c.duree());
+        f.relanceA = std::clamp(f.relanceA, 0, c.duree());
         Fondu &actuel = ouverture ? c.ouverture : c.fermeture;
         if (!(actuel == f)) {
             actuel = f;
@@ -3372,7 +3385,7 @@ int Moteur::poserTransitionSon(int clip, int courbe, bool debut)
     const int i = indexDe(clip);
     if (i < 0)
         return 0;
-    courbe = std::clamp(courbe, 0, 2);
+    courbe = std::clamp(courbe, 0, 3);
     int son = m_clips[i].estSon ? clip : 0;
     for (int l : membres(clip))
         if (!son && m_clips[indexDe(l)].estSon)
@@ -3389,8 +3402,8 @@ int Moteur::poserTransitionSon(int clip, int courbe, bool debut)
         }
     Fondu f = debut ? s.ouverture : s.fermeture;
     f.courbe = courbe;
-    if (f.duree <= 0)
-        f.duree = std::max(1, int(std::lround(this->ips())));
+    if (f.duree <= 0) // fin douce : une seconde ne s'entendrait pas
+        f.duree = std::max(1, int(std::lround(this->ips() * (courbe == Fondu::DOUCE ? 5 : 1))));
     f.duree = std::min(f.duree, std::max(1, s.duree() / 2));
     reglerFondu(son, debut, f);
     return -son;
@@ -3849,6 +3862,32 @@ std::shared_ptr<Mlt::Producer> Moteur::imageFigee(const Clip &c, int image)
     return p;
 }
 
+double Moteur::gainCourbe(int courbe, double t)
+{
+    if (t <= 0)
+        return 0;
+    if (courbe == 1)
+        return std::sin(t * M_PI / 2);
+    if (courbe == 2)
+        return std::pow(10.0, -50 * (1 - t) / 20);
+    if (courbe == Fondu::DOUCE) { // cosinus au carré : part et arrive sans marche
+        const double s = std::sin(t * M_PI / 2);
+        return s * s;
+    }
+    return t;
+}
+
+// Place libre après un clip de son pour l'écho de sa fin douce, en images (2 s au plus) : jusqu'au clip suivant de la piste,
+// ou dans le silence final.
+int Moteur::queueResonance(const QVector<Clip> &clips, int finClip, int piste, int silenceFin) const
+{
+    int suivant = -1;
+    for (const Clip &x : clips)
+        if (x.piste == piste && x.debut >= finClip && (suivant < 0 || x.debut < suivant))
+            suivant = x.debut;
+    return std::clamp(suivant < 0 ? silenceFin : suivant - finClip, 0, int(std::lround(2 * m_profil->fps())));
+}
+
 int Moteur::remplirPiste(Mlt::Playlist &liste, int piste, bool video, std::vector<std::unique_ptr<Mlt::Filter>> &filtres,
                          const Contenu *dedans)
 {
@@ -3940,7 +3979,8 @@ int Moteur::remplirPiste(Mlt::Playlist &liste, int piste, bool video, std::vecto
             morceau->attach(conversion);
         };
         const std::shared_ptr<Mlt::Playlist> fusionne = c.contenu ? producteurContenu(c) : nullptr;
-        auto lecteurClip = [&]() -> Mlt::Producer & { return fusionne ? *fusionne : apercu(c); };
+        const std::shared_ptr<Mlt::Playlist> sansVoix = sonFinSansVoix(c);
+        auto lecteurClip = [&]() -> Mlt::Producer & { return fusionne ? *fusionne : sansVoix ? *sansVoix : apercu(c); };
         // première ou dernière image répétée (transition sans images en plus)
         auto repeter = [&](Mlt::Playlist &ou, int image, int n) {
             if (!fusionne)
@@ -4043,6 +4083,17 @@ int Moteur::remplirPiste(Mlt::Playlist &liste, int piste, bool video, std::vecto
         }
         indexListe[c.id] = liste.count() - 1;
         t = c.fin();
+    }
+    int silenceFin = 0; // fin douce du dernier clip : du noir sans son après lui (compte seulement s'il termine le montage)
+    if (!dedans && !video) {
+        const Clip *dernier = nullptr;
+        for (const Clip &c : clips)
+            if (c.piste == piste && (!dernier || c.debut > dernier->debut))
+                dernier = &c;
+        if (dernier && dernier->actif && dernier->fermeture.duree > 0 && dernier->fermeture.courbe == Fondu::DOUCE)
+            silenceFin = dernier->fermeture.silence;
+        vide(silenceFin);
+        t += silenceFin;
     }
     const int longueur = t;
 
@@ -4174,7 +4225,7 @@ int Moteur::remplirPiste(Mlt::Playlist &liste, int piste, bool video, std::vecto
             const int n = std::min(f.duree, c.duree());
             if (n <= 0)
                 continue;
-            const int debut = ouverture ? c.debut : c.fin() - n;
+            const int debut = ouverture ? c.debut : c.fin() - n, finClip = c.fin();
             const QByteArray cles = ouverture ? "0=0;" + QByteArray::number(n) + "=1"
                                               : "0=1;" + QByteArray::number(n - 1) + "=0";
             if (video) {
@@ -4191,19 +4242,38 @@ int Moteur::remplirPiste(Mlt::Playlist &liste, int piste, bool video, std::vecto
                 // une clé toutes les 2 images
                 QByteArray c;
                 const int fin = ouverture ? n : n - 1; // mêmes bornes que le fondu linéaire
-                for (int k = 0;; k += 2) {
+                const bool douce = !ouverture && f.courbe == Fondu::DOUCE;
+                const double relance = douce && f.relanceA > 0 ? std::pow(10.0, f.relance / 20) : 1;
+                for (int k = 0;; k += relance > 1 ? 1 : 2) {
                     const int i = std::min(k, fin);
                     double t = fin > 0 ? double(i) / fin : 1.0; // avancée du fondu, 0 -> 1
                     if (!ouverture)
                         t = 1 - t; // niveau : 1 -> 0
-                    const double g = f.courbe == 1 ? std::sin(t * M_PI / 2)
-                                                   : (t <= 0 ? 0.0 : std::pow(10.0, -50 * (1 - t) / 20));
+                    double g = gainCourbe(f.courbe, t);
+                    if (relance > 1) { // 0,15 s pour monter, sans à-coup
+                        const double u = std::clamp((i - (n - std::min(f.relanceA, n))) / std::max(1.0, 0.15 * m_profil->fps()), 0.0, 1.0);
+                        g *= 1 + (relance - 1) * u * u * (3 - 2 * u);
+                    }
                     c += QByteArray::number(i) + '=' + QByteArray::number(g, 'f', 5) + ';';
                     if (i == fin)
                         break;
                 }
                 c.chop(1);
                 ajouterFiltre("pixane_volume", debut, n, "gain", c, QString(), false);
+                if (const int apres = douce ? queueResonance(clips, finClip, piste, dedans ? 0 : silenceFin) : 0;
+                    douce && f.resonance > 0) { // après le fondu : l'écho déborde du clip, dans le noir s'il y en a
+                    const double ips = m_profil->fps();
+                    auto r = std::make_unique<Mlt::Filter>(*m_profil, "pixane_resonance");
+                    if (r->is_valid()) {
+                        r->set("force", f.resonance);
+                        r->set("montee", std::max(0.0, n / ips - 4)); // secondes depuis le début du fondu
+                        r->set("duree", (n + apres) / ips);
+                        r->set("ips", ips);
+                        r->set_in_and_out(debut, debut + n + apres - 1);
+                        liste.attach(*r);
+                        filtres.push_back(std::move(r));
+                    }
+                }
             }
         }
     }
@@ -5256,6 +5326,54 @@ bool Moteur::enregistrerMontage(const QString &chemin, bool originaux)
     return true;
 }
 
+bool Moteur::finSansVoix(const Clip &c)
+{
+    return c.estSon && !c.contenu && !c.chemin.isEmpty() && c.separation.isEmpty() && c.mix.neutre() && c.fermeture.duree > 0
+           && c.fermeture.courbe == Fondu::DOUCE && c.fermeture.sansVoix > 0;
+}
+
+// Fin douce sans la voix : le son d'origine, puis la musique seule, raccordés en 0,08 s aux mêmes positions que le fichier
+// (voix + musique redonnent l'original : le raccord ne s'entend pas). Vide tant que la séparation n'est pas prête.
+std::shared_ptr<Mlt::Playlist> Moteur::sonFinSansVoix(const Clip &c)
+{
+    if (!finSansVoix(c) || !Separations::prete(pistesson::reference(c.chemin, c.pisteSon)))
+        return {};
+    Clip musique = c;
+    musique.separation = QStringLiteral("sans_voix");
+    Mlt::Producer &fin = apercu(musique), &debut = apercu(c);
+    const int passage = std::max(2, int(std::lround(0.08 * m_profil->fps())));
+    const int k = std::max(c.entree, c.sortie + 1 - c.fermeture.sansVoix); // première image sans la voix
+    auto l = std::make_shared<Mlt::Playlist>(*m_profil);
+    m_vivants.push_back(l);
+    const int dernier = std::max(c.sortie, c.dureeSource - 1);
+    if (k < passage || k + passage > c.sortie) { // tout le clip (ou presque) : la musique seule
+        l->append(fin, 0, dernier);
+        return l;
+    }
+    // la musique séparée est passée en 44 100 Hz puis revient en 48 000 Hz : chaque conversion la retarde un peu. L'original est
+    // retardé d'autant, sinon les deux se creusent pendant le raccord (mesuré le 28/12/2026 ; 44 100 Hz : aucun écart)
+    const int piste = c.source ? c.source->get_int("audio_index") : -1;
+    const int hz = piste < 0 ? 0 : c.source->get_int(QStringLiteral("meta.media.%1.codec.sample_rate").arg(piste).toUtf8().constData());
+    if (const int ecart = hz == 48000 ? 34 : hz == 96000 ? 18 : 0) {
+        auto cale = std::make_shared<Mlt::Playlist>(*m_profil);
+        m_vivants.push_back(cale);
+        cale->append(debut, 0, dernier);
+        Mlt::Filter retard(*m_profil, "pixane_retard");
+        retard.set("echantillons", ecart);
+        cale->attach(retard);
+        l->append(*cale, 0, k + passage - 1);
+    } else {
+        l->append(debut, 0, k + passage - 1);
+    }
+    l->append(fin, k, dernier);
+    l->mix(0, passage);
+    Mlt::Transition son(*m_profil, "mix");
+    son.set("start", 0.0);
+    son.set("end", 1.0);
+    l->mix_add(1, &son);
+    return l;
+}
+
 Mlt::Producer &Moteur::apercu(const Clip &c)
 {
     if (c.estSon && !c.separation.isEmpty()) { // voix ou musique seule, quand la séparation est prête
@@ -5373,6 +5491,16 @@ QJsonObject fonduVersJson(const Fondu &f)
     QJsonObject o{{"duree", f.duree}, {"genre", f.genre}, {"son", f.son}};
     if (f.courbe > 0)
         o.insert("courbe", f.courbe);
+    if (f.sansVoix > 0)
+        o.insert("sansVoix", f.sansVoix);
+    if (f.relance > 0)
+        o.insert("relance", f.relance);
+    if (f.relanceA > 0)
+        o.insert("relanceA", f.relanceA);
+    if (f.resonance > 0)
+        o.insert("resonance", f.resonance);
+    if (f.silence > 0)
+        o.insert("silence", f.silence);
     return o;
 }
 
@@ -5383,7 +5511,12 @@ Fondu fonduDepuisJson(const QJsonValue &v)
     f.duree = std::max(0, o.value("duree").toInt());
     f.genre = o.value("genre").toString(f.genre);
     f.son = o.value("son").toBool(true);
-    f.courbe = std::clamp(o.value("courbe").toInt(), 0, 2);
+    f.courbe = std::clamp(o.value("courbe").toInt(), 0, 3);
+    f.sansVoix = std::max(0, o.value("sansVoix").toInt());
+    f.relance = std::clamp(o.value("relance").toDouble(), 0.0, 12.0);
+    f.relanceA = std::max(0, o.value("relanceA").toInt());
+    f.resonance = std::clamp(o.value("resonance").toInt(), 0, 100);
+    f.silence = std::clamp(o.value("silence").toInt(), 0, 6000);
     return f;
 }
 

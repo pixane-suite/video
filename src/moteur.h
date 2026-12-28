@@ -112,11 +112,15 @@ struct Fondu {
     int duree = 0;                         // en images (0 = pas de fondu)
     QString genre = QStringLiteral("noir"); // noir, blanc, transparent (image seulement)
     bool son = true;                       // image : le son lié suit le fondu
-    int courbe = 0; // son : 0 linéaire (gain constant), 1 puissance constante (doux), 2 exponentiel
-    bool operator==(const Fondu &f) const
-    {
-        return duree == f.duree && genre == f.genre && son == f.son && courbe == f.courbe;
-    }
+    int courbe = 0; // son : 0 linéaire (gain constant), 1 puissance constante (doux), 2 exponentiel, 3 fin douce
+    static constexpr int DOUCE = 3;
+    // options de la fin douce (fermeture d'un clip de son ; comptées depuis la fin du clip, 0 = non)
+    int sansVoix = 0;   // la voix est enlevée (IA) sur les dernières images
+    double relance = 0; // dB en plus, quand la musique tombe d'un coup
+    int relanceA = 0;   // début de cette relance, en images avant la fin
+    int resonance = 0;  // 0 à 100 : écho léger qui s'éteint
+    int silence = 0;    // images de noir sans son après le clip, s'il termine le montage
+    bool operator==(const Fondu &) const = default;
 };
 
 // Image clé : la valeur d'un réglage à une image du clip, et la façon d'aller vers la clé suivante.
@@ -506,7 +510,7 @@ public:
     // transitions
     int ajouterTransition(int gauche, int droite, const QString &genre, int duree); // id, 0 si impossible
     // transition du son (panneaux) sur un clip ou son son lié : fondu croisé si un autre son touche ce bord (id de la
-    // transition), sinon fondu de fin / de début avec la forme courbe (0 gain constant, 1 puissance, 2 exponentiel) :
+    // transition), sinon fondu de fin / de début avec la forme courbe (0 gain constant, 1 puissance, 2 exponentiel, 3 fin douce) :
     // -id du clip de son ; 0 si le clip n'a pas de son
     int poserTransitionSon(int clip, int courbe, bool debut);
     // coupe entre deux clips voisins la plus proche de « position » (à moins de distanceMax images) ; piste = -1 :
@@ -696,6 +700,10 @@ private:
     QVector<TransitionPose> calculerTransitions() const;
     // remplit une piste avec ses clips (m_clips, m_transitions) ; renvoie sa longueur. « dedans » : le contenu d'un
     // élément fusionné (marges au début et à la fin, vides transparents)
+    static double gainCourbe(int courbe, double t); // volume (0 à 1) d'un fondu du son, t : avancée de 0 à 1
+    static bool finSansVoix(const Clip &c);         // fin douce qui enlève la voix
+    std::shared_ptr<Mlt::Playlist> sonFinSansVoix(const Clip &c);
+    int queueResonance(const QVector<Clip> &clips, int finClip, int piste, int silenceFin) const;
     int remplirPiste(Mlt::Playlist &liste, int piste, bool video, std::vector<std::unique_ptr<Mlt::Filter>> &filtres,
                      const Contenu *dedans = nullptr);
     std::shared_ptr<Mlt::Playlist> producteurContenu(const Clip &c); // les clips d'un élément fusionné

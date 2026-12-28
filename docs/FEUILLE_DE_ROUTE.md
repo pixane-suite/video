@@ -237,3 +237,8 @@ Essai du 24/12/2026 : MLT + hevc_nvenc écrivent bien un H.265 4K 10 bits marqu�
 - [ ] 3. Couleurs d'une image de référence, pour accorder deux caméras (existe dans Pixane Photo : « Couleurs d'une autre image », à adapter).
 - [ ] 4. Peut-être : régler le visage à part du reste de l'image.
 - [ ] 5. Peut-être : reconnaître jour, nuit ou intérieur pour adapter le rendu à chaque plan.
+
+### Terminer un son (demande de chrypox, 28/12/2026)
+
+- [x] « Son : fin douce » dans les transitions du son, avec ses options (sans la voix, chute, résonance, silence final) ; tutoriel 58.
+- [ ] Un fondu de son qui court sur deux clips qui se suivent (aujourd'hui : seulement sur le dernier).

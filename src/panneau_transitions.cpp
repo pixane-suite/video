@@ -56,7 +56,7 @@ PanneauTransitions::PanneauTransitions(QWidget *parent)
         QPainterPath courbe;
         for (int x = 0; x <= pm.width(); x += 2) {
             const double t = double(x) / pm.width();
-            const double g2 = k == 0 ? 1 - t : k == 1 ? std::cos(t * 1.5707963) : std::pow(10.0, -50 * t / 20);
+            const double g2 = k == 0 ? 1 - t : k == 1 ? std::cos(t * 1.5707963) : k == 2 ? std::pow(10.0, -50 * t / 20) : std::pow(std::cos(t * 1.5707963), 2);
             const double y = pm.height() - 12 - g2 * (pm.height() - 24);
             if (x == 0)
                 courbe.moveTo(x, y);

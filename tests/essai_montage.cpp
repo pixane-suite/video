@@ -50,6 +50,7 @@
 #include "../src/rassembler.h"
 #include "../src/rythme.h"
 #include "../src/separation.h"
+#include "../src/pistes_son.h"
 #include "../src/volume_r128.h"
 #include "../src/ducking.h"
 #include "../src/spectres.h"
@@ -354,6 +355,147 @@ void essaiNettete()
 }
 
 // Exportation : nom, infos et format pris sur le clip d'origine, pas sur un petit passage posé dessus
+// Fin douce (transition du son) : courbe, voix enlevée sur la fin, relance, écho dans le noir, silence final, projet relu.
+// Son fabriqué : une « musique » (440 Hz) et une « voix » (1500 Hz) ; les fichiers séparés sont fabriqués aussi (pas d'IA).
+void essaiFinDouce()
+{
+    const QString dossier = QDir::temp().filePath(QStringLiteral("pixane-essai-fin-douce"));
+    QDir().mkpath(dossier);
+    auto wav = [](const QString &nom, int frequence, double secondes, double musique, double voix, double retard = 0) {
+        QFile f(nom);
+        QDir().mkpath(QFileInfo(nom).absolutePath());
+        if (!f.open(QIODevice::WriteOnly))
+            return;
+        const int n = int(frequence * secondes);
+        QByteArray d;
+        QDataStream o(&d, QIODevice::WriteOnly);
+        o.setByteOrder(QDataStream::LittleEndian);
+        o.writeRawData("RIFF", 4);
+        o << quint32(36 + n * 4);
+        o.writeRawData("WAVEfmt ", 8);
+        o << quint32(16) << quint16(1) << quint16(2) << quint32(frequence) << quint32(frequence * 4) << quint16(4) << quint16(16);
+        o.writeRawData("data", 4);
+        o << quint32(n * 4);
+        for (int k = 0; k < n; ++k) {
+            const double t = double(k) / frequence - retard;
+            const qint16 x = qint16(32767 * (musique * std::sin(2 * M_PI * 440 * t) + voix * std::sin(2 * M_PI * 1500 * t)));
+            o << x << x;
+        }
+        f.write(d);
+    };
+    const QString chanson = dossier + QStringLiteral("/chanson.wav");
+    wav(chanson, 48000, 20, 0.25, 0.25);
+    const QString base = dossiers::travail(QStringLiteral("voix")) + QLatin1Char('/') + pistesson::empreinte(pistesson::reference(chanson, 0));
+    // niveau d'une fréquence dans quelques images lues à la suite (Goertzel) ; « avant » images d'élan
+    double phase = 0;
+    auto niveau = [&phase](Moteur &m, int image, double hz, int avant) {
+        const QString xml = QDir::temp().filePath(QStringLiteral("pixane-essai-fin-douce.mlt"));
+        if (!m.enregistrerMontage(xml))
+            return -1.0;
+        Mlt::Profile profil;
+        Mlt::Producer p(profil, "xml", xml.toUtf8().constData());
+        double re = 0, im = 0, somme = 0;
+        int k = 0;
+        p.seek(image - avant);
+        for (int i = image - avant; i < image + 4; ++i) {
+            std::unique_ptr<Mlt::Frame> f(p.get_frame());
+            mlt_audio_format format = mlt_audio_f32le;
+            int frequence = 48000, canaux = 2, n = mlt_audio_calculate_frame_samples(float(profil.fps()), 48000, i);
+            const float *a = static_cast<const float *>(f->get_audio(format, frequence, canaux, n));
+            for (int j = 0; i >= image && a && j < n; ++j, ++k) {
+                re += a[j * canaux] * std::cos(2 * M_PI * hz * k / 48000);
+                im += a[j * canaux] * std::sin(2 * M_PI * hz * k / 48000);
+                somme += a[j * canaux] * a[j * canaux];
+            }
+            p.seek(i + 1);
+        }
+        phase = std::atan2(im, re);
+        return hz > 0 ? 2 * std::hypot(re, im) / std::max(1, k) : std::sqrt(somme / std::max(1, k));
+    };
+    Moteur m;
+    const int id = m.ajouterALaFin(chanson);
+    const double ips = m.ips();
+    const int d = m.clip(id).duree(), fin = m.clip(id).fin();
+    verifier(id && m.clip(id).estSon && std::abs(d - 20 * ips) <= 2, "fin douce : son de 20 s posé");
+    verifier(m.poserTransitionSon(id, 3, false) == -id && m.clip(id).fermeture.courbe == Fondu::DOUCE
+                 && m.clip(id).fermeture.duree == int(std::lround(5 * ips)),
+             "fin douce : posée sur la fin, 5 secondes au départ");
+    Fondu f = m.clip(id).fermeture;
+    f.duree = int(std::lround(10 * ips));
+    m.reglerFondu(id, false, f);
+    const double plein = niveau(m, int(5 * ips), 440, 3), milieu = niveau(m, fin - int(5 * ips), 440, 3),
+                 quart = niveau(m, fin - int(2.5 * ips), 440, 3), bout = niveau(m, fin - 5, 440, 3);
+    std::printf("        fin douce : plein %.4f, milieu %.4f, au 3/4 %.4f, dernières images %.5f\n", plein, milieu, quart, bout);
+    verifier(plein > 0.2 && std::abs(milieu / plein - 0.5) < 0.04 && std::abs(quart / plein - 0.146) < 0.03 && bout < plein * 0.004,
+             "fin douce : cosinus au carré (1/2 au milieu, 0,15 aux trois quarts, silence au bout)");
+    const int longueur = m.duree();
+
+    f.silence = int(std::lround(2 * ips));
+    m.reglerFondu(id, false, f);
+    verifier(m.duree() == longueur + f.silence, "fin douce : silence final de 2 s, le montage est plus long");
+    verifier(niveau(m, fin + 10, 0, 3) < 1e-5, "fin douce : rien ne s'entend dans le silence final");
+
+    const double sans = niveau(m, fin - int(1 * ips), 0, 60);
+    f.resonance = 100;
+    m.reglerFondu(id, false, f);
+    const double avec = niveau(m, fin - int(1 * ips), 0, 100), queue = niveau(m, fin + 5, 0, 100), eteint = niveau(m, fin + int(2 * ips) - 5, 0, 150);
+    std::printf("        écho : 1 s avant la fin %.5f -> %.5f, juste après le clip %.5f, fin du silence %.6f\n", sans, avec, queue, eteint);
+    verifier(avec > sans * 1.3 && queue > 3e-5 && eteint < queue * 0.1, "fin douce : l'écho monte, déborde dans le noir et s'éteint");
+    verifier(std::abs(niveau(m, int(5 * ips), 440, 3) - plein) < 0.002, "fin douce : l'écho ne touche pas le reste du clip");
+    f.resonance = 0;
+
+    const int ici = int(2 * ips);
+    m.reglerFondu(id, false, f);
+    const double avantRelance = niveau(m, fin - ici - 15, 440, 3), apres0 = niveau(m, fin - ici + 10, 440, 3);
+    f.relance = 6;
+    f.relanceA = ici;
+    m.reglerFondu(id, false, f);
+    const double avant1 = niveau(m, fin - ici - 15, 440, 3), apres1 = niveau(m, fin - ici + 10, 440, 3);
+    verifier(std::abs(avant1 / avantRelance - 1) < 0.03 && std::abs(apres1 / apres0 - 1.995) < 0.06,
+             "fin douce : +6 dB après la chute, rien de changé avant");
+    f.relance = 0;
+
+    f.sansVoix = int(std::lround(8 * ips));
+    m.reglerFondu(id, false, f);
+    verifier(m.sonsASeparer().contains(chanson), "fin douce sans la voix : la séparation est demandée");
+    verifier(niveau(m, fin - int(6 * ips), 1500, 3) > 0.02, "fin douce sans la voix : son d'origine en attendant");
+    const double conversion = 17.4 / 48000; // une vraie séparation passe d'abord le son en 44 100 Hz (mesuré)
+    wav(base + QStringLiteral("-musique.wav"), 44100, 20, 0.25, 0, conversion);
+    wav(base + QStringLiteral("-voix.wav"), 44100, 20, 0, 0.25, conversion);
+    verifier(m.sonsASeparer().isEmpty(), "fin douce sans la voix : séparation prête");
+    emit Separations::instance().pret(pistesson::reference(chanson, 0));
+    const int bascule = fin - f.sansVoix;
+    { // même son aux mêmes échantillons des deux côtés : sinon le raccord creuse
+        niveau(m, bascule + 12, 440, 3);
+        const double p1 = phase;
+        Fondu g = f;
+        g.sansVoix = 0;
+        m.reglerFondu(id, false, g);
+        niveau(m, bascule + 12, 440, 3);
+        m.reglerFondu(id, false, f);
+        const double ecart = std::remainder(p1 - phase, 2 * M_PI) / (2 * M_PI * 440) * 48000;
+        std::printf("        décalage de la musique seule : %.1f échantillons\n", ecart);
+        verifier(std::abs(ecart - 34) < 1.5, "conversions 48 -> 44,1 -> 48 kHz : 34 échantillons, ce que « pixane_retard » rattrape");
+    }
+    const double voixAvant = niveau(m, bascule - 8, 1500, 3), voixApres = niveau(m, bascule + 6, 1500, 3), musAvant = niveau(m, bascule - 8, 440, 3),
+                 mus = niveau(m, bascule, 440, 3), musApres = niveau(m, bascule + 6, 440, 3);
+    std::printf("        voix %.4f -> %.5f, musique %.4f, %.4f, %.4f\n", voixAvant, voixApres, musAvant, mus, musApres);
+    verifier(voixAvant > 0.2 && voixApres < 0.002, "fin douce sans la voix : la voix s'arrête au bon moment");
+    verifier(mus > musApres * 0.95 && mus < musAvant * 1.05, "fin douce sans la voix : la musique continue sans trou au raccord");
+
+    f.resonance = 40;
+    f.relance = 4.5;
+    m.reglerFondu(id, false, f);
+    Moteur m2;
+    verifier(m2.depuisJson(m.versJson(dossier), dossier) && m2.clip(id).fermeture == f && m2.duree() == m.duree(), "fin douce : relue depuis le projet");
+    const int suite = m.ajouterALaFin(chanson); // le clip ne termine plus le montage : pas de trou, pas de silence en plus
+    verifier(suite && m.duree() >= 2 * d - 1 && m.clip(suite).debut >= fin, "fin douce : un clip ajouté ensuite, le montage reste juste");
+    for (const char *n : {"-musique.wav", "-voix.wav"})
+        QFile::remove(base + QLatin1String(n));
+    m.pause();
+    QFile::remove(chanson);
+}
+
 void essaiClipPrincipal(const QString &video)
 {
     std::puts("\n--- Clip principal (nom et infos de l'exportation)");
@@ -607,6 +749,46 @@ int main(int argc, char *argv[])
     std::setlocale(LC_NUMERIC, "C");
     if (QDir(QStringLiteral("D:/dev-pixane/ofx-plugins")).exists()) // plugins OpenFX d'exemple
         qputenv("OFX_PLUGIN_PATH", "D:\\dev-pixane\\ofx-plugins");
+    if (qEnvironmentVariable("PIXANE_ESSAI_SEUL") == QLatin1String("fin_douce")) {
+        Moteur::demarrer();
+        // à écouter : PIXANE_ESSAI_CHANSON=<fichier> PIXANE_ESSAI_SORTIE=<dossier> : la chanson coupée à 45 s, fin droite puis fin
+        // douce de 11 s avec ses options (vraie séparation par IA) ; montages écrits pour pixane-export
+        if (const QString chanson = qEnvironmentVariable("PIXANE_ESSAI_CHANSON"); !chanson.isEmpty()) {
+            Moteur m;
+            const int id = m.ajouterALaFin(chanson);
+            const double ips = m.ips();
+            m.rogner(id, false, int(45 * ips));
+            Fondu f;
+            f.duree = int(11 * ips);
+            const QString sortie = qEnvironmentVariable("PIXANE_ESSAI_SORTIE");
+            m.reglerFondu(id, false, f);
+            m.enregistrerMontage(sortie + QStringLiteral("/1-fondu-droit.mlt"));
+            f.courbe = Fondu::DOUCE;
+            m.reglerFondu(id, false, f);
+            m.enregistrerMontage(sortie + QStringLiteral("/2-fin-douce.mlt"));
+            f.sansVoix = f.duree;
+            f.resonance = 50;
+            f.silence = int(2 * ips);
+            m.reglerFondu(id, false, f);
+            const QString ref = pistesson::reference(chanson, 0);
+            QEventLoop boucle;
+            QObject::connect(&Separations::instance(), &Separations::pret, &boucle, &QEventLoop::quit);
+            QObject::connect(&Separations::instance(), &Separations::echec, &boucle, &QEventLoop::quit);
+            if (!Separations::prete(ref)) {
+                Separations::instance().demander(ref);
+                boucle.exec();
+            }
+            verifier(Separations::prete(ref) && m.sonsASeparer().isEmpty(), "vraie séparation prête");
+            m.reglerVolume(id, 0.1, {}); // reconstruit le montage avec la musique seule
+            verifier(m.enregistrerMontage(sortie + QStringLiteral("/3-fin-douce-options.mlt")), "montage écrit");
+            m.pause();
+        } else {
+            essaiFinDouce();
+        }
+        std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);
+        std::fflush(stdout);
+        std::_Exit(g_erreurs ? 1 : 0);
+    }
     if (qEnvironmentVariable("PIXANE_ESSAI_SEUL") == QLatin1String("fusion")) {
         Moteur::demarrer();
         essaiClipPrincipal(QString::fromLocal8Bit(argv[1])); essaiFusion(QString::fromLocal8Bit(argv[1]));
@@ -5752,6 +5934,7 @@ int main(int argc, char *argv[])
         retrouver(p4, nullptr);
         verifier(QFileInfo::exists(f4), "titre Motion : refait en 4K à l'ouverture du projet");
     }
+    essaiFinDouce();
     essaiClipPrincipal(QString::fromLocal8Bit(argv[1])); essaiFusion(QString::fromLocal8Bit(argv[1]));
     Moteur::arreter();
     std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);

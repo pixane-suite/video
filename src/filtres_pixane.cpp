@@ -538,6 +538,108 @@ mlt_filter debruitInit(mlt_profile, mlt_service_type, const char *, const void *
     return f;
 }
 
+// ---------- pixane_retard : son retardé de « echantillons » (deux versions d'un même son à caler) -------------------
+
+struct EtatRetard {
+    std::vector<float> garde;
+    mlt_position suivante = -1;
+};
+
+int retardSon(mlt_frame trame, void **tampon, mlt_audio_format *format, int *frequence, int *canaux, int *echantillons)
+{
+    auto filtre = static_cast<mlt_filter>(mlt_frame_pop_audio(trame));
+    mlt_properties p = MLT_FILTER_PROPERTIES(filtre);
+    const mlt_position pos = mlt_frame_get_position(trame);
+    *format = mlt_audio_f32le;
+    const int erreur = mlt_frame_get_audio(trame, tampon, format, frequence, canaux, echantillons);
+    if (erreur || !*tampon || *format != mlt_audio_f32le || *echantillons <= 0)
+        return erreur;
+    mlt_service_lock(MLT_FILTER_SERVICE(filtre));
+    auto *etat = static_cast<EtatRetard *>(mlt_properties_get_data(p, "etat", nullptr));
+    if (!etat) {
+        etat = new EtatRetard;
+        mlt_properties_set_data(p, "etat", etat, 0, [](void *e) { delete static_cast<EtatRetard *>(e); }, nullptr);
+    }
+    const size_t r = size_t(std::clamp(mlt_properties_get_int(p, "echantillons"), 0, 4800)) * size_t(*canaux);
+    const size_t n = size_t(*echantillons) * size_t(*canaux);
+    auto *s = static_cast<float *>(*tampon);
+    if (pos != etat->suivante || etat->garde.size() != r)
+        etat->garde.assign(r, 0.0f);
+    etat->suivante = pos + 1;
+    std::vector<float> tout(std::move(etat->garde));
+    tout.insert(tout.end(), s, s + n);
+    std::copy(tout.begin(), tout.begin() + std::ptrdiff_t(n), s);
+    etat->garde.assign(tout.begin() + std::ptrdiff_t(n), tout.end());
+    mlt_service_unlock(MLT_FILTER_SERVICE(filtre));
+    return 0;
+}
+
+mlt_frame retardProcess(mlt_filter filtre, mlt_frame trame)
+{
+    mlt_frame_push_audio(trame, filtre);
+    mlt_frame_push_audio(trame, reinterpret_cast<void *>(retardSon));
+    return trame;
+}
+
+mlt_filter retardInit(mlt_profile, mlt_service_type, const char *, const void *)
+{
+    mlt_filter f = mlt_filter_new();
+    if (f)
+        f->process = retardProcess;
+    return f;
+}
+
+// ---------- pixane_resonance ----------------------------------------------------------------------------------
+// écho léger d'une « fin douce » : ajouté au son déjà baissé, il monte sur la fin du fondu et s'éteint après le clip.
+// « force » 0 à 100, « montee » (s) début de l'écho, « duree » (s) fin de l'écho, « ips ».
+
+struct EtatResonance {
+    son::Resonance r;
+    mlt_position suivante = -1;
+};
+
+int resonanceSon(mlt_frame trame, void **tampon, mlt_audio_format *format, int *frequence, int *canaux, int *echantillons)
+{
+    auto filtre = static_cast<mlt_filter>(mlt_frame_pop_audio(trame));
+    mlt_properties p = MLT_FILTER_PROPERTIES(filtre);
+    const mlt_position pos = mlt_filter_get_position(filtre, trame);
+    *format = mlt_audio_f32le;
+    const int erreur = mlt_frame_get_audio(trame, tampon, format, frequence, canaux, echantillons);
+    if (erreur || !*tampon || *format != mlt_audio_f32le || *echantillons <= 0)
+        return erreur;
+    mlt_service_lock(MLT_FILTER_SERVICE(filtre));
+    auto *etat = static_cast<EtatResonance *>(mlt_properties_get_data(p, "etat", nullptr));
+    if (!etat) {
+        etat = new EtatResonance;
+        mlt_properties_set_data(p, "etat", etat, 0, [](void *e) { delete static_cast<EtatResonance *>(e); }, nullptr);
+    }
+    etat->r.regler(*frequence, *canaux);
+    if (pos != etat->suivante)
+        etat->r.reprendre();
+    etat->suivante = pos + 1;
+    const double ips = std::max(1.0, mlt_properties_get_double(p, "ips"));
+    etat->r.traiter(static_cast<float *>(*tampon), *echantillons, *canaux, pos / ips, mlt_properties_get_double(p, "montee"),
+                    mlt_properties_get_double(p, "duree"), mlt_properties_get_double(p, "force") / 100);
+    mlt_service_unlock(MLT_FILTER_SERVICE(filtre));
+    return 0;
+}
+
+mlt_frame resonanceProcess(mlt_filter filtre, mlt_frame trame)
+{
+    mlt_frame_push_audio(trame, filtre);
+    mlt_frame_push_audio(trame, reinterpret_cast<void *>(resonanceSon));
+    mlt_properties_set_int(MLT_FRAME_PROPERTIES(trame), "test_audio", 0); // dans un vide : MLT ne lirait pas ce son
+    return trame;
+}
+
+mlt_filter resonanceInit(mlt_profile, mlt_service_type, const char *, const void *)
+{
+    mlt_filter f = mlt_filter_new();
+    if (f)
+        f->process = resonanceProcess;
+    return f;
+}
+
 // ---------- pixane_egaliseur : égaliseur et compresseur d'une piste -------------------------------------------
 // « bandes » = 5 gains en dB séparés par des espaces ; « compresseur » 0 à 3.
 
@@ -3403,6 +3505,8 @@ void enregistrerFiltresPixane(Mlt::Repository *depot)
                             reinterpret_cast<mlt_register_callback>(egaliseurInit));
     depot->register_service(mlt_service_filter_type, "pixane_plugins", reinterpret_cast<mlt_register_callback>(pluginsInit));
     depot->register_service(mlt_service_filter_type, "pixane_debruit", reinterpret_cast<mlt_register_callback>(debruitInit));
+    depot->register_service(mlt_service_filter_type, "pixane_retard", reinterpret_cast<mlt_register_callback>(retardInit));
+    depot->register_service(mlt_service_filter_type, "pixane_resonance", reinterpret_cast<mlt_register_callback>(resonanceInit));
     depot->register_service(mlt_service_filter_type, "pixane_niveau",
                             reinterpret_cast<mlt_register_callback>(niveauInit));
     depot->register_service(mlt_service_filter_type, "pixane_couleur",

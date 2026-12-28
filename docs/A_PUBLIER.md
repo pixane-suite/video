@@ -9,6 +9,8 @@ Les installateurs gardent le numéro 0.34.0 jusqu'à la prochaine publication.
 
 ## Nouveautés
 
+- **Son : fin douce** (TRANSITIONS, 4e transition du son) : pour terminer une musique sans coupure. Options dans PROPRIÉTÉS : sans la voix à la
+  fin (IA), compenser une chute de volume, résonance, silence final. Tutoriel 58. Assistant IA : set_fade choisit la forme et ces options.
 - **Pistes de son d'un fichier** : étiquette dans MÉDIAS (« 5.1 + stéréo », « 2 sons »…), choix de la piste pour chaque clip (clic droit >
   Son, ou PROPRIÉTÉS), avertissement à l'exportation quand le fichier d'origine a d'autres pistes. Tutoriel 57.
 - **Canaux d'un son 5.1 / 7.1** : développés sous le clip, une ligne par canal avec sa forme d'onde, son volume, couper et écouter seul ;
@@ -33,6 +35,8 @@ Les installateurs gardent le numéro 0.34.0 jusqu'à la prochaine publication.
 
 ## Corrections
 
+- **Projet écrasé pendant l'ouverture d'un autre** : si l'assistant IA enregistrait pendant qu'un gros projet s'ouvrait, le nouveau montage
+  allait dans l'ancien fichier. Rien ne s'enregistre plus pendant une ouverture, et le titre de la fenêtre annonce le projet qui s'ouvre.
 - **Bandeaux et titres absents de la vidéo exportée** : si le dossier de travail avait été vidé après la mise en file, l'exportation se faisait
   sans eux, sans rien dire. Ils sont maintenant refaits avant le calcul ; s'il manque un fichier du montage, l'exportation s'arrête et dit lequel.
   « Vider le dossier de travail » garde ce dont la file a besoin.

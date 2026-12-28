@@ -10,6 +10,7 @@
 #include "panneau_projet.h"
 #include "rassembler.h"
 #include "langue.h"
+#include <QScopeGuard>
 #include <QElapsedTimer>
 #include <QTabWidget>
 #include <QTimer>
@@ -138,6 +139,10 @@ void Fenetre::majTitre()
     QString nom = m_projet.isEmpty() ? tr("Sans titre") : QFileInfo(m_projet).fileName();
     if (m_retouche)
         nom = tr("Montage de l'exportation");
+    if (!m_ouvertureProjet.isEmpty()) { // pas le nom de l'ancien projet pendant que le nouveau arrive
+        setWindowTitle(tr("Ouverture de %1…").arg(QFileInfo(m_ouvertureProjet).fileName()) + QStringLiteral(" – Pixane Video"));
+        return;
+    }
     setWindowTitle(QStringLiteral("%1%2 – Pixane Video").arg(nom, m_moteur->modifie() ? "*" : ""));
     m_aEnregistrer->setEnabled(m_moteur->modifie() || m_projet.isEmpty());
     if (m_panneauProjet) // pas encore créé au démarrage
@@ -171,6 +176,10 @@ bool Fenetre::ecrireProjet(const QString &chemin, const QJsonObject &projet)
 
 bool Fenetre::enregistrerProjet(bool sous)
 {
+    if (!m_ouvertureProjet.isEmpty()) {
+        statusBar()->showMessage(tr("Un projet est en train de s'ouvrir : enregistrez quand il est affiché."), 6000);
+        return false;
+    }
     QString chemin = m_projet;
     if (sous || chemin.isEmpty()) {
         const QString depart = chemin.isEmpty() ? dossierProjets() + "/" + tr("Mon film") + EXTENSION : chemin;
@@ -191,6 +200,8 @@ bool Fenetre::enregistrerProjet(bool sous)
 
 bool Fenetre::enregistrerVers(const QString &chemin)
 {
+    if (!m_ouvertureProjet.isEmpty()) // le montage est déjà le nouveau, m_projet peut être encore l'ancien : il serait écrasé
+        return false;
     if (!ecrireProjet(chemin, projetVersJson(QFileInfo(chemin).absolutePath())))
         return false;
     m_projet = chemin;
@@ -702,6 +713,12 @@ bool Fenetre::chargerProjet(const QString &chemin, bool recuperation)
 
     if (!recuperation)
         garderProjetFerme(); // le projet remplacé reste rouvrable par Ctrl+Z
+    m_ouvertureProjet = projet.isEmpty() ? chemin : projet;
+    auto finOuverture = qScopeGuard([this] {
+        m_ouvertureProjet.clear();
+        majTitre();
+    });
+    majTitre();
     oublierSessionAssistant();
     m_moteur->pause();
     m_medias->vider();
@@ -716,18 +733,25 @@ bool Fenetre::chargerProjet(const QString &chemin, bool recuperation)
     const bool ok = m_moteur->depuisJson(montage, dossier, &manquants);
     QApplication::restoreOverrideCursor();
     if (!ok) {
-        QMessageBox::warning(this, tr("Ouvrir un projet"), tr("Le projet est abîmé : impossible de le lire."));
         m_moteur->vider();
+        m_projet.clear(); // le montage est vide : il ne doit pas s'enregistrer dans l'ancien projet
+        m_infos = {};
+        finOuverture.dismiss();
+        m_ouvertureProjet.clear();
+        majTitre();
+        QMessageBox::warning(this, tr("Ouvrir un projet"), tr("Le projet est abîmé : impossible de le lire."));
         return false;
     }
-    m_medias->importer(medias);
+    m_projet = projet; // tout de suite : MÉDIAS peut mettre longtemps à se remplir
     m_infos = o.value("infos").toObject();
-    m_projet = projet;
+    m_medias->importer(medias);
     if (recuperation)
         m_moteur->marquerNonEnregistre(); // à enregistrer : la sauvegarde automatique n'est pas le projet
     else
         ajouterRecent(chemin);
     m_ligneTemps->ajusterAuMontage();
+    finOuverture.dismiss();
+    m_ouvertureProjet.clear();
     majTitre();
     if (!manquants.isEmpty()) {
         manquants.sort();
@@ -925,7 +949,7 @@ void Fenetre::reglerSauvegardeAuto()
 void Fenetre::sauvegardeAuto()
 {
     // montage d'une exportation en modification : la sauvegarde garde le montage mis de côté (faite juste avant)
-    if (m_retouche || !m_moteur->modifie() || m_moteur->clips().isEmpty())
+    if (m_retouche || !m_ouvertureProjet.isEmpty() || !m_moteur->modifie() || m_moteur->clips().isEmpty())
         return;
     QJsonObject o = projetVersJson(m_projet.isEmpty() ? QString() : QFileInfo(m_projet).absolutePath());
     o.insert("projet", QDir::fromNativeSeparators(m_projet));
@@ -943,6 +967,10 @@ void Fenetre::ouvrirDemande(const QStringList &fichiers)
     activateWindow();
     if (QApplication::activeModalWidget()) // une question ou un réglage est ouvert : on ne change rien dessous
         return;
+    if (!m_ouvertureProjet.isEmpty()) { // un autre projet s'ouvre : après lui
+        QTimer::singleShot(500, this, [this, fichiers] { ouvrirDemande(fichiers); });
+        return;
+    }
     QStringList medias;
     QString projet;
     for (const QString &f : fichiers) {

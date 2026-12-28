@@ -1229,7 +1229,8 @@ capitals and punctuation do not matter ("ete" finds "été").
 - Two more kinds: **Blur** (the picture blurs as it darkens) and **Film burn** (the picture overexposes, like
   burning film, and ends in warm white).
 - For a **sound clip**, the fade **shape**: **linear** (constant gain, the volume changes steadily), **constant
-  power** (more natural to the ear, no dip in the middle) or **exponential** (the sound mostly fades at the end).
+  power** (more natural to the ear, no dip in the middle), **exponential** (the sound mostly fades at the end) or
+  **soft ending** (to finish a song, see below).
 - On the timeline, the chosen clip shows two **small round handles** at its top corners: drag them inwards to set the
   fade length (a diagonal ramp shows it on the clip).
 
@@ -1261,16 +1262,26 @@ capitals and punctuation do not matter ("ete" finds "été").
 
 ### Sound transitions (ending a video smoothly)
 
-In **TRANSITIONS** (and in EFFECTS > Sound transitions), three green thumbnails: **Sound: constant gain** (the
-volume changes steadily), **Sound: constant power** (the most natural to the ear) and **Sound: exponential** (the
-sound mostly fades at the end).
+In **TRANSITIONS** (and in EFFECTS > Sound transitions), four green thumbnails: **Sound: constant gain** (the
+volume changes steadily), **Sound: constant power** (the most natural to the ear), **Sound: exponential** (the
+sound mostly fades at the end) and **Sound: soft ending** (the volume leaves and lands without a step).
 - Dropped on the **end** of a clip (right half): the sound **fades to silence**, ideal to finish a video or a song.
   On its **start** (left half): the sound **fades in** from silence. One second at first, adjustable in PROPERTIES
   (Length, Shape) or with the clip's round handle.
 - Dropped on a video: it goes to its **linked sound**.
 - If another sound clip touches that edge, it is a **crossfade** between both sounds (constant gain or constant
-  power; exponential only exists for ends and starts). Click it to change its shape in PROPERTIES.
+  power; exponential and soft ending only exist for ends and starts). Click it to change its shape in PROPERTIES.
 - Double-click the thumbnail: end of the chosen clip.
+
+**Sound: soft ending** finishes a song that stays loud until the last moment, or that is cut before its real end. It
+lasts 5 seconds at first; 8 to 12 seconds suit a song better. Once it is on the end of a sound clip, **PROPERTIES > FADE
+OUT** shows its options (all set to "no" at first):
+- **No voice at the end**: the AI removes the voice from the last seconds, only the music ends. No need to cut the clip.
+  The separation runs in the background; the original sound plays meanwhile.
+- **Make up for a drop**: raises the sound (in dB) when the voice and the rhythm stop together. **Drop before the end**
+  says when: put the playhead there, then click **Here**.
+- **Resonance**: a light echo that rises at the end and dies away with it; 50% stays natural.
+- **Final silence**: up to 10 seconds of black without sound after the clip, if it ends the edit. No clip to add.
 
 ## EFFECTS panel
 

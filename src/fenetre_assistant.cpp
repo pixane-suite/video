@@ -331,15 +331,41 @@ int Fenetre::essaiAssistant(const QString &video, const QString &dossier)
     QFile::copy(a, b);
     outil("move_clip", {{"clip_id", id}, {"start", 1.0}});
     verifier(outil("open_project", {{"file", b}}).erreur && m_projet == a, "open_project refusé : projet pas enregistré");
+    m_medias->importer({video});
+    outil("save_project");
+    QFile::remove(b); // le projet b garde le clip à 1 s et MÉDIAS ; a : le clip ailleurs
+    QFile::copy(a, b);
+    outil("move_clip", {{"clip_id", id}, {"start", 0.0}});
     outil("save_project");
     verifier(m_assistantEtat->session, "session en cours");
+    // une demande de l'assistant arrive pendant l'ouverture (MÉDIAS se remplit) : jamais le nouveau montage dans l'ancien fichier
+    auto contenu = [](const QString &f) {
+        QFile x(f);
+        return x.open(QIODevice::ReadOnly) ? x.readAll() : QByteArray();
+    };
+    const QByteArray ancien = contenu(a);
+    int pendant = 0;
+    bool ecrit = false, lu = false, ctrlS = false;
+    const auto lien = connect(m_medias, &Medias::importe, this, [&] {
+        ++pendant;
+        ecrit |= !outil("save_project").erreur;
+        lu |= !outil("read_timeline").erreur;
+        ctrlS |= enregistrerProjet(false);
+    });
     verifier(!outil("open_project", {{"file", b}}).erreur, "open_project accepté");
     QElapsedTimer t;
     t.start();
     while (m_projet != b && t.elapsed() < 10000)
         QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
-    verifier(m_projet == b && image().debut == 0 && !m_assistantEtat->session,
-             "autre projet ouvert (clip au début), « Tout refuser » ne garde rien de l'ancien");
+    verifier(m_projet == b && image().debut > 0 && !m_assistantEtat->session,
+             "autre projet ouvert (clip à sa place), « Tout refuser » ne garde rien de l'ancien");
+    disconnect(lien);
+    verifier(pendant > 0, "une demande est bien arrivée pendant l'ouverture");
+    verifier(!ecrit, "pendant l'ouverture : save_project refusé");
+    verifier(!lu, "pendant l'ouverture : read_timeline refusé (il montrerait un mélange des deux projets)");
+    verifier(!ctrlS, "pendant l'ouverture : Ctrl+S refusé");
+    verifier(!ancien.isEmpty() && contenu(a) == ancien, "pendant l'ouverture : l'ancien projet n'est pas réécrit");
+    verifier(!outil("save_project").erreur && contenu(a) == ancien, "après l'ouverture : enregistrer marche de nouveau");
 
     const QSize taille = m_moteur->tailleImage();
     r = outil("view_frame", {{"time", 1.0}});
@@ -380,6 +406,8 @@ assistant::Reponse Fenetre::executerAssistant(const QString &nom, const QJsonObj
     for (const auto &o : m_outilsAssistant)
         if (o.nom == nom)
             modifie = o.modifie;
+    if (m_ouvertureDemandee || !m_ouvertureProjet.isEmpty()) // le montage et le nom du projet ne vont pas encore ensemble
+        return assistant::Reponse::echec(QStringLiteral("A project is still opening. Nothing was done: call this tool again in a few seconds."));
     auto &e = *m_assistantEtat;
     const Moteur::Instantane avant = m_moteur->instantane();
     const int numero = m_moteur->numeroEtat();
@@ -508,9 +536,16 @@ void Fenetre::creerOutilsAssistant()
                       {"kind", texte("Transition kind (default: the first)")}, {"duration", nombre("Seconds (default 1)")}},
                      {"time"}), true},
         Outil{"delete_transition", "Delete a transition.", schema({{"transition_id", entier("Transition id")}}, {"transition_id"}), true},
-        Outil{"set_fade", "Fade in or fade out a clip (picture: to black, white or transparent; sound: volume).",
+        Outil{"set_fade", "Fade in or fade out a clip (picture: to black, white or transparent; sound: volume). For a sound clip, shape "
+             "chooses the curve; \"soft\" with where=out is the gentle ending (5 s or more), with its options.",
               schema({{"clip_id", entier("Clip id")}, {"where", texte("\"in\" or \"out\"")},
-                      {"duration", nombre("Seconds (0: no fade)")}, {"kind", texte("noir, blanc or transparent")}},
+                      {"duration", nombre("Seconds (0: no fade)")}, {"kind", texte("noir, blanc or transparent")},
+                      {"shape", texte("Sound clip: linear, constant_power, exponential or soft")},
+                      {"no_voice", nombre("soft, out: remove the voice (AI) over the last N seconds of the clip (0: no)")},
+                      {"boost_db", nombre("soft, out: raise the volume by N dB (0 to 12) to make up for a sudden drop in the music")},
+                      {"boost_at", nombre("soft, out: where the boost starts, in seconds before the end of the clip")},
+                      {"resonance", nombre("soft, out: light echo that dies away, 0 to 100 (50 is natural)")},
+                      {"silence", nombre("soft, out: seconds of black and silence after the clip, if it ends the edit (0 to 10)")}},
                      {"clip_id", "where", "duration"}), true},
         Outil{"set_volume", "Volume of a sound clip in dB (-60 to +12), constant over the clip.",
               schema({{"clip_id", entier("Sound clip id, or its linked video clip")}, {"db", nombre("Decibels")}},
@@ -684,6 +719,8 @@ assistant::Reponse Fenetre::outilAssistant(const QString &nom, const QJsonObject
                 co.insert("fade_in", secondes(c.ouverture.duree));
             if (c.fermeture.duree)
                 co.insert("fade_out", secondes(c.fermeture.duree));
+            if (c.estSon && c.fermeture.duree && c.fermeture.courbe == Fondu::DOUCE)
+                co.insert("fade_out_shape", "soft");
             QJsonObject ef;
             for (const auto &r : REGLAGES_EFFETS)
                 if (c.effets.*r.membre != neutre.*r.membre)
@@ -878,7 +915,34 @@ assistant::Reponse Fenetre::outilAssistant(const QString &nom, const QJsonObject
         f.duree = std::clamp(images(a.value("duration").toDouble()), 0, m_moteur->fonduMaximum(clipId));
         if (a.contains("kind"))
             f.genre = a.value("kind").toString();
-        return m_moteur->reglerFondu(clipId, ouverture, f)
+        const QStringList formes{QStringLiteral("linear"), QStringLiteral("constant_power"), QStringLiteral("exponential"), QStringLiteral("soft")};
+        const bool options = a.contains("no_voice") || a.contains("boost_db") || a.contains("boost_at") || a.contains("resonance") || a.contains("silence");
+        if ((a.contains("shape") || options) && !m_moteur->clip(clipId).estSon)
+            return Reponse::echec(QStringLiteral("shape and its options are for a sound clip: give the id of the sound clip."));
+        if (a.contains("shape")) {
+            const int forme = int(formes.indexOf(a.value("shape").toString()));
+            if (forme < 0)
+                return Reponse::echec(QStringLiteral("shape must be one of: %1.").arg(formes.join(QStringLiteral(", "))));
+            f.courbe = forme;
+        }
+        if (options && (f.courbe != Fondu::DOUCE || ouverture))
+            return Reponse::echec(QStringLiteral("These options need shape \"soft\" and where \"out\"."));
+        if (a.contains("no_voice"))
+            f.sansVoix = std::max(0, images(a.value("no_voice").toDouble()));
+        if (a.contains("boost_db"))
+            f.relance = std::clamp(a.value("boost_db").toDouble(), 0.0, 12.0);
+        if (a.contains("boost_at"))
+            f.relanceA = std::max(0, images(a.value("boost_at").toDouble()));
+        if (a.contains("resonance"))
+            f.resonance = std::clamp(int(std::lround(a.value("resonance").toDouble())), 0, 100);
+        if (a.contains("silence"))
+            f.silence = std::clamp(images(a.value("silence").toDouble()), 0, images(10));
+        if (f.sansVoix > 0 && !modelesia::installe(modelesia::demucs()))
+            return Reponse::echec(QStringLiteral("no_voice needs the voice separation model: ask the user to install it (AI menu, remove the voice)."));
+        const bool fait = m_moteur->reglerFondu(clipId, ouverture, f);
+        if (fait && f.sansVoix > 0)
+            verifierSeparations();
+        return fait
                    ? Reponse::ok(QStringLiteral("Fade set to %1 s.").arg(secondes(f.duree)))
                    : Reponse::echec(QStringLiteral("Fade not changed."));
     }
@@ -1199,8 +1263,13 @@ assistant::Reponse Fenetre::outilAssistant(const QString &nom, const QJsonObject
             return Reponse::echec(QStringLiteral("Not opened: the current project (%1) has unsaved changes. Ask the user, or use save_project.")
                                       .arg(m_projet.isEmpty() ? QStringLiteral("never saved") : QDir::toNativeSeparators(m_projet)));
         // les messages (fichiers introuvables, projet abîmé) attendraient un clic : la réponse part d'abord
-        QTimer::singleShot(200, this, [this, chemin] { ouvrirProjet(chemin); });
-        return Reponse::ok(QStringLiteral("Opening %1. Call read_timeline to see the edit; the user may have a message to answer "
+        m_ouvertureDemandee = true;
+        QTimer::singleShot(200, this, [this, chemin] {
+            m_ouvertureDemandee = false; // la suite est couverte par m_ouvertureProjet
+            ouvrirProjet(chemin);
+        });
+        return Reponse::ok(QStringLiteral("Opening %1. A big project can take up to a minute: the tools answer that it is still "
+                                          "opening until it is ready. Then call read_timeline to see the edit; the user may have a message to answer "
                                           "if files are missing.").arg(QDir::toNativeSeparators(chemin)));
     }
     if (nom == QLatin1String("save_project")) {
