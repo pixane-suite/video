@@ -81,6 +81,7 @@ extern "C" {
 #include "panneau_exports.h"
 #include "panneau_projet.h"
 #include "bouton_couleur.h"
+#include "ecran_essais.h"
 #include "effets_image.h"
 #include "panneau_effets.h"
 #include "panneau_transitions.h"
@@ -1144,6 +1145,8 @@ void Fenetre::basculerPleinEcran()
     for (QScreen *s : QGuiApplication::screens())
         if (!nom.isEmpty() && s->name() == nom)
             cible = s;
+    if (QScreen *s = ecranEssais()) // essais : jamais sur l'écran principal
+        cible = s;
     if (!cible) {
         cible = screen();
         for (QScreen *s : QGuiApplication::screens())

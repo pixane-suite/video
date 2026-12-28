@@ -898,7 +898,6 @@ bool demande()
 void preparer(Fenetre *f)
 {
     f->setAttribute(Qt::WA_ShowWithoutActivating);
-    f->move(-9000, 0);
 }
 
 void jouer(Fenetre *f)
