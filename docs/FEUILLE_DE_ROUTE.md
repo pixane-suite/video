@@ -228,3 +228,12 @@ Essai du 24/12/2026 : MLT + hevc_nvenc écrivent bien un H.265 4K 10 bits marqu�
 - [ ] Au début, refusés avec un message clair : clips HDR et clips à vitesse changée.
 - [ ] Déjà là, à réutiliser : src/projets_motion.* (ouvrirDansMotion, calcul), « Mettre à jour depuis Pixane Motion » (src/medias.cpp).
 - [ ] Essais, guide FR / EN, tutoriel, A_PUBLIER.
+
+### Rendus de couleurs proposés (idées gardées par chrypox le 28/12/2026, pour plus tard)
+
+- [ ] 1. « Proposer des rendus » : l'image du clip est analysée, plusieurs réglages sont essayés (Naturel, Cinéma, Chaud, Froid, Contrasté…) et les
+  meilleurs montrés en vignettes ; un clic applique, les curseurs restent modifiables. D'abord par calcul simple, sans gros modèle d'IA.
+- [ ] 2. « Mes rendus » : garder un étalonnage sous un nom, le remettre sur d'autres clips, l'exporter et l'importer dans un fichier. (Conseil : avec le 1.)
+- [ ] 3. Couleurs d'une image de référence, pour accorder deux caméras (existe dans Pixane Photo : « Couleurs d'une autre image », à adapter).
+- [ ] 4. Peut-être : régler le visage à part du reste de l'image.
+- [ ] 5. Peut-être : reconnaître jour, nuit ou intérieur pour adapter le rendu à chaque plan.
