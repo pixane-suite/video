@@ -242,3 +242,11 @@ Essai du 24/12/2026 : MLT + hevc_nvenc écrivent bien un H.265 4K 10 bits marqu�
 
 - [x] « Son : fin douce » dans les transitions du son, avec ses options (sans la voix, chute, résonance, silence final) ; tutoriel 58.
 - [ ] Un fondu de son qui court sur deux clips qui se suivent (aujourd'hui : seulement sur le dernier).
+
+## Packs et contenu à télécharger, pour toute la Suite (accord de Christophe pour le noter, 28/12/2026 ; pour plus tard)
+
+- [ ] Les **packs Pixane** (.pixpack), déjà faits ici (src/packs.*), acceptés aussi par Motion et Photo : même format, un pack ajouté une fois sert aux trois.
+- [ ] Fenêtre **« Contenu à télécharger »**, la même dans les trois logiciels : liste avec image, taille et licence, boutons **Installer** et
+  **Retirer** ; le logiciel range tout au bon endroit ; packs **signés** comme les mises à jour.
+- Principe : nos effets restent **dans** les logiciels (ils ne pèsent presque rien, et un projet s'ouvre pareil partout) ; seul le contenu lourd
+  se télécharge à part.
