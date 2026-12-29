@@ -32,7 +32,7 @@ Les installateurs gardent le numéro 0.34.0 jusqu'à la prochaine publication.
 ## Optimisations
 
 - **Enlever un grand élément immobile** (monument, affiche) sur un plan à caméra fixe : décor inventé une seule fois puis posé sur tout le
-  clip, stable et net ; ce qui passe devant reste. Automatique ; le reste (textes, petits éléments, éléments suivis) ne change pas, et ce qui
+  clip, stable et net ; ce qui passe devant reste. Dans le ciel, les traînées d'avion et les fils coupés sont prolongés. Automatique ; le reste (textes, petits éléments, éléments suivis) ne change pas, et ce qui
   est déjà calculé dans un projet est gardé.
 
 ## Corrections

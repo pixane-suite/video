@@ -903,7 +903,7 @@ then choose the **start** and the **end**.
   computer does not run out of memory.
 - **Large still object, fixed camera** (monument, poster, parked car): the hidden background is made up **only once**, on a picture of
   the shot cleared of whatever passes by, then laid over the whole clip: it neither shakes nor changes. What passed in front of
-  the object (cars, people) stays visible. Chosen automatically for a box of at least 4% of the picture, when the object is not
+  the object (cars, people) stays visible. In the sky, vapour trails and wires cut by the element are continued and move along with the real ones. Chosen automatically for a box of at least 4% of the picture, when the object is not
   tracked; if the camera moves or the surroundings are alive (sea, foliage), the usual method is used.
 - **Finishing with the video AI** (text or object): with the video models of the AI engine (Wan 2.1 VACE, about 11 GB,
   ticked by default in **Install the AI engine…**), the erased area is then **redone over a whole run of frames at

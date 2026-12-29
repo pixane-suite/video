@@ -929,7 +929,7 @@ choisissez le **début** et la **fin**.
   ensemble et l'ordinateur ne se retrouve pas à court de mémoire.
 - **Grand élément immobile, caméra fixe** (monument, affiche, voiture garée) : le décor caché est inventé **une seule fois**, sur une
   image du plan débarrassée de ce qui passe, puis posé sur tout le clip : il ne tremble pas et ne change pas. Ce qui passait
-  devant l'élément (voitures, passants) reste visible. Choisi tout seul pour un cadre d'au moins 4 % de l'image, sans suivi de
+  devant l'élément (voitures, passants) reste visible. Dans le ciel, les traînées d'avion et les fils coupés par l'élément sont prolongés et avancent avec les vrais. Choisi tout seul pour un cadre d'au moins 4 % de l'image, sans suivi de
   l'élément ; si la caméra bouge ou si le décor autour est vivant (mer, feuillage), la méthode habituelle est utilisée.
 - **Finition par l'IA vidéo** (texte ou élément) : avec les modèles vidéo du moteur IA (Wan 2.1 VACE, environ 11 Go,
   case cochée d'origine dans **Installer le moteur IA…**), la zone effacée est ensuite **refaite sur toute une suite
