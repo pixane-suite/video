@@ -202,6 +202,8 @@ void DialogueTitreMotion::construire(const Choix &choix, bool ajout)
     m_duree = new QDoubleSpinBox(this);
     m_duree->setRange(0.1, 3600);
     m_duree->setDecimals(2);
+    m_duree->setSingleStep(0.1); // flèches et molette : 0,5 s possible sans taper le nombre
+    m_duree->setAccelerated(true);
     m_duree->setSuffix(tr(" s"));
     m_duree->setValue(choix.duree > 0 ? choix.duree : m_reglables.duree);
     m_duree->setToolTip(m_reglables.protege_debut > 0 || m_reglables.protege_fin > 0

@@ -35,6 +35,7 @@ Les installateurs gardent le numéro 0.34.0 jusqu'à la prochaine publication.
 
 ## Corrections
 
+- **Durée d'un titre de Pixane Motion** : les flèches avancent de 0,1 s (0,5 s possible sans taper le nombre).
 - **Projet écrasé pendant l'ouverture d'un autre** : si l'assistant IA enregistrait pendant qu'un gros projet s'ouvrait, le nouveau montage
   allait dans l'ancien fichier. Rien ne s'enregistre plus pendant une ouverture, et le titre de la fenêtre annonce le projet qui s'ouvre.
 - **Bandeaux et titres absents de la vidéo exportée** : si le dossier de travail avait été vidé après la mise en file, l'exportation se faisait
