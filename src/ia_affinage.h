@@ -15,6 +15,7 @@ struct Adresse {
     std::string modele;       // fichier Flux Fill
     bool gguf = false;        // modèle compressé (extension ComfyUI-GGUF)
     double force = 0.6;
+    bool entiere = false;     // rendre toute l'image du moteur, pas seulement le trou
     bool actif() const { return port != 0 && !modele.empty(); }
 };
 

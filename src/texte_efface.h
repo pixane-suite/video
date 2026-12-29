@@ -50,6 +50,8 @@ struct Travail {
 };
 
 QString nomMode(int mode);
+// Au moins 4 % de l'image (ou zone peinte) : le décor peut être redessiné en une seule image (ia_plaque.inc).
+bool grandElement(const QVector<QRectF> &zones, const QImage &pinceau);
 // Zone peinte <-> texte (PNG en base 64, pour le projet).
 QString pinceauVersTexte(const QImage &pinceau);
 QImage pinceauDepuisTexte(const QString &texte); // « lettres », « bloc », « rectangle » (pour pixane-ia)
@@ -125,6 +127,7 @@ signals:
 
 private:
     void suivante();
+    void finition(const QStringList &arguments);
     void lancer(const QStringList &arguments);
     void termine(int code);
 

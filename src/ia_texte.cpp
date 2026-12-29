@@ -1381,6 +1381,7 @@ static std::vector<cv::Rect> petitesParties(const cv::Mat &masque, double f)
 #include "ia_video.inc"
 #include "ia_grain.inc"
 #include "ia_controle.inc"
+#include "ia_plaque.inc"
 
 int suivreElement(int argc, wchar_t **argv)
 {
@@ -1466,6 +1467,19 @@ int enleverTexte(int argc, wchar_t **argv)
         if (lecteur(v))
             controle::controler(v, argv[5]);
     };
+    // grand élément immobile sur un plan fixe : une seule image redessinée (voir ia_plaque.inc) ; sinon comme d'habitude
+    int parPlaque = 1;
+    try {
+        parPlaque = plaque::essayer(argc, argv);
+    } catch (const std::exception &e) {
+        std::printf("plaque en erreur : %s\n", e.what());
+    }
+    if (parPlaque == 0) {
+        if (Lecteur v; !std::getenv("PIXANE_SANS_CONTROLE") && lecteur(v))
+            controle::controler(v, argv[5]);
+        std::printf("progression 100\nfini\n");
+        return 0;
+    }
     const int r = premierPassage(argc, argv);
     if (r != 0)
         return r;
@@ -1597,6 +1611,8 @@ static int premierPassage(int argc, wchar_t **argv)
             affinage::adresse = affinage::lire(utf8(a.substr(8)));
             continue;
         }
+        if (a.rfind(L"plaque=", 0) == 0 || a.rfind(L"contour=", 0) == 0) // déjà essayé (ia_plaque.inc)
+            continue;
         if (a.rfind(L"video=", 0) == 0) // finition par l'IA vidéo, après ce passage (enleverTexte)
             continue;
         if (a.rfind(L"debut=", 0) == 0) {

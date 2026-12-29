@@ -208,6 +208,8 @@ cv::Mat affiner(const Adresse &a, const cv::Mat &bgr, const cv::Mat &trous, uint
         return {};
     if (res.size() != img.size())
         cv::resize(res, res, img.size(), 0, 0, cv::INTER_LANCZOS4);
+    if (a.entiere)
+        return res(cv::Rect(0, 0, bgr.cols, bgr.rows)).clone();
     cv::Mat sortie = bgr.clone();
     res(cv::Rect(0, 0, bgr.cols, bgr.rows)).copyTo(sortie, trous > 0);
     return sortie;

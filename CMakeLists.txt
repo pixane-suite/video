@@ -293,6 +293,9 @@ add_executable(pixane_ia src/pixane_ia.cpp src/ia_ameliorer.cpp src/ia_ameliorer
     src/ia_separation.h src/ia_texte.cpp src/ia_texte.h src/ia_affinage.cpp src/ia_affinage.h
     src/ia_suivi.cpp src/ia_suivi.h src/suivi_constantes.inc src/ia_flot.inc src/ia_masque_fin.inc src/ia_traduction.cpp src/ia_traduction.h)
 set_target_properties(pixane_ia PROPERTIES OUTPUT_NAME "pixane-ia")
+# les fichiers inclus (.inc, .h) ne relancent pas toujours la compilation avec un MSVC français : dit explicitement
+file(GLOB PIXANE_IA_INCLUS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.inc" "${CMAKE_CURRENT_SOURCE_DIR}/src/ia_*.h")
+set_source_files_properties(src/ia_texte.cpp src/ia_affinage.cpp src/pixane_ia.cpp PROPERTIES OBJECT_DEPENDS "${PIXANE_IA_INCLUS}")
 target_compile_definitions(pixane_ia PRIVATE PIXANE_VERSION="${PROJECT_VERSION}" NOMINMAX UNICODE _UNICODE)
 if(MSVC)
     target_compile_options(pixane_ia PRIVATE /utf-8 /W3)
@@ -322,6 +325,29 @@ add_custom_command(TARGET pixane_ia POST_BUILD
     COMMENT "Copie de whisper.cpp et de ses moteurs de calcul à côté du programme"
     VERBATIM)
 add_dependencies(PixaneVideo pixane_ia)
+
+# Le même moteur, allégé, pour Pixane Motion (build\moteur-motion, repris par son installateur) : détourer et enlever un
+# élément seulement ; ni whisper.cpp ni traduction.
+add_executable(pixane_ia_motion src/pixane_ia.cpp src/journal_bord.cpp src/journal_bord.h src/ia_texte.cpp src/ia_texte.h
+    src/ia_affinage.cpp src/ia_affinage.h src/ia_suivi.cpp src/ia_suivi.h)
+set_target_properties(pixane_ia_motion PROPERTIES OUTPUT_NAME "pixane-ia" RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/moteur-motion")
+target_compile_definitions(pixane_ia_motion PRIVATE PIXANE_IA_LEGER PIXANE_VERSION="${PROJECT_VERSION}" NOMINMAX UNICODE _UNICODE)
+if(MSVC)
+    target_compile_options(pixane_ia_motion PRIVATE /utf-8 /W3)
+endif()
+target_include_directories(pixane_ia_motion PRIVATE "${PIXANE_ORT}/build/native/include" "${PIXANE_VCPKG}/include"
+    "${PIXANE_VCPKG_IA}/include/opencv4" "${PIXANE_VCPKG_IA}/include")
+foreach(m ${PIXANE_OPENCV})
+    target_link_libraries(pixane_ia_motion PRIVATE "${PIXANE_VCPKG_IA}/lib/opencv_${m}4.lib")
+endforeach()
+target_link_libraries(pixane_ia_motion PRIVATE "${PIXANE_ORT}/runtimes/win-x64/native/onnxruntime.lib"
+    "${PIXANE_VCPKG}/lib/avformat.lib" "${PIXANE_VCPKG}/lib/avcodec.lib" "${PIXANE_VCPKG}/lib/avutil.lib"
+    "${PIXANE_VCPKG}/lib/swscale.lib" "${PIXANE_VCPKG}/lib/libz.lib" "${PIXANE_VCPKG}/lib/libpng16.lib" dxgi)
+add_custom_command(TARGET pixane_ia_motion POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${PIXANE_ORT}/runtimes/win-x64/native/onnxruntime.dll"
+        "${PIXANE_ORT}/runtimes/win-x64/native/onnxruntime_providers_shared.dll" "${PIXANE_DML}/bin/x64-win/DirectML.dll"
+        ${PIXANE_OPENCV_DLL} "${PIXANE_VCPKG_IA}/bin/jpeg62.dll" "$<TARGET_FILE_DIR:pixane_ia_motion>"
+    VERBATIM)
 
 # Capture de l'écran et de la webcam (pixane-capture.exe) : FFmpeg LGPL (avdevice : gdigrab, DirectShow).
 add_executable(pixane_capture src/pixane_capture.cpp)

@@ -21,15 +21,17 @@
 #include "journal_bord.h"
 #include <windows.h>
 #include "carte_ia.h"
+#include "ia_texte.h"
+#ifndef PIXANE_IA_LEGER // moteur livré avec Pixane Motion : seulement suivre et enlever (cible pixane_ia_motion)
 #include "ia_cadrage.h"
 #include "ia_ameliorer.h"
 #include "ia_detourage.h"
 #include "ia_separation.h"
 #include "ia_traduction.h"
-#include "ia_texte.h"
 
 #include <ggml-backend.h>
 #include <whisper.h>
+#endif
 
 #include <algorithm>
 #include <cmath>
@@ -57,6 +59,7 @@ std::string utf8(const wchar_t *texte)
     return s;
 }
 
+#ifndef PIXANE_IA_LEGER
 // Lit un fichier WAV PCM 16 bits et le rend en 16 000 Hz mono, valeurs de -1 à 1.
 bool lireWav(const std::filesystem::path &chemin, std::vector<float> &son)
 {
@@ -399,18 +402,14 @@ std::vector<Ligne> couperLignes(const std::vector<Mot> &mots, int lettres)
     return gardees;
 }
 
+#endif // PIXANE_IA_LEGER
+
 } // namespace
 
 static int principal(int argc, wchar_t **argv)
 {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     const std::string commande = argc > 1 ? utf8(argv[1]) : std::string();
-    if (commande == "cadrer")
-        return cadrer(argc, argv);
-    if (commande == "detourer")
-        return detourer(argc, argv);
-    if (commande == "separer")
-        return separer(argc, argv);
     if (commande == "reperer")
         return reperer(argc, argv);
     if (commande == "balayer")
@@ -423,6 +422,17 @@ static int principal(int argc, wchar_t **argv)
         return controlerTexte(argc, argv);
     if (commande == "grain")
         return animerGrain(argc, argv);
+#ifdef PIXANE_IA_LEGER
+    std::fprintf(stderr, "Usage : pixane-ia suivre | texte | reperer | controle\n");
+    return 1;
+}
+#else
+    if (commande == "cadrer")
+        return cadrer(argc, argv);
+    if (commande == "detourer")
+        return detourer(argc, argv);
+    if (commande == "separer")
+        return separer(argc, argv);
     if (commande == "traduire")
         return traduire(argc, argv);
     if (commande == "ameliorer")
@@ -565,6 +575,7 @@ static int principal(int argc, wchar_t **argv)
     std::printf("progression 100\nfini\n");
     return 0;
 }
+#endif // PIXANE_IA_LEGER
 
 // journal de bord : commande, durée et résultat (plantage : pile d'appels)
 int wmain(int argc, wchar_t **argv)

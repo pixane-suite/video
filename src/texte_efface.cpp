@@ -104,6 +104,14 @@ static QString zonesTexte(const QVector<QRectF> &zones)
     return l.join(QLatin1Char(';'));
 }
 
+bool grandElement(const QVector<QRectF> &zones, const QImage &pinceau)
+{
+    double surface = pinceau.isNull() ? 0 : 1; // zone peinte : mesurée par pixane-ia
+    for (const QRectF &z : zones)
+        surface += z.width() * z.height();
+    return surface >= 0.04;
+}
+
 QVector<Couche> partiesSuivantes(const QVector<Couche> &couches, int rang)
 {
     QVector<Couche> res;
@@ -140,10 +148,18 @@ QString chemin(const QString &source, const QVector<Couche> &couches, int rang)
         texte += moteuria::finitionRapide() ? QStringLiteral("|vace1r") : QStringLiteral("|vace1");
     else if (rang < couches.size() && couches[rang].suivi >= 0 && moteuria::affinagePossible())
         texte += QStringLiteral("|flux");
-    const QByteArray cle = texte.toUtf8();
-    const QString h = QString::fromLatin1(QCryptographicHash::hash(cle, QCryptographicHash::Sha1).toHex().left(12));
-    return dossiers::travail(QStringLiteral("texte")) + QLatin1Char('/') + dossiers::empreinte(source) + QLatin1Char('-')
-           + h + QStringLiteral(".texte");
+    auto fichier = [&source](const QString &cle) {
+        const QString h = QString::fromLatin1(QCryptographicHash::hash(cle.toUtf8(), QCryptographicHash::Sha1).toHex().left(12));
+        return dossiers::travail(QStringLiteral("texte")) + QLatin1Char('/') + dossiers::empreinte(source) + QLatin1Char('-')
+               + h + QStringLiteral(".texte");
+    };
+    const QString normal = fichier(texte);
+    // grand élément qui ne bouge pas : décor inventé une seule fois si le plan est fixe (ia_plaque.inc), un autre résultat ;
+    // ce qui est déjà calculé dans un projet est gardé tel quel
+    if (rang < couches.size() && couches[rang].mode == 2 && couches[rang].suivi < 0 && partiesSuivantes(couches, rang).isEmpty()
+        && grandElement(couches[rang].zones, couches[rang].pinceau) && !QFileInfo::exists(normal))
+        return fichier(texte + (moteuria::affinagePossible() ? QStringLiteral("|plaque1") : QStringLiteral("|plaque0")));
+    return normal;
 }
 
 QString cheminMasques(const QString &source, const Couche &c)
@@ -402,6 +418,34 @@ void FileTextes::suivante()
                               .arg(QString::number(c.debut, 'f', 3), QString::number(c.fin, 'f', 3),
                                    texteefface::zonesTexte(c.zones), pgm));
     }
+    // grand élément qui ne bouge pas : sur un plan fixe, le décor est inventé une seule fois (LaMa, affiné par Flux Fill si
+    // le moteur IA l'a : ia_plaque.inc) ; pixane-ia vérifie que le plan convient, sinon la finition habituelle suit
+    if (m_actuel.mode == 2 && m_actuel.suivi < 0 && m_actuel.interdits.isEmpty()
+        && texteefface::grandElement(m_actuel.zones, m_actuel.pinceau)) {
+        QStringList contour;
+        if (m_actuel.pinceau.isNull() && modelesia::installes(modelesia::suivi()))
+            contour << QStringLiteral("contour=%1|%2|%3").arg(modelesia::dossier(), QString::number((m_actuel.t0 + m_actuel.t1) / 2, 'f', 3),
+                                                              m_actuel.fichier + QStringLiteral(".contour.masques"));
+        if (!moteuria::affinagePossible()) {
+            finition(arguments + QStringList{QStringLiteral("plaque=-")} + contour);
+            return;
+        }
+        m_prepare = true;
+        emit avance();
+        const int generation = m_generation;
+        moteuria::Moteur::instance().preparer(this, [this, arguments, contour, generation](const QString &flux) {
+            if (generation != m_generation)
+                return;
+            m_prepare = false;
+            finition(arguments + QStringList{QStringLiteral("plaque=") + (flux.isEmpty() ? QStringLiteral("-") : flux)} + contour);
+        });
+        return;
+    }
+    finition(arguments);
+}
+
+void FileTextes::finition(const QStringList &arguments)
+{
     if (moteuria::finitionPossible()) {
         // finition par l'IA vidéo (moteur IA de la Suite, démarré au besoin) ; sans elle, comme avant
         m_prepare = true;
