@@ -16,6 +16,9 @@ Les installateurs gardent le numéro 0.35.0 jusqu'à la prochaine publication ; 
 
 ## Corrections
 
+- **Photos JPEG toutes blanches** : une photo JPEG posée sur la ligne de temps s'affichait et s'exportait en blanc (les PNG, WebP et
+  BMP n'avaient pas ce défaut). Corrigé, avec un essai automatique sur chaque format.
+
 - **Icône à la bonne taille** : dans la barre des tâches et les raccourcis, elle est aussi grande que celles de Pixane Photo et des autres programmes.
 
 - Clip coupé après une image clé (zoom, position, couleurs…) : le morceau de droite pouvait garder une valeur un peu fausse sur ses

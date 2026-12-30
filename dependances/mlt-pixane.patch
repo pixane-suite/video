@@ -193,10 +193,22 @@ index 5d31862..b628e03 100644
          result = mlt_set_luma_transfer(context,
                                         src_colorspace,
 diff --git a/src/modules/avformat/producer_avformat.c b/src/modules/avformat/producer_avformat.c
-index 669d865..43f2f20 100644
+index 669d865..692c23a 100644
 --- a/src/modules/avformat/producer_avformat.c
 +++ b/src/modules/avformat/producer_avformat.c
-@@ -2589,7 +2589,7 @@ static void convert_image(producer_avformat self,
+@@ -1901,6 +1901,11 @@ static int seek_video(producer_avformat self,
+             // Seek to the timestamp
+             self->video_codec->skip_loop_filter = AVDISCARD_NONREF;
+             av_seek_frame(context, self->video_index, timestamp, AVSEEK_FLAG_BACKWARD);
++            // Pixane : photo seule (JPEG) deja lue une fois : image2 relit le meme fichier ouvert sans revenir a son
++            // debut, donc 0 octet et une image blanche
++            if (context->pb && context->iformat && context->iformat->name
++                && !strcmp(context->iformat->name, "image2"))
++                avio_seek(context->pb, 0, SEEK_SET);
+ 
+             // flush any pictures still in decode buffer
+             avcodec_flush_buffers(self->video_codec);
+@@ -2589,7 +2594,7 @@ static void convert_image(producer_avformat self,
          c = (width + ctx.slice_w - 1) / ctx.slice_w;
          int last_slice_w = width - ctx.slice_w * (c - 1);
  
@@ -205,7 +217,7 @@ index 669d865..43f2f20 100644
              && !(ctx.src_format == AV_PIX_FMT_YUV422P && last_slice_w % 16)) {
  #if LIBAVUTIL_VERSION_INT >= ((58 << 16) + (7 << 8) + 100)
              c *= (frame->flags & AV_FRAME_FLAG_INTERLACED) ? 2 : 1;
-@@ -2780,12 +2780,13 @@ static int producer_get_image(mlt_frame frame,
+@@ -2780,12 +2785,13 @@ static int producer_get_image(mlt_frame frame,
      const char *dst_color_range = mlt_properties_get(frame_properties, "consumer.color_range");
      int dst_full_range = (*format == mlt_image_none) ? self->full_range
                                                       : mlt_image_full_range(dst_color_range);
@@ -220,7 +232,7 @@ index 669d865..43f2f20 100644
          && get_rotation(properties, self->video_format->streams[self->video_index])
                 != self->rotation) {
          // Rotation has changed. Clear any cached frames.
-@@ -2813,11 +2814,29 @@ static int producer_get_image(mlt_frame frame,
+@@ -2813,11 +2819,29 @@ static int producer_get_image(mlt_frame frame,
      if (is_album_art(self))
          position = 0;
  
@@ -251,7 +263,7 @@ index 669d865..43f2f20 100644
          mlt_frame original = mlt_cache_get_frame(self->image_cache, position);
          if (original
              && (*format == mlt_image_none
-@@ -2854,6 +2873,13 @@ static int producer_get_image(mlt_frame frame,
+@@ -2854,6 +2878,13 @@ static int producer_get_image(mlt_frame frame,
  
      // This is the physical frame position in the source
      int64_t req_position = (int64_t) (position / mlt_producer_get_fps(producer) * source_fps + 0.5);
@@ -265,7 +277,7 @@ index 669d865..43f2f20 100644
  
      // Determines if we have to decode all frames in a sequence - when there temporal compression is used.
      const AVCodecDescriptor *descriptor = avcodec_descriptor_get(codec_params->codec_id);
-@@ -3234,7 +3260,7 @@ static int producer_get_image(mlt_frame frame,
+@@ -3234,7 +3265,7 @@ static int producer_get_image(mlt_frame frame,
      if (image_size > 0) {
          mlt_properties_set_int(frame_properties, "format", *format);
          // Cache the image for rapid repeated access.

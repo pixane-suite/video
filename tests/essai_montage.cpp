@@ -542,6 +542,34 @@ void essaiClipPrincipal(const QString &video)
     QFile::remove(petit);
 }
 
+// Photo posée dans le montage : elle se voit à toutes ses images (un JPEG de plus de 2 Ko sortait tout blanc, 30/12/2026).
+// PIXANE_ESSAI_SEUL=photo : cet essai seulement.
+void essaiPhotos()
+{
+    std::puts("\n--- Photos");
+    QImage n(1201, 800, QImage::Format_RGB32); // largeur impaire, et assez de détails pour un vrai poids
+    for (int y = 0; y < n.height(); ++y)
+        for (int x = 0; x < n.width(); ++x)
+            n.setPixelColor(x, y, QColor(60 + (x * 7 + y * 3) % 40, 40 + (x * y) % 30, 90));
+    for (const char *format : {"jpg", "png", "bmp", "webp"}) {
+        const QString photo = QDir::temp().filePath(QStringLiteral("pixane-essai-photo été.") + QLatin1String(format));
+        if (!n.save(photo)) {
+            verifier(false, qPrintable(QStringLiteral("photo %1 : pas écrite").arg(QLatin1String(format))));
+            continue;
+        }
+        Moteur m;
+        m.reglerMontage(QSize(1280, 720), 25, 1, false);
+        m.poser(photo, 0, m.pisteVideo(0));
+        bool bon = true;
+        for (int position : {0, 40, 3}) {
+            const double l = lumiere(rendre(m, position), QRectF(0.4, 0.4, 0.2, 0.2));
+            bon = bon && l > 40 && l < 100;
+        }
+        verifier(bon, qPrintable(QStringLiteral("photo %1 visible à toutes ses images").arg(QLatin1String(format))));
+        QFile::remove(photo);
+    }
+}
+
 // Fusionner des clips en un seul élément : même image et même son qu'avant, réversible, enregistré dans le projet
 void essaiFusion(const QString &video)
 {
@@ -1046,6 +1074,12 @@ int main(int argc, char *argv[])
         }
         std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);
         std::fflush(stdout);
+        std::_Exit(g_erreurs ? 1 : 0);
+    }
+    if (qEnvironmentVariable("PIXANE_ESSAI_SEUL") == QLatin1String("photo")) {
+        Moteur::demarrer();
+        essaiPhotos();
+        std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);
         std::_Exit(g_erreurs ? 1 : 0);
     }
     if (qEnvironmentVariable("PIXANE_ESSAI_SEUL") == QLatin1String("nettete")) {
@@ -6124,7 +6158,7 @@ int main(int argc, char *argv[])
         verifier(QFileInfo::exists(f4), "titre Motion : refait en 4K à l'ouverture du projet");
     }
     essaiFinDouce();
-    essaiClipPrincipal(QString::fromLocal8Bit(argv[1])); essaiFusion(QString::fromLocal8Bit(argv[1]));
+    essaiPhotos(); essaiClipPrincipal(QString::fromLocal8Bit(argv[1])); essaiFusion(QString::fromLocal8Bit(argv[1]));
     Moteur::arreter();
     std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);
     std::fflush(stdout);
