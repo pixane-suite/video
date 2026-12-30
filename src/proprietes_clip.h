@@ -10,7 +10,9 @@
 #include <vector>
 
 
+class CarteProp;
 class EditeurTitre;
+class QScrollArea;
 class PileEffets;
 class EditeurVisualiseur;
 class EditeurParticules;
@@ -60,7 +62,17 @@ private:
     ReglageFondu creerFondu(QWidget *parent, bool ouverture);
     void majClip();
     void majTransition();
-    void appliquerReplis(); // parties repliées (clic sur leur titre) : leur contenu caché
+    // cartes (voir carte_proprietes.h)
+    void appliquerCartes();
+    void montrerCarte(CarteProp *k);
+    QVector<CarteProp *> m_cartes;
+    QString m_ouverte;         // carte ouverte (retenue d'une fois à l'autre)
+    QString m_filtre;          // « Chercher un réglage… »
+    int m_clipCartes = 0;
+    int m_nbAjoutes = 0;       // effets ajoutés du clip montré : un de plus, la carte Effets s'ouvre
+    QScrollArea *m_zone = nullptr;
+    QWidget *m_blocPlace = nullptr, *m_blocCouleurs = nullptr, *m_blocDetourage = nullptr;
+    QPushButton *m_remise = nullptr;
     void envoyerFondu(bool ouverture);
 
     Moteur *m_moteur;

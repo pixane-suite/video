@@ -1,5 +1,7 @@
 #include "proprietes_clip.h"
 
+#include "carte_proprietes.h"
+
 #include "projets_motion.h"
 
 #include "packs.h"
@@ -31,6 +33,8 @@
 #include <QFormLayout>
 #include <QFrame>
 #include <QLabel>
+#include <QLineEdit>
+#include <QScrollBar>
 #include <QLocale>
 #include <QMessageBox>
 #include <QPushButton>
@@ -56,67 +60,12 @@ void peindreCouleur(QPushButton *b, const QColor &c)
                          .arg(c.name(), c.lightness() > 140 ? QStringLiteral("#000") : QStringLiteral("#fff")));
 }
 
-// Titre d'une partie : un clic la replie ou la déplie (retenu dans les réglages, pour toutes les fois suivantes).
-class TitreSection : public QLabel
-{
-public:
-    TitreSection(const QString &texte, QWidget *parent)
-        : QLabel(parent)
-        , m_texte(texte)
-    {
-        setObjectName("titre_section");
-        setProperty("repliable", true);
-        setCursor(Qt::PointingHandCursor);
-        setToolTip(ProprietesClip::tr("Cliquer pour replier ou déplier cette partie"));
-        majTexte();
-    }
-    static QStringList replis() { return QSettings().value("proprietes/replis").toStringList(); }
-    bool replie() const { return replis().contains(m_texte); }
-    std::function<void()> bascule;
-
-protected:
-    void mousePressEvent(QMouseEvent *e) override
-    {
-        if (e->button() != Qt::LeftButton)
-            return QLabel::mousePressEvent(e);
-        QStringList l = replis();
-        if (l.contains(m_texte))
-            l.removeAll(m_texte);
-        else
-            l << m_texte;
-        QSettings().setValue("proprietes/replis", l);
-        majTexte();
-        if (bascule)
-            bascule();
-    }
-
-private:
-    void majTexte() { setText((replie() ? QStringLiteral("▸  ") : QStringLiteral("▾  ")) + m_texte); }
-    QString m_texte;
-};
-
+// petit titre dans une carte (« Ouverture », « Fermeture »)
 QLabel *titreSection(const QString &texte, QWidget *parent)
 {
-    return new TitreSection(texte, parent);
-}
-
-// cache (partie repliée) ou remontre ce que le repli avait caché, y compris dans les rangées
-void replier(QLayoutItem *it, bool replie)
-{
-    if (QWidget *w = it->widget()) {
-        if (replie) {
-            if (!w->isHidden()) {
-                w->setProperty("cache_par_repli", true);
-                w->hide();
-            }
-        } else if (w->property("cache_par_repli").toBool()) {
-            w->setProperty("cache_par_repli", false);
-            w->show();
-        }
-    } else if (QLayout *l = it->layout()) {
-        for (int i = 0; i < l->count(); ++i)
-            replier(l->itemAt(i), replie);
-    }
+    auto *l = new QLabel(texte, parent);
+    l->setObjectName("titre_section");
+    return l;
 }
 
 QScrollArea *defilement(QWidget *contenu, QWidget *parent)
@@ -136,7 +85,7 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     , m_moteur(moteur)
 {
     // assez large pour l'éditeur de titre (calculé d'après la police : suit la taille de l'interface)
-    setMinimumWidth(fontMetrics().averageCharWidth() * 58);
+    setMinimumWidth(fontMetrics().averageCharWidth() * 63);
     m_pages = new QStackedWidget(this);
     auto *v = new QVBoxLayout(this);
     v->setContentsMargins(0, 0, 0, 0);
@@ -159,19 +108,54 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     m_titreClip = new QLabel(pageClip);
     m_titreClip->setWordWrap(true);
     vc->addWidget(m_titreClip);
+    auto *cherche = new QLineEdit(pageClip);
+    cherche->setObjectName("chercher_reglage");
+    cherche->setPlaceholderText(tr("Chercher un réglage…"));
+    cherche->setClearButtonEnabled(true);
+    cherche->setFocusPolicy(Qt::ClickFocus);     // les touches de lecture (Espace, J K L) ne tombent jamais dedans
+    connect(cherche, &QLineEdit::textChanged, this, [this](const QString &t) { m_filtre = t; appliquerCartes(); });
+    vc->addWidget(cherche);
+    auto *lieuCles = new QVBoxLayout;       // images clés du clip : au-dessus des cartes, elles servent à toutes
+    vc->addLayout(lieuCles);
+    m_ouverte = QSettings().value("proprietes/carte", QStringLiteral("place")).toString();
+    // cartes dans l'ordre du panneau (même présentation que Pixane Motion)
+    auto carte = [&](const char *id, const QString &titre, const char *icone, const QString &resume) {
+        auto *k = new CarteProp(QString::fromLatin1(id), titre, QString::fromLatin1(icone), resume, pageClip);
+        k->clic = [this, k] {
+            m_ouverte = k->ouverte() ? QString() : k->id;
+            QSettings().setValue("proprietes/carte", m_ouverte);
+            appliquerCartes();
+            if (!m_ouverte.isEmpty())
+                montrerCarte(k);
+        };
+        vc->addWidget(k);
+        m_cartes << k;
+        return k->pile();
+    };
+    QVBoxLayout *cTitre = carte("titre", tr("Titre"), "texte", tr("Texte, police, couleurs, animation"));
+    QVBoxLayout *cTitreMotion = carte("titre_motion", tr("Titre Pixane Motion"), "texte", tr("Texte et couleurs du modèle"));
+    QVBoxLayout *cVisu = carte("visualiseur", tr("Visualiseur audio"), "son", tr("Forme, couleurs, place"));
+    QVBoxLayout *cParticules = carte("particules", tr("Particules"), "effets_prop", tr("Genre, quantité, vitesse"));
+    QVBoxLayout *cPlace = carte("place", tr("Position et taille"), "place_prop", tr("Place, zoom, rotation, recadrage, opacité"));
+    QVBoxLayout *cCouleurs = carte("couleurs", tr("Couleurs"), "couleurs_prop", tr("Luminosité, contraste, température"));
+    QVBoxLayout *cEtalonnage = carte("etalonnage", tr("Étalonnage"), "anim_prop", tr("Roues, courbes, LUT"));
+    QVBoxLayout *cEffets = carte("effets", tr("Effets"), "effets_prop", tr("Aucun effet"));
+    QVBoxLayout *cMasque = carte("masque", tr("Détourage et masque"), "masque_prop", tr("Personne, fond vert, masque"));
+    QVBoxLayout *cVolume = carte("volume", tr("Volume"), "son", tr("Niveau, bruit de fond"));
+    QVBoxLayout *cVitesse = carte("vitesse", tr("Vitesse"), "vitesse_prop", tr("Ralenti, accéléré, marche arrière"));
+    QVBoxLayout *cFondus = carte("fondus", tr("Fondus"), "fondu_prop", tr("Ouverture, fermeture"));
+    QVBoxLayout *cMotion = carte("motion", tr("Pixane Motion"), "calque", tr("Modifier, mettre à jour, revenir"));
     m_blocTitre = new QWidget(pageClip);
     auto *vt = new QVBoxLayout(m_blocTitre);
     vt->setContentsMargins(0, 4, 0, 4);
-    vt->addWidget(titreSection(tr("TITRE"), m_blocTitre));
     m_editeur = new EditeurTitre(m_blocTitre);
     vt->addWidget(m_editeur);
-    vc->addWidget(m_blocTitre);
+    cTitre->addWidget(m_blocTitre);
     // visualiseur audio
     m_blocMotion = new QWidget(pageClip);
     {
         auto *vm = new QVBoxLayout(m_blocMotion);
         vm->setContentsMargins(0, 4, 0, 4);
-        vm->addWidget(titreSection(tr("TITRE PIXANE MOTION"), m_blocMotion));
         m_modifierMotion = new QPushButton(tr("Modifier le texte, les couleurs…"), m_blocMotion);
         auto *ouvrir = new QPushButton(tr("Ouvrir dans Pixane Motion"), m_blocMotion);
         vm->addWidget(m_modifierMotion);
@@ -185,12 +169,11 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
                 emit message(tr("Pixane Motion est introuvable."));
         });
     }
-    vc->addWidget(m_blocMotion);
+    cTitreMotion->addWidget(m_blocMotion);
     m_blocClipMotion = new QWidget(pageClip);
     {
         auto *vm = new QVBoxLayout(m_blocClipMotion);
         vm->setContentsMargins(0, 4, 0, 4);
-        vm->addWidget(titreSection(tr("PIXANE MOTION"), m_blocClipMotion));
         const std::pair<QString, int> actions[] = {{tr("Modifier dans Pixane Motion"), 0},
                                                    {tr("Mettre à jour depuis Pixane Motion"), 1},
                                                    {tr("Revenir au clip d'origine"), 2}};
@@ -200,30 +183,27 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
             connect(b, &QPushButton::clicked, this, [this, action] { emit motionDemande(m_clip, action); }, Qt::QueuedConnection);
         }
     }
-    vc->addWidget(m_blocClipMotion);
+    cMotion->addWidget(m_blocClipMotion);
 
     m_blocVisu = new QWidget(pageClip);
     auto *vz = new QVBoxLayout(m_blocVisu);
     vz->setContentsMargins(0, 4, 0, 4);
-    vz->addWidget(titreSection(tr("VISUALISEUR AUDIO"), m_blocVisu));
     m_editeurVisu = new EditeurVisualiseur(m_blocVisu);
     vz->addWidget(m_editeurVisu);
-    vc->addWidget(m_blocVisu);
+    cVisu->addWidget(m_blocVisu);
     m_blocParticules = new QWidget(pageClip);
     {
         auto *vp = new QVBoxLayout(m_blocParticules);
         vp->setContentsMargins(0, 0, 0, 0);
-        vp->addWidget(titreSection(tr("PARTICULES"), m_blocParticules));
         m_editeurParticules = new EditeurParticules(m_blocParticules);
         vp->addWidget(m_editeurParticules);
     }
-    vc->addWidget(m_blocParticules);
+    cParticules->addWidget(m_blocParticules);
 
     // volume d'un clip de son
     m_blocVolume = new QWidget(pageClip);
     auto *vv = new QVBoxLayout(m_blocVolume);
     vv->setContentsMargins(0, 0, 0, 4);
-    vv->addWidget(titreSection(tr("VOLUME"), m_blocVolume));
     auto *lv = new QHBoxLayout;
     m_curseurVolume = new QSlider(Qt::Horizontal, m_blocVolume);
     m_curseurVolume->setRange(int(Moteur::VOLUME_MIN * 10), int(Moteur::VOLUME_MAX * 10));
@@ -274,7 +254,7 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     m_noteVolume->setObjectName("discret");
     m_noteVolume->setWordWrap(true);
     vv->addWidget(m_noteVolume);
-    vc->addWidget(m_blocVolume);
+    cVolume->addWidget(m_blocVolume);
     connect(m_curseurVolume, &QSlider::valueChanged, this, [this](int v) {
         if (!m_maj)
             m_volume->setValue(v / 10.0);
@@ -303,7 +283,6 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     m_blocVitesse = new QWidget(pageClip);
     auto *fv = new QFormLayout(m_blocVitesse);
     fv->setContentsMargins(0, 0, 0, 4);
-    fv->addRow(titreSection(tr("VITESSE"), m_blocVitesse));
     auto *lvit = new QHBoxLayout;
     m_vitesse = new QDoubleSpinBox(m_blocVitesse);
     m_vitesse->setRange(Moteur::VITESSE_MIN * 100, Moteur::VITESSE_MAX * 100);
@@ -318,7 +297,7 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
         b->setToolTip(pc < 100 ? tr("Ralenti") : pc > 100 ? tr("Accéléré") : tr("Vitesse normale"));
         b->setObjectName("etroit"); // les cinq sur une ligne, même dans un panneau étroit
         b->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
-        b->setMinimumWidth(b->fontMetrics().horizontalAdvance(b->text()) + 10);
+        b->setMinimumWidth(b->fontMetrics().horizontalAdvance(b->text()) + 4);
         connect(b, &QPushButton::clicked, this, [this, pc] { m_vitesse->setValue(pc); });
         lvit->addWidget(b, 1);
     }
@@ -329,7 +308,7 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     m_noteVitesse->setObjectName("discret");
     m_noteVitesse->setWordWrap(true);
     fv->addRow(m_noteVitesse);
-    vc->addWidget(m_blocVitesse);
+    cVitesse->addWidget(m_blocVitesse);
     connect(m_vitesse, &QDoubleSpinBox::valueChanged, this, &ProprietesClip::envoyerVitesse);
     connect(m_inverse, &QCheckBox::toggled, this, &ProprietesClip::envoyerVitesse);
 
@@ -337,7 +316,17 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     m_blocEffets = new QWidget(pageClip);
     auto *ve = new QVBoxLayout(m_blocEffets);
     ve->setContentsMargins(0, 0, 0, 4);
-    ve->addWidget(titreSection(tr("EFFETS"), m_blocEffets));
+    auto formulaire = [&](QVBoxLayout *ou, QWidget *&bloc) {
+        bloc = new QWidget(pageClip);
+        auto *f = new QFormLayout(bloc);
+        f->setContentsMargins(0, 0, 0, 4);
+        f->setRowWrapPolicy(QFormLayout::WrapLongRows);
+        ou->addWidget(bloc);
+        return f;
+    };
+    QFormLayout *fp = formulaire(cPlace, m_blocPlace);
+    QFormLayout *fc = formulaire(cCouleurs, m_blocCouleurs);
+    QFormLayout *fd = formulaire(cMasque, m_blocDetourage);
     auto *fe = new QFormLayout;
     fe->setRowWrapPolicy(QFormLayout::WrapLongRows); // panneau étroit : le nom passe au-dessus, rien n'est coupé
     ve->addLayout(fe);
@@ -357,6 +346,7 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
         m_formeCle = new QComboBox(m_ligneCles);
         m_formeCle->addItems(cles::formes());
         m_formeCle->setToolTip(tr("Comment la valeur va de l'image clé sous la tête de lecture vers la suivante"));
+        h->addWidget(new QLabel(tr("Images clés"), m_ligneCles));
         h->addWidget(prec);
         h->addWidget(suiv);
         h->addWidget(new QLabel(tr("Passage"), m_ligneCles));
@@ -374,7 +364,7 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
             m_moteur->reglerEffets(m_clip, e);
         });
     }
-    fe->addRow(tr("Images clés"), m_ligneCles);
+    lieuCles->addWidget(m_ligneCles);
     auto caseEffet = [this](QWidget *parent, double Effets::*champ, double mini, double maxi, const QString &suffixe,
                             bool curseur) -> QWidget * {
         auto *s = new QDoubleSpinBox(parent);
@@ -382,6 +372,12 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
         s->setDecimals(2); // nombres à virgule permis (recadrage, zoom, position…) ; la flèche avance de 1
         s->setSuffix(suffixe);
         s->setKeyboardTracking(false);
+        s->ensurePolished();
+        // juste la place du plus long nombre utile : deux cases, leur nom et leur losange tiennent côte à côte
+        s->setMinimumWidth(s->fontMetrics().horizontalAdvance(QStringLiteral("-100,00") + suffixe) + 54);
+        s->setSizePolicy(curseur ? QSizePolicy::Fixed : QSizePolicy::Ignored, QSizePolicy::Fixed);
+        if (curseur)
+            s->setFixedWidth(s->minimumWidth());
         QString nom;
         if (parent != m_blocFin)
             for (const auto &[n, c] : effetsAnimables())
@@ -426,17 +422,17 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
             h->addWidget(cle);
         return ligne;
     };
-    fe->addRow(tr("Luminosité"), caseEffet(m_blocEffets, &Effets::luminosite, -100, 100, QString(), true));
-    fe->addRow(tr("Contraste"), caseEffet(m_blocEffets, &Effets::contraste, -100, 100, QString(), true));
-    fe->addRow(tr("Saturation"), caseEffet(m_blocEffets, &Effets::saturation, 0, 200, tr(" %"), true));
-    fe->addRow(tr("Température"), caseEffet(m_blocEffets, &Effets::temperature, -100, 100, QString(), true));
-    fe->addRow(tr("Teinte"), caseEffet(m_blocEffets, &Effets::teinte, -100, 100, QString(), true));
+    fc->addRow(tr("Luminosité"), caseEffet(m_blocEffets, &Effets::luminosite, -100, 100, QString(), true));
+    fc->addRow(tr("Contraste"), caseEffet(m_blocEffets, &Effets::contraste, -100, 100, QString(), true));
+    fc->addRow(tr("Saturation"), caseEffet(m_blocEffets, &Effets::saturation, 0, 200, tr(" %"), true));
+    fc->addRow(tr("Température"), caseEffet(m_blocEffets, &Effets::temperature, -100, 100, QString(), true));
+    fc->addRow(tr("Teinte"), caseEffet(m_blocEffets, &Effets::teinte, -100, 100, QString(), true));
     {
         auto *auto_ = new QPushButton(tr("Balance des blancs automatique"), m_blocEffets);
         auto_->setToolTip(tr("Règle la température et la teinte pour que les gris de l'image sous la tête de lecture "
                              "redeviennent neutres"));
         connect(auto_, &QPushButton::clicked, this, &ProprietesClip::balanceAuto);
-        fe->addRow(QString(), auto_);
+        fc->addRow(auto_);
     }
     auto rangee = [&](std::initializer_list<std::pair<QString, QWidget *>> cases) {
         auto *w = new QWidget(m_blocEffets);
@@ -449,37 +445,37 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
         }
         return w;
     };
-    fe->addRow(tr("Recadrer"), rangee({{tr("G"), caseEffet(m_blocEffets, &Effets::gauche, 0, 100, tr(" %"), false)},
-                                       {tr("D"), caseEffet(m_blocEffets, &Effets::droite, 0, 100, tr(" %"), false)}}));
-    fe->addRow(QString(), rangee({{tr("H"), caseEffet(m_blocEffets, &Effets::haut, 0, 100, tr(" %"), false)},
-                                  {tr("B"), caseEffet(m_blocEffets, &Effets::bas, 0, 100, tr(" %"), false)}}));
     m_cadrage = new QComboBox(m_blocEffets);
     for (const auto &c : cadrage::choix()) {
         m_cadrage->addItem(c.nom, c.cle);
         m_cadrage->setItemData(m_cadrage->count() - 1, c.explication, Qt::ToolTipRole);
     }
     connect(m_cadrage, &QComboBox::currentIndexChanged, this, &ProprietesClip::envoyerEffets);
-    fe->addRow(tr("Taille"), m_cadrage);
-    fe->addRow(tr("Zoom"), caseEffet(m_blocEffets, &Effets::zoom, 10, 1000, tr(" %"), true));
-    fe->addRow(tr("Position"), rangee({{tr("X"), caseEffet(m_blocEffets, &Effets::x, -200, 200, tr(" %"), false)},
+    fp->addRow(tr("Taille"), m_cadrage);
+    fp->addRow(tr("Zoom"), caseEffet(m_blocEffets, &Effets::zoom, 10, 1000, tr(" %"), true));
+    fp->addRow(tr("Position"), rangee({{tr("X"), caseEffet(m_blocEffets, &Effets::x, -200, 200, tr(" %"), false)},
                                        {tr("Y"), caseEffet(m_blocEffets, &Effets::y, -200, 200, tr(" %"), false)}}));
-    fe->addRow(tr("Rotation"), caseEffet(m_blocEffets, &Effets::rotation, -360, 360, tr(" °"), true));
+    fp->addRow(tr("Rotation"), caseEffet(m_blocEffets, &Effets::rotation, -360, 360, tr(" °"), true));
+    fp->addRow(tr("Opacité"), caseEffet(m_blocEffets, &Effets::opacite, 0, 100, tr(" %"), true));
+    fp->addRow(tr("Recadrer"), rangee({{tr("G"), caseEffet(m_blocEffets, &Effets::gauche, 0, 100, tr(" %"), false)},
+                                       {tr("D"), caseEffet(m_blocEffets, &Effets::droite, 0, 100, tr(" %"), false)}}));
+    fp->addRow(QString(), rangee({{tr("H"), caseEffet(m_blocEffets, &Effets::haut, 0, 100, tr(" %"), false)},
+                                  {tr("B"), caseEffet(m_blocEffets, &Effets::bas, 0, 100, tr(" %"), false)}}));
     {
         auto *w = new QWidget(m_blocEffets);
-        auto *h = new QHBoxLayout(w);
+        auto *h = new QVBoxLayout(w);
         h->setContentsMargins(0, 0, 0, 0);
+        h->setSpacing(2);
         m_miroirH = new QCheckBox(tr("De gauche à droite"), w);
         m_miroirV = new QCheckBox(tr("De haut en bas"), w);
         m_miroirH->setToolTip(tr("Miroir : l'image est retournée de gauche à droite (la droite passe à gauche)"));
         m_miroirV->setToolTip(tr("L'image est retournée de haut en bas (la tête en bas)"));
         h->addWidget(m_miroirH);
         h->addWidget(m_miroirV);
-        h->addStretch(1);
         for (QCheckBox *c : {m_miroirH, m_miroirV})
             connect(c, &QCheckBox::toggled, this, &ProprietesClip::envoyerEffets);
-        fe->addRow(tr("Retourner"), w);
+        fp->addRow(tr("Retourner"), w);
     }
-    fe->addRow(tr("Opacité"), caseEffet(m_blocEffets, &Effets::opacite, 0, 100, tr(" %"), true));
     m_fusion = new QComboBox(m_blocEffets);
     m_fusion->addItems(modesFusion());
     m_fusion->setToolTip(tr("Comment ce clip se mélange aux pistes du dessous. « Écran » ou « Addition » : une vidéo "
@@ -492,7 +488,7 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
         e.fusion = i;
         m_moteur->reglerEffets(m_clip, e);
     });
-    fe->addRow(tr("Fusion"), m_fusion);
+    fp->addRow(tr("Fusion"), m_fusion);
     {
         QWidget *d = caseEffet(m_blocEffets, &Effets::debruit, 0, 100, QString(), true);
         d->setToolTip(tr("Enlève le bruit de l'image (grain des vidéos filmées dans le noir, compression) ; trop fort, "
@@ -507,7 +503,7 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     m_anime = new QCheckBox(tr("Mouvement (Ken Burns)"), m_blocEffets);
     m_anime->setToolTip(tr("Le zoom et la position ci-dessus sont ceux du début du clip ; ils glissent doucement "
                            "vers ceux de la fin."));
-    fe->addRow(m_anime);
+    fp->addRow(m_anime);
     auto *ff = new QFormLayout(m_blocFin);
     ff->setContentsMargins(0, 0, 0, 0);
     ff->setRowWrapPolicy(QFormLayout::WrapLongRows);
@@ -515,7 +511,7 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     ff->addRow(tr("Position à la fin"),
                rangee({{tr("X"), caseEffet(m_blocFin, &Effets::xFin, -200, 200, tr(" %"), false)},
                        {tr("Y"), caseEffet(m_blocFin, &Effets::yFin, -200, 200, tr(" %"), false)}}));
-    fe->addRow(m_blocFin);
+    fp->addRow(m_blocFin);
     connect(m_anime, &QCheckBox::toggled, this, [this](bool oui) {
         m_blocFin->setVisible(oui);
         envoyerEffets();
@@ -523,11 +519,11 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     m_detourer = new QCheckBox(tr("Détourer la personne (IA)"), m_blocEffets);
     m_detourer->setToolTip(tr("Garde la ou les personnes et rend le reste transparent : posez le clip sur une piste "
                               "au-dessus d'un autre fond. Calculé en arrière-plan par la carte graphique."));
-    fe->addRow(m_detourer);
+    fd->addRow(m_detourer);
     m_noteDetourage = new QLabel(m_blocEffets);
     m_noteDetourage->setObjectName("discret");
     m_noteDetourage->setWordWrap(true);
-    fe->addRow(m_noteDetourage);
+    fd->addRow(m_noteDetourage);
     connect(m_detourer, &QCheckBox::toggled, this, &ProprietesClip::envoyerEffets);
     auto *remise = new QPushButton(tr("Retirer les effets"), m_blocEffets);
     connect(remise, &QPushButton::clicked, this, [this] {
@@ -537,26 +533,25 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
         e.cadrage = m_moteur->clip(m_clip).effets.cadrage;
         m_moteur->reglerEffets(m_clip, e);
     });
-    fe->addRow(remise);
-    vc->addWidget(m_blocEffets);
+    remise->setToolTip(tr("Remet à zéro tous les réglages de ce clip : place, couleurs, étalonnage, effets, masque"));
+    m_remise = remise;
 
     // effets Pixane ajoutés (pile : lueur, VHS, tourbillon…)
     m_blocPile = new QWidget(pageClip);
     {
         auto *v = new QVBoxLayout(m_blocPile);
         v->setContentsMargins(0, 0, 0, 4);
-        v->addWidget(titreSection(tr("EFFETS AJOUTÉS"), m_blocPile));
         m_pile = new PileEffets(m_moteur, m_blocPile);
         v->addWidget(m_pile);
     }
-    vc->addWidget(m_blocPile);
+    cEffets->addWidget(m_blocPile);      // les effets ajoutés d'abord, puis les réglages simples
+    cEffets->addWidget(m_blocEffets);
 
     // étalonnage : roues, courbes, LUT
     m_blocEtalonnage = new QWidget(pageClip);
     {
         auto *v = new QVBoxLayout(m_blocEtalonnage);
         v->setContentsMargins(0, 0, 0, 4);
-        v->addWidget(titreSection(tr("ÉTALONNAGE"), m_blocEtalonnage));
         auto *hr = new QHBoxLayout;
         hr->setSpacing(4);
         const QString noms[3] = {tr("Ombres"), tr("Tons moyens"), tr("Lumières")};
@@ -653,14 +648,13 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
             m_moteur->reglerEffets(m_clip, e);
         });
     }
-    vc->addWidget(m_blocEtalonnage);
+    cEtalonnage->addWidget(m_blocEtalonnage);
 
     // fond vert et masque
     m_blocIncruste = new QWidget(pageClip);
     {
         auto *v = new QVBoxLayout(m_blocIncruste);
         v->setContentsMargins(0, 0, 0, 4);
-        v->addWidget(titreSection(tr("FOND VERT ET MASQUE"), m_blocIncruste));
         m_incruster = new QCheckBox(tr("Enlever le fond vert (ou d'une autre couleur)"), m_blocIncruste);
         m_incruster->setToolTip(tr("Rend transparent le fond uni filmé derrière la personne : posez le clip sur une "
                                    "piste au-dessus du nouveau fond."));
@@ -767,20 +761,26 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
             m_moteur->reglerEffets(m_clip, e);
         });
     }
-    vc->addWidget(m_blocIncruste);
+    cMasque->addWidget(m_blocIncruste);
 
-    vc->addWidget(titreSection(tr("FONDU D'OUVERTURE"), pageClip));
-    m_ouverture = creerFondu(pageClip, true);
-    vc->addWidget(titreSection(tr("FONDU DE FERMETURE"), pageClip));
-    m_fermeture = creerFondu(pageClip, false);
+    auto *blocFondus = new QWidget(pageClip);
+    auto *vfo = new QVBoxLayout(blocFondus);
+    vfo->setContentsMargins(0, 0, 0, 0);
+    vfo->addWidget(titreSection(tr("Ouverture"), blocFondus));
+    m_ouverture = creerFondu(blocFondus, true);
+    vfo->addWidget(titreSection(tr("Fermeture"), blocFondus));
+    m_fermeture = creerFondu(blocFondus, false);
+    cFondus->addWidget(blocFondus);
     auto *astuce = new QLabel(tr("Astuce : on peut aussi tirer les petites poignées rondes en haut des coins du "
                                  "clip, sur la ligne de temps."),
-                              pageClip);
+                              blocFondus);
     astuce->setObjectName("discret");
     astuce->setWordWrap(true);
-    vc->addWidget(astuce);
+    vfo->addWidget(astuce);
+    vc->addWidget(m_remise);
     vc->addStretch();
-    m_pages->addWidget(defilement(pageClip, this));
+    m_zone = defilement(pageClip, this);
+    m_pages->addWidget(m_zone);
 
     m_attente = new QTimer(this);
     m_attente->setSingleShot(true);
@@ -795,7 +795,7 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     auto *ft = new QFormLayout(pageTrans);
     ft->setContentsMargins(10, 8, 10, 10);
     ft->setVerticalSpacing(10);
-    ft->addRow(titreSection(tr("TRANSITION"), pageTrans));
+    ft->addRow(titreSection(tr("Transition"), pageTrans));
     m_genreTransition = new QComboBox(pageTrans);
     m_genreTransition->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     m_genreTransition->setMinimumContentsLength(8);
@@ -837,7 +837,7 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     connect(supprimer, &QPushButton::clicked, this, [this] { emit supprimerTransitionDemande(m_transition); });
 
     connect(m_moteur, &Moteur::imagePrete, this, [this] { // images clés : valeurs à la tête de lecture
-        if (m_pages->currentIndex() != 1 || !m_clip || !m_blocEffets->isVisible())
+        if (m_pages->currentIndex() != 1 || !m_clip || m_blocEffets->isHidden())
             return;
         const ClipPose c = m_moteur->clip(m_clip);
         if (!c.effets.cles.isEmpty())
@@ -1074,7 +1074,7 @@ void ProprietesClip::majCles(const ClipPose &c)
                 ici = true;
             }
     m_formeCle->setEnabled(ici);
-    m_ligneCles->setEnabled(!aucune || m_pile->aDesCles());
+    m_ligneCles->setVisible(!aucune || m_pile->aDesCles());
     m_pile->majPosition();
     m_maj = avant;
 }
@@ -1249,7 +1249,9 @@ void ProprietesClip::majClip()
         m_pisteSon->setCurrentIndex(c.pisteSon);
     }
     m_blocVitesse->setVisible(!c.estTitre && !c.estImage && !c.fusionne() && c.figee < 0);
-    m_blocEffets->setVisible(!c.estSon && !c.estTitre);
+    for (QWidget *b : {m_blocEffets, m_blocPlace, m_blocCouleurs, m_blocDetourage, static_cast<QWidget *>(m_remise)})
+        b->setVisible(!c.estSon && !c.estTitre);
+    m_ligneCles->hide();                     // montrée par majCles s'il y a des images clés
     m_blocEtalonnage->setVisible(!c.estSon && !c.estTitre);
     m_blocPile->setVisible(!c.estTitre); // son : effets du son (écho, salle…)
     m_pile->montrer(c.estTitre ? 0 : c.id); // jamais le clip choisi avant (un effet ajouté irait sur lui)
@@ -1286,7 +1288,7 @@ void ProprietesClip::majClip()
         m_noteDetourage->setText(tr("Calcul du détourage en arrière-plan (avancement en bas de la fenêtre) ; la "
                                     "découpe apparaît quand il est fini."));
     }
-    if (m_blocVitesse->isVisible()) {
+    if (!m_blocVitesse->isHidden()) {
         m_vitesse->setValue(c.vitesse * 100);
         m_inverse->setChecked(c.inverse);
         QStringList notes;
@@ -1342,7 +1344,54 @@ void ProprietesClip::majClip()
             r.forme->setRowVisible(r.silence, douce);
         }
     }
-    appliquerReplis();
+    // résumés et points de couleur des cartes
+    {
+        const Effets &e = c.effets;
+        const Effets neutre;
+        auto cle = [&e](std::initializer_list<double Effets::*> l) {      // réglage changé ou animé
+            const Effets n;
+            for (double Effets::*p : l) {
+                if (std::abs(e.*p - n.*p) > 1e-6)
+                    return true;
+                for (const auto &[nom, champ] : effetsAnimables())
+                    if (champ == p && e.aDesCles(nom))
+                        return true;
+            }
+            return false;
+        };
+        QStringList ajoutes;
+        for (const EffetAjoute &a : e.pile)
+            ajoutes << nomEffet(a.id);
+        const bool simples = cle({&Effets::debruit, &Effets::flou, &Effets::nettete, &Effets::vignette, &Effets::grain, &Effets::glitch});
+        auto regler = [this](const char *id, bool modifiee, const QString &resume = QString()) {
+            for (CarteProp *k : std::as_const(m_cartes))
+                if (k->id == QLatin1String(id)) {
+                    k->setModifiee(modifiee);
+                    if (!resume.isEmpty())
+                        k->setResume(resume);
+                }
+        };
+        regler("place", cle({&Effets::zoom, &Effets::x, &Effets::y, &Effets::rotation, &Effets::opacite, &Effets::gauche, &Effets::droite, &Effets::haut, &Effets::bas})
+                            || e.anime || e.miroir || e.fusion || !e.cadrage.isEmpty());
+        regler("couleurs", cle({&Effets::luminosite, &Effets::contraste, &Effets::saturation, &Effets::temperature, &Effets::teinte}));
+        bool courbes = false;
+        for (const auto &k : e.courbes)
+            courbes = courbes || !k.empty();
+        regler("etalonnage", courbes || !e.lut.isEmpty() || !(e.ombres == neutre.ombres) || !(e.moyens == neutre.moyens) || !(e.lumieres == neutre.lumieres));
+        regler("effets", simples || !ajoutes.isEmpty(),
+               !ajoutes.isEmpty() ? ajoutes.join(QStringLiteral(", ")) : simples ? tr("Flou, netteté, vignette, grain") : tr("Aucun effet"));
+        regler("masque", e.incruster || e.masque > 0 || e.detourer);
+        regler("volume", std::abs(c.volumeDb) > 1e-6 || !c.pointsVolume.isEmpty() || c.debruitage > 0);
+        regler("vitesse", std::abs(c.vitesse - 1) > 1e-6 || c.inverse);
+        regler("fondus", c.ouverture.duree > 0 || c.fermeture.duree > 0);
+        if (c.id == m_clipCartes && ajoutes.size() > m_nbAjoutes) {        // un effet vient d'être ajouté : sa carte s'ouvre
+            m_ouverte = QStringLiteral("effets");
+            QSettings().setValue("proprietes/carte", m_ouverte);
+        }
+        m_clipCartes = c.id;
+        m_nbAjoutes = int(ajoutes.size());
+    }
+    appliquerCartes();
     m_maj = false;
 }
 
@@ -1398,36 +1447,57 @@ void ProprietesClip::majTransition()
                     "Rogner un peu les clips évite cela.")
                      .arg(t->figees);
     m_noteTransition->setText(notes.join(QStringLiteral("\n\n")));
-    appliquerReplis();
     m_maj = false;
 }
 
-void ProprietesClip::appliquerReplis()
+// Cartes montrées selon le clip (une carte dont tout le contenu est caché disparaît), une seule ouverte ;
+// « Chercher un réglage… » : seulement celles qui contiennent ces lettres, toutes ouvertes.
+void ProprietesClip::appliquerCartes()
 {
-    for (QLabel *t : findChildren<QLabel *>()) {
-        auto *s = t->property("repliable").toBool() ? dynamic_cast<TitreSection *>(t) : nullptr;
-        if (!s || !s->parentWidget() || !s->parentWidget()->layout())
-            continue;
-        if (!s->bascule)
-            s->bascule = [this] {
-                appliquerReplis();
-                if (m_pages->currentIndex() == 1) // déplié : remettre ce qui dépend du clip
-                    majClip();
-                else if (m_pages->currentIndex() == 2)
-                    majTransition();
-            };
-        QLayout *l = s->parentWidget()->layout();
-        const int k = l->indexOf(s);
-        if (k < 0)
-            continue;
-        const bool replie = s->replie();
-        for (int i = k + 1; i < l->count(); ++i) {
-            QLayoutItem *it = l->itemAt(i);
-            if (it->widget() && it->widget()->property("repliable").toBool())
-                break; // partie suivante
-            replier(it, replie);
-        }
+    auto simple = [](const QString &x) {     // sans accents ni majuscules
+        QString r;
+        for (const QChar c : x.normalized(QString::NormalizationForm_D))
+            if (c.category() != QChar::Mark_NonSpacing)
+                r += c.toLower();
+        return r;
+    };
+    const QString q = simple(m_filtre.trimmed());
+    QVector<CarteProp *> l;
+    for (CarteProp *k : std::as_const(m_cartes)) {
+        bool utile = false;
+        for (int i = 0; i < k->pile()->count(); ++i)
+            if (QWidget *w = k->pile()->itemAt(i)->widget())
+                utile = utile || !w->isHidden();
+        QString t = k->titre();
+        if (utile && !q.isEmpty())
+            for (int i = 0; i < k->pile()->count(); ++i)
+                if (QWidget *w = k->pile()->itemAt(i)->widget(); w && !w->isHidden())
+                    for (QWidget *x : w->findChildren<QWidget *>())
+                        if (auto *e = qobject_cast<QLabel *>(x))
+                            t += QLatin1Char(' ') + e->text();
+                        else if (auto *b = qobject_cast<QAbstractButton *>(x))
+                            t += QLatin1Char(' ') + b->text();
+        utile = utile && (q.isEmpty() || simple(t).contains(q));
+        k->setVisible(utile);
+        if (utile)
+            l << k;
     }
+    // la carte ouverte n'existe pas pour ce clip (un son, un titre) : la première, sans oublier le choix
+    const bool presente = m_ouverte.isEmpty() || std::any_of(l.cbegin(), l.cend(), [this](CarteProp *k) { return k->id == m_ouverte; });
+    for (CarteProp *k : std::as_const(l))
+        k->ouvrir(!q.isEmpty() || (presente ? k->id == m_ouverte : k == l.first()));
+}
+
+void ProprietesClip::montrerCarte(CarteProp *k)
+{
+    QTimer::singleShot(0, k, [this, k] {
+        const int y = k->mapTo(m_zone->widget(), QPoint(0, 0)).y();
+        QScrollBar *b = m_zone->verticalScrollBar();
+        if (y < b->value() || k->height() > m_zone->viewport()->height())
+            b->setValue(y);
+        else
+            m_zone->ensureWidgetVisible(k, 0, 0);
+    });
 }
 
 Titre ProprietesClip::titreEnCours() const

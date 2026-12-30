@@ -32,6 +32,8 @@ private:
     QString m_choisi;
 };
 
+QString nomEffet(const QString &id); // nom affiché d'un effet (Pixane ou OpenFX)
+
 class PileEffets : public QWidget
 {
     Q_OBJECT
@@ -48,7 +50,9 @@ private:
     void basculerCle(int index, int reglage);
     void ajouter();
     void changer(int index, int reglage, double valeur);
-    void deplacer(int index, int sens); // -1 monter, +1 descendre, 0 supprimer
+    void deplacer(int index, int ou);   // nouvelle place dans la pile (-1 : retiré)
+    void ouvrirLigne();                 // une seule ouverte : m_ouverte (-1 : aucune)
+    int m_ouverte = 0, m_clipLignes = 0, m_nb = 0;
     void activer(int index, bool oui);
     Moteur *m_moteur;
     int m_clip = 0;

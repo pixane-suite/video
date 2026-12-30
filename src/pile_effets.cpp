@@ -2,6 +2,7 @@
 
 #include "effets_image.h"
 #include "effets_noms.h"
+#include "carte_proprietes.h"
 #include "icones.h"
 #include "moteur.h"
 #include "ofx_hote.h"
@@ -53,6 +54,8 @@ const ofx::Plugin *pluginOfx(const QString &id)
     return effets::estOfx(id.toStdString()) ? ofx::plugin(id.mid(int(std::strlen(ofx::PREFIXE))).toStdString()) : nullptr;
 }
 
+} // namespace
+
 QString nomEffet(const QString &id)
 {
     if (effets::estOfx(id.toStdString())) {
@@ -61,6 +64,8 @@ QString nomEffet(const QString &id)
     }
     return EffetsNoms::effet(id);
 }
+
+namespace {
 
 QString descriptionEffet(const QString &id)
 {
@@ -335,42 +340,31 @@ void PileEffets::reconstruire()
         const EffetAjoute &a = pile[i];
         const QVector<Ligne> lignes = lignesDe(a.id);
         const bool manque = effets::estOfx(a.id.toStdString()) ? !pluginOfx(a.id) : !effets::definition(a.id.toStdString());
-        auto *cadre = new QWidget(this);
-        cadre->setObjectName("effet_ajoute");
-        auto *v = new QVBoxLayout(cadre);
-        v->setContentsMargins(0, 6, 0, 6);
-        auto *entete = new QHBoxLayout;
-        auto *actif = new QCheckBox(nomEffet(a.id), cadre);
+        auto *cadre = new LigneProp(nomEffet(a.id), this);
+        cadre->clic = [this, i, cadre] {
+            m_ouverte = cadre->ouverte() ? -1 : i;
+            ouvrirLigne();
+        };
+        auto *actif = new OeilProp(cadre);
+        actif->setAccessibleName(nomEffet(a.id));
         actif->setChecked(a.actif);
         actif->setToolTip(descriptionEffet(a.id) + "\n" + tr("Décocher pour voir le clip sans cet effet."));
-        QFont gras = actif->font();
-        gras.setBold(true);
-        actif->setFont(gras);
         connect(actif, &QCheckBox::toggled, this, [this, i](bool oui) { activer(i, oui); });
-        entete->addWidget(actif, 1);
-        auto bouton = [&](const QString &texte, const QString &aide, int sens, bool permis) {
-            auto *b = new QToolButton(cadre);
-            if (sens == 0)
-                b->setIcon(icones::icone("supprimer"));
-            else
-                b->setText(texte);
-            b->setToolTip(aide);
-            b->setAutoRaise(true);
-            b->setEnabled(permis);
-            connect(b, &QToolButton::clicked, this, [this, i, sens] { deplacer(i, sens); });
-            entete->addWidget(b);
-        };
-        bouton(QStringLiteral("▲"), tr("Monter (appliqué plus tôt)"), -1, i > 0);
-        bouton(QStringLiteral("▼"), tr("Descendre (appliqué plus tard)"), 1, i < pile.size() - 1);
-        bouton(QString(), tr("Retirer cet effet"), 0, true);
-        v->addLayout(entete);
+        cadre->ajouterBouton(actif);
+        auto *retirer = new QToolButton(cadre);
+        retirer->setText(QStringLiteral("✕"));
+        retirer->setAutoRaise(true);
+        retirer->setToolTip(tr("Retirer cet effet"));
+        connect(retirer, &QToolButton::clicked, this, [this, i] { deplacer(i, -1); });
+        cadre->ajouterBouton(retirer);
+        if (pile.size() > 1)
+            cadre->permettreOrdre([this, i](int ou) { deplacer(i, ou); });
+        QFormLayout *f = cadre->form();
         if (manque) {
             auto *m = new QLabel(descriptionEffet(a.id), cadre);
             m->setWordWrap(true);
-            v->addWidget(m);
+            f->addRow(m);
         }
-        auto *f = new QFormLayout;
-        f->setContentsMargins(0, 0, 0, 0);
         f->setRowWrapPolicy(QFormLayout::WrapLongRows);
         for (int k = 0; k < lignes.size(); ++k) {
             const Ligne &g = lignes[k];
@@ -451,11 +445,24 @@ void PileEffets::reconstruire()
             h->addWidget(cle);
             f->addRow(g.nom, ligne);
         }
-        v->addLayout(f);
         m_liste->addWidget(cadre);
     }
+    if (m_clip == m_clipLignes && pile.size() > m_nb)      // un effet de plus : lui seul est ouvert
+        m_ouverte = int(pile.size()) - 1;
+    else if (m_clip != m_clipLignes)
+        m_ouverte = 0;
+    m_clipLignes = m_clip;
+    m_nb = int(pile.size());
+    ouvrirLigne();
     m_maj = false;
     reconstruire(); // même forme maintenant : valeurs à la tête de lecture et boutons d'images clés
+}
+
+void PileEffets::ouvrirLigne()
+{
+    for (int i = 0; i < m_liste->count(); ++i)
+        if (auto *l = dynamic_cast<LigneProp *>(m_liste->itemAt(i)->widget()))
+            l->ouvrir(i == m_ouverte);
 }
 
 int PileEffets::imageCle() const
@@ -564,7 +571,7 @@ void PileEffets::changer(int index, int reglage, double valeur)
     m_moteur->reglerEffets(m_clip, e);
 }
 
-void PileEffets::deplacer(int index, int sens)
+void PileEffets::deplacer(int index, int ou)
 {
     if (!m_clip)
         return;
@@ -575,14 +582,16 @@ void PileEffets::deplacer(int index, int sens)
     QVector<int> rang(e.pile.size());
     for (int r = 0; r < rang.size(); ++r)
         rang[r] = r;
-    if (sens == 0) {
+    if (ou < 0) {
         e.pile.removeAt(index);
         rang[index] = -1;
         for (int r = index + 1; r < rang.size(); ++r)
             rang[r] = r - 1;
-    } else if (index + sens >= 0 && index + sens < e.pile.size()) {
-        e.pile.swapItemsAt(index, index + sens);
-        std::swap(rang[index], rang[index + sens]);
+    } else if (ou < e.pile.size() && ou != index) {
+        e.pile.move(index, ou);
+        for (int r = 0; r < rang.size(); ++r)
+            rang[r] = r == index ? ou : index < r && r <= ou ? r - 1 : ou <= r && r < index ? r + 1 : r;
+        m_ouverte = ou;                          // l'effet déplacé reste ouvert
     } else {
         return;
     }

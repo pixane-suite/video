@@ -127,6 +127,15 @@ QToolButton#titre_panneau { color: @discret; font-weight: 600; padding: 3px 6px 
 QToolButton#bouton_panneau { padding: 2px; }
 QFrame#panneau { background: @panneau; border: 1px solid @bordure; border-radius: 8px; }
 QLabel#discret { color: @discret; }
+QFrame#carte_prop { background: @panneau; border: 1px solid @bordure; border-radius: 8px; }
+QFrame#carte_prop:hover { border-color: @discret; }
+QFrame#carte_prop[ouverte="true"] { border-color: @accent; }
+QLabel#carte_nom { font-size: 12pt; font-weight: 600; }
+QLabel#carte_titre { font-weight: 600; }
+QLabel#carte_resume { color: @discret; }
+QLabel#carte_point { color: @accent; }
+QGroupBox#ligne_prop { background: @fond; border: 1px solid @bordure; border-radius: 6px; margin: 0; padding: 0; }
+QGroupBox#ligne_prop[ouverte="true"] { border-color: @discret; }
 QLabel#titre_section { color: @discret; font-size: 9pt; font-weight: 600; }
 
 /* Préférences à la façon de TwinPanel : rubriques à gauche, titre de page, libellés discrets au-dessus des champs */

@@ -26,8 +26,10 @@
   glissant. Le pourcentage s'affiche en haut à droite (100 % : un pixel de la vidéo = un pixel de l'écran) ; un clic
   dessus remet l'image entière. Pareil dans l'aperçu agrandi (F11). L'exportation n'est pas changée.
 - **PROPRIÉTÉS** (à droite) : les informations du média choisi, ou les réglages du clip, du titre ou de la
-  transition choisis sur la ligne de temps. Un clic sur le titre d'une partie (▾ VOLUME, ▾ EFFETS…) la **replie** ou
-  la déplie ; Pixane Video s'en souvient.
+  transition choisis sur la ligne de temps. Les réglages d'un clip sont rangés en **cartes** (Position et taille, Couleurs,
+  Étalonnage, Effets, Détourage et masque, Volume, Vitesse, Fondus…) : un clic ouvre une carte et ferme les autres. Un
+  **point de couleur** montre les cartes où quelque chose a été réglé. **Chercher un réglage…** (en haut) : tapez « flou » ou
+  « zoom », seules les cartes utiles restent.
 - **LIGNE DE TEMPS** (en bas) : les pistes vidéo (**V1**, **V2**… ; les titres vont sur la piste choisie, V2 sinon) et les pistes audio
   (**A1**, **A2**…).
 
@@ -476,7 +478,7 @@ en arrière : même menu, **Remettre en normal** (ou **Retirer les effets**). Un
 
 - Les clips de son montrent leur **forme d'onde** (calculée la première fois en arrière-plan, puis gardée dans le
   dossier de travail) et une **ligne jaune : le volume**.
-- **Volume d'un clip** : choisir le clip de son, puis dans PROPRIÉTÉS > VOLUME, le curseur ou la case (de muet à
+- **Volume d'un clip** : choisir le clip de son, puis dans PROPRIÉTÉS > carte **Volume**, le curseur ou la case (de muet à
   +12 dB ; **0 dB** = volume d'origine, −6 dB = moitié). Ou bien, sur la ligne de temps, **glisser la ligne jaune**
   vers le haut ou le bas.
 - **Volume qui change dans le temps** (baisser la musique pendant qu'on parle, faire monter un son…) :
@@ -490,7 +492,7 @@ en arrière : même menu, **Remettre en normal** (ou **Retirer les effets**). Un
 
 ### Effets du son : écho, salle, téléphone…
 
-Choisir un **clip de son**, puis PROPRIÉTÉS > **EFFETS AJOUTÉS** > **Ajouter un effet…** : écho, salle
+Choisir un **clip de son**, puis PROPRIÉTÉS > carte **Effets** > **Ajouter un effet…** : écho, salle
 (réverbération), téléphone, vieille radio, graves, aigus, basses profondes, clarté, moins de sifflantes,
 compresseur, stéréo élargie, chorus, flanger, phaser, trémolo, vibrato, son qui tourne (gauche-droite), son abîmé.
 Chaque effet a ses réglages ; on peut en mettre plusieurs, les décocher pour écouter sans, changer leur ordre ou
@@ -536,7 +538,7 @@ les retirer, comme les effets de l'image.
 
 ## Vitesse : ralenti, accéléré, marche arrière, image figée
 
-- Choisir un clip vidéo (ou de son), puis dans PROPRIÉTÉS > VITESSE : la case en % (de 10 % à 1000 %) ou les
+- Choisir un clip vidéo (ou de son), puis dans PROPRIÉTÉS > carte **Vitesse** : la case en % (de 10 % à 1000 %) ou les
   boutons **25 %, 50 %, 100 %, 200 %, 400 %**. 50 % = ralenti (le clip dure deux fois plus longtemps), 200 % =
   accéléré. **Marche arrière** : le passage est lu à l'envers.
 - L'image et le son liés changent ensemble. Le son ralenti devient plus grave, accéléré plus aigu (on peut le
@@ -551,7 +553,9 @@ les retirer, comme les effets de l'image.
 
 ## Effets : couleurs, recadrage, zoom, rotation
 
-Choisir un clip vidéo ou une photo, puis PROPRIÉTÉS > EFFETS (un clip avec des effets porte « fx » devant son nom) :
+Choisir un clip vidéo ou une photo, puis PROPRIÉTÉS (un clip avec des effets porte « fx » devant son nom) : la carte
+**Position et taille** (taille, zoom, position, rotation, opacité, recadrer, retourner, fusion, mouvement), la carte **Couleurs**, et la carte
+**Effets** (réduire le bruit, flou, netteté, vignette, grain, glitch).
 
 - **Luminosité, Contraste, Température** (plus chaud / plus froid) de −100 à 100 ; **Saturation** de 0 % (noir et
   blanc) à 200 % (couleurs vives).
@@ -574,14 +578,14 @@ Choisir un clip vidéo ou une photo, puis PROPRIÉTÉS > EFFETS (un clip avec de
   ou dans une pièce sombre (téléphone, petite caméra), et les petits défauts de compression. De 20 à 40 suffit
   souvent ; trop fort, l'image devient lisse comme de la cire. Le calcul se fait image par image, avant les autres
   effets.
-- **Retirer les effets** remet tout à zéro (sauf la taille dans le montage). Les retouches successives d'un même clip s'annulent en une fois.
+- **Retirer les effets** (tout en bas du panneau) remet tout à zéro (sauf la taille dans le montage). Les retouches successives d'un même clip s'annulent en une fois.
 
 ### Effets ajoutés : lueur, VHS, tourbillon…
 
-PROPRIÉTÉS > **EFFETS AJOUTÉS** > **Ajouter un effet…** : une galerie montre chaque effet **sur l'image du clip**
+PROPRIÉTÉS > carte **Effets** > **Ajouter un effet…** : une galerie montre chaque effet **sur l'image du clip**
 (recherche et catégories). Double-clic, ou **Ajouter**. On peut en empiler plusieurs : ils s'appliquent de haut en
-bas (▲ ▼ pour changer l'ordre, la case devant le nom pour le couper un moment, la poubelle pour le retirer). Chaque
-effet a ses curseurs.
+bas. Chaque effet a sa ligne : cliquez dessus pour ouvrir ses réglages ; l'**œil** le coupe un moment, la **croix** le retire,
+et la poignée **⠿** se tire vers le haut ou le bas pour changer l'ordre (ou clic dessus : Monter / Descendre).
 
 - **Lumière** : Lueur (les parties claires rayonnent), Diffusion douce, Fuite de lumière (taches colorées qui glissent
   sur les bords), Rayons de lumière (depuis un point choisi), Halo d'objectif.
@@ -649,7 +653,7 @@ dessus : un **cadre avec des poignées** l'entoure dans l'aperçu (pas pendant l
   l'image ne peut plus être déplacée par erreur. Rappuyez sur le bouton pour revenir au déplacement.
 - **Clic droit sur le cadre** : remettre le clip à sa place (taille et position d'origine), enlever le recadrage.
 
-Les valeurs vont dans PROPRIÉTÉS > EFFETS (Zoom, Position X / Y, Recadrer) ; Annuler (Ctrl+Z) défait un glisser en une
+Les valeurs vont dans PROPRIÉTÉS > Position et taille (Zoom, Position X / Y, Recadrer) ; Annuler (Ctrl+Z) défait un glisser en une
 fois. Un clip avec un mouvement animé (Ken Burns, images clés) se règle dans PROPRIÉTÉS.
 
 ## Multicaméra (plusieurs caméras calées par le son)
@@ -706,7 +710,7 @@ s'annulent avec Ctrl + Z).
 
 ## Fond vert et masque
 
-Section **FOND VERT ET MASQUE** des PROPRIÉTÉS d'un clip vidéo ou d'une image.
+Carte **Détourage et masque** des PROPRIÉTÉS d'un clip vidéo ou d'une image.
 
 **Enlever le fond vert (ou d'une autre couleur)** : le fond uni filmé derrière la personne devient transparent ; posez
 le clip sur une piste **au-dessus** du nouveau fond (vidéo, image, titre). La couleur du fond est cherchée toute seule
@@ -796,7 +800,7 @@ secondes de lecture.
 
 Dans **PROPRIÉTÉS** d'un clip vidéo ou d'une photo :
 
-- **Teinte** (dans EFFETS) : vers le vert (−) ou le magenta (+), en plus de la **Température**.
+- **Teinte** (carte Couleurs) : vers le vert (−) ou le magenta (+), en plus de la **Température**.
 - **Balance des blancs automatique** : regarde l'image sous la tête de lecture et règle la température et la teinte
   pour que les gris redeviennent gris (photos trop jaunes, trop bleues, trop vertes).
 - **ÉTALONNAGE**, trois **roues** : **Ombres**, **Tons moyens**, **Lumières**. Tirez le point vers une couleur pour
@@ -836,7 +840,7 @@ d'elles réduit tout Pixane Video.
 
 ## Détourer une personne (IA)
 
-Dans **PROPRIÉTÉS > EFFETS** d'un clip vidéo ou d'une photo, cochez **Détourer la personne (IA)** : la ou les
+Dans **PROPRIÉTÉS > Détourage et masque** d'un clip vidéo ou d'une photo, cochez **Détourer la personne (IA)** : la ou les
 personnes sont gardées, le reste devient transparent. Posez le clip sur une piste **au-dessus** d'un autre clip (un
 décor, une couleur, une autre vidéo) : on voit ce décor autour des personnes. Sans rien en dessous, le fond est noir.
 
@@ -1338,7 +1342,7 @@ exponentiel** (le son disparaît surtout à la fin) et **Son : fin douce** (la d
 
 **Son : fin douce** sert à terminer une musique qui reste forte jusqu'au bout, ou coupée avant sa vraie fin. Elle dure
 5 secondes au départ ; 8 à 12 secondes conviennent mieux à une chanson. Quand elle est posée sur la fin d'un clip de son,
-**PROPRIÉTÉS > FONDU DE FERMETURE** montre ses options (toutes sur « non » au départ) :
+**PROPRIÉTÉS > Fondus > Fermeture** montre ses options (toutes sur « non » au départ) :
 - **Sans la voix à la fin** : la voix est enlevée par l'IA sur les dernières secondes, seule la musique finit. Inutile de
   couper le clip. La séparation se calcule en arrière-plan ; le son d'origine est joué en attendant.
 - **Compenser une chute** : remonte le son (en dB) quand la voix et la rythmique s'arrêtent ensemble. **Chute avant la

@@ -12,6 +12,11 @@ Les installateurs gardent le numéro 0.35.0 jusqu'à la prochaine publication ; 
 - **Modifier dans Pixane Motion** : clic droit sur un clip vidéo ; il s'ouvre dans Pixane Motion, puis revient à la même place dans le
   montage. Vidéo d'origine jamais modifiée, son et effets gardés, « Revenir au clip d'origine » à tout moment. Tutoriel 59.
 
+- **PROPRIÉTÉS en cartes** : les réglages d'un clip sont rangés par sujet (Position et taille, Couleurs, Étalonnage, Effets, Détourage
+  et masque, Volume, Vitesse, Fondus…), une seule carte ouverte à la fois, un point de couleur là où quelque chose a été réglé, un
+  champ « Chercher un réglage… ». Chaque effet ajouté a sa ligne : œil, croix, poignée pour changer l'ordre. Même présentation que Pixane
+  Motion. **À faire avant la publication : refaire les images des tutoriels et du wiki qui montrent ce panneau.**
+
 ## Optimisations
 
 ## Corrections

@@ -17,6 +17,8 @@
 #include "projets_motion.h"
 #include "dialogue_titre_motion.h"
 #include "dialogue_modeles.h"
+#include "carte_proprietes.h"
+#include "effets_image.h"
 #include "proprietes_clip.h"
 #include "etalonnage.h"
 #include "voix_off.h"
@@ -738,6 +740,131 @@ int main(int argc, char *argv[])
                     for (QElapsedTimer ch = [] { QElapsedTimer x; x.start(); return x; }(); ch.elapsed() < 3000;)
                         QApplication::processEvents(QEventLoop::AllEvents, 50);
                     pc.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-cles.png")));
+                    {   // chaque carte de chaque genre de clip, à la largeur la plus étroite : photo et largeur demandée
+                        QFile mesure(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-cartes.txt")));
+                        (void)mesure.open(QIODevice::WriteOnly);
+                        QVector<QPair<QString, int>> genres{{QStringLiteral("video"), id}};
+                        for (int x : m.lies(id))
+                            if (m.clip(x).estSon)
+                                genres.append({QStringLiteral("son"), x});
+                        m.ajouterTitre(titres::parDefaut(titres::modeles().first().cle), 0);
+                        for (const ClipPose &k : m.clips())
+                            if (k.estTitre)
+                                genres.append({QStringLiteral("titre"), k.id});
+                        const int etroit = pc.minimumSizeHint().width();
+                        pc.resize(std::max(etroit, pc.minimumWidth()), 1500);
+                        mesure.write("panneau " + QByteArray::number(pc.width()) + "\n");
+                        for (const auto &[genre, k] : genres) {
+                            pc.montrerClip(k);
+                            for (QFrame *f : pc.findChildren<QFrame *>(QStringLiteral("carte_prop"))) {
+                                auto *carte = dynamic_cast<CarteProp *>(f);
+                                if (!carte || carte->isHidden())
+                                    continue;
+                                if (!carte->ouverte())
+                                    carte->clic();
+                                for (int t = 0; t < 6; ++t)
+                                    QApplication::processEvents(QEventLoop::AllEvents, 30);
+                                mesure.write((genre + ' ' + carte->id + ' ').toUtf8() + QByteArray::number(carte->minimumSizeHint().width()) + " / "
+                                             + QByteArray::number(carte->width()) + "\n");
+                                pc.grab().save(QString(capture).replace(QStringLiteral(".png"), "-carte-" + genre + "-" + carte->id + ".png"));
+                            }
+                        }
+                        // essais des cartes : lignes « ok » ou « ERREUR »
+                        auto attendre = [] { for (int t = 0; t < 6; ++t) QApplication::processEvents(QEventLoop::AllEvents, 30); };
+                        auto essai = [&](bool juste, const char *nom) { mesure.write((juste ? "ok      " : "ERREUR  ") + QByteArray(nom) + "\n"); };
+                        auto cartes = [&](bool ouvertes) {
+                            QStringList l;
+                            for (QFrame *f : pc.findChildren<QFrame *>(QStringLiteral("carte_prop")))
+                                if (auto *k = dynamic_cast<CarteProp *>(f); k && !k->isHidden() && (!ouvertes || k->ouverte()))
+                                    l << k->id;
+                            return l;
+                        };
+                        auto lignes = [&](bool ouvertes) {
+                            QStringList l;
+                            for (QGroupBox *g : pc.findChildren<QGroupBox *>(QStringLiteral("ligne_prop")))
+                                if (auto *k = dynamic_cast<LigneProp *>(g); k && k->isVisible() && (!ouvertes || k->ouverte()))
+                                    l << k->property("titre").toString();
+                            return l;
+                        };
+                        auto pile = [&] { QStringList l; for (const auto &a : m.clip(id).effets.pile) l << a.id; return l; };
+                        auto ajouter = [&](const char *effet) {
+                            Effets x = m.clip(id).effets;
+                            EffetAjoute a;
+                            a.id = QString::fromLatin1(effet);
+                            for (double v : effets::valeursParDefaut(effet))
+                                a.valeurs << v;
+                            x.pile << a;
+                            m.reglerEffets(id, x);
+                            attendre();
+                        };
+                        pc.montrerClip(id);
+                        attendre();
+                        essai(cartes(false) == QStringList({"place", "couleurs", "etalonnage", "effets", "masque", "vitesse", "fondus"}), "cartes d'une video");
+                        essai(cartes(true).size() == 1, "une seule carte ouverte");
+                        const auto noms = effets::catalogue();
+                        const std::string e1 = noms[0].id, e2 = noms[1].id, e3 = noms[2].id;
+                        ajouter(e1.c_str());
+                        essai(cartes(true) == QStringList("effets") && lignes(true).size() == 1, "un effet ajoute ouvre sa carte et sa ligne");
+                        ajouter(e2.c_str());
+                        ajouter(e3.c_str());
+                        essai(lignes(false).size() == 3 && lignes(true) == QStringList(lignes(false).last()), "trois effets : trois lignes, la derniere ouverte");
+                        pc.grab().save(QString(capture).replace(QStringLiteral(".png"), QStringLiteral("-carte-pile.png")));
+                        {
+                            const QStringList avant = pile();
+                            const QStringList nomsAvant = lignes(false);
+                            // la poignée de la dernière ligne, tirée tout en haut à la souris
+                            LigneProp *der = nullptr;
+                            LigneProp *pre = nullptr;
+                            for (QGroupBox *g : pc.findChildren<QGroupBox *>(QStringLiteral("ligne_prop")))
+                                if (auto *k = dynamic_cast<LigneProp *>(g); k && k->isVisible()) {
+                                    if (!pre)
+                                        pre = k;
+                                    der = k;
+                                }
+                            QLabel *poignee = nullptr;
+                            for (QLabel *q : der->findChildren<QLabel *>())
+                                if (q->text() == QStringLiteral("⠿"))
+                                    poignee = q;
+                            const QPointF p0 = QPointF(poignee->rect().center());
+                            const QPointF haut = QPointF(poignee->mapFromGlobal(pre->mapToGlobal(QPoint(20, 2))));
+                            auto souris = [&](QEvent::Type t, const QPointF &p, Qt::MouseButton b, Qt::MouseButtons bs) {
+                                QMouseEvent ev(t, p, poignee->mapToGlobal(p), b, bs, Qt::NoModifier);
+                                QApplication::sendEvent(poignee, &ev);
+                            };
+                            souris(QEvent::MouseButtonPress, p0, Qt::LeftButton, Qt::LeftButton);
+                            souris(QEvent::MouseMove, (p0 + haut) / 2, Qt::NoButton, Qt::LeftButton);
+                            souris(QEvent::MouseMove, haut, Qt::NoButton, Qt::LeftButton);
+                            souris(QEvent::MouseButtonRelease, haut, Qt::LeftButton, Qt::NoButton);
+                            attendre();
+                            essai(pile() == QStringList({avant[2], avant[0], avant[1]}), "poignee tiree : le dernier effet passe en premier");
+                            essai(lignes(true) == QStringList(nomsAvant[2]), "l'effet deplace reste ouvert");
+                            m.annuler();
+                            attendre();
+                            essai(pile().isEmpty() && lignes(false).isEmpty(), "annuler (retouches successives : une seule etape) : lignes parties");
+                            m.retablir();
+                            attendre();
+                            essai(pile().first() == avant[2] && lignes(false).size() == 3, "retablir : les trois lignes, dans le nouvel ordre");
+                        }
+                        auto *cherche = pc.findChild<QLineEdit *>(QStringLiteral("chercher_reglage"));
+                        cherche->setText(QStringLiteral("nettete"));
+                        attendre();
+                        essai(cartes(false) == QStringList("effets") && cartes(true) == QStringList("effets"), "chercher « nettete » : la carte Effets seulement");
+                        cherche->setText(QStringLiteral("zoom"));
+                        attendre();
+                        essai(cartes(false).contains("place") && !cartes(false).contains("fondus"), "chercher « zoom »");
+                        cherche->clear();
+                        attendre();
+                        essai(cartes(false).size() == 7 && cartes(true) == QStringList("effets"), "recherche effacee : comme avant");
+                        for (const auto &[genre, k] : genres)
+                            if (genre == QLatin1String("titre")) {
+                                pc.montrerClip(k);
+                                attendre();
+                                essai(cartes(true).size() == 1, "titre : une carte ouverte meme si « Effets » n'existe pas");
+                            }
+                        pc.montrerClip(id);
+                        attendre();
+                        essai(cartes(true) == QStringList("effets"), "retour sur la video : la carte choisie revient");
+                    }
                     for (QScrollArea *z : pc.findChildren<QScrollArea *>()) // le bas du panneau (fond vert, masque)
                         if (z->isVisible())
                             z->verticalScrollBar()->setValue(z->verticalScrollBar()->maximum());

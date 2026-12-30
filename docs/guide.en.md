@@ -26,8 +26,9 @@
   percentage is shown at the top right (100%: one video pixel = one screen pixel); click it to see the whole image again.
   It works the same in the enlarged preview (F11). The export is not changed.
 - **PROPERTIES** (right): information about the chosen media, or the settings of the clip, title or transition
-  chosen on the timeline. A click on the title of a part (▾ VOLUME, ▾ EFFECTS…) **folds** or unfolds it; Pixane
-  Video remembers it.
+  chosen on the timeline. The settings of a clip are grouped in **cards** (Position and size, Colours, Colour grading, Effects,
+  Cutout and mask, Volume, Speed, Fades…): a click opens a card and closes the others. A **coloured dot** shows the cards where
+  something has been set. **Search for a setting…** (at the top): type "blur" or "zoom", only the useful cards stay.
 - **TIMELINE** (bottom): the video tracks (**V1**, **V2**…; titles go on the chosen track, otherwise V2) and the audio tracks (**A1**,
   **A2**…).
 
@@ -462,7 +463,7 @@ before merging them into one item.
 
 - Sound clips show their **waveform** (computed the first time in the background, then kept in the work folder)
   and a **yellow line: the volume**.
-- **Volume of a clip**: select the sound clip, then in PROPERTIES > VOLUME use the slider or the box (from muted to
+- **Volume of a clip**: select the sound clip, then in PROPERTIES > **Volume** card use the slider or the box (from muted to
   +12 dB; **0 dB** = original volume, −6 dB = half). Or, on the timeline, **drag the yellow line** up or down.
 - **Volume that changes over time** (lower the music while someone speaks, make a sound rise…):
   **Ctrl + click** on the yellow line places a point; **drag** it to set its time and level. Between two points the
@@ -475,7 +476,7 @@ before merging them into one item.
 
 ### Sound effects: echo, room, telephone…
 
-Choose a **sound clip**, then PROPERTIES > **ADDED EFFECTS** > **Add an effect…**: echo, room (reverb), telephone,
+Choose a **sound clip**, then PROPERTIES > **Effects** card > **Add an effect…**: echo, room (reverb), telephone,
 old radio, bass, treble, deep bass, clarity, de-esser, compressor, wider stereo, chorus, flanger, phaser, tremolo,
 vibrato, auto-pan (left-right), bitcrusher. Each effect has its settings; you can add several, untick them to listen
 without, change their order or remove them, like picture effects.
@@ -519,7 +520,7 @@ without, change their order or remove them, like picture effects.
 
 ## Speed: slow motion, fast motion, reverse, freeze frame
 
-- Select a video (or sound) clip, then in PROPERTIES > SPEED: the % box (from 10 % to 1000 %) or the buttons
+- Select a video (or sound) clip, then in PROPERTIES > **Speed** card: the % box (from 10 % to 1000 %) or the buttons
   **25 %, 50 %, 100 %, 200 %, 400 %**. 50 % = slow motion (the clip lasts twice as long), 200 % = fast motion.
   **Reverse**: the passage plays backwards.
 - Linked picture and sound change together. Slowed-down sound gets lower, sped-up sound higher (you can unlink it,
@@ -533,7 +534,9 @@ without, change their order or remove them, like picture effects.
 
 ## Effects: colours, crop, zoom, rotation
 
-Select a video clip or a photo, then PROPERTIES > EFFECTS (a clip with effects shows "fx" before its name):
+Select a video clip or a photo, then PROPERTIES (a clip with effects shows "fx" before its name): the **Position and size** card
+(size, zoom, position, rotation, opacity, crop, flip, blending, movement), the **Colours** card, and the **Effects** card (noise reduction,
+blur, sharpness, vignette, grain, glitch).
 
 - **Brightness, Contrast, Temperature** (warmer / cooler) from −100 to 100; **Saturation** from 0 % (black and
   white) to 200 % (vivid colours).
@@ -559,9 +562,10 @@ Select a video clip or a photo, then PROPERTIES > EFFECTS (a clip with effects s
 
 ### Added effects: glow, VHS, twirl…
 
-PROPERTIES > **ADDED EFFECTS** > **Add an effect…**: a gallery shows each effect **on the clip's picture** (search
-and categories). Double-click, or **Add**. You can stack several: they apply from top to bottom (▲ ▼ to change the
-order, the box before the name to switch it off for a moment, the bin to remove it). Each effect has its sliders.
+PROPERTIES > **Effects** card > **Add an effect…**: a gallery shows each effect **on the clip's picture** (search
+and categories). Double-click, or **Add**. You can stack several: they apply from top to bottom. Each
+effect has its own line: click it to open its settings; the **eye** turns it off for a while, the **cross** removes it, and the
+**⠿** handle is dragged up or down to change the order (or click it: Move up / Move down).
 
 - **Light**: Glow (bright areas shine), Soft diffusion, Light leak (coloured patches sliding along the edges), Light
   rays (from a chosen point), Lens flare.
@@ -628,7 +632,7 @@ handles** surrounds it in the preview (not during playback).
   picture can no longer be moved by mistake. Press the button again to go back to moving.
 - **Right-click on the frame**: put the clip back in place (original size and position), remove the crop.
 
-The values go to PROPERTIES > EFFECTS (Zoom, Position X / Y, Crop); Undo (Ctrl+Z) undoes a drag in one go. A clip with
+The values go to PROPERTIES > Position and size (Zoom, Position X / Y, Crop); Undo (Ctrl+Z) undoes a drag in one go. A clip with
 an animated movement (Ken Burns, keyframes) is adjusted in PROPERTIES.
 
 ## Multi-camera (several cameras synced by sound)
@@ -683,7 +687,7 @@ Ctrl + Z).
 
 ## Green screen and mask
 
-**GREEN SCREEN AND MASK** section of the PROPERTIES of a video clip or an image.
+**Cutout and mask** card in the PROPERTIES of a video clip or an image.
 
 **Remove the green screen (or another colour)**: the plain background filmed behind the person becomes transparent;
 place the clip on a track **above** the new background (video, image, title). The background colour is found
@@ -773,7 +777,7 @@ little metallic. The noise is learned while listening: it is removed after one o
 
 In the **PROPERTIES** of a video clip or photo:
 
-- **Tint** (in EFFECTS): towards green (−) or magenta (+), in addition to **Temperature**.
+- **Tint** (Colours card): towards green (−) or magenta (+), in addition to **Temperature**.
 - **Automatic white balance**: looks at the picture under the playhead and sets the temperature and tint so that
   greys become grey again (photos that are too yellow, too blue, too green).
 - **COLOUR GRADING**, three **wheels**: **Shadows**, **Midtones**, **Highlights**. Drag the point towards a colour
@@ -812,7 +816,7 @@ until the end. Working windows have minimize / maximize / close buttons; minimiz
 
 ## Cutting out a person (AI)
 
-In **PROPERTIES > EFFECTS** of a video clip or photo, tick **Cut out the person (AI)**: the person or people are
+In **PROPERTIES > Cutout and mask** of a video clip or photo, tick **Cut out the person (AI)**: the person or people are
 kept, the rest becomes transparent. Put the clip on a track **above** another clip (a set, a colour, another
 video): that background shows around the people. With nothing below, the background is black.
 
@@ -1298,8 +1302,8 @@ sound mostly fades at the end) and **Sound: soft ending** (the volume leaves and
 - Double-click the thumbnail: end of the chosen clip.
 
 **Sound: soft ending** finishes a song that stays loud until the last moment, or that is cut before its real end. It
-lasts 5 seconds at first; 8 to 12 seconds suit a song better. Once it is on the end of a sound clip, **PROPERTIES > FADE
-OUT** shows its options (all set to "no" at first):
+lasts 5 seconds at first; 8 to 12 seconds suit a song better. Once it is on the end of a sound clip, **PROPERTIES > Fades >
+Fade out** shows its options (all set to "no" at first):
 - **No voice at the end**: the AI removes the voice from the last seconds, only the music ends. No need to cut the clip.
   The separation runs in the background; the original sound plays meanwhile.
 - **Make up for a drop**: raises the sound (in dB) when the voice and the rhythm stop together. **Drop before the end**
