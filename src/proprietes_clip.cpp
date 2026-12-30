@@ -186,6 +186,21 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
         });
     }
     vc->addWidget(m_blocMotion);
+    m_blocClipMotion = new QWidget(pageClip);
+    {
+        auto *vm = new QVBoxLayout(m_blocClipMotion);
+        vm->setContentsMargins(0, 4, 0, 4);
+        vm->addWidget(titreSection(tr("PIXANE MOTION"), m_blocClipMotion));
+        const std::pair<QString, int> actions[] = {{tr("Modifier dans Pixane Motion"), 0},
+                                                   {tr("Mettre à jour depuis Pixane Motion"), 1},
+                                                   {tr("Revenir au clip d'origine"), 2}};
+        for (const auto &[nom, action] : actions) {
+            auto *b = new QPushButton(nom, m_blocClipMotion);
+            vm->addWidget(b);
+            connect(b, &QPushButton::clicked, this, [this, action] { emit motionDemande(m_clip, action); }, Qt::QueuedConnection);
+        }
+    }
+    vc->addWidget(m_blocClipMotion);
 
     m_blocVisu = new QWidget(pageClip);
     auto *vz = new QVBoxLayout(m_blocVisu);
@@ -1219,7 +1234,8 @@ void ProprietesClip::majClip()
                              .arg(c.nom.toHtmlEscaped(), m_moteur->piste(c.piste).nom,
                                   temps::code(c.duree(), ips)));
     m_blocTitre->setVisible(c.estTitre && !c.titre.estVisualiseur() && !c.titre.estParticules());
-    m_blocMotion->setVisible(!c.estTitre && !c.estSon && !projets_motion::source(c.chemin).isEmpty());
+    m_blocClipMotion->setVisible(!c.motion.vide());
+    m_blocMotion->setVisible(c.motion.vide() && !c.estTitre && !c.estSon && !projets_motion::source(c.chemin).isEmpty());
     m_blocVisu->setVisible(c.estTitre && c.titre.estVisualiseur());
     m_blocParticules->setVisible(c.estTitre && c.titre.estParticules());
     m_blocVolume->setVisible(c.estSon);

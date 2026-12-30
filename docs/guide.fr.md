@@ -242,6 +242,26 @@ depuis Pixane Motion** (clic droit dans MÉDIAS).
 Le projet retient les réglages : si le dossier de travail a été vidé, les titres sont recalculés à l'ouverture (Pixane
 Motion et le modèle doivent être là).
 
+### Modifier un clip dans Pixane Motion
+
+Clic droit sur un clip vidéo de la ligne de temps (même découpé) > **Modifier dans Pixane Motion**. Pixane Video prépare le
+projet Pixane Motion : la vidéo à sa taille, à la cadence du montage, et seulement le passage utile, avec une seconde de plus
+avant et après. Deux marqueurs jaunes, **Début du clip** et **Fin du clip**, montrent ce que le montage utilise.
+
+1. Dans Pixane Motion : ajouter titres, effets, tracés… puis enregistrer (**Ctrl+S**).
+2. Revenir dans Pixane Video : il propose **Mettre à jour**. Le résultat prend la place du clip, au même endroit.
+
+- **La vidéo d'origine n'est jamais modifiée.** **Revenir au clip d'origine** (clic droit, ou PROPRIÉTÉS) la remet à tout moment.
+- Le **son**, les **effets**, les **images clés** et les **fondus** du clip restent dans Pixane Video. Un son ajouté dans Pixane
+  Motion ne revient pas : l'ajouter dans le montage.
+- **Modifier dans Pixane Motion** sur le même clip rouvre le même projet ; un double-clic sur le clip aussi. **Mettre à jour depuis
+  Pixane Motion** relance le calcul à la main.
+- Clip coupé en deux après l'envoi : les deux morceaux sont mis à jour ensemble. Ctrl+Z annule tout en une fois.
+- Le projet Pixane Motion est rangé à côté de votre projet, dans le dossier « (nom du projet) - Pixane Motion » : ne pas le séparer
+  du montage. S'il manque avec le fichier calculé, la vidéo d'origine revient à sa place.
+- Pas possible pour le moment : une vidéo **HDR**, un clip à **vitesse changée** ou figé, un clip avec un **détourage** ou un élément
+  enlevé par l'IA. Un message l'explique.
+
 ## Poser un média sur la ligne de temps
 
 - **Glisser** le média depuis MÉDIAS sur la ligne de temps : il se pose sur la piste et à l'endroit visés (sa

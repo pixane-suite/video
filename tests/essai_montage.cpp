@@ -739,6 +739,187 @@ void essaiFusion(const QString &video)
 
 } // namespace
 
+// « Modifier dans Pixane Motion » : chaque vidéo donnée part et revient ; mêmes images, mêmes couleurs, même place.
+// Vidéos « compte » : le numéro de l'image est écrit en 8 barres noires ou blanches en haut.
+int numeroImage(const QImage &i)
+{
+    int n = 0;
+    for (int b = 0; b < 8; ++b)
+        n |= (qGray(i.pixel(i.width() * (2 * b + 1) / 16, i.height() / 6)) > 128) << b;
+    return n;
+}
+
+double ecartImages(const QImage &a, const QImage &b)
+{
+    if (a.size() != b.size() || a.isNull())
+        return 999;
+    double s = 0;
+    qint64 n = 0;
+    for (int y = 0; y < a.height(); y += 7)
+        for (int x = 0; x < a.width(); x += 7, ++n) {
+            const QRgb p = a.pixel(x, y), q = b.pixel(x, y);
+            s += std::abs(qRed(p) - qRed(q)) + std::abs(qGreen(p) - qGreen(q)) + std::abs(qBlue(p) - qBlue(q));
+        }
+    return s / 3 / n;
+}
+
+void changerMotion(const QString &projet, const std::function<void(QJsonObject &)> &f)
+{
+    QFile fp(projet);
+    fp.open(QIODevice::ReadOnly);
+    QJsonObject o = QJsonDocument::fromJson(fp.readAll()).object();
+    fp.close();
+    QJsonArray comps = o["compositions"].toArray();
+    QJsonObject c = comps[0].toObject();
+    f(c);
+    comps[0] = c;
+    o["compositions"] = comps;
+    fp.open(QIODevice::WriteOnly | QIODevice::Truncate);
+    fp.write(QJsonDocument(o).toJson());
+}
+
+void essaiClipMotion(const QString &video)
+{
+    using namespace projets_motion;
+    std::printf("--- clip vers Pixane Motion : %s\n", qPrintable(QFileInfo(video).fileName()));
+    const bool compte = QFileInfo(video).fileName().startsWith(QLatin1String("compte"));
+    QTemporaryDir dossier;
+    auto pm = std::make_unique<Moteur>();
+    Moteur &m = *pm;
+    const bool debout = m.analyser(video).hauteur > m.analyser(video).largeur;
+    if (qEnvironmentVariableIsSet("PIXANE_ESSAI_IPS"))
+        m.reglerMontage(debout ? QSize(720, 1280) : QSize(1280, 720), qEnvironmentVariable("PIXANE_ESSAI_IPS").toDouble(), 1, false);
+    const int id = m.ajouterALaFin(video);
+    std::printf("        montage à %.3f images par seconde\n", m.ips());
+    m.rogner(id, false, 160);
+    m.couperA(60, id);
+    int milieu = 0;
+    for (const ClipPose &c : m.clips())
+        if (!c.estSon && c.debut == 60)
+            milieu = c.id;
+    m.couperA(120, milieu);
+    Effets e = m.clip(milieu).effets;
+    e.contraste = 10;
+    e.cles["zoom"] = Cles{{70, {100, 1}}, {110, {130, 1}}};
+    m.reglerEffets(milieu, e);
+    const ClipPose avant = m.clip(milieu);
+    std::vector<std::pair<int, QImage>> images;
+    for (int p : {60, 61, 75, 90, 118, 119})
+        images.emplace_back(p, rendre(m, p));
+    const InfosMedia infos = m.analyser(video);
+    ClipVideo v;
+    v.fichier = video;
+    v.nom = QStringLiteral("Mon clip : essai / 1");
+    v.taille = {infos.largeur, infos.hauteur};
+    v.affichee = m.tailleAffichee(video).toSize();
+    v.ips = m.ips();
+    v.ipsFichier = infos.ips;
+    v.entree = avant.entree;
+    v.sortie = avant.sortie;
+    v.dureeSource = avant.dureeSource;
+    v.bits = infos.bits;
+    v.marge = 25;
+    LienMotion lien;
+    lien.projet = creerPourClip(v, dossier.path(), &lien.decalage);
+    lien.origine = video;
+    lien.empreinte = contenu(lien.projet);
+    verifier(QFileInfo::exists(lien.projet) && lien.decalage == avant.entree - 25, "clip Motion : projet écrit, une seconde de marge");
+    verifier(m.lierMotion(milieu, lien) && m.clip(milieu).chemin == video, "clip Motion : lié, image inchangée");
+    m.couperA(100, milieu); // découpé pendant que Pixane Motion travaille : les deux morceaux suivent
+    double coupe = 0;
+    for (auto &[p, i] : images) {
+        const QImage j = rendre(m, p);
+        coupe = std::max(coupe, ecartImages(i, j));
+        i = j;
+    }
+    verifier(coupe < 0.01, "découper un clip ne change pas ses images clés");
+    std::printf("        découper seul change l'image de %.2f\n", coupe);
+    const QString rendu = calculer(lien.projet, nullptr);
+    verifier(!rendu.isEmpty(), "clip Motion : calculé");
+    int refuses = 0;
+    verifier(m.remplacerParMotion(lien.projet, rendu, contenu(lien.projet), &refuses) == 2 && !refuses, "clip Motion : les deux morceaux remplacés");
+    const ClipPose apres = m.clip(milieu);
+    verifier(apres.chemin == rendu && apres.debut == 60 && apres.entree == 25 && apres.effets.contraste == 10
+                 && apres.effets.cles["zoom"].contains(70 - lien.decalage), "clip Motion : même place, effets et images clés gardés");
+    bool sonIntact = true;
+    for (const ClipPose &c : m.clips())
+        sonIntact = sonIntact && (!c.estSon || c.chemin == video);
+    verifier(sonIntact, "clip Motion : le son reste celui du montage");
+    double pire = 0;
+    bool memes = true;
+    for (const auto &[p, i] : images) {
+        const QImage j = rendre(m, p);
+        const double d = ecartImages(i, j);
+        pire = std::max(pire, d);
+        if (compte) {
+            memes = memes && (p >= 75 || numeroImage(i) == numeroImage(j)); // (avant le zoom : barres bien en place)
+            std::printf("        image %d : %d -> %d, écart %.2f\n", p, numeroImage(i), numeroImage(j), d);
+        }
+        if (const QString s = qEnvironmentVariable("PIXANE_ESSAI_SORTIE"); !s.isEmpty() && (p == 90 || p == 118)) {
+            i.save(s + QLatin1Char('/') + QFileInfo(video).completeBaseName() + QStringLiteral("-%1-avant.png").arg(p));
+            j.save(s + QLatin1Char('/') + QFileInfo(video).completeBaseName() + QStringLiteral("-%1-apres.png").arg(p));
+        }
+    }
+    verifier(memes, "clip Motion : exactement les mêmes images");
+    verifier(pire < 0.6, qPrintable(QStringLiteral("clip Motion : mêmes couleurs (écart moyen %1 sur 255)").arg(pire, 0, 'f', 2)));
+
+    // une seule annulation, puis retour
+    m.annuler();
+    verifier(m.clip(milieu).chemin == video && m.clip(milieu).entree == avant.entree, "clip Motion : annulé en une fois");
+    m.retablir();
+    verifier(m.clip(milieu).chemin == rendu, "clip Motion : rétabli");
+
+    // vraie modification dans Pixane Motion : image à moitié transparente
+    changerMotion(lien.projet, [](QJsonObject &c) {
+        QJsonArray l = c["calques"].toArray();
+        QJsonObject k = l[0].toObject(), t = k["transformation"].toObject();
+        t["opacite"] = QJsonArray{50};
+        k["transformation"] = t;
+        l[0] = k;
+        c["calques"] = l;
+    });
+    const QString r2 = calculer(lien.projet, nullptr);
+    verifier(r2 != rendu && m.remplacerParMotion(lien.projet, r2, contenu(lien.projet)) == 2 && ecartImages(rendre(m, 61), images[1].second) > 20,
+             "clip Motion : la modification se voit dans le montage");
+
+    const QJsonObject o = m.versJson(dossier.path());
+    const LienMotion lie = m.clip(milieu).motion;
+    double duree = 0;
+    // composition raccourcie : refusé, rien ne bouge
+    changerMotion(lien.projet, [&](QJsonObject &c) { duree = c["duree"].toDouble(); c["duree"] = 1.0; });
+    const QString r3 = calculer(lien.projet, nullptr);
+    const QString avantRefus = m.clip(milieu).chemin;
+    verifier(m.remplacerParMotion(lien.projet, r3, contenu(lien.projet), &refuses) == 0 && refuses == 2 && m.clip(milieu).chemin == avantRefus,
+             "clip Motion : animation trop courte refusée");
+    verifier(m.revenirOrigine(milieu), "clip Motion : revenir au clip d'origine");
+    const ClipPose fin = m.clip(milieu);
+    verifier(fin.chemin == video && fin.entree == avant.entree && fin.motion.vide() && fin.effets.cles == avant.effets.cles
+                 && ecartImages(rendre(m, 61), images[1].second) < 0.01, "clip Motion : exactement comme avant");
+    // projet enregistré puis rouvert : fichier calculé effacé, refait ; tout perdu, la vidéo d'origine revient
+    pm.reset();
+    changerMotion(lien.projet, [&](QJsonObject &c) { c["duree"] = duree; });
+    verifier(QFile::remove(r2), "clip Motion : (essai) fichier calculé effacé");
+    QString refait;
+    QJsonObject o2 = o;
+    retrouver(o2, nullptr, true, dossier.path());
+    QStringList manquants;
+    {
+        Moteur m2;
+        verifier(m2.depuisJson(o2, dossier.path(), &manquants) && manquants.isEmpty() && QFileInfo::exists(refait = m2.clip(milieu).chemin)
+                     && refait != video && m2.clip(milieu).motion == lie, "clip Motion : refait à l'ouverture du projet");
+    }
+    verifier(QFile::remove(refait) && QFile::remove(lien.projet), "clip Motion : (essai) tout effacé");
+    QJsonObject o3 = o;
+    retrouver(o3, nullptr, true, dossier.path());
+    {
+        Moteur m3;
+        verifier(m3.depuisJson(o3, dossier.path(), &manquants) && m3.clip(milieu).chemin == video && m3.clip(milieu).entree == avant.entree
+                     && ecartImages(rendre(m3, 61), images[1].second) < 1, "clip Motion : projet perdu, la vidéo d'origine revient");
+    }
+    for (const QString &f : {rendu, r2, r3, refait})
+        QDir(QFileInfo(f).absolutePath()).removeRecursively();
+}
+
 int main(int argc, char *argv[])
 {
     std::setvbuf(stdout, nullptr, _IONBF, 0); // afficher tout de suite (utile si le programme s'arrête)
@@ -785,6 +966,14 @@ int main(int argc, char *argv[])
         } else {
             essaiFinDouce();
         }
+        std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);
+        std::fflush(stdout);
+        std::_Exit(g_erreurs ? 1 : 0);
+    }
+    if (qEnvironmentVariable("PIXANE_ESSAI_SEUL") == QLatin1String("clip_motion")) { // PIXANE_MOTION=<dossier de Pixane Motion>
+        Moteur::demarrer();
+        for (int i = 1; i < argc; ++i)
+            essaiClipMotion(QDir::fromNativeSeparators(QString::fromLocal8Bit(argv[i])));
         std::printf("\n%s (%d erreur(s))\n", g_erreurs ? "ÉCHEC" : "TOUT EST JUSTE", g_erreurs);
         std::fflush(stdout);
         std::_Exit(g_erreurs ? 1 : 0);

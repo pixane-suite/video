@@ -449,6 +449,40 @@ private:
                 erreur(QStringLiteral("champ introuvable"));
             return 900;
         }
+        if (o.contains("pixmot")) { // comme si Pixane Motion avait ajouté ce titre au clip envoyé, puis retour dans Pixane Video
+            for (const ClipPose &c : m_moteur->clips()) {
+                if (c.motion.vide())
+                    continue;
+                QFile f(c.motion.projet);
+                if (!f.open(QIODevice::ReadOnly))
+                    break;
+                QJsonObject p = QJsonDocument::fromJson(f.readAll()).object();
+                f.close();
+                QJsonArray comps = p["compositions"].toArray();
+                QJsonObject k = comps[0].toObject();
+                QJsonArray calques = k["calques"].toArray();
+                const double w = k["largeur"].toDouble(), h = k["hauteur"].toDouble();
+                calques.prepend(QJsonObject{
+                    {"id", "ctitre"}, {"nom", texteDe(o["pixmot"])}, {"genre", "texte"}, {"debut", 0}, {"entree", 0}, {"sortie", k["duree"]},
+                    {"etiquette", "#1fb57a"},
+                    {"effets", QJsonArray{QJsonObject{{"actif", true}, {"type", "ombre"}, {"params", QJsonObject{
+                        {"angle", QJsonArray{135}}, {"couleur", QJsonArray{0, 0, 0}}, {"distance", QJsonArray{12}},
+                        {"douceur", QJsonArray{20}}, {"opacite", QJsonArray{70}}}}}}},
+                    {"texte", QJsonObject{{"texte", texteDe(o["pixmot"])}, {"police", "Segoe UI"}, {"taille", QJsonArray{h / 7}}, {"gras", true},
+                                          {"couleur", "#ffffff"}, {"alignement", 1}, {"interlettre", QJsonArray{0}}}},
+                    {"transformation", QJsonObject{{"ancrage", QJsonArray{0, 0}}, {"echelle", QJsonArray{100, 100}}, {"opacite", QJsonArray{100}},
+                                                   {"position", QJsonArray{w / 2, h / 2}}, {"rotation", QJsonArray{-6}}}}});
+                k["calques"] = calques;
+                comps[0] = k;
+                p["compositions"] = comps;
+                if (f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+                    f.write(QJsonDocument(p).toJson());
+                f.close();
+                emit qApp->applicationStateChanged(Qt::ApplicationActive);
+                break;
+            }
+            return 2500;
+        }
         if (o.contains("menu_choisir")) { // ligne du menu du clic droit ouvert (texte français) : Entrée dessus
             for (QWidget *w : QApplication::topLevelWidgets())
                 if (auto *menu = qobject_cast<QMenu *>(w); menu && menu->isVisible() && m_menus.isEmpty())

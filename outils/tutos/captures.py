@@ -280,6 +280,7 @@ def jouer(scenario: Path, langue: str) -> bool:
             fond_vert(videos / nom)
         texte = texte.replace('"fondvert.mp4"', json.dumps(nom))
     texte = texte.replace("@EXPORTS@", (TRAVAIL / "exports").as_posix())
+    texte = texte.replace("{TRAVAIL}", TRAVAIL.as_posix())
     for d in ("projets", "travail", "exports", "sauvegardes"):
         (TRAVAIL / d).mkdir(parents=True, exist_ok=True)
     for f in (TRAVAIL / "exports").iterdir():  # dossier d'essai à nous : exports de la fois précédente

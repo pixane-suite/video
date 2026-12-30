@@ -66,6 +66,10 @@ QStringList fichiers(const QJsonObject &projet, qint64 *taille)
             ajouterClips(c.value("contenu").toObject());
         if (c.value("genre").toString() != QLatin1String("titre"))
             ajouter(c.value("chemin").toString());
+        if (const QJsonObject l = c.value("lien_motion").toObject(); !l.isEmpty()) { // clip modifié dans Pixane Motion
+            ajouter(l.value("projet").toString());
+            ajouter(l.value("origine").toString());
+        }
         ajouter(c.value("effets").toObject().value("lut").toString()); // LUT de l'étalonnage
     }
     };
@@ -153,6 +157,14 @@ Bilan rassembler(const QJsonObject &projetDepart, const QString &dossier, const 
         if (!n.isEmpty()) {
             c.insert("chemin", n);
             c.insert("relatif", racine.relativeFilePath(n));
+        }
+        if (QJsonObject l = c.value("lien_motion").toObject(); !l.isEmpty()) {
+            for (const char *q : {"projet", "origine"})
+                if (const QString p = nouveaux.value(cle(l.value(QLatin1String(q)).toString())); !p.isEmpty()) {
+                    l.insert(QLatin1String(q), p);
+                    l.insert(QLatin1String(q) + QStringLiteral("_relatif"), racine.relativeFilePath(p));
+                }
+            c.insert("lien_motion", l);
         }
         QJsonObject effets = c.value("effets").toObject();
         if (const QString l = nouveaux.value(cle(effets.value("lut").toString())); !l.isEmpty()) {

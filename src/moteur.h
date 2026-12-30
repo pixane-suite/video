@@ -231,6 +231,15 @@ struct Marqueur {
     bool operator==(const Marqueur &o) const = default;
 };
 
+// Clip modifié dans Pixane Motion : son projet .pixmot, la vidéo d'origine (jamais modifiée) et le décalage : image 0 du
+// fichier calculé = image « decalage » de la vidéo d'origine. « empreinte » : contenu du projet au dernier passage.
+struct LienMotion {
+    QString projet, origine, empreinte;
+    int decalage = 0;
+    bool vide() const { return projet.isEmpty(); }
+    bool operator==(const LienMotion &o) const = default;
+};
+
 struct ClipPose {
     int id = 0;           // identifiant stable (survit aux modifications)
     QString nom;
@@ -263,6 +272,7 @@ struct ClipPose {
     int pisteSon = 0;     // clips de son : rang de la piste du fichier (5.1, stéréo, langue…)
     ReglageCanaux mix;    // clips de son : volume de chaque canal (5.1, 7.1…)
     Effets effets;        // clips d'image
+    LienMotion motion;    // clips vidéo : modifié dans Pixane Motion
     // élément fusionné (plusieurs clips d'une piste réunis) : les clips qu'il contient, à leur place sur la ligne de
     // temps (vide pour un clip ordinaire). Il n'a pas de fichier : « chemin » est vide.
     QVector<ClipPose> morceaux;
@@ -472,6 +482,12 @@ public:
     // « id » : seulement ce clip et ceux qui lui sont liés. Un clip qui montrait tout le fichier montre tout le nouveau,
     // sans passer sur le clip suivant.
     int remplacerFichier(const QString &ancien, const QString &nouveau, int id = 0);
+    // Clip modifié dans Pixane Motion (voir LienMotion) : le lien posé sur le clip, puis l'image de tous les clips de ce projet
+    // remplacée par le fichier calculé, à la même place (le son et les effets restent) ; « refuses » : clips que le
+    // fichier calculé ne couvre pas en entier. Une seule étape d'annulation. revenirOrigine : la vidéo d'origine revient.
+    bool lierMotion(int id, const LienMotion &lien);
+    int remplacerParMotion(const QString &projet, const QString &rendu, const QString &empreinte, int *refuses = nullptr);
+    bool revenirOrigine(int id);
     // Sortie son de la lecture coupée (enregistrement d'une voix off sans écho) ; rien n'est changé dans le montage.
     void couperSonLecture(bool coupe);
     QStringList sonsASeparer() const; // fichiers dont un clip attend sa séparation
@@ -636,6 +652,7 @@ private:
         int pisteSon = 0;
         ReglageCanaux mix;
         Effets effets;
+        LienMotion motion;
         std::shared_ptr<const Contenu> contenu; // élément fusionné (voir fusionner)
         int duree() const { return sortie - entree + 1; }
         int fin() const { return debut + duree(); }

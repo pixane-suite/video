@@ -2592,6 +2592,14 @@ void LigneTemps::menuClip(QMenu &menu, int id, int x)
         } else if (!c.estImage && !c.estSon && !c.estTitre) {
             menu.addAction(tr("Envoyer l'image affichée à Pixane Photo"), this, [this, id] { imageVersPhoto(id); })
                 ->setEnabled(QFileInfo::exists(c.chemin));
+            menu.addAction(tr("Modifier dans Pixane Motion"), this, [this, id] { emit motionDemande(id, 0); })
+                ->setEnabled(QFileInfo::exists(c.chemin));
+            if (!c.motion.vide()) {
+                menu.addAction(tr("Mettre à jour depuis Pixane Motion"), this, [this, id] { emit motionDemande(id, 1); })
+                    ->setEnabled(QFileInfo::exists(c.motion.projet));
+                menu.addAction(tr("Revenir au clip d'origine"), this, [this, id] { emit motionDemande(id, 2); })
+                    ->setEnabled(QFileInfo::exists(c.motion.origine));
+            }
         }
         menu.addAction(icones::icone("info"), tr("Informations sur le fichier…"), this, [this, chemin = c.chemin] {
             DialogueInfosFichier(chemin, this).exec();

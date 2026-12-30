@@ -19,6 +19,7 @@
 #include <QMessageBox>
 #include <QProcess>
 #include <QProgressDialog>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QSettings>
 
@@ -273,9 +274,73 @@ int calculs()
 bool ouvrirDansMotion(const QString &pixmot)
 {
     const QString motion = dossierMotion();
+    if (qEnvironmentVariableIsSet("PIXANE_TUTO")) // captures des tutoriels : rien ne s'ouvre
+        return !motion.isEmpty();
     return !motion.isEmpty() &&
            QProcess::startDetached(QDir(motion).filePath(QStringLiteral("Pixane Motion.exe")),
                                    {QDir::toNativeSeparators(pixmot)}, motion);
+}
+
+QString contenu(const QString &pixmot)
+{
+    QFile f(pixmot);
+    return f.open(QIODevice::ReadOnly) ? QString::fromLatin1(QCryptographicHash::hash(f.readAll(), QCryptographicHash::Sha1).toHex()) : QString();
+}
+
+QString creerPourClip(const ClipVideo &c, const QString &dossier, int *decalage)
+{
+    if (c.affichee.isEmpty() || c.taille.isEmpty() || c.ips <= 0 || c.sortie < c.entree || !QDir().mkpath(dossier))
+        return {};
+    const int debut = std::max(0, c.entree - c.marge), fin = std::max(c.sortie, std::min(c.dureeSource - 1, c.sortie + c.marge));
+    const double duree = (fin - debut + 1) / c.ips;
+    // téléphone tourné : l'image lue par Pixane Motion est déjà redressée ; pixels non carrés : élargie par l'échelle
+    QSize lue = c.taille;
+    if ((lue.width() > lue.height()) != (c.affichee.width() > c.affichee.height()))
+        lue.transpose();
+    // cadences différentes : le montage montre l'image la plus proche, Pixane Motion la dernière commencée ; une demi-image d'avance
+    // et les deux montrent la même
+    const double avance = c.ipsFichier > 0 && std::abs(c.ipsFichier - c.ips) > 0.01 ? 0.5 / c.ipsFichier : 0;
+    const QString fichier = QDir::fromNativeSeparators(QFileInfo(c.fichier).absoluteFilePath());
+    const double w = c.affichee.width(), h = c.affichee.height();
+    QJsonObject calque{{"id", "cvideo"}, {"nom", QFileInfo(fichier).fileName()}, {"genre", "video"}, {"fichier", fichier},
+                       {"debut", -debut / c.ips - avance}, {"entree", 0}, {"sortie", duree}, {"largeur", lue.width()}, {"hauteur", lue.height()},
+                       {"etiquette", "#4f7cff"},
+                       {"transformation", QJsonObject{{"ancrage", QJsonArray{lue.width() / 2.0, lue.height() / 2.0}},
+                                                      {"position", QJsonArray{w / 2, h / 2}},
+                                                      {"echelle", QJsonArray{100.0 * w / lue.width(), 100.0 * h / lue.height()}},
+                                                      {"rotation", QJsonArray{0}},
+                                                      {"opacite", QJsonArray{100}}}},
+                       {"volume", QJsonArray{0}}};
+    QJsonObject comp{{"id", "cclip"}, {"nom", c.nom}, {"largeur", c.affichee.width()}, {"hauteur", c.affichee.height()},
+                     {"ips", c.ips}, {"duree", duree}, {"fond", "#000000"}, {"calques", QJsonArray{calque}}};
+    if (c.bits > 8)
+        comp["profondeur"] = 16;
+    if (debut < c.entree || fin > c.sortie)
+        comp["marqueurs"] = QJsonArray{
+            QJsonObject{{"temps", (c.entree - debut) / c.ips}, {"nom", tr("Début du clip")}, {"couleur", "#ffc400"}},
+            QJsonObject{{"temps", (c.sortie + 1 - debut) / c.ips}, {"nom", tr("Fin du clip")}, {"couleur", "#ffc400"}}};
+    const QJsonObject media{{"id", "mvideo"}, {"fichier", fichier}, {"nom", QFileInfo(fichier).fileName()}, {"largeur", lue.width()},
+                            {"hauteur", lue.height()}, {"duree", c.dureeSource / c.ips}, {"ips", c.ipsFichier}, {"audio", c.son}};
+    QString nom = c.nom;
+    nom.replace(QRegularExpression(QStringLiteral("[\\\\/:*?\"<>|\\x00-\\x1f]")), QStringLiteral("_"));
+    nom = nom.left(80).trimmed();
+    while (nom.endsWith(QLatin1Char('.')))
+        nom.chop(1);
+    if (nom.isEmpty())
+        nom = QStringLiteral("clip");
+    QString chemin = QDir(dossier).filePath(nom + QStringLiteral(".pixmot"));
+    for (int n = 2; QFileInfo::exists(chemin); ++n)
+        chemin = QDir(dossier).filePath(QStringLiteral("%1 (%2).pixmot").arg(nom).arg(n));
+    QSaveFile f(chemin);
+    if (!f.open(QIODevice::WriteOnly))
+        return {};
+    f.write(QJsonDocument(QJsonObject{{"logiciel", "Pixane Motion"}, {"format", 1}, {"active", "cclip"},
+                                      {"compositions", QJsonArray{comp}}, {"medias", QJsonArray{media}}}).toJson());
+    if (!f.commit())
+        return {};
+    if (decalage)
+        *decalage = debut;
+    return QFileInfo(chemin).absoluteFilePath();
 }
 
 QString dossierModeles()
@@ -409,7 +474,7 @@ QJsonObject versJson(const QString &fichier)
     return {{"source", s}, {"reglages", c.reglages}, {"duree", c.duree}, {"echelle", c.echelle}};
 }
 
-void retrouver(QJsonObject &montage, QWidget *parent, bool muet)
+void retrouver(QJsonObject &montage, QWidget *parent, bool muet, const QString &dossier)
 {
     QHash<QString, QString> refaits; // ancien chemin -> nouveau (vide : impossible)
     QJsonArray clips = montage["clips"].toArray();
@@ -417,7 +482,7 @@ void retrouver(QJsonObject &montage, QWidget *parent, bool muet)
     for (qsizetype i = 0; i < clips.size(); ++i) // éléments fusionnés : leurs clips aussi
         if (QJsonObject c = clips[i].toObject(); c.contains("contenu")) {
             QJsonObject k = c["contenu"].toObject();
-            retrouver(k, parent, muet);
+            retrouver(k, parent, muet, dossier);
             c["contenu"] = k;
             clips[i] = c;
             dedans = true;
@@ -433,7 +498,9 @@ void retrouver(QJsonObject &montage, QWidget *parent, bool muet)
         choix.reglages = m["reglages"].toObject();
         choix.duree = m["duree"].toDouble();
         choix.echelle = std::max(1.0, m["echelle"].toDouble(1));
-        const QString s = m["source"].toString();
+        QString s = m["source"].toString();
+        if (const QString l = c["lien_motion"].toObject()["projet_relatif"].toString(); !QFileInfo::exists(s) && !l.isEmpty() && !dossier.isEmpty())
+            s = QDir::cleanPath(QDir(dossier).absoluteFilePath(l)); // projet déplacé avec ses clips Pixane Motion
         refaits[chemin] = QFileInfo::exists(s) && !dossierMotion().isEmpty() ? calculer(s, parent, choix, muet) : QString();
     }
     QJsonArray l;

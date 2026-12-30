@@ -9,6 +9,12 @@ Les installateurs gardent le numéro 0.35.0 jusqu'à la prochaine publication ; 
 
 ## Nouveautés
 
+- **Modifier dans Pixane Motion** : clic droit sur un clip vidéo ; il s'ouvre dans Pixane Motion, puis revient à la même place dans le
+  montage. Vidéo d'origine jamais modifiée, son et effets gardés, « Revenir au clip d'origine » à tout moment. Tutoriel 59.
+
 ## Optimisations
 
 ## Corrections
+
+- Clip coupé après une image clé (zoom, position, couleurs…) : le morceau de droite pouvait garder une valeur un peu fausse sur ses
+  dernières images. Il reste maintenant exactement comme avant la coupe.

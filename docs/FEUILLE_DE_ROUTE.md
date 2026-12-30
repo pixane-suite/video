@@ -219,15 +219,15 @@ Essai du 24/12/2026 : MLT + hevc_nvenc écrivent bien un H.265 4K 10 bits marqu�
 - [x] Dispositions des panneaux enregistrées sous un nom (comme Photo et Motion).
 - [x] Disposition gardée aussi après un arrêt brutal ; panneau ramené si son écran est débranché en cours de travail. (fait le 27/12/2026, tutoriel 55)
 
-### « Modifier dans Pixane Motion » pour un clip du montage (accord de chrypox le 27/12/2026, à faire dans quelques jours)
+### « Modifier dans Pixane Motion » pour un clip du montage (accord de chrypox le 27/12/2026, FAIT le 30/12/2026, tutoriel 59)
 
-- [ ] Clic droit sur un clip (même découpé) > Modifier dans Pixane Motion : projet .pixmot créé avec la vidéo d'origine, à la bonne taille, cadence
+- [x] Clic droit sur un clip (même découpé) > Modifier dans Pixane Motion : projet .pixmot créé avec la vidéo d'origine, à la bonne taille, cadence
   et durée ; au retour, le résultat remplace le clip au même endroit (un seul Ctrl+Z).
-- [ ] Protections : original jamais modifié ; marge avant et après la coupe ; résultat calculé dans un format de haute qualité ; effets et son gardés
+- [x] Protections : original jamais modifié ; marge avant et après la coupe ; résultat calculé dans un format de haute qualité ; effets et son gardés
   dans Video (Motion reçoit l'image sans eux) ; .pixmot rangé à côté du projet, prévenir s'il manque ; « Revenir au clip d'origine » à tout moment.
-- [ ] Au début, refusés avec un message clair : clips HDR et clips à vitesse changée.
-- [ ] Déjà là, à réutiliser : src/projets_motion.* (ouvrirDansMotion, calcul), « Mettre à jour depuis Pixane Motion » (src/medias.cpp).
-- [ ] Essais, guide FR / EN, tutoriel, A_PUBLIER.
+- [x] Au début, refusés avec un message clair : clips HDR et clips à vitesse changée.
+- [x] Déjà là, à réutiliser : src/projets_motion.* (ouvrirDansMotion, calcul), « Mettre à jour depuis Pixane Motion » (src/medias.cpp).
+- [x] Essais, guide FR / EN, tutoriel, A_PUBLIER.
 
 ### Rendus de couleurs proposés (idées gardées par chrypox le 28/12/2026, pour plus tard)
 

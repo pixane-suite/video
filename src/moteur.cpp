@@ -1106,6 +1106,122 @@ QVector<int> Moteur::separerCanaux(int id)
     return ids;
 }
 
+// Le clip passe d'un fichier à un autre qui montre la même chose « delta » images plus loin : sa partie visible et ses
+// images clés suivent.
+template <class C> static void decalerImages(C &c, int delta)
+{
+    c.entree += delta;
+    c.sortie += delta;
+    for (Cles &k : c.effets.cles) {
+        Cles n;
+        for (auto it = k.cbegin(); it != k.cend(); ++it)
+            n.insert(it.key() + delta, it.value());
+        k = n;
+    }
+}
+
+bool Moteur::lierMotion(int id, const LienMotion &lien)
+{
+    const int rang = indexDe(id);
+    Clip *c = rang < 0 ? nullptr : &m_clips[rang];
+    if (!c || c->estTitre || c->estSon || c->estImage || c->contenu || clipVerrouille(id))
+        return false;
+    c->motion = lien;
+    memoriser(tr("Modifier dans Pixane Motion"));
+    rafraichir();
+    return true;
+}
+
+int Moteur::remplacerParMotion(const QString &projet, const QString &rendu, const QString &empreinte, int *refuses)
+{
+    Mlt::Producer essai(*m_profil, rendu.toUtf8().constData());
+    if (!essai.is_valid())
+        return 0;
+    const int longueur = std::max(1, imagesreelles::corriger(rendu, m_profil->fps(), essai.get_length()));
+    int n = 0, non = 0;
+    auto faire = [&](Clip &c) {
+        if (c.estTitre || c.estSon || c.motion.vide() || QFileInfo(c.motion.projet) != QFileInfo(projet))
+            return false;
+        Clip x = c;
+        if (QFileInfo(x.chemin) == QFileInfo(x.motion.origine))
+            decalerImages(x, -x.motion.decalage);
+        // rallongé au-delà de la marge, vitesse changée depuis, ou composition raccourcie dans Pixane Motion
+        if (x.entree < 0 || x.sortie >= longueur || std::abs(x.vitesse - 1) > 1e-6 || x.inverse || x.figee >= 0) {
+            ++non;
+            return false;
+        }
+        x.chemin = rendu;
+        x.motion.empreinte = empreinte;
+        x.dureeFichier = x.dureeSource = longueur;
+        x.source = creerSource(x);
+        c = x;
+        ++n;
+        return true;
+    };
+    std::function<std::shared_ptr<const Contenu>(const std::shared_ptr<const Contenu> &)> dansContenu =
+        [&](const std::shared_ptr<const Contenu> &ancien) {
+            auto nv = std::make_shared<Contenu>(*ancien);
+            bool fait = false;
+            for (Clip &c : nv->clips) {
+                if (c.contenu) {
+                    const auto x = dansContenu(c.contenu);
+                    fait = fait || x != c.contenu;
+                    c.contenu = x;
+                } else {
+                    fait = faire(c) || fait;
+                }
+            }
+            return fait ? std::shared_ptr<const Contenu>(nv) : ancien;
+        };
+    for (Clip &c : m_clips) {
+        if (c.contenu)
+            c.contenu = dansContenu(c.contenu);
+        else
+            faire(c);
+    }
+    if (refuses)
+        *refuses = non;
+    if (!n)
+        return 0;
+    nettoyerTransitions();
+    memoriser(tr("Mettre à jour depuis Pixane Motion"));
+    rafraichir();
+    return n;
+}
+
+bool Moteur::revenirOrigine(int id)
+{
+    const int rang = indexDe(id);
+    Clip *c = rang < 0 ? nullptr : &m_clips[rang];
+    if (!c || c->motion.vide() || clipVerrouille(id) || !QFileInfo::exists(c->motion.origine))
+        return false;
+    Clip x = *c;
+    if (QFileInfo(x.chemin) != QFileInfo(x.motion.origine)) {
+        Mlt::Producer essai(*m_profil, x.motion.origine.toUtf8().constData());
+        if (!essai.is_valid())
+            return false;
+        const int longueur = std::max(1, imagesreelles::corriger(x.motion.origine, m_profil->fps(), essai.get_length()));
+        const double v = std::abs(x.vitesse - 1) > 1e-6 || x.inverse ? x.vitesse : 1.0;
+        decalerImages(x, int(std::lround(x.motion.decalage / v)));
+        if (x.figee >= 0)
+            x.figee = std::min(x.figee + x.motion.decalage, longueur - 1);
+        x.chemin = x.motion.origine;
+        x.dureeFichier = longueur;
+        if (x.figee < 0) {
+            x.dureeSource = std::max(1, int(std::floor(longueur / v)));
+            x.entree = std::min(x.entree, x.dureeSource - 1);
+            x.sortie = std::clamp(x.sortie, x.entree, x.dureeSource - 1);
+        }
+    }
+    x.motion = {};
+    x.source = creerSource(x);
+    *c = x;
+    nettoyerTransitions();
+    memoriser(tr("Revenir au clip d'origine"));
+    rafraichir();
+    return true;
+}
+
 int Moteur::remplacerFichier(const QString &ancien, const QString &nouveau, int id)
 {
     const QString a = QFileInfo(ancien).absoluteFilePath();
@@ -2167,6 +2283,12 @@ void Moteur::appliquerEffets(Mlt::Producer &p, const Effets &e, int debut, int d
                     for (int j = k + 1; j < fin; ++j)
                         s.insert(j);
             }
+        }
+        // clés d'avant le début (clip coupé après elles) : MLT compterait une image négative depuis la fin ; leur valeur est
+        // donnée à la première image
+        if (std::any_of(s.cbegin(), s.cend(), [&](int k) { return debut + k < 0; })) {
+            s.removeIf([&](int k) { return debut + k < 0; });
+            s.insert(-debut);
         }
         QVector<int> v(s.cbegin(), s.cend());
         std::sort(v.begin(), v.end());
@@ -4663,6 +4785,7 @@ ClipPose Moteur::versPose(const Clip &c)
     p.pisteSon = c.pisteSon;
     p.mix = c.mix;
     p.effets = c.effets;
+    p.motion = c.motion;
     return p;
 }
 
@@ -5092,7 +5215,7 @@ ClipPose Moteur::clipPrincipal() const
     QHash<QString, qint64> durees; // par fichier (l'image et le son d'une vidéo comptés à part)
     auto cle = [](const ClipPose &c) { return (c.estSon ? QStringLiteral("s|") : QStringLiteral("i|")) + c.chemin; };
     auto rang = [](const ClipPose &c) {
-        return c.estSon ? 0 : !projets_motion::source(c.chemin).isEmpty() ? 1 : c.estImage ? 2 : 3;
+        return c.estSon ? 0 : c.motion.vide() && !projets_motion::source(c.chemin).isEmpty() ? 1 : c.estImage ? 2 : 3;
     };
     for (const ClipPose &c : liste)
         if (!c.estTitre && !c.chemin.isEmpty())
@@ -5633,6 +5756,14 @@ QJsonObject Moteur::versJson(const QString &dossier) const
             o.insert("chemin", QDir::fromNativeSeparators(c.chemin));
             if (!dossier.isEmpty())
                 o.insert("relatif", d.relativeFilePath(c.chemin));
+            if (!c.motion.vide()) {
+                QJsonObject l{{"projet", c.motion.projet}, {"origine", c.motion.origine}, {"empreinte", c.motion.empreinte}, {"decalage", c.motion.decalage}};
+                if (!dossier.isEmpty()) {
+                    l.insert("projet_relatif", d.relativeFilePath(c.motion.projet));
+                    l.insert("origine_relatif", d.relativeFilePath(c.motion.origine));
+                }
+                o.insert("lien_motion", l);
+            }
             if (!c.estSon)
                 if (const QJsonObject m = projets_motion::versJson(c.chemin); !m.isEmpty())
                     o.insert("motion", m); // pour le refaire si le dossier de travail est vidé
@@ -5847,6 +5978,22 @@ bool Moteur::depuisJson(const QJsonObject &o, const QString &dossier, QStringLis
             // le fichier : à son chemin complet, sinon à côté du projet (projet déplacé avec ses médias)
             QString chemin = j.value("chemin").toString();
             const QString relatif = j.value("relatif").toString();
+            if (const QJsonObject l = j.value("lien_motion").toObject(); !l.isEmpty()) {
+                auto trouver = [&](const char *cle, const char *cleRelatif) {
+                    const QString p = l.value(QLatin1String(cle)).toString(), q = l.value(QLatin1String(cleRelatif)).toString();
+                    return !QFileInfo::exists(p) && !q.isEmpty() && !dossier.isEmpty() && QFileInfo::exists(d.absoluteFilePath(q))
+                               ? QDir::cleanPath(d.absoluteFilePath(q)) : p;
+                };
+                c.motion = {trouver("projet", "projet_relatif"), trouver("origine", "origine_relatif"), l.value("empreinte").toString(),
+                            l.value("decalage").toInt()};
+                // fichier calculé perdu et impossible à refaire : la vidéo d'origine revient à sa place
+                if (!QFileInfo::exists(chemin) && (relatif.isEmpty() || dossier.isEmpty() || !QFileInfo::exists(d.absoluteFilePath(relatif)))
+                    && QFileInfo::exists(c.motion.origine) && c.motion.origine != chemin) {
+                    chemin = c.motion.origine;
+                    decalerImages(c, c.motion.decalage);
+                    c.dureeSource = c.dureeFichier = std::max(c.sortie + 1, c.dureeSource);
+                }
+            }
             if (!QFileInfo::exists(chemin) && !relatif.isEmpty() && !dossier.isEmpty()
                 && QFileInfo::exists(d.absoluteFilePath(relatif)))
                 chemin = QDir::cleanPath(d.absoluteFilePath(relatif));

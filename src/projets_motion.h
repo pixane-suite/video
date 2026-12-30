@@ -52,6 +52,22 @@ Choix choixDe(const QString &fichier);              // choix avec lesquels un fi
 QString calculer(const QString &pixmot, QWidget *parent, const Choix &choix = {}, bool muet = false);
 int calculs(); // projets calculés depuis le lancement (une sauvegarde automatique suit chacun)
 bool ouvrirDansMotion(const QString &pixmot);
+
+// « Modifier dans Pixane Motion » : projet neuf autour d'un clip vidéo du montage. La composition a la taille de la vidéo et
+// la cadence du montage ; elle montre la partie visible du clip, plus une marge avant et après (transitions, rognage),
+// signalée par deux marqueurs. La vidéo d'origine n'est que lue.
+struct ClipVideo {
+    QString fichier, nom;
+    QSize taille, affichee;                          // du fichier, et redressée (téléphone tourné, pixels non carrés)
+    double ips = 25, ipsFichier = 25;                // du montage, du fichier
+    int entree = 0, sortie = 0, dureeSource = 1;     // images du fichier, à la cadence du montage
+    int marge = 25;
+    int bits = 8;
+    bool son = false;
+};
+// Écrit <dossier>/<nom>.pixmot (« nom (2) » s'il existe) ; vide : impossible. « decalage » : image du fichier montrée au début.
+QString creerPourClip(const ClipVideo &c, const QString &dossier, int *decalage);
+QString contenu(const QString &pixmot);              // empreinte du contenu (vide : fichier absent)
 // Modèles de titres enregistrés par Pixane Motion (Fichier > Enregistrer comme modèle de titre pour Pixane Video) :
 // %LOCALAPPDATA%\Pixane\modeles-titres\<nom>.pixmot (+ vignette <nom>.png) ; PIXANE_MODELES_TITRES pour les essais.
 QString dossierModeles();
@@ -63,6 +79,6 @@ bool enleverModele(const QString &pixmot);           // avec sa vignette et ses 
 // Projet Pixane Video : ce qu'il faut pour refaire un fichier calculé (modèle et choix) ; vide si ce n'en est pas un
 QJsonObject versJson(const QString &fichier);
 // Montage relu : les fichiers calculés qui manquent (dossier de travail vidé) sont refaits, leurs chemins remis
-void retrouver(QJsonObject &montage, QWidget *parent, bool muet = false);
+void retrouver(QJsonObject &montage, QWidget *parent, bool muet = false, const QString &dossier = {}); // dossier : celui du projet
 
 } // namespace projets_motion

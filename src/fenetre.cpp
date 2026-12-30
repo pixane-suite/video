@@ -2749,6 +2749,12 @@ void Fenetre::creerPanneaux()
         if (!m_medias->montrer(chemin))
             statusBar()->showMessage(tr("Ce fichier n'est plus dans MÉDIAS."), 6000);
     });
+    connect(m_ligneTemps, &LigneTemps::motionDemande, this, &Fenetre::clipMotion);
+    connect(m_proprietes, &ProprietesClip::motionDemande, this, &Fenetre::clipMotion);
+    connect(qApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState e) {
+        if (e == Qt::ApplicationActive)
+            QTimer::singleShot(400, this, &Fenetre::retourDeMotion);
+    });
     connect(m_ligneTemps, &LigneTemps::plansDemande, this, &Fenetre::couperAuxPlans);
     connect(m_ligneTemps, &LigneTemps::transitionChangee, this, &Fenetre::majEdition);
     auto montrerProprietes = [this] {
@@ -3448,6 +3454,10 @@ void Fenetre::choisirTitreMotion()
 void Fenetre::reglerTitreMotion(int id)
 {
     const QString chemin = m_moteur->clip(id).chemin, motion = projets_motion::source(chemin);
+    if (!m_moteur->clip(id).motion.vide()) { // clip vidéo modifié dans Pixane Motion : son projet s'ouvre
+        modifierDansMotion(id);
+        return;
+    }
     if (motion.isEmpty())
         return;
     m_moteur->pause();
@@ -3939,7 +3949,9 @@ void Fenetre::exporter()
     d.setFichiersEnFile(m_exports->fichiersEnFile());
     d.setPistes(m_moteur->controlePistes());
     { // nom proposé : le fichier le plus présent dans le montage (souvent le clip d'origine), sinon le projet
-        const ClipPose principal = m_moteur->clipPrincipal();
+        ClipPose principal = m_moteur->clipPrincipal();
+        if (!principal.motion.vide()) // modifié dans Pixane Motion : le nom de la vidéo d'origine
+            principal.chemin = principal.motion.origine;
         if (!principal.chemin.isEmpty())
             d.setNom(QFileInfo(principal.chemin).completeBaseName());
         else if (!m_projet.isEmpty())

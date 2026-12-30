@@ -98,6 +98,13 @@ private:
     bool supprimerClips(const QVector<int> &ids, bool refermer, int *reste = nullptr); // une seule annulation
     void choisirModeleTitre();
     void choisirTitreMotion();
+    // « Modifier dans Pixane Motion » (fenetre_motion.cpp)
+    void clipMotion(int id, int action);         // 0 modifier, 1 mettre à jour, 2 revenir au clip d'origine
+    void modifierDansMotion(int id);
+    bool majClipMotion(const QString &projet);
+    void retourDeMotion();                       // Pixane Video revient devant : un projet Motion du montage a-t-il changé ?
+    QSet<QString> m_motionVus;                   // contenus déjà proposés pendant cette session
+    bool m_motionOccupe = false, m_motionAttend = false;
     void reglerTitreMotion(int id); // clip calculé par Pixane Motion : sa fenêtre de réglage
     void avancerFleche(int sens);
     int dureeNouvelleTransition() const;      // en images

@@ -247,6 +247,10 @@ projets_motion::Choix Medias::aLaTaille(const QString &motion, projets_motion::C
     if (!chemin.isEmpty())
         for (const ClipPose &c : m_moteur->clipsDeplies())
             if (!c.estTitre && QFileInfo(c.chemin) == QFileInfo(chemin)) {
+                if (!c.motion.vide()) { // clip modifié dans Pixane Motion : toujours à la taille de la vidéo d'origine
+                    choix.echelle = 1;
+                    return choix;
+                }
                 place = c.effets.cadrage;
                 break;
             }
@@ -347,6 +351,9 @@ QStringList Medias::inutilises() const
     QSet<QString> montage;
     for (const QString &f : m_moteur->fichiersDuMontage())
         montage.insert(QFileInfo(f).absoluteFilePath());
+    for (const ClipPose &c : m_moteur->clipsDeplies())
+        if (!c.motion.vide()) // « Revenir au clip d'origine » en a besoin
+            montage.insert(QFileInfo(c.motion.origine).absoluteFilePath());
     QStringList l = chemins();
     l.removeIf([&](const QString &c) { return montage.contains(QFileInfo(c).absoluteFilePath()); });
     return l;

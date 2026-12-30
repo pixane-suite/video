@@ -40,6 +40,7 @@ public:
 
 signals:
     void supprimerTransitionDemande(int id);
+    void motionDemande(int id, int action); // clip modifié dans Pixane Motion (voir LigneTemps::motionDemande)
     void titreMotionDemande(int id); // régler le titre Pixane Motion de ce clip
     void message(const QString &texte);
     void finSansVoixDemandee(int id); // fin douce : la voix à enlever demande le modèle de séparation
@@ -68,6 +69,7 @@ private:
     // page clip
     QLabel *m_titreClip;
     EditeurTitre *m_editeur;
+    QWidget *m_blocClipMotion = nullptr;
     QWidget *m_blocMotion;    // clip calculé par Pixane Motion
     QPushButton *m_modifierMotion;
     QWidget *m_blocTitre;

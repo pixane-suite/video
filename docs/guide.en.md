@@ -237,6 +237,26 @@ Pixane Motion** (right-click in MEDIA).
 The project remembers the settings: if the work folder has been emptied, the titles are rendered again when it opens
 (Pixane Motion and the template must be there).
 
+### Editing a clip in Pixane Motion
+
+Right-click a video clip in the timeline (even a cut one) > **Edit in Pixane Motion**. Pixane Video prepares the Pixane Motion
+project: the video at its own size, at the frame rate of the edit, and only the part you need, with one more second before and
+after. Two yellow markers, **Clip start** and **Clip end**, show what the edit uses.
+
+1. In Pixane Motion: add titles, effects, paths… then save (**Ctrl+S**).
+2. Come back to Pixane Video: it offers to **Update**. The result takes the place of the clip, at the same position.
+
+- **The original video is never changed.** **Back to the original clip** (right-click, or PROPERTIES) brings it back at any time.
+- The clip's **sound**, **effects**, **keyframes** and **fades** stay in Pixane Video. A sound added in Pixane Motion does not come
+  back: add it in the edit.
+- **Edit in Pixane Motion** on the same clip opens the same project again; so does a double-click on the clip. **Update from Pixane
+  Motion** renders again by hand.
+- Clip cut in two after it was sent: both parts are updated together. Ctrl+Z undoes everything at once.
+- The Pixane Motion project is stored next to your project, in the folder “(project name) - Pixane Motion”: keep it with the edit.
+  If it is missing along with the rendered file, the original video takes its place back.
+- Not possible for now: an **HDR** video, a clip with a **changed speed** or a frozen image, a clip with a **cutout** or an element
+  removed by the AI. A message explains it.
+
 ## Putting media on the timeline
 
 - **Drag** the media from MEDIA onto the timeline: it goes on the track and at the place aimed at (its place is

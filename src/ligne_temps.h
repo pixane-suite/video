@@ -82,6 +82,7 @@ signals:
     void texteDemande(int id, int action);
     void volumeEgaliseDemande(int id); // égaliser le volume de ce clip
     void montrerMedia(const QString &chemin); // le fichier du clip dans MÉDIAS
+    void motionDemande(int id, int action); // Pixane Motion : 0 modifier, 1 mettre à jour, 2 revenir au clip d'origine
     void plansDemande(int id);         // couper le clip à chaque changement de plan
     void sonPisteDemande(int piste);   // égaliseur et compresseur d'une piste audio
 

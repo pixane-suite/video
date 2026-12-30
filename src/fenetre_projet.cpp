@@ -727,7 +727,7 @@ bool Fenetre::chargerProjet(const QString &chemin, bool recuperation)
         if (QFileInfo::exists(v.toString()))
             medias << v.toString();
     QJsonObject montage = o.value("montage").toObject();
-    projets_motion::retrouver(montage, this); // titres de Pixane Motion dont le fichier calculé a été effacé
+    projets_motion::retrouver(montage, this, false, dossier); // titres de Pixane Motion dont le fichier calculé a été effacé
     QApplication::setOverrideCursor(Qt::WaitCursor);
     QStringList manquants;
     const bool ok = m_moteur->depuisJson(montage, dossier, &manquants);

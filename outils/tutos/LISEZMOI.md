@@ -34,6 +34,7 @@ Il photographie seulement ses propres fenêtres, jamais l'écran.
 | `{"attendre_bouton": "Montrer"}`, `{"attendre_fermee": true}` | attendre la fin réelle d'un calcul : ce bouton est là, ou plus aucune fenêtre ouverte |
 | `{"ligne": "", "rang": 2, "cocher": true}` | la 3e ligne d'une liste, sans connaître son texte |
 | `{"autres": [{"fr": "Titre.aep", "en": "Title.aep"}]}` | le message des fichiers d'autres logiciels |
+| `{"pixmot": {"fr": "…", "en": "…"}}` | comme si Pixane Motion avait ajouté ce titre au clip envoyé, puis retour dans la fenêtre (n° 59 : `PIXANE_MOTION`) ; `{TRAVAIL}` : dossier des captures |
 | `{"ajout51": ["cote.mp4"]}` | vidéos dans la fenêtre « Ajouter un 5.1 à des vidéos finies » ouverte |
 | `{"capture": "01-1", "zone": […], "marge": 20, "marques": […], "fleches": […]}` | image |
 
