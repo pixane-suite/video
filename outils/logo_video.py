@@ -16,7 +16,8 @@ from logos_pixane import rendre, svg  # noqa: E402
 from logos_suite import logo_final  # noqa: E402
 
 defs, corps = logo_final("Video")
-complet = svg(defs, corps)
+# même taille que Pixane Photo et la Suite dans la barre des tâches : le carré remplit l'image (252 sur 256)
+complet = svg(defs, corps).replace('viewBox="0 0 256 256"', 'viewBox="10.16 10.16 235.68 235.68"')
 app = QGuiApplication(sys.argv)
 dossier = Path(__file__).resolve().parents[1] / "ressources"
 

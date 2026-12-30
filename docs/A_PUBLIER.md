@@ -16,5 +16,7 @@ Les installateurs gardent le numéro 0.35.0 jusqu'à la prochaine publication ; 
 
 ## Corrections
 
+- **Icône à la bonne taille** : dans la barre des tâches et les raccourcis, elle est aussi grande que celles de Pixane Photo et des autres programmes.
+
 - Clip coupé après une image clé (zoom, position, couleurs…) : le morceau de droite pouvait garder une valeur un peu fausse sur ses
   dernières images. Il reste maintenant exactement comme avant la coupe.
