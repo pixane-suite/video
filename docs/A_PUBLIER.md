@@ -21,6 +21,7 @@ Les installateurs gardent le numéro 0.35.0 jusqu'à la prochaine publication ; 
 
 ## Corrections
 
+- **Cases à cocher et grilles de position** : bien visibles sur le fond des cartes, même vides, en thème sombre et en thème clair.
 - **Photos JPEG toutes blanches** : une photo JPEG posée sur la ligne de temps s'affichait et s'exportait en blanc (les PNG, WebP et
   BMP n'avaient pas ce défaut). Corrigé, avec un essai automatique sur chaque format.
 

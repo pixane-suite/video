@@ -74,7 +74,7 @@ EditeurVisualiseur::EditeurVisualiseur(QWidget *parent)
     grille->setContentsMargins(0, 0, 0, 0);
     grille->setSpacing(3);
     grilleW->setStyleSheet(QStringLiteral(
-        "QToolButton { border: 1px solid palette(mid); border-radius: 4px; background: transparent; }"
+        "QToolButton { border: 1px solid palette(placeholder-text); border-radius: 4px; background: transparent; }"
         "QToolButton:hover { border-color: palette(highlight); }"
         "QToolButton:checked { background: palette(highlight); border-color: palette(highlight); }"));
     const QString noms[9] = {tr("En haut à gauche"), tr("En haut"),   tr("En haut à droite"),

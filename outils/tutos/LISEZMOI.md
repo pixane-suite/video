@@ -26,6 +26,8 @@ Il photographie seulement ses propres fenêtres, jamais l'écran.
 | `{"menu": ["&Montage", "Ajouter un titre"]}` | menus montrés dans les captures (`[]` : fermés) |
 | `{"onglet": "dock_transitions"}` | met un panneau devant |
 | `{"page": "Sauvegarde"}` | onglet de la fenêtre ouverte (Préférences) |
+| `{"carte": "etalonnage"}` | ouvre une carte de PROPRIÉTÉS (place, couleurs, etalonnage, effets, masque, volume, vitesse, fondus, titre, visualiseur…) |
+| `{"cacher": "dock_assistant"}` | ferme un panneau |
 | `{"voir": "champ:QDoubleSpinBox:9"}` | fait défiler le panneau jusqu'au champ ou au bouton |
 | `{"clic": "Importer…"}` / `{"ligne": "YouTube"}` | bouton / ligne d'une liste ou d'un arbre (catégories ouvertes ; `"deplier": true` ouvre la ligne) |
 | `{"ecrire": {"fr": "…", "en": "…"}, "dans": "QPlainTextEdit", "n": 0}` | remplit un champ |

@@ -10,9 +10,12 @@
 #include <cmath>
 #include <QPalette>
 #include <QPointer>
+#include <QPainter>
+#include <QProxyStyle>
 #include <QPushButton>
 #include <QTimer>
 #include <QStyleHints>
+#include <QStyleOption>
 
 #include <windows.h>
 
@@ -24,6 +27,28 @@ const wchar_t *CLE_ACCENT = L"Software\\Microsoft\\Windows\\CurrentVersion\\Expl
 const wchar_t *CLE_THEME = L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize";
 
 Couleurs g_courantes;
+
+// Case à cocher : son bord se confondait avec le fond des cartes ; il est redessiné avec la couleur du texte discret.
+class StyleCases : public QProxyStyle
+{
+public:
+    StyleCases() : QProxyStyle(QStringLiteral("Fusion")) {}
+    void drawPrimitive(PrimitiveElement e, const QStyleOption *o, QPainter *p, const QWidget *w) const override
+    {
+        QProxyStyle::drawPrimitive(e, o, p, w);
+        if (e != PE_IndicatorCheckBox && e != PE_IndicatorItemViewItemCheck)
+            return;
+        QColor bord(g_courantes.discret);
+        if (!(o->state & State_Enabled))
+            bord.setAlphaF(0.45f);
+        p->save();
+        p->setRenderHint(QPainter::Antialiasing);
+        p->setPen(bord);
+        p->setBrush(Qt::NoBrush);
+        p->drawRoundedRect(QRectF(o->rect).adjusted(0.5, 0.5, -0.5, -0.5), 2, 2);
+        p->restore();
+    }
+};
 
 // Valeur binaire lue dans HKEY_CURRENT_USER (vide si absente).
 QByteArray registreBinaire(const wchar_t *cle, const wchar_t *nom)
@@ -340,7 +365,7 @@ const Couleurs &appliquer(QApplication &app, Mode mode)
         c.accentDoux = melange.name();
         c.accentTexte = luminance(a) > 0.45 ? QStringLiteral("#000000") : QStringLiteral("#FFFFFF");
     }
-    QApplication::setStyle(QStringLiteral("Fusion"));
+    QApplication::setStyle(new StyleCases);
     QGuiApplication::styleHints()->setColorScheme(c.sombre ? Qt::ColorScheme::Dark : Qt::ColorScheme::Light);
     QPalette p;
     const QList<QPair<QPalette::ColorRole, QString>> roles = {

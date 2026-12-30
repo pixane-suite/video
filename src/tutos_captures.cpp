@@ -3,6 +3,7 @@
 #include "dialogue_ajout51.h"
 
 #include "autres_logiciels.h"
+#include "carte_proprietes.h"
 #include "dialogue_texte.h"
 #include "exportation.h"
 #include "fenetre.h"
@@ -544,6 +545,24 @@ private:
         if (o.contains("taille")) { // de la fenêtre : [largeur, hauteur]
             m_f->resize(o["taille"].toArray()[0].toInt(), o["taille"].toArray()[1].toInt());
             return 800;
+        }
+        if (o.contains("carte")) { // carte de PROPRIÉTÉS : ouverte comme par un clic (rien si elle l'est déjà)
+            const QString id = o["carte"].toString();
+            for (QFrame *q : m_f->findChildren<QFrame *>())
+                if (auto *k = dynamic_cast<CarteProp *>(q); k && k->id == id && k->isVisible()) {
+                    if (!k->ouverte() && k->clic)
+                        k->clic();
+                    return 500;
+                }
+            erreur(QStringLiteral("carte inconnue ou cachée : ") + id);
+            return 0;
+        }
+        if (o.contains("cacher")) { // panneau fermé, comme par sa croix
+            if (auto *d = m_f->findChild<QDockWidget *>(o["cacher"].toString()))
+                d->hide();
+            else
+                erreur(QStringLiteral("panneau inconnu : ") + o["cacher"].toString());
+            return 500;
         }
         if (o.contains("panneau")) { // largeur ou hauteur d'un panneau : "a"
             auto *d = m_f->findChild<QDockWidget *>(o["panneau"].toString());
