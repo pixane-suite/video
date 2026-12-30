@@ -90,7 +90,7 @@ Pixane Video was tested on an **RTX 3060 Ti (8 GB) with 32 GB of memory**. Witho
 
 ## Download
 
-**[Pixane Video for Windows](../../releases)** (64-bit installer, `Pixane-Video-Setup-<version>-64bits.exe`, about 82 MB).
+**[Pixane Video for Windows](../../releases)** (64-bit installer, `Pixane-Video-Setup-<version>-64bits.exe`, about 90 MB).
 
 The installer offers to download the AI models, each with its own box (and changeable later in the Preferences): automatic subtitles (Whisper large-v3-turbo, 574 MB, MIT), cut-out (MODNet, 26 MB, Apache-2.0), voice and music (HT-Demucs, 166 MB, MIT), remove a text (PP-OCRv4 and LaMa, 213 MB, Apache-2.0), track an object (SAM 2.1 tiny, 165 MB, Apache-2.0).
 
