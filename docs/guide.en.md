@@ -1,6 +1,6 @@
 # Pixane Video guide
 
-*Version 0.34.0 — **ready to use, and improved with each version**: features arrive, others may still change or have flaws.*
+*Version 0.35.0 — **ready to use, and improved with each version**: features arrive, others may still change or have flaws.*
 
 **Who is it for?** Pixane Video is designed for people who are new to video editing, or have little experience: the tools go straight to the point, the AI does the hard work, and the help explains every setting step by step, with 57 illustrated tutorials. Pixane Video does not claim to replace programs such as Premiere Pro, DaVinci Resolve or Kdenlive, which remain the reference for advanced work: it aims to make video editing accessible to everyone.
 

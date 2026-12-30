@@ -11,7 +11,7 @@ Fait partie de la **[Suite Pixane](https://github.com/pixane-suite)** : des logi
 
 Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence artificielle **qui tourne entièrement sur votre PC**. Interface en français et en anglais. Pour tous les usages : clips musicaux et pochettes animées, vidéos pour les réseaux sociaux, vidéos de famille et de voyage, tutoriels et captures d'écran.
 
-**Pour qui ?** Pixane Video est pensé pour celles et ceux qui débutent en montage, ou qui en ont peu l'expérience : les outils vont à l'essentiel, l'IA se charge du travail difficile, et l'aide explique chaque réglage pas à pas, avec 57 tutoriels illustrés. Pixane Video n'a pas la prétention de remplacer des programmes comme Premiere Pro, DaVinci Resolve ou Kdenlive, qui restent la référence pour un travail poussé : il veut rendre le montage vidéo accessible à tous.
+**Pour qui ?** Pixane Video est pensé pour celles et ceux qui débutent en montage, ou qui en ont peu l'expérience : les outils vont à l'essentiel, l'IA se charge du travail difficile, et l'aide explique chaque réglage pas à pas, avec 58 tutoriels illustrés. Pixane Video n'a pas la prétention de remplacer des programmes comme Premiere Pro, DaVinci Resolve ou Kdenlive, qui restent la référence pour un travail poussé : il veut rendre le montage vidéo accessible à tous.
 
 > **Aucune IA en ligne.** Pixane Video n'envoie jamais vos vidéos sur Internet : sous-titres, détourage, voix et musique, textes enlevés… tout est calculé sur votre ordinateur, avec des modèles installés sur votre disque. Pas de compte, pas d'abonnement, pas de filigrane, pas de limite.
 >
@@ -48,6 +48,8 @@ Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence arti
 **Son**
 - Volume, points de volume, niveau ; **égaliser le volume** (EBU R128) ; **baisser la musique sous la voix** automatiquement
 - Égaliseur et compresseur par piste, **plugins audio VST3 et CLAP** ; **voix off** ; réduction du bruit de fond
+- **Fin douce** : terminer une musique sans coupure ; **choix de la piste de son** d'un fichier qui en a plusieurs, canaux d'un 5.1 / 7.1 réglables un par un
+- **5.1 créé à partir de la stéréo** à l'exportation, ou ajouté à des vidéos déjà finies sans toucher à l'image ; la stéréo d'origine reste dans le fichier
 
 **Intelligence artificielle, sur votre PC**
 - **Sous-titres automatiques** (Whisper), .srt, temps de chaque mot ; **traduire les sous-titres** (24 langues, Opus-MT) ; **rechercher dans ce qui est dit**
@@ -68,7 +70,7 @@ Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence arti
 
 **Confort**
 - Interface en **français** et en **anglais**, **traduisible par chacun dans sa langue** (classeur Excel à remplir, essayé tout de suite) ; thème clair ou sombre, **police et taille du texte** au choix, taille de l'interface de 75 % à 200 % ; **occupation du PC** (processeur, carte graphique, mémoires) en bas de la fenêtre
-- **Barre d'outils personnalisable** ; **journal de fonctionnement** sans rien de personnel et **Signaler un bug** (fiche GitHub préparée, rien n'est envoyé tout seul)
+- **Barre d'outils personnalisable** ; **dispositions des panneaux** enregistrées et remises d'un clic ; **journal de fonctionnement** sans rien de personnel et **Signaler un bug** (fiche GitHub préparée, rien n'est envoyé tout seul)
 - Guide intégré avec recherche (F1) et **58 tutoriels** pas à pas illustrés ([premier tutoriel](../../wiki/Tutoriel-01-premier-montage))
 - **Packs Pixane** (.pixpack) : LUT, animations Lottie, vidéos d'effets et modèles de titres à ajouter, créer et partager
 - **Mises à jour en un clic**, **signées par l'auteur** et vérifiées avant d'être installées

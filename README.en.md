@@ -11,7 +11,7 @@ Part of the **[Pixane Suite](https://github.com/pixane-suite)**: free programs t
 
 Free **video editing** software for Windows, with artificial intelligence that **runs entirely on your PC**. Interface in French and English. For every use: music videos and animated covers, social media videos, family and travel videos, tutorials and screen recordings.
 
-**Who is it for?** Pixane Video is designed for people who are new to video editing, or have little experience: the tools go straight to the point, the AI does the hard work, and the help explains every setting step by step, with 57 illustrated tutorials. Pixane Video does not claim to replace programs such as Premiere Pro, DaVinci Resolve or Kdenlive, which remain the reference for advanced work: it aims to make video editing accessible to everyone.
+**Who is it for?** Pixane Video is designed for people who are new to video editing, or have little experience: the tools go straight to the point, the AI does the hard work, and the help explains every setting step by step, with 58 illustrated tutorials. Pixane Video does not claim to replace programs such as Premiere Pro, DaVinci Resolve or Kdenlive, which remain the reference for advanced work: it aims to make video editing accessible to everyone.
 
 > **No online AI.** Pixane Video never sends your videos over the Internet: subtitles, cut-out, voice and music, removed texts… everything is computed on your computer, with models installed on your disk. No account, no subscription, no watermark, no limit.
 >
@@ -48,6 +48,8 @@ Free **video editing** software for Windows, with artificial intelligence that *
 **Sound**
 - Volume, volume points, level meter; **loudness normalization** (EBU R128); **music lowered under the voice** automatically
 - Equalizer and compressor per track, **VST3 and CLAP audio plugins**; **voice-over**; background noise reduction
+- **Soft ending**: finish a piece of music without a cut; **choice of the audio track** when a file has several, channels of a 5.1 / 7.1 sound adjusted one by one
+- **5.1 made from stereo** when exporting, or added to finished videos without touching the picture; the original stereo stays in the file
 
 **Artificial intelligence, on your PC**
 - **Automatic subtitles** (Whisper), .srt, timing of each word; **subtitle translation** (24 languages, Opus-MT); **search in what is said**
@@ -68,7 +70,7 @@ Free **video editing** software for Windows, with artificial intelligence that *
 
 **Comfort**
 - Interface in **French** and **English**, **translatable by anyone into their language** (an Excel workbook to fill in, tried right away); light or dark theme, **font and text size** of your choice, interface size from 75 % to 200 %; **PC usage** (processor, graphics card, memory) at the bottom of the window
-- **Customizable toolbar**; **activity log** with nothing personal and **Report a bug** (GitHub form prepared, nothing is sent on its own)
+- **Customizable toolbar**; **panel layouts** saved and brought back in one click; **activity log** with nothing personal and **Report a bug** (GitHub form prepared, nothing is sent on its own)
 - Built-in guide with search (F1) and **58 illustrated step-by-step tutorials** ([first tutorial](../../wiki/Tutorial-01-first-edit))
 - **Pixane packs** (.pixpack): LUTs, Lottie animations, effect videos and title templates to add, create and share
 - **One-click updates**, **signed by the author** and checked before being installed
