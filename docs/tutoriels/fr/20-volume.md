@@ -14,7 +14,7 @@
 
 ## Étape 2 : régler tout le clip
 
-- Dans **PROPRIÉTÉS > VOLUME**, déplacer le curseur ou taper une valeur (**1**). Le bouton **0 dB** remet le volume
+- Dans **PROPRIÉTÉS**, carte **Volume**, déplacer le curseur ou taper une valeur (**1**). Le bouton **0 dB** remet le volume
   d'origine.
 - **0 dB** : volume d'origine ; **−6 dB** : environ la moitié ; tout en bas : muet.
 - Autre façon : **glisser la ligne jaune** du clip (**2**) vers le haut ou le bas.

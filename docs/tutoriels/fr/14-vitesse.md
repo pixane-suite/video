@@ -6,7 +6,7 @@
 
 ## Étape 1 : trouver la vitesse
 
-- Choisir le clip, puis regarder **PROPRIÉTÉS > VITESSE**.
+- Choisir le clip, puis, dans **PROPRIÉTÉS**, ouvrir la carte **Vitesse**.
 - La **case en %** (**1**) va de 10 % à 1000 %. Des boutons donnent les valeurs courantes.
 - **Marche arrière** (**2**) lit le passage à l'envers.
 

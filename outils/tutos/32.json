@@ -55,13 +55,16 @@
   "pause": 5000
  },
  {
-  "voir": "champ:QComboBox:3",
+  "carte": "place"
+ },
+ {
+  "voir": "champ:QComboBox@Fusion",
   "marge": 100
  },
  {
   "ecrire": "Écran (éclaircit, enlève le noir)",
-  "dans": "QComboBox",
-  "n": 3
+  "dans": "QComboBox@Fusion",
+  "n": 0
  },
  {
   "pause": 4000
@@ -74,10 +77,13 @@
     "n": "1"
    },
    {
-    "cible": "champ:QComboBox:3",
+    "cible": "champ:QComboBox@Fusion",
     "n": "2"
    }
   ]
+ },
+ {
+  "carte": "effets"
  },
  {
   "voir": "bouton:Ajouter un effet…",
@@ -144,11 +150,11 @@
     "n": "1"
    },
    {
-    "cible": "bouton:Cassette VHS",
+    "cible": "objet:oeil_effet",
     "n": "2"
    },
    {
-    "cible": "bouton:▲",
+    "cible": "bouton:✕",
     "n": "3"
    }
   ]

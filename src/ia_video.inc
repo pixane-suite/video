@@ -318,10 +318,11 @@ struct Mesure {
 // rendu : images recollées (cadre) ; premier : premier passage recollé ; zones : masque de la zone (cadre)
 // écart moyen (0 à 255) entre le rendu de l'IA vidéo et le premier passage, dans la zone refaite : un grand écart veut
 // dire que l'IA a dessiné quelque chose (souvent un nouvel objet de la forme du trou) au lieu de refaire le décor
-static double ecartPremier(const std::vector<cv::Mat> &rendu, const std::vector<cv::Mat> &premier, const std::vector<cv::Mat> &zones)
+static double ecartPremier(const std::vector<cv::Mat> &rendu, const std::vector<cv::Mat> &premier, const std::vector<cv::Mat> &zones,
+                           double *tache = nullptr)
 {
     double somme = 0;
-    long long n = 0;
+    long long n = 0, loin = 0;
     for (size_t k = 0; k < rendu.size() && k < premier.size() && k < zones.size(); k += 2) {
         const int c = cv::countNonZero(zones[k]);
         if (c == 0)
@@ -333,7 +334,13 @@ static double ecartPremier(const std::vector<cv::Mat> &rendu, const std::vector<
         const cv::Scalar m = cv::mean(d, zones[k]);
         somme += (m[0] + m[1] + m[2]) / 3 * c;
         n += c;
+        cv::Mat gris, net;
+        cv::transform(d, gris, cv::Matx13f(1 / 3.f, 1 / 3.f, 1 / 3.f));
+        net = (gris > 30) & (zones[k] > 0);
+        loin += cv::countNonZero(net);
     }
+    if (tache)
+        *tache = n ? double(loin) / double(n) : 0;
     return n ? somme / double(n) : 0;
 }
 
@@ -475,6 +482,8 @@ static void reposerGrain(const cv::Mat &avant, cv::Mat &apres, const cv::Mat &zo
 
 // au-delà, le rendu de l'IA vidéo est refusé (voir ecartPremier ; réglé sur un voilier redessiné et des textes effacés)
 constexpr double ECART_MAX = 24.0;
+// un objet dessiné dans une partie seulement de la zone (moyenne encore basse) : part de la zone très différente
+constexpr double TACHE_MAX = 0.25;
 
 // v : vidéo (couches d'avant déjà recollées) ; premier : premier passage (.texte), réécrit si la finition réussit.
 // progres(x) : 0 à 1. Rend false si rien n'a été changé (premier passage gardé).
@@ -704,14 +713,15 @@ bool finir(Lecteur &v, const std::filesystem::path &premier, const Reglage &r, c
                 prem.push_back(refaites[size_t(i)](cadre));
                 zc.push_back(zones[size_t(i)](cadre));
             }
-            const double ecart = ecartPremier(rendus, prem, zc);
-            const bool objet = ecart > ECART_MAX;
-            std::printf("controle images %d-%d ecart avec le premier passage %.1f%s\n", mo.a, mo.b, ecart,
+            double tache = 0;
+            const double ecart = ecartPremier(rendus, prem, zc, &tache);
+            const bool objet = ecart > ECART_MAX || tache > TACHE_MAX;
+            std::printf("controle images %d-%d ecart avec le premier passage %.1f, tache %.2f%s\n", mo.a, mo.b, ecart, tache,
                         objet ? " : premier passage garde" : "");
             std::fflush(stdout);
             if (const char *j = std::getenv("PIXANE_JOURNAL_FINITION")) {
                 if (FILE *f = std::fopen(j, "a")) {
-                    std::fprintf(f, "images %d-%d ecart %.1f%s\n", mo.a, mo.b, ecart, objet ? " : premier passage garde" : "");
+                    std::fprintf(f, "images %d-%d ecart %.1f tache %.2f%s\n", mo.a, mo.b, ecart, tache, objet ? " : premier passage garde" : "");
                     std::fclose(f);
                 }
             }

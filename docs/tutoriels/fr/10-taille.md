@@ -23,7 +23,7 @@ En posant une vidéo ou une image d'une autre taille, Pixane Video demande quoi 
 
 ## Étape 2 : changer d'avis
 
-- Choisir le clip, puis, dans **PROPRIÉTÉS**, changer la **Taille**. Le clic droit sur le clip propose aussi
+- Choisir le clip, puis, dans **PROPRIÉTÉS**, ouvrir la carte **Position et taille** et changer la **Taille**. Le clic droit sur le clip propose aussi
   **Taille dans le montage**.
 
 ![La taille d'un clip déjà posé](images/10-2.webp)

@@ -1,6 +1,6 @@
 # Pixane Video guide
 
-*Version 0.35.0 — **ready to use, and improved with each version**: features arrive, others may still change or have flaws.*
+*Version 0.36.0 — **ready to use, and improved with each version**: features arrive, others may still change or have flaws.*
 
 **Who is it for?** Pixane Video is designed for people who are new to video editing, or have little experience: the tools go straight to the point, the AI does the hard work, and the help explains every setting step by step, with 57 illustrated tutorials. Pixane Video does not claim to replace programs such as Premiere Pro, DaVinci Resolve or Kdenlive, which remain the reference for advanced work: it aims to make video editing accessible to everyone.
 
@@ -28,7 +28,7 @@
 - **PROPERTIES** (right): information about the chosen media, or the settings of the clip, title or transition
   chosen on the timeline. The settings of a clip are grouped in **cards** (Position and size, Colours, Colour grading, Effects,
   Cutout and mask, Volume, Speed, Fades…): a click opens a card and closes the others. A **coloured dot** shows the cards where
-  something has been set. **Search for a setting…** (at the top): type "blur" or "zoom", only the useful cards stay.
+  something has been set. **Search for a setting…** (at the top): type "blur" or "zoom", only the useful cards stay. A title you add opens its card right away.
 - **TIMELINE** (bottom): the video tracks (**V1**, **V2**…; titles go on the chosen track, otherwise V2) and the audio tracks (**A1**,
   **A2**…).
 
@@ -632,7 +632,7 @@ handles** surrounds it in the preview (not during playback).
   picture can no longer be moved by mistake. Press the button again to go back to moving.
 - **Right-click on the frame**: put the clip back in place (original size and position), remove the crop.
 
-The values go to PROPERTIES > Position and size (Zoom, Position X / Y, Crop); Undo (Ctrl+Z) undoes a drag in one go. A clip with
+The values go to PROPERTIES > Position and size (Zoom, Position, Crop); Undo (Ctrl+Z) undoes a drag in one go. A clip with
 an animated movement (Ken Burns, keyframes) is adjusted in PROPERTIES.
 
 ## Multi-camera (several cameras synced by sound)

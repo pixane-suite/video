@@ -32,7 +32,7 @@ boxed text, typewriter, rolling credits, scrolling text and subtitle (speech).
 
 ## Step 4: place and animate it
 
-- Scroll down in **PROPERTIES**.
+- Scroll down in the **Title** card of **PROPERTIES**.
 - **Position**: click one of the 9 boxes.
 - Choose the **In** (**1**) and **Out** (**2**) animations: fade, slide, zoom, zoom with bounce, from the left, the
   right, the top or the bottom.

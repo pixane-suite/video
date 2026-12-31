@@ -6,7 +6,7 @@
 
 ## Step 1: a fade at the start or the end
 
-- Select the clip (**2**). In **PROPERTIES > FADE IN**, set the **Duration** (**1**).
+- Select the clip (**2**). In **PROPERTIES**, open the **Fades** card and set the **Duration** (**1**) under **Fade in**.
 - Choose **From**: black, white or transparency (you then see the track below).
 - **Sound follows the fade** raises the sound at the same time.
 - **FADE OUT**, just below, works the same way for the end.

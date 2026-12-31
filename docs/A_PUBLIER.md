@@ -14,13 +14,15 @@ Les installateurs gardent le numéro 0.35.0 jusqu'à la prochaine publication ; 
 
 - **PROPRIÉTÉS en cartes** : les réglages d'un clip sont rangés par sujet (Position et taille, Couleurs, Étalonnage, Effets, Détourage
   et masque, Volume, Vitesse, Fondus…), une seule carte ouverte à la fois, un point de couleur là où quelque chose a été réglé, un
-  champ « Chercher un réglage… ». Chaque effet ajouté a sa ligne : œil, croix, poignée pour changer l'ordre. Même présentation que Pixane
-  Motion. **À faire avant la publication : refaire les images des tutoriels et du wiki qui montrent ce panneau.**
+  champ « Chercher un réglage… ». Chaque effet ajouté a sa ligne : œil, croix, poignée pour changer l'ordre. Un titre ajouté ouvre sa carte. Même présentation que Pixane
+  Motion.
 
 ## Optimisations
 
 ## Corrections
 
+- **Enlever un élément qui bouge** : la finition par l'IA vidéo pouvait laisser une tache de couleur unie (un objet redessiné dans une partie
+  seulement de la zone, que le contrôle ne voyait pas). Elle est maintenant repérée et refusée : le premier effacement, propre, est gardé.
 - **PROPRIÉTÉS : chaque nombre a son nom** (Horizontal, Vertical, Largeur, Hauteur, À gauche, À droite, En haut, En bas) au lieu de X, Y, L, H, G, D, B.
 - **Cases à cocher et grilles de position** : bien visibles sur le fond des cartes, même vides, en thème sombre et en thème clair.
 - **Photos JPEG toutes blanches** : une photo JPEG posée sur la ligne de temps s'affichait et s'exportait en blanc (les PNG, WebP et

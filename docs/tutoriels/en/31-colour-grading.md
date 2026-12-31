@@ -6,7 +6,7 @@
 
 ## Step 1: tint the shadows and highlights
 
-- Select the clip, then scroll down **PROPERTIES** to **COLOUR GRADING**.
+- Select the clip, then, in **PROPERTIES**, open the **Colour grading** card.
 - Three wheels: **Shadows**, **Midtones**, **Highlights**. Dragging the small circle towards a colour tints that part
   of the image: here the shadows towards blue (**1**) and the highlights towards orange (**2**).
 - The slider under each wheel makes that part darker or lighter. **Double-click** a wheel: back to the centre.

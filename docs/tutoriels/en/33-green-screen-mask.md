@@ -9,7 +9,7 @@ video, and keep only part of an image with a mask.
 ## Step 1: remove the green screen
 
 - Select the green-screen clip (**1**), on the track **above** the new background.
-- **PROPERTIES > GREEN SCREEN AND MASK**: tick **Remove the green screen (or another colour)** (**2**). The background
+- **PROPERTIES**, **Cutout and mask** card: tick **Remove the green screen (or another colour)** (**2**). The background
   colour is found by itself; **Find** (**3**) looks for it again under the playhead, and a click on the colour lets you
   choose it.
 - **Tolerance**: raise it if bits of the background remain, lower it if the person becomes transparent.

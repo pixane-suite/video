@@ -17,7 +17,7 @@ longer or shorter.
 
 ## Step 2: set the speed
 
-- Scroll down in **PROPERTIES** to **Speed** (**1**), in pixels per second.
+- Scroll down in the **Title** card to **Speed** (**1**), in pixels per second.
 
 ![The speed of the credits](images/17-2.webp)
 

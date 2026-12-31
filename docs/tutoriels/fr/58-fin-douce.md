@@ -15,7 +15,7 @@
 ## Étape 2 : choisir la durée
 
 - Elle dure 5 secondes au départ. Pour une chanson, essayer **8 à 12 secondes**.
-- Dans **PROPRIÉTÉS**, à **FONDU DE FERMETURE** : changer **Durée**. Ou tirer la poignée ronde, en haut à droite du clip.
+- Dans **PROPRIÉTÉS**, carte **Fondus**, **Fermeture** : changer **Durée**. Ou tirer la poignée ronde, en haut à droite du clip.
 - Écouter la fin. Si elle convient, c'est terminé : la suite est au choix.
 
 ## Étape 3 : les options

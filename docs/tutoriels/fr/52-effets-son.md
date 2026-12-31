@@ -8,7 +8,7 @@ finir le son en douceur.
 ## Étape 1 : choisir le clip de son
 
 - Cliquer sur le **clip de son** (**1**), sur une piste A.
-- Dans **PROPRIÉTÉS**, partie **EFFETS AJOUTÉS**, cliquer sur **Ajouter un effet…** (**2**).
+- Dans **PROPRIÉTÉS**, ouvrir la carte **Effets** et cliquer sur **Ajouter un effet…** (**2**).
 
 ![Le clip de son et le bouton](images/52-1.webp)
 
@@ -25,8 +25,8 @@ Quelques idées : **Téléphone** ou **Vieille radio** pour une voix lointaine, 
 ## Étape 3 : régler et écouter
 
 - Lire le montage (**Espace**) et bouger les curseurs de l'effet.
-- **Décocher** l'effet pour entendre sans lui ; la **corbeille** le retire.
-- On peut en mettre plusieurs : les flèches **▲ ▼** changent leur ordre.
+- Fermer l'**œil** de l'effet pour entendre sans lui ; la **croix** le retire.
+- On peut en mettre plusieurs : tirer la poignée **⠿** change leur ordre.
 
 ![L'effet et ses réglages](images/52-3.webp)
 

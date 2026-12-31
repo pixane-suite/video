@@ -82,6 +82,9 @@
   "pause": 2500
  },
  {
+  "carte": "titre"
+ },
+ {
   "capture": "16-2",
   "marques": [
    {
@@ -116,7 +119,7 @@
   ]
  },
  {
-  "voir": "champ:QComboBox:5",
+  "voir": "champ:QComboBox@Sortie",
   "marge": 60
  },
  {
@@ -126,11 +129,11 @@
   "capture": "16-4",
   "marques": [
    {
-    "cible": "champ:QComboBox:4",
+    "cible": "champ:QComboBox@Entrée",
     "n": "1"
    },
    {
-    "cible": "champ:QComboBox:5",
+    "cible": "champ:QComboBox@Sortie",
     "n": "2"
    }
   ]

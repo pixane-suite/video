@@ -11,7 +11,7 @@ Part of the **[Pixane Suite](https://github.com/pixane-suite)**: free programs t
 
 Free **video editing** software for Windows, with artificial intelligence that **runs entirely on your PC**. Interface in French and English. For every use: music videos and animated covers, social media videos, family and travel videos, tutorials and screen recordings.
 
-**Who is it for?** Pixane Video is designed for people who are new to video editing, or have little experience: the tools go straight to the point, the AI does the hard work, and the help explains every setting step by step, with 58 illustrated tutorials. Pixane Video does not claim to replace programs such as Premiere Pro, DaVinci Resolve or Kdenlive, which remain the reference for advanced work: it aims to make video editing accessible to everyone.
+**Who is it for?** Pixane Video is designed for people who are new to video editing, or have little experience: the tools go straight to the point, the AI does the hard work, and the help explains every setting step by step, with 59 illustrated tutorials. Pixane Video does not claim to replace programs such as Premiere Pro, DaVinci Resolve or Kdenlive, which remain the reference for advanced work: it aims to make video editing accessible to everyone.
 
 > **No online AI.** Pixane Video never sends your videos over the Internet: subtitles, cut-out, voice and music, removed texts… everything is computed on your computer, with models installed on your disk. No account, no subscription, no watermark, no limit.
 >
@@ -42,6 +42,7 @@ Free **video editing** software for Windows, with artificial intelligence that *
 **Titles**
 - **Add a font** (.ttf, .otf, .ttc or the downloaded .zip); simple and animated titles, scrolling text, **end credits**, 11 letter-by-letter entrances, 25 text effects (neon, chrome, gold, glitch…)
 - **Pixane Motion titles**: templates saved in Pixane Motion, placed at the playhead and adjustable with an animated preview (texts, logo, font, colours, sizes)
+- **Edit in Pixane Motion**: a clip opens in Pixane Motion, then comes back to the same place; the original video is never changed
 - Title templates (name and role, place and date, social media, 3D logo), **36 lower thirds**, "artist and title" banner with logo for music videos (Pixels, Vinyl, Sound wave styles)
 - **Karaoke**: words light up as they are sung; **audio visualizer** (bars, circle, wave)
 
@@ -71,7 +72,7 @@ Free **video editing** software for Windows, with artificial intelligence that *
 **Comfort**
 - Interface in **French** and **English**, **translatable by anyone into their language** (an Excel workbook to fill in, tried right away); light or dark theme, **font and text size** of your choice, interface size from 75 % to 200 %; **PC usage** (processor, graphics card, memory) at the bottom of the window
 - **Customizable toolbar**; **panel layouts** saved and brought back in one click; **activity log** with nothing personal and **Report a bug** (GitHub form prepared, nothing is sent on its own)
-- Built-in guide with search (F1) and **58 illustrated step-by-step tutorials** ([first tutorial](../../wiki/Tutorial-01-first-edit))
+- Built-in guide with search (F1) and **59 illustrated step-by-step tutorials** ([first tutorial](../../wiki/Tutorial-01-first-edit))
 - **Pixane packs** (.pixpack): LUTs, Lottie animations, effect videos and title templates to add, create and share
 - **One-click updates**, **signed by the author** and checked before being installed
 
@@ -118,7 +119,7 @@ Welcome to all future Pixane Video users!
 
 All the help is in the **[Pixane Video wiki](../../wiki/Home-English)**:
 
-- **[58 illustrated tutorials](../../wiki/Tutorials)**, step by step;
+- **[59 illustrated tutorials](../../wiki/Tutorials)**, step by step;
 - **Guide**: [Window and projects](../../wiki/Window-and-projects) · [Import and record](../../wiki/Import-and-record) · [Editing](../../wiki/Editing) · [Sound](../../wiki/Sound) · [Fades, transitions, speed](../../wiki/Fades-transitions-speed) · [Effects and colours](../../wiki/Effects-and-colours) · [Titles and subtitles](../../wiki/Titles-and-subtitles) · [Artificial intelligence](../../wiki/Artificial-intelligence) · [Driven by an AI assistant](../../wiki/Driven-by-an-assistant) · [Smooth preview](../../wiki/Smooth-preview) · [Exporting and exchanging](../../wiki/Exporting) · [Preferences, appearance, help](../../wiki/Preferences-and-help) · [Keyboard shortcuts](../../wiki/Shortcuts);
 - **[Frequently asked questions](../../wiki/Frequently-asked-questions)**.
 

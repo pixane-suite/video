@@ -11,7 +11,7 @@ Fait partie de la **[Suite Pixane](https://github.com/pixane-suite)** : des logi
 
 Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence artificielle **qui tourne entièrement sur votre PC**. Interface en français et en anglais. Pour tous les usages : clips musicaux et pochettes animées, vidéos pour les réseaux sociaux, vidéos de famille et de voyage, tutoriels et captures d'écran.
 
-**Pour qui ?** Pixane Video est pensé pour celles et ceux qui débutent en montage, ou qui en ont peu l'expérience : les outils vont à l'essentiel, l'IA se charge du travail difficile, et l'aide explique chaque réglage pas à pas, avec 58 tutoriels illustrés. Pixane Video n'a pas la prétention de remplacer des programmes comme Premiere Pro, DaVinci Resolve ou Kdenlive, qui restent la référence pour un travail poussé : il veut rendre le montage vidéo accessible à tous.
+**Pour qui ?** Pixane Video est pensé pour celles et ceux qui débutent en montage, ou qui en ont peu l'expérience : les outils vont à l'essentiel, l'IA se charge du travail difficile, et l'aide explique chaque réglage pas à pas, avec 59 tutoriels illustrés. Pixane Video n'a pas la prétention de remplacer des programmes comme Premiere Pro, DaVinci Resolve ou Kdenlive, qui restent la référence pour un travail poussé : il veut rendre le montage vidéo accessible à tous.
 
 > **Aucune IA en ligne.** Pixane Video n'envoie jamais vos vidéos sur Internet : sous-titres, détourage, voix et musique, textes enlevés… tout est calculé sur votre ordinateur, avec des modèles installés sur votre disque. Pas de compte, pas d'abonnement, pas de filigrane, pas de limite.
 >
@@ -42,6 +42,7 @@ Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence arti
 **Titres**
 - **Ajouter une police** (.ttf, .otf, .ttc ou le .zip téléchargé) ; titres simples et animés, texte défilant, **générique**, 11 arrivées lettre par lettre, 25 effets du texte (néon, chrome, doré, glitch…)
 - **Titres de Pixane Motion** : modèles enregistrés dans Pixane Motion, posés à la tête de lecture et réglables avec un aperçu animé (textes, logo, police, couleurs, tailles)
+- **Modifier dans Pixane Motion** : un clip s'ouvre dans Pixane Motion puis revient à la même place, sans toucher à la vidéo d'origine
 - Modèles de titres (nom et fonction, lieu et date, réseaux sociaux, logo en 3D), **36 bandeaux**, bandeau « artiste et titre » avec logo pour les clips musicaux (styles Pixels, Vinyle, Onde sonore)
 - **Karaoké** : les mots se colorent au moment où ils sont chantés ; **visualiseur audio** (barres, cercle, onde)
 
@@ -71,7 +72,7 @@ Logiciel de **montage vidéo** gratuit pour Windows, avec de l'intelligence arti
 **Confort**
 - Interface en **français** et en **anglais**, **traduisible par chacun dans sa langue** (classeur Excel à remplir, essayé tout de suite) ; thème clair ou sombre, **police et taille du texte** au choix, taille de l'interface de 75 % à 200 % ; **occupation du PC** (processeur, carte graphique, mémoires) en bas de la fenêtre
 - **Barre d'outils personnalisable** ; **dispositions des panneaux** enregistrées et remises d'un clic ; **journal de fonctionnement** sans rien de personnel et **Signaler un bug** (fiche GitHub préparée, rien n'est envoyé tout seul)
-- Guide intégré avec recherche (F1) et **58 tutoriels** pas à pas illustrés ([premier tutoriel](../../wiki/Tutoriel-01-premier-montage))
+- Guide intégré avec recherche (F1) et **59 tutoriels** pas à pas illustrés ([premier tutoriel](../../wiki/Tutoriel-01-premier-montage))
 - **Packs Pixane** (.pixpack) : LUT, animations Lottie, vidéos d'effets et modèles de titres à ajouter, créer et partager
 - **Mises à jour en un clic**, **signées par l'auteur** et vérifiées avant d'être installées
 
@@ -118,7 +119,7 @@ Bienvenue à tous les futurs utilisateurs de Pixane Video !
 
 Toute l'aide est dans le **[wiki de Pixane Video](../../wiki/Home)** :
 
-- **[58 tutoriels illustrés](../../wiki/Tutoriels)**, pas à pas ;
+- **[59 tutoriels illustrés](../../wiki/Tutoriels)**, pas à pas ;
 - **Guide** : [Fenêtre et projets](../../wiki/Fenetre-et-projets) · [Importer et capturer](../../wiki/Importer-et-capturer) · [Monter](../../wiki/Monter) · [Son](../../wiki/Son) · [Fondus, transitions, vitesse](../../wiki/Fondus-transitions-vitesse) · [Effets et couleurs](../../wiki/Effets-et-couleurs) · [Titres et sous-titres](../../wiki/Titres-et-sous-titres) · [Intelligence artificielle](../../wiki/Intelligence-artificielle) · [Piloter par un assistant IA](../../wiki/Piloter-par-un-assistant) · [Aperçu fluide](../../wiki/Apercu-fluide) · [Exporter et échanger](../../wiki/Exporter) · [Préférences, apparence, aide](../../wiki/Preferences-et-aide) · [Raccourcis clavier](../../wiki/Raccourcis) ;
 - **[Questions fréquentes](../../wiki/Questions-frequentes)**.
 

@@ -96,6 +96,9 @@
   "pause": 4000
  },
  {
+  "carte": "volume"
+ },
+ {
   "ecrire": "Moyennement",
   "dans": "QComboBox",
   "n": 1

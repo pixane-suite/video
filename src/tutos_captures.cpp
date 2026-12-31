@@ -796,6 +796,9 @@ private:
         } else if (genre == QLatin1String("objet")) { // nom donné dans le code (setObjectName)
             if (auto *w = r->findChild<QWidget *>(reste); w && w->isVisible())
                 return entier(w);
+            for (auto *w : r->findChildren<QWidget *>())    // son nom sert déjà au style : propriété « cible »
+                if (w->isVisible() && w->property("cible").toString() == reste)
+                    return entier(w);
         } else if (genre == QLatin1String("classe")) {
             for (auto *w : r->findChildren<QWidget *>())
                 if (w->isVisible() && w->inherits(reste.toLatin1().constData()))

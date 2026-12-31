@@ -72,6 +72,9 @@
   "pause": 4000
  },
  {
+  "carte": "masque"
+ },
+ {
   "voir": "bouton:Enlever le fond vert (ou d'une autre couleur)",
   "marge": 40
  },
@@ -82,7 +85,7 @@
   "pause": 5000
  },
  {
-  "voir": "champ:QComboBox:5",
+  "voir": "champ:QComboBox@Masque",
   "marge": 40
  },
  {
@@ -120,8 +123,8 @@
  },
  {
   "ecrire": "Ellipse",
-  "dans": "QComboBox",
-  "n": 5
+  "dans": "QComboBox@Masque",
+  "n": 0
  },
  {
   "pause": 3000
@@ -141,7 +144,7 @@
     "n": "1"
    },
    {
-    "cible": "champ:QComboBox:5",
+    "cible": "champ:QComboBox@Masque",
     "n": "2"
    },
    {

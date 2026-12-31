@@ -4,14 +4,14 @@
 
 **You need:** a video clip or a photo. **Time:** about 5 minutes.
 
-## Step 1: find the effects
+## Step 1: find the colours
 
-- Click the clip, then look at the **EFFECTS** part of the **PROPERTIES** panel (in pink).
+- Click the clip, then, in **PROPERTIES**, click the **Colours** card: it opens.
 - Put the playhead on that clip to see the result in the preview.
 
-![The effects in PROPERTIES](images/12-1.webp)
+![The Colours card in PROPERTIES](images/12-1.webp)
 
-Widen the panel, or scroll it, to see all the settings.
+Only one card is open at a time. At the top, **Search for a setting…** finds a setting by its name.
 
 ## Step 2: adjust the colours
 
@@ -26,7 +26,8 @@ The clip then shows **fx** before its name.
 
 ## Step 3: crop
 
-- **Crop** removes edges: left (**L**), right (**R**), top (**T**) and bottom (**B**), in %.
+- Open the **Position and size** card.
+- **Crop** removes edges: **Left**, **Right**, **Top** and **Bottom**, in %.
 - The removed parts become transparent: you see the track below, or black.
 
 ![Two bars, top and bottom](images/12-3.webp)
@@ -41,7 +42,7 @@ To give another clip the same settings, use **Paste effects** (tutorial 7).
 
 ## If it does not work
 
-- **No EFFECTS part**: a sound clip or a title is selected. Click the picture clip.
+- **No Colours card**: a sound clip or a title is selected. Click the picture clip.
 - **The picture does not change**: the playhead is not on this clip, or a clip on a track above hides it.
 
 ---

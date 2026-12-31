@@ -7,7 +7,7 @@
 
 ## Étape 1 : teinter les ombres et les lumières
 
-- Choisir le clip, puis descendre dans **PROPRIÉTÉS** jusqu'à **ÉTALONNAGE**.
+- Choisir le clip, puis, dans **PROPRIÉTÉS**, ouvrir la carte **Étalonnage**.
 - Trois roues : **Ombres**, **Tons moyens**, **Lumières**. Tirer le petit rond vers une couleur teinte cette partie de
   l'image : ici les ombres vers le bleu (**1**) et les lumières vers l'orange (**2**).
 - Le curseur sous chaque roue rend cette partie plus sombre ou plus claire. **Double clic** sur une roue : retour au

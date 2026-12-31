@@ -32,7 +32,7 @@ Everything is computed on your computer: nothing is sent over the Internet.
 
 ## Step 4: set the colour
 
-- Scroll down in **PROPERTIES** to **Karaoke** (**1**).
+- In **PROPERTIES**, scroll down in the **Title** card to **Karaoke** (**1**).
 - The square next to it chooses the **colour of the words already sung** (yellow at first).
 
 ![The karaoke colour](images/18-4.webp)

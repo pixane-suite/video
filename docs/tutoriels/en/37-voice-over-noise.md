@@ -22,7 +22,7 @@ audio track (created if needed), and added to MEDIA.
 ## Step 2: reduce background noise
 
 - Select the voice clip on the timeline (**1**).
-- **PROPERTIES > Reduce background noise** (**2**): **A little**, **Medium** or **A lot**. Removes hiss, hum and
+- **PROPERTIES**, **Volume** card, **Reduce background noise** (**2**): **A little**, **Medium** or **A lot**. Removes hiss, hum and
   constant noise (fan, fridge, light wind).
 
 ![The background noise setting](images/37-2.webp)

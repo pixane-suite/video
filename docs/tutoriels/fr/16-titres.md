@@ -32,7 +32,7 @@ machine à écrire, générique qui défile, texte défilant et sous-titre (paro
 
 ## Étape 4 : le placer et l'animer
 
-- Descendre dans **PROPRIÉTÉS**.
+- Descendre dans la carte **Titre** de **PROPRIÉTÉS**.
 - **Position** : cliquer sur une des 9 cases.
 - Choisir l'animation d'**Entrée** (**1**) et de **Sortie** (**2**) : fondu, glissement, zoom, zoom avec rebond, par la
   gauche, la droite, le haut ou le bas.

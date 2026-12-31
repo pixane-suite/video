@@ -1,34 +1,154 @@
 [
-  {"taille": [1400, 900]},
-  {"panneau": "dock_proprietes", "a": 400},
-  {"panneau": "dock_ligne_temps", "a": 330},
-  {"importer": ["bateau.mp4", "voix.mp3"]},
-  {"pause": 2500},
-  {"poser": "bateau.mp4", "piste": "V1", "debut": 0},
-  {"rogner": "V1:0", "gauche": false, "a": 11},
-  {"poser": "voix.mp3", "piste": "A1", "debut": 0},
-  {"rogner": "A1:0", "gauche": false, "a": 11},
-  {"zoom": "tout"},
-  {"tete": 2},
-  {"choisir": "A1:0"},
-  {"pause": 6000},
-  {"voir": "bouton:Ajouter un effet…"},
-  {"capture": "52-1", "marques": [{"cible": "clip:A1:0", "n": "1"}, {"cible": "bouton:Ajouter un effet…", "n": "2"}]},
-  {"clic": "Ajouter un effet…"},
-  {"pause": 1500},
-  {"ligne": "Salle (réverbération)"},
-  {"capture": "52-2", "marques": [{"cible": "ligne:Salle (réverbération)", "n": "1"}, {"cible": "bouton:Ajouter", "n": "2"}]},
-  {"clic": "Ajouter"},
-  {"pause": 1500},
-  {"voir": "bouton:Retirer cet effet", "marge": 150},
-  {"capture": "52-3"},
-  {"onglet": "dock_medias", "replie": true},
-  {"onglet": "dock_transitions"},
-  {"ligne": "Son : puissance constante"},
-  {"assistant": "set_fade", "args": {"clip": "A1:0", "where": "out", "duration": 2}},
-  {"pause": 1500},
-  {"action": "Changements de l'assistant"},
-  {"pause": 1000},
-  {"voir": "bouton:Ajouter un effet…"},
-  {"capture": "52-4", "marques": [{"cible": "ligne:Son : puissance constante", "n": "1"}, {"cible": "coupe:A1:0", "n": "2"}]}
+ {
+  "taille": [
+   1400,
+   900
+  ]
+ },
+ {
+  "panneau": "dock_proprietes",
+  "a": 400
+ },
+ {
+  "panneau": "dock_ligne_temps",
+  "a": 330
+ },
+ {
+  "importer": [
+   "bateau.mp4",
+   "voix.mp3"
+  ]
+ },
+ {
+  "pause": 2500
+ },
+ {
+  "poser": "bateau.mp4",
+  "piste": "V1",
+  "debut": 0
+ },
+ {
+  "rogner": "V1:0",
+  "gauche": false,
+  "a": 11
+ },
+ {
+  "poser": "voix.mp3",
+  "piste": "A1",
+  "debut": 0
+ },
+ {
+  "rogner": "A1:0",
+  "gauche": false,
+  "a": 11
+ },
+ {
+  "zoom": "tout"
+ },
+ {
+  "tete": 2
+ },
+ {
+  "choisir": "A1:0"
+ },
+ {
+  "pause": 6000
+ },
+ {
+  "carte": "effets"
+ },
+ {
+  "voir": "bouton:Ajouter un effet…"
+ },
+ {
+  "capture": "52-1",
+  "marques": [
+   {
+    "cible": "clip:A1:0",
+    "n": "1"
+   },
+   {
+    "cible": "bouton:Ajouter un effet…",
+    "n": "2"
+   }
+  ]
+ },
+ {
+  "clic": "Ajouter un effet…"
+ },
+ {
+  "pause": 1500
+ },
+ {
+  "ligne": "Salle (réverbération)"
+ },
+ {
+  "capture": "52-2",
+  "marques": [
+   {
+    "cible": "ligne:Salle (réverbération)",
+    "n": "1"
+   },
+   {
+    "cible": "bouton:Ajouter",
+    "n": "2"
+   }
+  ]
+ },
+ {
+  "clic": "Ajouter"
+ },
+ {
+  "pause": 1500
+ },
+ {
+  "voir": "bouton:✕",
+  "marge": 150
+ },
+ {
+  "capture": "52-3"
+ },
+ {
+  "onglet": "dock_medias",
+  "replie": true
+ },
+ {
+  "onglet": "dock_transitions"
+ },
+ {
+  "ligne": "Son : puissance constante"
+ },
+ {
+  "assistant": "set_fade",
+  "args": {
+   "clip": "A1:0",
+   "where": "out",
+   "duration": 2
+  }
+ },
+ {
+  "pause": 1500
+ },
+ {
+  "action": "Changements de l'assistant"
+ },
+ {
+  "pause": 1000
+ },
+ {
+  "voir": "bouton:Ajouter un effet…"
+ },
+ {
+  "capture": "52-4",
+  "marques": [
+   {
+    "cible": "ligne:Son : puissance constante",
+    "n": "1"
+   },
+   {
+    "cible": "coupe:A1:0",
+    "n": "2"
+   }
+  ]
+ }
 ]

@@ -14,7 +14,7 @@
 
 ## Step 2: set the whole clip
 
-- In **PROPERTIES > VOLUME**, move the slider or type a value (**1**). The **0 dB** button brings back the original
+- In **PROPERTIES**, **Volume** card, move the slider or type a value (**1**). The **0 dB** button brings back the original
   volume.
 - **0 dB**: original volume; **−6 dB**: about half; all the way down: muted.
 - Another way: **drag the yellow line** of the clip (**2**) up or down.

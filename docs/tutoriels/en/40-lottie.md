@@ -17,7 +17,7 @@ The animation is drawn at the size of the edit, whole and centred: it stays shar
 
 ## Step 2: position it
 
-- Select the clip, then **PROPERTIES > EFFECTS**: **Zoom** (**1**), **Position X** (**2**) and **Y** (**3**),
+- Select the clip, then **PROPERTIES**, **Position and size** card: **Zoom** (**1**), **Position**, **Horizontal** (**2**) and **Vertical** (**3**),
   **Rotation**, as for a video. Here the button is shrunk to 40 % and placed at the top right.
 - Or with the mouse, in the preview (tutorial 35).
 

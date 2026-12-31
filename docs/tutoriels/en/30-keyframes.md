@@ -7,7 +7,7 @@
 ## Step 1: set the first keyframe
 
 - Select the clip on the timeline and put the playhead where the effect should start.
-- In **PROPERTIES > EFFECTS**, each setting has a small diamond ◇ on its right. Click the one for **Zoom**: it becomes
+- In **PROPERTIES**, open the **Position and size** card: each setting has a small diamond ◇ on its right. Click the one for **Zoom**: it becomes
   filled ◆. This is a **keyframe**: the value is kept at that point.
 
 ## Step 2: set the second keyframe

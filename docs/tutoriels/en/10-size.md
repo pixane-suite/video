@@ -23,7 +23,7 @@ When you place a video or picture of another size, Pixane Video asks what to do.
 
 ## Step 2: change your mind
 
-- Select the clip, then change **Size** in **PROPERTIES**. Right-clicking the clip also offers **Size in the edit**.
+- Select the clip, then, in **PROPERTIES**, open the **Position and size** card and change **Size**. Right-clicking the clip also offers **Size in the edit**.
 
 ![The size of a clip already placed](images/10-2.webp)
 

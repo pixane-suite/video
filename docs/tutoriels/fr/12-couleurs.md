@@ -4,14 +4,14 @@
 
 **Il faut :** un clip vidéo ou une photo. **Durée :** environ 5 minutes.
 
-## Étape 1 : trouver les effets
+## Étape 1 : trouver les couleurs
 
-- Cliquer sur le clip, puis regarder la partie **EFFETS** du panneau **PROPRIÉTÉS** (en rose).
+- Cliquer sur le clip, puis, dans **PROPRIÉTÉS**, cliquer sur la carte **Couleurs** : elle s'ouvre.
 - Placer la tête de lecture sur ce clip pour voir le résultat dans l'aperçu.
 
-![Les effets dans PROPRIÉTÉS](images/12-1.webp)
+![La carte Couleurs dans PROPRIÉTÉS](images/12-1.webp)
 
-Élargir le panneau, ou le faire défiler, pour voir tous les réglages.
+Une seule carte est ouverte à la fois. En haut, **Chercher un réglage…** trouve un réglage par son nom.
 
 ## Étape 2 : régler les couleurs
 
@@ -26,7 +26,8 @@ Le clip porte alors **fx** devant son nom.
 
 ## Étape 3 : recadrer
 
-- **Recadrer** retire les bords : gauche (**G**), droit (**D**), haut (**H**) et bas (**B**), en %.
+- Ouvrir la carte **Position et taille**.
+- **Recadrer** retire les bords : **À gauche**, **À droite**, **En haut** et **En bas**, en %.
 - Les parties retirées deviennent transparentes : on voit la piste du dessous, ou du noir.
 
 ![Deux bandes, en haut et en bas](images/12-3.webp)
@@ -41,7 +42,7 @@ Pour donner les mêmes réglages à un autre clip, utiliser **Coller les effets*
 
 ## Si ça ne marche pas
 
-- **Pas de partie EFFETS** : un clip de son ou un titre est choisi. Cliquer sur le clip de l'image.
+- **Pas de carte Couleurs** : un clip de son ou un titre est choisi. Cliquer sur le clip de l'image.
 - **L'image ne change pas** : la tête de lecture n'est pas sur ce clip, ou un clip d'une piste du dessus le cache.
 
 ---

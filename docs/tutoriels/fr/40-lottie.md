@@ -17,7 +17,7 @@ L'animation est dessinée à la taille du montage, entière et centrée : elle r
 
 ## Étape 2 : la placer
 
-- Choisir le clip, puis **PROPRIÉTÉS > EFFETS** : **Zoom** (**1**), **Position X** (**2**) et **Y** (**3**), **Rotation**,
+- Choisir le clip, puis **PROPRIÉTÉS**, carte **Position et taille** : **Zoom** (**1**), **Position**, **Horizontal** (**2**) et **Vertical** (**3**), **Rotation**,
   comme pour une vidéo. Ici le bouton est réduit à 40 % et placé en haut à droite.
 - Ou à la souris, dans l'aperçu (tutoriel 35).
 

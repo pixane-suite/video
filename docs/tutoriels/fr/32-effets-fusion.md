@@ -8,7 +8,7 @@
 ## Étape 1 : mélanger deux pistes
 
 - Choisir le clip du **dessus** (**1**).
-- **PROPRIÉTÉS > EFFETS > Fusion** (**2**) : comment ce clip se mélange à ce qui est dessous.
+- **PROPRIÉTÉS**, carte **Position et taille**, **Fusion** (**2**) : comment ce clip se mélange à ce qui est dessous.
   - **Écran** ou **Addition** : enlèvent le noir. Une vidéo de feu, d'étincelles, de neige ou de lumière filmée sur fond
     noir se pose sans le noir.
   - **Produit** : enlève le blanc (dessin, papier, texture).
@@ -20,7 +20,7 @@
 
 ## Étape 2 : ajouter un effet
 
-- Plus bas, **EFFETS AJOUTÉS > Ajouter un effet…**. La galerie montre chaque effet **sur l'image du clip**.
+- Ouvrir la carte **Effets** et cliquer sur **Ajouter un effet…**. La galerie montre chaque effet **sur l'image du clip**.
 - Taper un mot dans la recherche (**1**) ou choisir une catégorie (Lumière, Flou, Déformation, Style, Rétro, Plugins
   OpenFX), cliquer sur l'effet (**2**), puis **Ajouter** (**3**) (ou double clic).
 
@@ -29,8 +29,9 @@
 ## Étape 3 : régler et empiler les effets
 
 - L'effet apparaît sous **Ajouter un effet…** (**1**), avec ses curseurs (ici **Force**).
-- On peut en empiler plusieurs : ils s'appliquent de haut en bas. **▲ ▼** (**3**) changent l'ordre ; la case devant le
-  nom (**2**) coupe l'effet un moment ; la poubelle le retire.
+- L'**œil** (**2**) coupe l'effet un moment ; la **croix** (**3**) le retire.
+- On peut en empiler plusieurs : ils s'appliquent de haut en bas. Un clic sur le nom d'un effet ouvre ses réglages, et une
+  poignée **⠿** apparaît devant chaque nom : la tirer change l'ordre.
 - Les curseurs ont un losange ◇ : ils s'animent avec des images clés (tutoriel 30).
 
 ![L'effet ajouté et ses réglages](images/32-3.webp)

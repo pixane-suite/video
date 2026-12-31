@@ -6,8 +6,8 @@
 
 ## Step 1: zoom and place
 
-- Select the clip. In **PROPERTIES > EFFECTS**, set the **Zoom** (**1**): 100 % = normal size.
-- **Position** X and Y (**2**) moves the picture; **Rotation** (**3**) turns it, in degrees.
+- Select the clip. In **PROPERTIES**, open the **Position and size** card and set the **Zoom** (**1**): 100 % = normal size.
+- **Position**, **Horizontal** (**2**) and **Vertical**, moves the picture; **Rotation** (**3**) turns it, in degrees.
 
 ![The zoomed picture](images/13-1.webp)
 

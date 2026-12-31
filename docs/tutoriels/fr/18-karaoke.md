@@ -32,7 +32,7 @@ Tout se calcule sur l'ordinateur : rien n'est envoyé sur Internet.
 
 ## Étape 4 : régler la couleur
 
-- Descendre dans **PROPRIÉTÉS** jusqu'à **Karaoké** (**1**).
+- Dans **PROPRIÉTÉS**, descendre dans la carte **Titre** jusqu'à **Karaoké** (**1**).
 - Le carré voisin choisit la **couleur des mots déjà chantés** (jaune au départ).
 
 ![La couleur du karaoké](images/18-4.webp)

@@ -22,7 +22,7 @@ une piste de son libre (créée au besoin), et ajoutée aux MÉDIAS.
 ## Étape 2 : réduire le bruit de fond
 
 - Choisir le clip de voix sur la ligne de temps (**1**).
-- **PROPRIÉTÉS > Réduire le bruit de fond** (**2**) : **Un peu**, **Moyennement** ou **Beaucoup**. Enlève le souffle, le
+- **PROPRIÉTÉS**, carte **Volume**, **Réduire le bruit de fond** (**2**) : **Un peu**, **Moyennement** ou **Beaucoup**. Enlève le souffle, le
   ronflement et les bruits constants (ventilateur, frigo, vent léger).
 
 ![Le réglage du bruit de fond](images/37-2.webp)

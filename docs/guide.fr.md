@@ -1,6 +1,6 @@
 # Guide de Pixane Video
 
-*Version 0.35.0 — **utilisable, et encore amélioré à chaque version** : des fonctions arrivent, d'autres peuvent encore changer ou avoir des défauts.*
+*Version 0.36.0 — **utilisable, et encore amélioré à chaque version** : des fonctions arrivent, d'autres peuvent encore changer ou avoir des défauts.*
 
 **Pour qui ?** Pixane Video est pensé pour celles et ceux qui débutent en montage, ou qui en ont peu l'expérience : les outils vont à l'essentiel, l'IA se charge du travail difficile, et l'aide explique chaque réglage pas à pas, avec 57 tutoriels illustrés. Pixane Video n'a pas la prétention de remplacer des programmes comme Premiere Pro, DaVinci Resolve ou Kdenlive, qui restent la référence pour un travail poussé : il veut rendre le montage vidéo accessible à tous.
 
@@ -29,7 +29,7 @@
   transition choisis sur la ligne de temps. Les réglages d'un clip sont rangés en **cartes** (Position et taille, Couleurs,
   Étalonnage, Effets, Détourage et masque, Volume, Vitesse, Fondus…) : un clic ouvre une carte et ferme les autres. Un
   **point de couleur** montre les cartes où quelque chose a été réglé. **Chercher un réglage…** (en haut) : tapez « flou » ou
-  « zoom », seules les cartes utiles restent.
+  « zoom », seules les cartes utiles restent. Un titre que vous ajoutez ouvre tout de suite sa carte.
 - **LIGNE DE TEMPS** (en bas) : les pistes vidéo (**V1**, **V2**… ; les titres vont sur la piste choisie, V2 sinon) et les pistes audio
   (**A1**, **A2**…).
 
@@ -653,7 +653,7 @@ dessus : un **cadre avec des poignées** l'entoure dans l'aperçu (pas pendant l
   l'image ne peut plus être déplacée par erreur. Rappuyez sur le bouton pour revenir au déplacement.
 - **Clic droit sur le cadre** : remettre le clip à sa place (taille et position d'origine), enlever le recadrage.
 
-Les valeurs vont dans PROPRIÉTÉS > Position et taille (Zoom, Position X / Y, Recadrer) ; Annuler (Ctrl+Z) défait un glisser en une
+Les valeurs vont dans PROPRIÉTÉS > Position et taille (Zoom, Position, Recadrer) ; Annuler (Ctrl+Z) défait un glisser en une
 fois. Un clip avec un mouvement animé (Ken Burns, images clés) se règle dans PROPRIÉTÉS.
 
 ## Multicaméra (plusieurs caméras calées par le son)

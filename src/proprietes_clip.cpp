@@ -851,6 +851,8 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
         if (!c.effets.cles.isEmpty())
             majCles(c);
     });
+    noterTitres();
+    connect(m_moteur, &Moteur::montageChange, this, &ProprietesClip::noterTitres);
     connect(m_moteur, &Moteur::montageChange, this, [this] {
         if (m_pages->currentIndex() == 1)
             majClip();
@@ -1203,6 +1205,17 @@ void ProprietesClip::montrerMedia(const InfosMedia &i)
     m_pages->setCurrentIndex(0);
 }
 
+// Retient les titres, visualiseurs et particules qui viennent d'arriver sur la ligne de temps
+void ProprietesClip::noterTitres()
+{
+    QSet<int> la;
+    for (const ClipPose &c : m_moteur->clips())
+        if (c.estTitre || !c.motion.vide())
+            la.insert(c.id);
+    m_titresNouveaux = (m_titresNouveaux + (la - m_titresConnus)) & la;
+    m_titresConnus = la;
+}
+
 void ProprietesClip::montrerClip(int id)
 {
     if (!id) {
@@ -1217,6 +1230,8 @@ void ProprietesClip::montrerClip(int id)
     m_clip = id;
     m_transition = 0;
     const ClipPose c = m_moteur->clip(id);
+    if (m_titresNouveaux.remove(id))        // titre ajouté : on règle d'abord ce qu'il est, pas ses fondus
+        m_ouverte = !c.motion.vide() ? QStringLiteral("titre_motion") : c.titre.estVisualiseur() ? QStringLiteral("visualiseur") : c.titre.estParticules() ? QStringLiteral("particules") : QStringLiteral("titre");
     m_editeur->montrer(c.titre);
     QVector<QPair<int, QString>> pistes;
     for (const PisteInfo &p : m_moteur->pistes())
@@ -1492,8 +1507,12 @@ void ProprietesClip::appliquerCartes()
     }
     // la carte ouverte n'existe pas pour ce clip (un son, un titre) : la première, sans oublier le choix
     const bool presente = m_ouverte.isEmpty() || std::any_of(l.cbegin(), l.cend(), [this](CarteProp *k) { return k->id == m_ouverte; });
+    CarteProp *premiere = l.isEmpty() ? nullptr : l.first();
     for (CarteProp *k : std::as_const(l))
-        k->ouvrir(!q.isEmpty() || (presente ? k->id == m_ouverte : k == l.first()));
+        if (k->id == QLatin1String("volume"))       // un son : son volume d'abord
+            premiere = k;
+    for (CarteProp *k : std::as_const(l))
+        k->ouvrir(!q.isEmpty() || (presente ? k->id == m_ouverte : k == premiere));
 }
 
 void ProprietesClip::montrerCarte(CarteProp *k)

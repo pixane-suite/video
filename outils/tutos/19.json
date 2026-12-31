@@ -98,6 +98,9 @@
   ]
  },
  {
+  "carte": "visualiseur"
+ },
+ {
   "voir": "champ:QSpinBox:0",
   "marge": 40
  },

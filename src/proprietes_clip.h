@@ -5,6 +5,7 @@
 #include "moteur.h" // Effets complet : voir effetsAnimables
 #include "titres.h"
 
+#include <QSet>
 #include <QWidget>
 
 #include <vector>
@@ -69,6 +70,8 @@ private:
     QString m_ouverte;         // carte ouverte (retenue d'une fois à l'autre)
     QString m_filtre;          // « Chercher un réglage… »
     int m_clipCartes = 0;
+    QSet<int> m_titresConnus, m_titresNouveaux; // titre ajouté : sa carte s'ouvre quand il est choisi
+    void noterTitres();
     int m_nbAjoutes = 0;       // effets ajoutés du clip montré : un de plus, la carte Effets s'ouvre
     QScrollArea *m_zone = nullptr;
     QWidget *m_blocPlace = nullptr, *m_blocCouleurs = nullptr, *m_blocDetourage = nullptr;

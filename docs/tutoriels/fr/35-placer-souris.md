@@ -24,7 +24,7 @@ souris.
 - Le bouton **Recadrer** (à droite sous l'aperçu, icône de recadrage) : les coins recadrent aussi, la partie retirée est
   montrée assombrie, et l'image ne peut plus être déplacée par erreur. Rappuyer dessus pour revenir au déplacement.
 
-Les valeurs vont dans **PROPRIÉTÉS > EFFETS** (Zoom, Position X / Y, Recadrer) : on peut les affiner au chiffre près.
+Les valeurs vont dans **PROPRIÉTÉS**, carte **Position et taille** (Zoom, Position, Recadrer) : on peut les affiner au chiffre près.
 Cela marche aussi pour une photo, un titre, un bandeau ou des particules.
 
 ## Si ça ne marche pas

@@ -12,7 +12,7 @@
 ## Étape 2 : détourer
 
 - Choisir le clip de la personne (**1**).
-- Dans **PROPRIÉTÉS > EFFETS**, cocher **Détourer la personne (IA)** (**2**).
+- Dans **PROPRIÉTÉS**, ouvrir la carte **Détourage et masque** et cocher **Détourer la personne (IA)** (**2**).
 - La première fois, accepter le téléchargement du modèle (25 Mo).
 
 ![La case Détourer la personne](images/24-1.webp)

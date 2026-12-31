@@ -9,7 +9,7 @@ ne garder qu'une partie d'une image avec un masque.
 ## Étape 1 : enlever le fond vert
 
 - Choisir le clip sur fond vert (**1**), sur la piste **au-dessus** du nouveau fond.
-- **PROPRIÉTÉS > FOND VERT ET MASQUE** : cocher **Enlever le fond vert (ou d'une autre couleur)** (**2**). La couleur du
+- **PROPRIÉTÉS**, carte **Détourage et masque** : cocher **Enlever le fond vert (ou d'une autre couleur)** (**2**). La couleur du
   fond est cherchée toute seule ; **Trouver** (**3**) la cherche à nouveau sous la tête de lecture, et un clic sur la
   couleur permet de la choisir.
 - **Tolérance** : à monter si des morceaux du fond restent, à baisser si la personne devient transparente.

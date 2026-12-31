@@ -1,31 +1,158 @@
 [
-  {"taille": [1400, 900]},
-  {"panneau": "dock_proprietes", "a": 400},
-  {"panneau": "dock_ligne_temps", "a": 330},
-  {"importer": ["bateau.mp4", "chanson.mp3"]},
-  {"pause": 2500},
-  {"poser": "bateau.mp4", "piste": "V1", "debut": 0},
-  {"rogner": "V1:0", "gauche": false, "a": 11},
-  {"poser": "chanson.mp3", "piste": "A1", "debut": 0},
-  {"rogner": "A1:0", "gauche": false, "a": 20},
-  {"zoom": "tout"},
-  {"tete": 6},
-  {"pause": 6000},
-  {"onglet": "dock_medias", "replie": true},
-  {"onglet": "dock_transitions"},
-  {"ligne": "Son : fin douce"},
-  {"assistant": "set_fade", "args": {"clip": "A1:0", "where": "out", "duration": 10, "shape": "soft"}},
-  {"pause": 1500},
-  {"action": "Changements de l'assistant"},
-  {"choisir": "A1:0"},
-  {"pause": 1500},
-  {"voir": "champ:QDoubleSpinBox@Silence final", "marge": 60},
-  {"capture": "58-1", "marques": [{"cible": "ligne:Son : fin douce", "n": "1"}, {"cible": "coupe:A1:0", "n": "2"}]},
-  {"assistant": "set_fade", "args": {"clip": "A1:0", "where": "out", "duration": 10, "boost_db": 4, "boost_at": 3.5, "resonance": 50, "silence": 2}},
-  {"pause": 1500},
-  {"action": "Changements de l'assistant"},
-  {"zoom": "tout"},
-  {"pause": 1000},
-  {"voir": "champ:QDoubleSpinBox@Silence final", "marge": 60},
-  {"capture": "58-2", "marques": [{"cible": "champ:QDoubleSpinBox@Sans la voix à la fin", "n": "1"}, {"cible": "champ:QDoubleSpinBox@Compenser une chute", "n": "2"}, {"cible": "bouton:Ici", "n": "3"}, {"cible": "champ:QSpinBox@Résonance", "n": "4"}, {"cible": "champ:QDoubleSpinBox@Silence final", "n": "5"}]}
+ {
+  "taille": [
+   1400,
+   900
+  ]
+ },
+ {
+  "panneau": "dock_proprietes",
+  "a": 400
+ },
+ {
+  "panneau": "dock_ligne_temps",
+  "a": 330
+ },
+ {
+  "importer": [
+   "bateau.mp4",
+   "chanson.mp3"
+  ]
+ },
+ {
+  "pause": 2500
+ },
+ {
+  "poser": "bateau.mp4",
+  "piste": "V1",
+  "debut": 0
+ },
+ {
+  "rogner": "V1:0",
+  "gauche": false,
+  "a": 11
+ },
+ {
+  "poser": "chanson.mp3",
+  "piste": "A1",
+  "debut": 0
+ },
+ {
+  "rogner": "A1:0",
+  "gauche": false,
+  "a": 20
+ },
+ {
+  "zoom": "tout"
+ },
+ {
+  "tete": 6
+ },
+ {
+  "pause": 6000
+ },
+ {
+  "onglet": "dock_medias",
+  "replie": true
+ },
+ {
+  "onglet": "dock_transitions"
+ },
+ {
+  "ligne": "Son : fin douce"
+ },
+ {
+  "assistant": "set_fade",
+  "args": {
+   "clip": "A1:0",
+   "where": "out",
+   "duration": 10,
+   "shape": "soft"
+  }
+ },
+ {
+  "pause": 1500
+ },
+ {
+  "action": "Changements de l'assistant"
+ },
+ {
+  "choisir": "A1:0"
+ },
+ {
+  "pause": 1500
+ },
+ {
+  "carte": "fondus"
+ },
+ {
+  "voir": "champ:QDoubleSpinBox@Silence final",
+  "marge": 60
+ },
+ {
+  "capture": "58-1",
+  "marques": [
+   {
+    "cible": "ligne:Son : fin douce",
+    "n": "1"
+   },
+   {
+    "cible": "coupe:A1:0",
+    "n": "2"
+   }
+  ]
+ },
+ {
+  "assistant": "set_fade",
+  "args": {
+   "clip": "A1:0",
+   "where": "out",
+   "duration": 10,
+   "boost_db": 4,
+   "boost_at": 3.5,
+   "resonance": 50,
+   "silence": 2
+  }
+ },
+ {
+  "pause": 1500
+ },
+ {
+  "action": "Changements de l'assistant"
+ },
+ {
+  "zoom": "tout"
+ },
+ {
+  "pause": 1000
+ },
+ {
+  "voir": "champ:QDoubleSpinBox@Silence final",
+  "marge": 60
+ },
+ {
+  "capture": "58-2",
+  "marques": [
+   {
+    "cible": "champ:QDoubleSpinBox@Sans la voix à la fin",
+    "n": "1"
+   },
+   {
+    "cible": "champ:QDoubleSpinBox@Compenser une chute",
+    "n": "2"
+   },
+   {
+    "cible": "bouton:Ici",
+    "n": "3"
+   },
+   {
+    "cible": "champ:QSpinBox@Résonance",
+    "n": "4"
+   },
+   {
+    "cible": "champ:QDoubleSpinBox@Silence final",
+    "n": "5"
+   }
+  ]
+ }
 ]

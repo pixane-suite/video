@@ -15,7 +15,7 @@
 ## Step 2: choose the length
 
 - It lasts 5 seconds at first. For a song, try **8 to 12 seconds**.
-- In **PROPERTIES**, under **FADE OUT**: change **Duration**. Or drag the round handle at the top right of the clip.
+- In **PROPERTIES**, **Fades** card, **Fade out**: change **Duration**. Or drag the round handle at the top right of the clip.
 - Listen to the end. If you like it, you are done: the rest is optional.
 
 ## Step 3: the options

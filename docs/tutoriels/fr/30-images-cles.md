@@ -7,7 +7,7 @@
 ## Étape 1 : poser la première image clé
 
 - Choisir le clip sur la ligne de temps et mettre la tête de lecture au début de l'effet.
-- Dans **PROPRIÉTÉS > EFFETS**, chaque réglage a un petit losange ◇ à droite. Cliquer sur celui du **Zoom** : il devient
+- Dans **PROPRIÉTÉS**, ouvrir la carte **Position et taille** : chaque réglage a un petit losange ◇ à droite. Cliquer sur celui du **Zoom** : il devient
   plein ◆. C'est une **image clé** : la valeur est retenue à cet endroit.
 
 ## Étape 2 : poser la deuxième image clé

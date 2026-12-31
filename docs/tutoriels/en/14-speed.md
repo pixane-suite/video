@@ -6,7 +6,7 @@
 
 ## Step 1: find the speed
 
-- Select the clip, then look at **PROPERTIES > SPEED**.
+- Select the clip, then, in **PROPERTIES**, open the **Speed** card.
 - The **% box** (**1**) goes from 10 % to 1000 %. Buttons give the usual values.
 - **Reverse** (**2**) plays the passage backwards.
 

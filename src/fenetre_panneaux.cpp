@@ -2,6 +2,9 @@
 // ne la fait pas perdre), panneau détaché ramené quand son écran n'est plus là. Même façon de faire que Pixane Motion.
 #include "fenetre.h"
 
+#include "carte_proprietes.h"
+#include "ligne_temps.h"
+#include "moteur.h"
 #include "titre_panneau.h"
 
 #include <QAction>
@@ -200,6 +203,37 @@ int Fenetre::essaiPanneaux(const QString &etape)
         verifier(dock("dock_transitions")->isHidden(), "après l'arrêt brutal : TRANSITIONS toujours fermé");
         verifier(!panneauxReplies().contains("dock_effets") && panneauxReplies().contains("dock_medias"), "après l'arrêt brutal : panneaux repliés et dépliés");
         return erreurs;
+    }
+    if (etape == QLatin1String("cartes")) { // titre ajouté : sa carte s'ouvre, même si une autre carte était retenue
+        auto ouvertes = [this] {
+            QStringList l;
+            for (QWidget *w : findChildren<QWidget *>())
+                if (auto *k = dynamic_cast<CarteProp *>(w); k && k->ouverte() && k->isVisible())
+                    l << k->id;
+            return l;
+        };
+        auto ouvrir = [&](const char *id) {
+            for (QWidget *w : findChildren<QWidget *>())
+                if (auto *k = dynamic_cast<CarteProp *>(w); k && k->id == QLatin1String(id) && k->isVisible() && !k->ouverte())
+                    k->clic();
+            attendre(200);
+        };
+        ajouterTitre(QStringLiteral("centre"));
+        attendre(400);
+        const int premier = m_ligneTemps->selection();
+        verifier(ouvertes() == QStringList{"titre"}, "cartes : un titre ajouté ouvre « Titre »");
+        ouvrir("fondus");
+        verifier(ouvertes() == QStringList{"fondus"}, "cartes : « Fondus » ouverte à la main");
+        ajouterTitre(QStringLiteral("bandeau"));
+        attendre(400);
+        verifier(ouvertes() == QStringList{"titre"}, "cartes : le titre suivant ouvre encore « Titre »");
+        ouvrir("fondus");
+        m_ligneTemps->choisir(premier);
+        attendre(300);
+        verifier(ouvertes() == QStringList{"fondus"}, "cartes : choisir un autre titre garde la carte ouverte");
+        std::printf("%d erreur(s)\n", erreurs);
+        std::fflush(stdout);
+        TerminateProcess(GetCurrentProcess(), UINT(erreurs));
     }
     const QStringList depart = decrire();
     enregistrerDisposition(QStringLiteral("  Montage & son / 1 "));

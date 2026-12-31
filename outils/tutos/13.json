@@ -42,12 +42,15 @@
   "pause": 5000
  },
  {
-  "ecrire": "160",
-  "dans": "QDoubleSpinBox",
-  "n": 10
+  "carte": "place"
  },
  {
-  "voir": "champ:QDoubleSpinBox:13",
+  "ecrire": "160",
+  "dans": "QDoubleSpinBox",
+  "n": 0
+ },
+ {
+  "voir": "champ:QDoubleSpinBox:3",
   "marge": 100
  },
  {
@@ -57,15 +60,15 @@
   "capture": "13-1",
   "marques": [
    {
-    "cible": "champ:QDoubleSpinBox:10",
+    "cible": "champ:QDoubleSpinBox:0",
     "n": "1"
    },
    {
-    "cible": "champ:QDoubleSpinBox:11",
+    "cible": "champ:QDoubleSpinBox:1",
     "n": "2"
    },
    {
-    "cible": "champ:QDoubleSpinBox:13",
+    "cible": "champ:QDoubleSpinBox:3",
     "n": "3"
    }
   ]
@@ -73,7 +76,7 @@
  {
   "ecrire": "8",
   "dans": "QDoubleSpinBox",
-  "n": 13
+  "n": 3
  },
  {
   "pause": 3000
@@ -84,12 +87,12 @@
  {
   "ecrire": "0",
   "dans": "QDoubleSpinBox",
-  "n": 13
+  "n": 3
  },
  {
   "ecrire": "100",
   "dans": "QDoubleSpinBox",
-  "n": 10
+  "n": 0
  },
  {
   "clic": "Mouvement (Ken Burns)"

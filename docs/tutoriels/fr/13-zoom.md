@@ -6,8 +6,8 @@
 
 ## Étape 1 : zoomer et placer
 
-- Choisir le clip. Dans **PROPRIÉTÉS > EFFETS**, régler le **Zoom** (**1**) : 100 % = taille normale.
-- **Position** X et Y (**2**) déplace l'image ; **Rotation** (**3**) la tourne, en degrés.
+- Choisir le clip. Dans **PROPRIÉTÉS**, ouvrir la carte **Position et taille** et régler le **Zoom** (**1**) : 100 % = taille normale.
+- **Position**, **Horizontal** (**2**) et **Vertical**, déplace l'image ; **Rotation** (**3**) la tourne, en degrés.
 
 ![L'image zoomée](images/13-1.webp)
 

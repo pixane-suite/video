@@ -6,7 +6,7 @@
 
 ## Étape 1 : un fondu au début ou à la fin
 
-- Choisir le clip (**2**). Dans **PROPRIÉTÉS > FONDU D'OUVERTURE**, régler la **Durée** (**1**).
+- Choisir le clip (**2**). Dans **PROPRIÉTÉS**, ouvrir la carte **Fondus** et régler la **Durée** (**1**) sous **Ouverture**.
 - Choisir **Depuis** : le noir, le blanc ou la transparence (on voit alors la piste du dessous).
 - **Le son suit le fondu** fait monter le son en même temps.
 - Le **FONDU DE FERMETURE**, juste en dessous, marche pareil pour la fin.

@@ -23,7 +23,7 @@
 - The **Crop** button (on the right under the preview, crop icon): the corners crop too, the removed part is shown
   darkened, and the image can no longer be moved by mistake. Press it again to go back to moving.
 
-The values go into **PROPERTIES > EFFECTS** (Zoom, Position X / Y, Crop): they can be fine-tuned to the exact number.
+The values go into **PROPERTIES**, **Position and size** card (Zoom, Position, Crop): they can be fine-tuned to the exact number.
 This also works for a photo, a title, a lower third or particles.
 
 ## If it doesn't work

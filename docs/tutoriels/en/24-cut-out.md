@@ -12,7 +12,7 @@
 ## Step 2: cut out
 
 - Select the clip with the person (**1**).
-- In **PROPERTIES > EFFECTS**, tick **Cut out the person (AI)** (**2**).
+- In **PROPERTIES**, open the **Cutout and mask** card and tick **Cut out the person (AI)** (**2**).
 - The first time, accept the download of the model (25 MB).
 
 ![The Cut out the person box](images/24-1.webp)

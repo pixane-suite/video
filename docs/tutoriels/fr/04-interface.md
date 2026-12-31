@@ -14,8 +14,8 @@
 - Un panneau se déplace en glissant son titre, et s'agrandit en glissant son bord.
 - **MÉDIAS**, **PROJET**, **TRANSITIONS** et **EFFETS** sont l'un au-dessus de l'autre : cliquer sur le nom d'un
   panneau pour le **réduire** ou le **déplier**.
-- Dans **PROPRIÉTÉS**, chaque partie (**VITESSE**, **EFFETS**, **FONDU D'OUVERTURE**…) se replie aussi d'un clic sur
-  son titre ; le choix est gardé.
+- Dans **PROPRIÉTÉS**, les réglages sont rangés en **cartes** (**Position et taille**, **Couleurs**, **Effets**, **Vitesse**…). Un clic
+  sur une carte l'ouvre et referme les autres ; un point de couleur montre celles où quelque chose est réglé.
 - Deux panneaux posés l'un sur l'autre deviennent des **onglets**, comme **PROPRIÉTÉS** et **EXPORTATIONS**.
 
 Dans le même menu : **Hauteur des pistes**, le zoom de la ligne de temps et **Personnaliser la barre d'outils…**

@@ -13,8 +13,8 @@
 - Drag a panel by its title to move it, and drag its edge to resize it.
 - **MEDIA**, **PROJECT**, **TRANSITIONS** and **EFFECTS** are one above the other: click the name of a panel to
   **collapse** or **expand** it.
-- In **PROPERTIES**, each part (**SPEED**, **EFFECTS**, **FADE IN**…) also folds with a click on its title; the choice
-  is kept.
+- In **PROPERTIES**, the settings are arranged in **cards** (**Position and size**, **Colours**, **Effects**, **Speed**…). A click on
+  a card opens it and closes the others; a coloured dot shows the ones where something is set.
 - Two panels dropped on each other become **tabs**, like **PROPERTIES** and **EXPORTS**.
 
 In the same menu: **Track height**, the timeline zoom and **Customize the toolbar…** (choose the buttons at the top

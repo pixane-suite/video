@@ -68,6 +68,8 @@
     {"cible": "bouton:Ajouter à la file d'exportation", "n": "4"}]},
   {"ecrire": "@EXPORTS@", "dans": "QLineEdit", "n": 1},
   {"clic": "Ajouter à la file d'exportation"},
+ {"pause": 1500},
+ {"clic": "Démarrer"},
   {"attendre_export": true},
   {"capture": "01-10", "zone": ["dock:dock_exports", "classe:EcranVideo"], "marge": 6, "marques": [
     {"cible": "dock:dock_exports"}]}

@@ -126,6 +126,7 @@ public:
     Poignee(LigneProp *l, const std::function<void(int)> &d) : QLabel(QStringLiteral("⠿"), l), m_ligne(l), m_deplacer(d)
     {
         setObjectName("carte_resume");
+        setProperty("cible", "poignee_effet");      // captures des tutoriels
         setCursor(Qt::SizeVerCursor);
         setToolTip(tr("Tirer pour changer l'ordre ; cliquer pour monter ou descendre"));
     }
@@ -257,6 +258,7 @@ QList<LigneProp *> LigneProp::soeurs() const
 OeilProp::OeilProp(QWidget *parent) : QCheckBox(parent)
 {
     setCursor(Qt::PointingHandCursor);
+    setObjectName("oeil_effet");
     setToolTip(tr("Montrer / cacher"));
 }
 

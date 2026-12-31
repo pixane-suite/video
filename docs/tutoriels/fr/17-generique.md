@@ -17,7 +17,7 @@ raccourci.
 
 ## Étape 2 : régler la vitesse
 
-- Descendre dans **PROPRIÉTÉS** jusqu'à **Vitesse** (**1**), en pixels par seconde.
+- Descendre dans la carte **Titre** jusqu'à **Vitesse** (**1**), en pixels par seconde.
 
 ![La vitesse du générique](images/17-2.webp)
 

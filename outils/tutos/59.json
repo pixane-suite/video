@@ -25,6 +25,9 @@
   {"pause": 2500},
   {"choisir": "V1:0"},
   {"pause": 1500},
-  {"voir": "bouton:Revenir au clip d'origine"},
+  {
+  "carte": "motion"
+ },
+ {"voir": "bouton:Revenir au clip d'origine"},
   {"capture": "59-4", "marques": [{"cible": "bouton:Modifier dans Pixane Motion", "n": "1"}, {"cible": "bouton:Mettre à jour depuis Pixane Motion", "n": "2"}, {"cible": "bouton:Revenir au clip d'origine", "n": "3"}]}
 ]

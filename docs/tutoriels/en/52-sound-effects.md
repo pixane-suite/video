@@ -8,7 +8,7 @@ gently.
 ## Step 1: select the sound clip
 
 - Click the **sound clip** (**1**), on an A track.
-- In **PROPERTIES**, under **ADDED EFFECTS**, click **Add an effect…** (**2**).
+- In **PROPERTIES**, open the **Effects** card and click **Add an effect…** (**2**).
 
 ![The sound clip and the button](images/52-1.webp)
 
@@ -25,8 +25,8 @@ sharp, **Echo** for the end of a sentence.
 ## Step 3: adjust and listen
 
 - Play the edit (**Space**) and move the sliders of the effect.
-- **Untick** the effect to hear the sound without it; the **bin** removes it.
-- You can add several: the **▲ ▼** arrows change their order.
+- Close the **eye** of the effect to hear the sound without it; the **cross** removes it.
+- You can add several: drag the **⠿** handle to change their order.
 
 ![The effect and its settings](images/52-3.webp)
 
