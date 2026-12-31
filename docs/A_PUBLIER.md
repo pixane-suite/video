@@ -21,6 +21,7 @@ Les installateurs gardent le numéro 0.35.0 jusqu'à la prochaine publication ; 
 
 ## Corrections
 
+- **PROPRIÉTÉS : chaque nombre a son nom** (Horizontal, Vertical, Largeur, Hauteur, À gauche, À droite, En haut, En bas) au lieu de X, Y, L, H, G, D, B.
 - **Cases à cocher et grilles de position** : bien visibles sur le fond des cartes, même vides, en thème sombre et en thème clair.
 - **Photos JPEG toutes blanches** : une photo JPEG posée sur la ligne de temps s'affichait et s'exportait en blanc (les PNG, WebP et
   BMP n'avaient pas ce défaut). Corrigé, avec un essai automatique sur chaque format.

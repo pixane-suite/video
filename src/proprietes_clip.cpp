@@ -38,6 +38,7 @@
 #include <QLocale>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QScrollArea>
 #include <QSlider>
@@ -66,6 +67,28 @@ QLabel *titreSection(const QString &texte, QWidget *parent)
     auto *l = new QLabel(texte, parent);
     l->setObjectName("titre_section");
     return l;
+}
+
+// plusieurs nombres sur une ligne : le nom de chacun au-dessus de lui (Horizontal, Vertical ; Largeur, Hauteur…)
+QWidget *rangeeNommee(std::initializer_list<std::pair<QString, QWidget *>> cases, QWidget *parent)
+{
+    auto *w = new QWidget(parent);
+    auto *g = new QGridLayout(w);
+    g->setContentsMargins(0, 0, 0, 0);
+    g->setHorizontalSpacing(4);
+    g->setVerticalSpacing(1);
+    int colonne = 0;
+    for (const auto &[nom, c] : cases) {
+        auto *l = new QLabel(nom, w);
+        l->setObjectName("discret");
+        QFont f = l->font();
+        f.setPointSizeF(f.pointSizeF() * 0.9);
+        l->setFont(f);
+        g->addWidget(l, 0, colonne);
+        g->addWidget(c, 1, colonne);
+        g->setColumnStretch(colonne++, 1);
+    }
+    return w;
 }
 
 QScrollArea *defilement(QWidget *contenu, QWidget *parent)
@@ -435,15 +458,7 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
         fc->addRow(auto_);
     }
     auto rangee = [&](std::initializer_list<std::pair<QString, QWidget *>> cases) {
-        auto *w = new QWidget(m_blocEffets);
-        auto *h = new QHBoxLayout(w);
-        h->setContentsMargins(0, 0, 0, 0);
-        for (const auto &[nom, c] : cases) {
-            if (!nom.isEmpty())
-                h->addWidget(new QLabel(nom, w));
-            h->addWidget(c, 1);
-        }
-        return w;
+        return rangeeNommee(cases, m_blocEffets);
     };
     m_cadrage = new QComboBox(m_blocEffets);
     for (const auto &c : cadrage::choix()) {
@@ -453,14 +468,14 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     connect(m_cadrage, &QComboBox::currentIndexChanged, this, &ProprietesClip::envoyerEffets);
     fp->addRow(tr("Taille"), m_cadrage);
     fp->addRow(tr("Zoom"), caseEffet(m_blocEffets, &Effets::zoom, 10, 1000, tr(" %"), true));
-    fp->addRow(tr("Position"), rangee({{tr("X"), caseEffet(m_blocEffets, &Effets::x, -200, 200, tr(" %"), false)},
-                                       {tr("Y"), caseEffet(m_blocEffets, &Effets::y, -200, 200, tr(" %"), false)}}));
+    fp->addRow(tr("Position"), rangee({{tr("Horizontal"), caseEffet(m_blocEffets, &Effets::x, -200, 200, tr(" %"), false)},
+                                       {tr("Vertical"), caseEffet(m_blocEffets, &Effets::y, -200, 200, tr(" %"), false)}}));
     fp->addRow(tr("Rotation"), caseEffet(m_blocEffets, &Effets::rotation, -360, 360, tr(" °"), true));
     fp->addRow(tr("Opacité"), caseEffet(m_blocEffets, &Effets::opacite, 0, 100, tr(" %"), true));
-    fp->addRow(tr("Recadrer"), rangee({{tr("G"), caseEffet(m_blocEffets, &Effets::gauche, 0, 100, tr(" %"), false)},
-                                       {tr("D"), caseEffet(m_blocEffets, &Effets::droite, 0, 100, tr(" %"), false)}}));
-    fp->addRow(QString(), rangee({{tr("H"), caseEffet(m_blocEffets, &Effets::haut, 0, 100, tr(" %"), false)},
-                                  {tr("B"), caseEffet(m_blocEffets, &Effets::bas, 0, 100, tr(" %"), false)}}));
+    fp->addRow(tr("Recadrer"), rangee({{tr("À gauche"), caseEffet(m_blocEffets, &Effets::gauche, 0, 100, tr(" %"), false)},
+                                       {tr("À droite"), caseEffet(m_blocEffets, &Effets::droite, 0, 100, tr(" %"), false)}}));
+    fp->addRow(QString(), rangee({{tr("En haut"), caseEffet(m_blocEffets, &Effets::haut, 0, 100, tr(" %"), false)},
+                                  {tr("En bas"), caseEffet(m_blocEffets, &Effets::bas, 0, 100, tr(" %"), false)}}));
     {
         auto *w = new QWidget(m_blocEffets);
         auto *h = new QVBoxLayout(w);
@@ -509,8 +524,8 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
     ff->setRowWrapPolicy(QFormLayout::WrapLongRows);
     ff->addRow(tr("Zoom à la fin"), caseEffet(m_blocFin, &Effets::zoomFin, 10, 1000, tr(" %"), true));
     ff->addRow(tr("Position à la fin"),
-               rangee({{tr("X"), caseEffet(m_blocFin, &Effets::xFin, -200, 200, tr(" %"), false)},
-                       {tr("Y"), caseEffet(m_blocFin, &Effets::yFin, -200, 200, tr(" %"), false)}}));
+               rangee({{tr("Horizontal"), caseEffet(m_blocFin, &Effets::xFin, -200, 200, tr(" %"), false)},
+                       {tr("Vertical"), caseEffet(m_blocFin, &Effets::yFin, -200, 200, tr(" %"), false)}}));
     fp->addRow(m_blocFin);
     connect(m_anime, &QCheckBox::toggled, this, [this](bool oui) {
         m_blocFin->setVisible(oui);
@@ -718,19 +733,12 @@ ProprietesClip::ProprietesClip(Moteur *moteur, QWidget *parent)
         fmr->setContentsMargins(0, 0, 0, 0);
         fmr->setRowWrapPolicy(QFormLayout::WrapLongRows);
         auto paire = [&](const QString &a, QWidget *wa, const QString &b, QWidget *wb) {
-            auto *w = new QWidget(m_reglagesMasque);
-            auto *h = new QHBoxLayout(w);
-            h->setContentsMargins(0, 0, 0, 0);
-            h->addWidget(new QLabel(a, w));
-            h->addWidget(wa, 1);
-            h->addWidget(new QLabel(b, w));
-            h->addWidget(wb, 1);
-            return w;
+            return rangeeNommee({{a, wa}, {b, wb}}, m_reglagesMasque);
         };
-        fmr->addRow(tr("Centre"), paire(tr("X"), caseEffet(m_reglagesMasque, &Effets::masqueX, -100, 200, tr(" %"), false),
-                                        tr("Y"), caseEffet(m_reglagesMasque, &Effets::masqueY, -100, 200, tr(" %"), false)));
-        fmr->addRow(tr("Taille"), paire(tr("L"), caseEffet(m_reglagesMasque, &Effets::masqueL, 0, 300, tr(" %"), false),
-                                        tr("H"), caseEffet(m_reglagesMasque, &Effets::masqueH, 0, 300, tr(" %"), false)));
+        fmr->addRow(tr("Centre"), paire(tr("Horizontal"), caseEffet(m_reglagesMasque, &Effets::masqueX, -100, 200, tr(" %"), false),
+                                        tr("Vertical"), caseEffet(m_reglagesMasque, &Effets::masqueY, -100, 200, tr(" %"), false)));
+        fmr->addRow(tr("Taille"), paire(tr("Largeur"), caseEffet(m_reglagesMasque, &Effets::masqueL, 0, 300, tr(" %"), false),
+                                        tr("Hauteur"), caseEffet(m_reglagesMasque, &Effets::masqueH, 0, 300, tr(" %"), false)));
         fmr->addRow(tr("Bord doux"), caseEffet(m_reglagesMasque, &Effets::masqueDouceur, 0, 100, QString(), true));
         m_masqueInverse = new QCheckBox(tr("Inverser (garder l'extérieur)"), m_reglagesMasque);
         fmr->addRow(m_masqueInverse);

@@ -1438,7 +1438,7 @@ As soon as you stop, the picture is sharp, and **export is always at full qualit
   - **drag** the logo to place it (a click elsewhere brings it there), make it bigger or smaller with the
     **bottom-right corner** or the **wheel**;
   - or choose a ready-made **Position** (corners, edges, centre, 3 % from the edge) and set the **Place** to the pixel
-    (X, Y in the exported picture);
+    (horizontal, vertical, in the exported picture);
   - **Size** (in % of the picture width, decimals allowed), **Opacity** (in %), **Fade** (the logo fades in at the
     start and fades out at the end, in seconds).
   - It is placed over the whole exported video, at the same place whatever the export size, and kept in your

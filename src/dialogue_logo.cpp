@@ -248,9 +248,9 @@ DialogueLogo::DialogueLogo(const QImage &fond, QSize taille, const ReglagesLogo 
     m_fondu->setValue(r.fondu);
     m_fondu->setToolTip(tr("Le logo apparaît doucement au début de la vidéo et disparaît doucement à la fin"));
     auto *xy = new QHBoxLayout;
-    xy->addWidget(new QLabel(QStringLiteral("X"), this));
+    xy->addWidget(new QLabel(tr("Horizontal"), this));
     xy->addWidget(m_x, 1);
-    xy->addWidget(new QLabel(QStringLiteral("Y"), this));
+    xy->addWidget(new QLabel(tr("Vertical"), this));
     xy->addWidget(m_y, 1);
     auto *formes = new QHBoxLayout;
     auto *f1 = new QFormLayout;

@@ -1480,7 +1480,7 @@ Dès qu'on arrête, l'image est nette, et **l'exportation est toujours en pleine
   - **glissez** le logo pour le placer (un clic ailleurs l'y amène), agrandissez-le ou rétrécissez-le par le **coin en
     bas à droite** ou la **roulette** ;
   - ou choisissez une **Position** toute faite (coins, bords, milieu, à 3 % du bord) et réglez la **Place** au pixel
-    près (X, Y dans l'image exportée) ;
+    près (horizontal, vertical, dans l’image exportée) ;
   - **Taille** (en % de la largeur de l'image, décimales possibles), **Opacité** (en %), **Fondu** (le logo apparaît
     doucement au début et disparaît doucement à la fin, en secondes).
   - Il est posé sur toute la vidéo exportée, à la même place quelle que soit la taille d'exportation, et gardé dans
